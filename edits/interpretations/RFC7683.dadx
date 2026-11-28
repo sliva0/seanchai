@@ -7,7 +7,9 @@
 ;; wherever a document reading the AVP reads it. Whether a node supports
 ;; the DOIC solution, and what a request of the transaction announced,
 ;; neither an AVP's scope here nor the answer alone shows, so a rule
-;; resting on them is `text-only`.
+;; resting on them is `text-only`. A `; Messages:` block holds only in
+;; documents built on this one, and the applications carrying the AVPs are
+;; built on RFC 6733 alone, so none would reach their commands.
 
 
 ;; Whether a node is a reacting node is the node's.
@@ -34,7 +36,11 @@
 
 
 ;; An answer against its request, the applications' commands, which no
-;; block of this file is scoped to.
+;; block of this file reaches. A reporting node is a node supporting DOIC,
+;; which the answer does not show, and an agent acting as the reacting node
+;; for a client that does not support DOIC adds the OC-Supported-Features
+;; the client's request lacks (section 5.1.3), so an answer on that hop
+;; follows a request without one.
 ; Type: Interpreted Constraints
 ; Id: oc-supported-features-in-answers
 ; AVP: OC-Supported-Features
@@ -62,20 +68,48 @@
 ; Section: 5.1.2
 "A reporting node MUST select a single abatement algorithm in the OC-Feature-Vector AVP."
     text-only
+"The abatement algorithm selected MUST indicate the abatement algorithm the reporting node wants the reacting node to use when the reporting node enters an overload condition."
+    text-only
 "The abatement algorithm selected MUST be from the set of abatement algorithms contained in the request message's OC-Feature-Vector AVP."
     text-only
 "If it selects a different algorithm, it MUST include the OC-Feature-Vector AVP with an explicit indication of the selected algorithm."
     text-only
+"The reporting node SHOULD indicate support for other DOIC features defined in extension documents that it supports and that apply to the transaction."
+    text-only
 
 
-;; Earlier reports.
+;; Whether the agent acts as the reacting node, and the request it
+;; received, which the request it relays does not show.
+; Type: Interpreted Constraints
+; Id: oc-supported-features-agent-relay
+; AVP: OC-Supported-Features
+; Section: 5.1.3
+"For a Diameter Agent to be a reacting node for a non-supporting Diameter endpoint, the Diameter Agent MUST include the OC-Supported-Features AVP in request messages it relays that do not contain the OC-Supported-Features AVP."
+    text-only
+
+
+;; The OCS entry and earlier reports, the reporting node's.
 ; Type: Interpreted Constraints
 ; Id: oc-sequence-number-increasing
 ; AVP: OC-Sequence-Number
 ; Section: 5.2.1.4
+"When generating a new OCS entry, the sequence number SHOULD be set to zero (\"0\")."
+    text-only
 "When generating sequence numbers for new overload conditions, the new sequence number MUST be greater than any sequence number in an active (unexpired) overload report for the same application and report type previously sent by the reporting node."
     text-only
+"This property MUST hold over a reboot of the reporting node."
+    text-only
 "A reporting node MUST increment the sequence number associated with the OCS entry anytime the contents of the OCS entry are changed."
+    text-only
+
+
+;; The OCS entry is the reporting node's, and so is which request matches
+;; it, by the report types the reporting node supports.
+; Type: Interpreted Constraints
+; Id: oc-olr-active-overload
+; AVP: OC-OLR
+; Section: 5.2.3
+"If there is an active OCS entry, then a reporting node SHOULD include the OC-OLR AVP in all answers to requests that contain the OC-Supported-Features AVP and that match the active OCS entry."
     text-only
 
 
@@ -85,6 +119,16 @@
 ; AVP: OC-Report-Type
 ; Section: 5.2.3
 "A reporting node MUST NOT send overload reports of a type that has not been advertised as supported by the reacting node."
+    text-only
+
+
+;; Whether the overload occurrence has ended is the reporting node's.
+; Type: Interpreted Constraints
+; Id: oc-validity-duration-end-of-overload
+; AVP: OC-Validity-Duration
+; Within: OC-OLR
+; Section: 5.2.3
+"A reporting node SHOULD explicitly indicate the end of an overload occurrence by sending a new OLR with OC-Validity-Duration set to a value of zero (\"0\")."
     text-only
 
 
@@ -107,8 +151,28 @@
     text-only
 
 
+;; A vector present in a request indicates the loss algorithm (section
+;; 5.1.1) and one in an answer the one algorithm selected (5.1.2), so the
+;; reserved zero, which indicates neither, is sent in neither; which bits
+;; a vector holds besides is the node's, an extension's algorithms and
+;; features being bits this document does not name. An absent vector is
+;; read in either as the loss algorithm alone, OLR_DEFAULT_ALGO, 1. Read
+;; with no scope: the AVP is a member of OC-Supported-Features alone, and
+;; so read in RFC 8581's print of it too, which a block within RFC 7683's
+;; does not reach.
+; Type: Interpreted Constraints
+; Id: oc-feature-vector-reserved-and-absent
+; AVP: OC-Feature-Vector
+; Section: 7.2
+"The value of zero (0) is reserved."
+    exclude 0
+"The absence of the OC-Feature-Vector AVP in request messages indicates that only the default traffic abatement algorithm described in this specification is supported. The absence of the OC-Feature-Vector AVP in answer messages indicates that the default traffic abatement algorithm described in this specification is selected (while other traffic abatement algorithms may be supported), and no features other than abatement algorithms are supported."
+    default 1
+
+
 ;; A receiver reads a larger value as the default, which says how it
-;; recovers from one, not that one is sent.
+;; recovers from one, not that one is sent: the range is the values the
+;; clause defines, and the receiver's reading is the node's.
 ; Type: Interpreted Constraints
 ; Id: oc-validity-duration-default-and-maximum
 ; AVP: OC-Validity-Duration
@@ -117,12 +181,17 @@
     default 30
 "The maximum value for the OC-Validity-Duration AVP is 86,400 seconds (24 hours)."
     range 0..86400
+"If the value received in the OC-Validity-Duration is greater than the maximum value, then the default value applies."
+    text-only
 
 
-;; As OC-Validity-Duration's: values above 100 are ignored on receipt.
+;; As OC-Validity-Duration's: values above 100 are ignored on receipt,
+;; the receiver's reading.
 ; Type: Interpreted Constraints
 ; Id: oc-reduction-percentage-range
 ; AVP: OC-Reduction-Percentage
 ; Section: 7.7
 "The value of the Reduction-Percentage AVP is between zero (0) and one hundred (100)."
     range 0..100
+"Values greater than 100 are ignored."
+    text-only

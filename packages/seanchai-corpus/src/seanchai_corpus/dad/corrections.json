@@ -28711,7 +28711,15 @@
     },
     "RFC7683.dadx#oc-feature-vector-reporting-node": {
      "kind": "interpret",
-     "reason": "interpreted from clause 5.1.2: 'A reporting node MUST select a single abatement algorithm in the OC-Feature-Vector AVP.'; 'The abatement algorithm selected MUST be from the set of abatement algorithms contained in the request message's OC-Feature-Vector AVP.'; 'If it selects a different algorithm, it MUST include the OC-Feature-Vector AVP with an explicit indication of the selected algorithm.'"
+     "reason": "interpreted from clause 5.1.2: 'A reporting node MUST select a single abatement algorithm in the OC-Feature-Vector AVP.'; 'The abatement algorithm selected MUST indicate the abatement algorithm the reporting node wants the reacting node to use when the reporting node enters an overload condition.'; 'The abatement algorithm selected MUST be from the set of abatement algorithms contained in the request message's OC-Feature-Vector AVP.'; 'If it selects a different algorithm, it MUST include the OC-Feature-Vector AVP with an explicit indication of the selected algorithm.'; 'The reporting node SHOULD indicate support for other DOIC features defined in extension documents that it supports and that apply to the transaction.'"
+    },
+    "RFC7683.dadx#oc-feature-vector-reserved-and-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.2: 'The value of zero (0) is reserved.'; 'The absence of the OC-Feature-Vector AVP in request messages indicates that only the default traffic abatement algorithm described in this specification is supported. The absence of the OC-Feature-Vector AVP in answer messages indicates that the default traffic abatement algorithm described in this specification is selected (while other traffic abatement algorithms may be supported), and no features other than abatement algorithms are supported.'"
+    },
+    "RFC7683.dadx#oc-olr-active-overload": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2.3: 'If there is an active OCS entry, then a reporting node SHOULD include the OC-OLR AVP in all answers to requests that contain the OC-Supported-Features AVP and that match the active OCS entry.'"
     },
     "RFC7683.dadx#oc-olr-loss-reduction-percentage": {
      "kind": "interpret",
@@ -28723,7 +28731,7 @@
     },
     "RFC7683.dadx#oc-reduction-percentage-range": {
      "kind": "interpret",
-     "reason": "interpreted from clause 7.7: 'The value of the Reduction-Percentage AVP is between zero (0) and one hundred (100).'"
+     "reason": "interpreted from clause 7.7: 'The value of the Reduction-Percentage AVP is between zero (0) and one hundred (100).'; 'Values greater than 100 are ignored.'"
     },
     "RFC7683.dadx#oc-report-type-advertised": {
      "kind": "interpret",
@@ -28731,7 +28739,11 @@
     },
     "RFC7683.dadx#oc-sequence-number-increasing": {
      "kind": "interpret",
-     "reason": "interpreted from clause 5.2.1.4: 'When generating sequence numbers for new overload conditions, the new sequence number MUST be greater than any sequence number in an active (unexpired) overload report for the same application and report type previously sent by the reporting node.'; 'A reporting node MUST increment the sequence number associated with the OCS entry anytime the contents of the OCS entry are changed.'"
+     "reason": "interpreted from clause 5.2.1.4: 'When generating a new OCS entry, the sequence number SHOULD be set to zero (\"0\").'; 'When generating sequence numbers for new overload conditions, the new sequence number MUST be greater than any sequence number in an active (unexpired) overload report for the same application and report type previously sent by the reporting node.'; 'This property MUST hold over a reboot of the reporting node.'; 'A reporting node MUST increment the sequence number associated with the OCS entry anytime the contents of the OCS entry are changed.'"
+    },
+    "RFC7683.dadx#oc-supported-features-agent-relay": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.1.3: 'For a Diameter Agent to be a reacting node for a non-supporting Diameter endpoint, the Diameter Agent MUST include the OC-Supported-Features AVP in request messages it relays that do not contain the OC-Supported-Features AVP.'"
     },
     "RFC7683.dadx#oc-supported-features-doic-node": {
      "kind": "interpret",
@@ -28747,7 +28759,11 @@
     },
     "RFC7683.dadx#oc-validity-duration-default-and-maximum": {
      "kind": "interpret",
-     "reason": "interpreted from clause 7.5: 'The default value for the OC-Validity-Duration AVP is 30 seconds. When the OC-Validity-Duration AVP is not present in the OC-OLR AVP, the default value applies.'; 'The maximum value for the OC-Validity-Duration AVP is 86,400 seconds (24 hours).'"
+     "reason": "interpreted from clause 7.5: 'The default value for the OC-Validity-Duration AVP is 30 seconds. When the OC-Validity-Duration AVP is not present in the OC-OLR AVP, the default value applies.'; 'The maximum value for the OC-Validity-Duration AVP is 86,400 seconds (24 hours).'; 'If the value received in the OC-Validity-Duration is greater than the maximum value, then the default value applies.'"
+    },
+    "RFC7683.dadx#oc-validity-duration-end-of-overload": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2.3: 'A reporting node SHOULD explicitly indicate the end of an overload occurrence by sending a new OLR with OC-Validity-Duration set to a value of zero (\"0\").'"
     },
     "RFC7683.py#peer-report-rfc8581": {
      "kind": "insert",

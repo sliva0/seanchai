@@ -2354,49 +2354,71 @@ and RFC 7944's DRMP ride every application's requests and answers through
 their `* [ AVP ]`. A block here has no scope or is within one of the
 documents' own grouped AVPs, and holds wherever a document reading the AVP
 reads it. RFC 8581 reprints RFC 7683's OC-Supported-Features and OC-OLR
-with its own members, so its blocks are within them, and RFC 7683's hold in
-its reading too ([Precedence](#precedence)). An RFC has one edition, so no
+with its own members, so its blocks are within them, and RFC 7683's with no
+scope, on the members both prints hold, hold in its reading too
+([Precedence](#precedence)); a block within one document's print does not
+reach the other's, so RFC 7683's OC-Feature-Vector rules have no scope. A
+`; Messages:` block holds
+only in the documents built on the reading one, and the applications
+carrying these AVPs are built on RFC 6733 alone (`; Bases:`), so no block
+of these files reaches their commands. An RFC has one edition, so no
 block names `; Versions:`.
 
 | | RFC 7683 | RFC 8581 | RFC 8583 | RFC 7944 |
 |---|---|---|---|---|
-| sections read | 5 to 7 | 6 and 7 | 6 and 7 | 8 and 9 |
-| blocks | 11: 8 on an AVP wherever read, 3 within a grouped AVP | 7, within a grouped AVP | 3, on an AVP wherever read | 1, on an AVP wherever read |
-| readings | 17 | 9 | 7 | 1 |
+| sections read | 5 to 8 | 6 and 7 | 6 and 7 | 8 and 9 |
+| blocks | 15: 11 on an AVP wherever read, 4 within a grouped AVP | 7, within a grouped AVP | 3, on an AVP wherever read | 1, on an AVP wherever read |
+| readings | 28 | 9 | 7 | 1 |
 
 | Rules | |
 |---|---|
 | `range` | 3: OC-Validity-Duration at most 86,400 seconds, OC-Reduction-Percentage at most 100 (RFC 7683 sections 7.5, 7.7), Load-Value at most 65535 (RFC 8583 section 7.3) |
-| `default` | 1: OC-Validity-Duration 30 (RFC 7683 section 7.5) |
+| `exclude` | 1: OC-Feature-Vector's reserved 0 (RFC 7683 section 7.2) |
+| `default` | 2: OC-Validity-Duration 30 (RFC 7683 section 7.5), OC-Feature-Vector 1, the loss algorithm alone (section 7.2) |
 | `present-if` | 2: a peer report's SourceID, within an OC-OLR whose OC-Report-Type is PEER_REPORT (RFC 8581 sections 6.2.4, 7.2) |
 | `members` | 3: a Load's SourceID, Load-Type and Load-Value, which an endpoint's report and an agent's carry alike (RFC 8583 section 6.1.1, section 6.1.2's same sentences of an agent's recorded `text-only` beside them) |
-| `text-only` | 25: RFC 7683's 14, RFC 8581's 7, RFC 8583's 3, RFC 7944's 1 |
+| `text-only` | 34: RFC 7683's 23, RFC 8581's 7, RFC 8583's 3, RFC 7944's 1 |
 
 A receiver reads an OC-Validity-Duration above the maximum as the default
 and ignores an OC-Reduction-Percentage above 100 (RFC 7683 sections 7.5,
 7.7), which says how it recovers from such a value, not that one is sent:
-the ranges are the values the clauses define.
+the ranges are the values the clauses define, and the receiver's sentences
+are `text-only` beside them. OC-Feature-Vector's 0, which section 7.2
+reserves, is read as not sent: a vector a request holds indicates the loss
+algorithm (section 5.1.1) and one an answer holds the algorithm selected
+(section 5.1.2), so zero, indicating neither, is sent in neither; which
+other bits are set is the node's, an extension's algorithms and features
+being bits RFC 7683 does not name. An absent vector is the loss algorithm
+alone in a request and in an answer, OLR_DEFAULT_ALGO's 1.
 
 The text-only rules are the node's support of the DOIC solution or of the
 OC_PEER_REPORT feature, which decides an OC-Supported-Features in each
 request, its OC-Feature-Vector's bits and an RFC 8581 node's SourceID and
-OC-Peer-Algo; an answer read against its request (the answer's
-OC-Supported-Features and OC-OLR only after the request's, its one
-selected algorithm among the request's), which no block of these files is
-scoped to, a feature vector's scope not telling a request's from an
-answer's; the reports' sequence numbers against earlier reports; a report
-type the reacting node advertised; the OC-Reduction-Percentage of the loss
-algorithm, which the answer's OC-Supported-Features selects outside the
-OC-OLR; and the default priority of a message with no DRMP, which a node's
-configuration sets (RFC 7944 section 8). Whose DiameterIdentity a
-SourceID holds, and a Load's Load-Type, HOST for an endpoint and PEER for
-an agent (RFC 8583 sections 6.1.1, 6.1.2), are the sender's role, which
-the message does not show. Left unread: the reserved value 0 of
-OC-Feature-Vector and OC-Peer-Algo, which the clauses do not say is not
-sent; RFC 8581 section 7.1's "A supporting node must also include the
-SourceID AVP", no requirement in its lower case; and what a node does on
-receipt (the OCS entries, abatement, stripping reports from untrusted
-peers, RFC 7944's priority handling).
+OC-Peer-Algo; an agent's acting as the reacting node for an endpoint not
+supporting DOIC, and the OC-Supported-Features it then adds to the request
+it relays (RFC 7683 section 5.1.3); an answer read against its request
+(the answer's OC-Supported-Features and OC-OLR only after the request's,
+its one selected algorithm among the request's), which no block of these
+files reaches, and which on the hop from such an agent follows a request
+without one, a feature vector's scope not telling a request's from an
+answer's; the OCS entries (an OC-OLR in the answers to requests matching
+an active one, a new entry's sequence number 0, the OC-Validity-Duration 0
+ending an overload occurrence, all SHOULDs) and the reports' sequence
+numbers against earlier reports; a report type the reacting node
+advertised; the OC-Reduction-Percentage of the loss algorithm, which the
+answer's OC-Supported-Features selects outside the OC-OLR; and the default
+priority of a message with no DRMP, which a node's configuration sets (RFC
+7944 section 8). Whose DiameterIdentity a SourceID holds, and a Load's
+Load-Type, HOST for an endpoint and PEER for an agent (RFC 8583 sections
+6.1.1, 6.1.2), are the sender's role, which the message does not show.
+Left unread: the reserved value 0 of OC-Peer-Algo, which the clause does
+not say is not sent; RFC 8581 section 7.1's "A supporting node must also
+include the SourceID AVP", no requirement in its lower case; RFC 7683
+section 8's DIAMETER_TOO_BUSY and DIAMETER_UNABLE_TO_COMPLY for a request
+rejected for overload, SHOULDs on RFC 6733's Result-Code, which the file
+does not print, and the reason for a rejection, which the answer does not
+show; and what a node does on receipt (the OCS entries, abatement,
+stripping reports from untrusted peers, RFC 7944's priority handling).
 
 ## RFC 5447, RFC 5777, RFC 5778 and RFC 5779
 
