@@ -2652,6 +2652,32 @@ REGISTRY: tuple[Element, ...] = (
         "the identifier takes any value, its 'u' bit set or not",
         example=bytes.fromhex("021122fffe334455"),
     ),
+    Element(
+        "RFC5447",
+        "4.2.4",
+        "MIP6-Home-Link-Prefix",
+        "a Mobile IPv6 home network prefix: the prefix length and the 128-bit"
+        " field holding the prefix",
+        (
+            Source(
+                "RFC5447",
+                "(February 2009)",
+                "4.2.4",
+                "'the 8-bit prefix length information (one octet) followed by"
+                " the 128-bit field (16 octets) for the available home network"
+                " prefix', its trailing bits 'after the prefix length bits'"
+                " set to zero",
+            ),
+        ),
+        (
+            Octets(17, 17),
+            Field("Prefix length", 1, 8, 1, ((0, 128),)),
+        ),
+        Depth.PARTIAL,
+        "that the bits beyond the prefix length are zero is not checked: no"
+        " shape reads a length from a field",
+        example=b"\x40\x20\x01\x0d\xb8" + bytes(12),
+    ),
 )
 
 _BY_KEY = {element.key: element for element in REGISTRY}

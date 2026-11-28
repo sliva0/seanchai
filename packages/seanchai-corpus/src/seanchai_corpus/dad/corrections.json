@@ -25838,6 +25838,14 @@
      "kind": "interpret",
      "reason": "interpreted from clause 4.2.1: 'When the MIP6-Agent-Info AVP is present in a message, it MUST contain either the MIP-Home-Agent-Address AVP, the MIP-Home-Agent-Host AVP, or both AVPs.'"
     },
+    "RFC5447.dadx#mip6-feature-vector-at-most-one": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6: 'Figure 5 lists the MIPv6 bootstrapping NAS-to-HAAA interface AVPs along with a specification determining how many of each new AVP may be included in a Diameter command.'; 'MIP6-Feature-Vector | 0-1 | 0-1 |'"
+    },
+    "RFC5447.dadx#mip6-feature-vector-zero-supported": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 4.2.5: 'Sending and receiving the MIP6-Feature-Vector AVP with value 0 MUST be supported, although that does not provide much guidance about specific needs of bootstrapping.'"
+    },
     "RFC5447.dadx#mip6-home-link-prefix-layout": {
      "kind": "interpret",
      "reason": "interpreted from clause 4.2.4: 'The home network prefix MUST be encoded as the 8-bit prefix length information (one octet) followed by the 128-bit field (16 octets) for the available home network prefix.'; 'The trailing bits of the IPv6 prefix after the prefix length bits MUST be set to zero (e.g., if the prefix length is 60, then the remaining 68 bits MUST be set to zero).'"

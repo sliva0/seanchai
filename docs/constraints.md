@@ -437,6 +437,13 @@ TS 29.173's 1 names 1 entry, which checks something:
 |---|---|---|---|---|---|
 | LMSI | TS 23.003 2.5 LMSI | TS 23.003 V19.8.0 2.5 | 4 octets; octets 1 to 4 (LMSI) 0x00000001 to 0xffffffff | full | any value but zero, which the clause reserves for an LMSI the VLR is not to interpret |
 
+RFC 5447's 1 names 1 entry, its own section's layout, which checks
+something:
+
+| AVP | Element | Read | Checked | Depth | Not checked |
+|---|---|---|---|---|---|
+| MIP6-Home-Link-Prefix | RFC 5447 4.2.4 MIP6-Home-Link-Prefix | RFC 5447 (February 2009) 4.2.4 | 17 octets; octet 1 (Prefix length) 00000000 to 10000000 | partial | that the bits beyond the prefix length are zero is not checked: no shape reads a length from a field |
+
 ## Reading them
 
 - The model: `Avp.constraints` holds what the reading document read of the
@@ -2406,13 +2413,14 @@ so no block names `; Versions:`.
 | | RFC 5447 | RFC 5777 | RFC 5778 | RFC 5779 |
 |---|---|---|---|---|
 | sections read | 4 and 6 | 3 to 6 | 3 to 8 | 4 to 7 |
-| blocks | 3: 2 on an AVP wherever read, 1 within a grouped AVP | 39: 22 on an AVP wherever read, 17 within a grouped AVP | 43: 38 within a command, 28 of them table 8.1's "0" cells, 1 within a grouped AVP, 4 on an AVP wherever read | 6: 5 on an AVP wherever read, 1 within a grouped AVP |
-| readings | 4 | 47 | 43 | 9 |
+| blocks | 5: 4 on an AVP wherever read, 1 within a grouped AVP | 39: 22 on an AVP wherever read, 17 within a grouped AVP | 43: 38 within a command, 28 of them table 8.1's "0" cells, 1 within a grouped AVP, 4 on an AVP wherever read | 6: 5 on an AVP wherever read, 1 within a grouped AVP |
+| readings | 6 | 47 | 43 | 9 |
 
 | Rules | |
 |---|---|
 | `encoding`, a codec | 8: `ip-address` (RFC 5447's MIP-Home-Agent-Address within MIP6-Agent-Info, RFC 5777's IP-Address, IP-Address-Start and IP-Address-End, RFC 5778's MIP-Mobile-Node-Address and MIP-Careof-Address, RFC 5779's PMIP6-IPv4-Home-Address and PMIP6-DHCP-Server-Address) |
-| `length` | 9: MIP6-Home-Link-Prefix 17 octets, RFC 5777's MAC-Address and MAC-Address-Mask-Pattern 6, EUI64-Address and EUI64-Address-Mask-Pattern 8, ETH-Ether-Type and ETH-SAP 2, MIP-Timestamp 8, PMIP6-IPv4-Home-Address 6, an IPv4 Address |
+| `encoding element` | 1: MIP6-Home-Link-Prefix, 17 octets and a prefix length of at most 128 (RFC 5447 section 4.2.4, [above](#elements)) |
+| `length` | 8: RFC 5777's MAC-Address and MAC-Address-Mask-Pattern 6, EUI64-Address and EUI64-Address-Mask-Pattern 8, ETH-Ether-Type and ETH-SAP 2, MIP-Timestamp 8, PMIP6-IPv4-Home-Address 6, an IPv4 Address |
 | `range` | 13: RFC 5777's IP-Mask-Bit-Mask-Width 0 to 128, Port, the four VLAN-IDs 0 to 4095, the two user priorities 0 to 7, Time-Of-Day-Start and -End, Day-Of-Month-Mask 0 to 2147483647 and Timezone-Offset; the DER's Auth-Request-Type AUTHORIZE_AUTHENTICATE (RFC 5778 section 5.1.1) |
 | `default` | 10: RFC 5777's Direction BOTH, Negated False, Port-Start 0, Port-End 65535, Time-Of-Day-Start 0, Time-Of-Day-End 86399, the two fractional seconds 0 and Timezone-Flag UTC; RFC 5778's MIP-Replay-Mode None within MIP-MN-HA-MSA |
 | `members` | 1: MIP6-Agent-Info's MIP-Home-Agent-Address or MIP-Home-Agent-Host (RFC 5447 section 4.2.1) |
@@ -2421,7 +2429,7 @@ so no block names `; Versions:`.
 | `values` | 1: the MIR's Auth-Request-Type AUTHORIZE_AUTHENTICATE for MIP6_AUTH_MN_AAA (RFC 5778 section 6.20) |
 | `absent` | 28: RFC 5778 table 8.1's "0" cells |
 | reading the request | 2: the MIA's MIP-MN-HA-MSA members after the MIR's MIP6_AUTH_MN_AAA |
-| `text-only` | 21: RFC 5447's 1, RFC 5777's 11, RFC 5778's 3, RFC 5779's 6 |
+| `text-only` | 23: RFC 5447's 3, RFC 5777's 11, RFC 5778's 3, RFC 5779's 6 |
 
 RFC 5777's Treatment-Action values, listed in clause 5.1's prose and read
 by no value table, are written as numbers, 1 shape and 2 mark. An absent
@@ -2436,22 +2444,26 @@ prefix" (RFC 5779 section 5.3) are the last 8 of RFC 5447's 17 octets,
 bits 0 to 63; RFC 5779 prints its own MIP6-Agent-Info, which no other
 document re-uses, so the rule holds there alone.
 
-The text-only rules are what the node decides or learnt outside the
-message (RFC 5778's User-Name copied from the Binding Update's MN-NAI
+The text-only rules are what the node decides, supports or learnt outside
+the message (RFC 5447's MIP6-Feature-Vector "with value 0 MUST be
+supported", RFC 5778's User-Name copied from the Binding Update's MN-NAI
 option, the Chargeable-User-Identity an accounting request carries "if it
 is available in the home agent", RFC 5779's all-zero address where the LMA
-delegates the assignment, a Service-Selection the MAG received from the
-MN, whether a VLAN-ID-Range means a single VLAN-ID), what the server
-assigned (RFC 5778's home address of a prefix-only assignment), two values
-compared (RFC 5777's IP-Address-Start below IP-Address-End), a Classifier's
+delegates the assignment, a Service-Selection the MAG received from the MN,
+whether a VLAN-ID-Range means a single VLAN-ID), what the server assigned
+(RFC 5778's home address of a prefix-only assignment), two values compared
+(RFC 5777's IP-Address-Start below IP-Address-End), a Classifier's
 attributes against its Protocol, what an absent AVP means where that is no
 value of the AVP's own (an address range's open end, a mask matching every
 day or month, an open-ended window, a Time's or a grouped AVP's default,
 QoS-Profile-Template's), the trailing prefix bits after the prefix length,
-which no kind reads from a field, and texts no codec reads: RFC 5779's
-Mobile-Node-Identifier NAI, Calling-Station-Id's link-layer identifier,
-which RFC 5213 lets be of another length than the `mac-address` codec's
-six octets, and a Service-Selection unique in the PMIPv6 domain.
+which no kind reads from a field, a count (RFC 5447 figure 5's one
+MIP6-Feature-Vector at most in a request or answer of whichever
+application's command admits it, which no scope names either), and texts no
+codec reads: RFC 5779's Mobile-Node-Identifier NAI, Calling-Station-Id's
+link-layer identifier, which RFC 5213 lets be of another length than the
+`mac-address` codec's six octets, and a Service-Selection unique in the
+PMIPv6 domain.
 
 The documents disagree with themselves where the corpus reads around
 them: RFC 5777 clause 4.1.7.7's heading names IP-Mask-Bit-Mask-Width,
@@ -2465,8 +2477,7 @@ MIP6-Agent-Info "1" and MIP-Mobile-Node-Address "1-2", where section
 and the MIA MIP-MSA-Lifetime "1", an AVP its body holds only within
 MIP-MN-HA-MSA, so no block reads those cells. Left unread: the header's
 Application-ID, which RFC 5778 sections 5.1.1 and 5.1.2 set to 7 and no
-rule reads; RFC 5447's MIP6-Feature-Vector "with value 0 MUST be
-supported", a node's; the sentences repeating the ABNF (RFC 5777's
+rule reads; the sentences repeating the ABNF (RFC 5777's
 "Exactly one Classifier-ID AVP", "Exactly zero or one Protocol AVP"); what
 a classifier or time window matches, and an AVP's absence making a
 comparison "irrelevant"; TCP-Flag-Type's "unused" bits and RFC 5778
@@ -2477,10 +2488,10 @@ which the document does not print; RFC 5779's User-Name in NAI form and
 the LMA's Auth-Request-Type AUTHORIZE_ONLY (sections 4.1, 4.2.1), RFC 6733's
 AVPs the file does not print and a request's interface the message does
 not show; its LMA address information, RFC 5447's rule again (section
-4.2.2), and the session mapping of section 6; and RFC 5447 section 6's and
-RFC 5779 section 7's occurrence tables, generic requests and answers of
-whichever application carries the AVPs, which no scope names, RFC 5779's
-symbols undefined in the document.
+4.2.2), and the session mapping of section 6; and RFC 5447 section 6's other
+row, MIP6-Agent-Info's "0+", and RFC 5779 section 7's occurrence tables,
+generic requests and answers of whichever application carries the AVPs,
+which no scope names, RFC 5779's symbols undefined in the document.
 
 ## RFC 4005, RFC 7155 and RFC 4072
 
