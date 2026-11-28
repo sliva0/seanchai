@@ -333,8 +333,13 @@ def codec_problem(
             ok = _MAC_ADDRESS.fullmatch(text)
             return None if ok else "not six upper-case hexadecimal octets joined by '-'"
         case ast.Codec.SESSION_ID:
-            problem = _identity_problem(text.partition(";")[0])
-            return None if problem is None else f"not begun by its sender's: {problem}"
+            sender, delimiter, remainder = text.partition(";")
+            problem = _identity_problem(sender)
+            if problem is not None:
+                return f"not begun by its sender's: {problem}"
+            if not delimiter:
+                return "no ';' after its sender's identity"
+            return None if remainder else "nothing after its sender's identity's ';'"
         case ast.Codec.IP_FILTER:
             return _ip_filter_problem(text, restrictions)
     raise AssertionError(codec)

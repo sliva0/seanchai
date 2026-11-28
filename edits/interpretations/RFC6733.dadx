@@ -3,16 +3,38 @@
 ;; read by hand and pinned to the sentences read (docs/constraints.md), in
 ;; clause order. The base protocol's AVPs are read by every application, so
 ;; a block with no scope says only what the RFC says of the AVP wherever it
-;; is sent; what it says of a message is read on its own commands, CER/CEA,
+;; is sent; what it says of answer messages in general is read in every
+;; answer of any application (`; Messages: answers`), an answer with the E
+;; bit set, which conforms to section 7.2's <answer-message>, among them;
+;; and what it says of one of its commands on its own commands, CER/CEA,
 ;; DWR/DWA, DPR/DPA, RAR/RAA, STR/STA, ASR/ASA and ACR/ACA, which no
 ;; application's own print of a command shares (docs/constraints.md,
 ;; Precedence). The header's fields and flags (sections 3 and 7.2: the
 ;; version, the R, P, E and T bits, a protocol error's E bit) are the
-;; Wireshark plugin's checks of the header, and no block reads them. An
-;; answer with the E bit set conforms to section 7.2's <answer-message> and
-;; not to its command's CCF, so a rule on such an answer is `text-only`. A
-;; rule depending on the node, the transport, the session or an earlier
-;; message is `text-only` too.
+;; Wireshark plugin's checks of the header, and no block reads them. A rule
+;; depending on the node, the transport, the session or an earlier message
+;; is `text-only`.
+
+
+;; Section 2.4: whether the sender is a relay or redirect agent the
+;; capabilities exchange does not show, and an agent advertising no Relay
+;; Application ID is not thereby one.
+; Type: Interpreted Constraints
+; Id: cer-auth-application-id-relay
+; AVP: Auth-Application-Id
+; Command: Capabilities-Exchange-Request
+; Section: 2.4
+"Relay and redirect agents MUST advertise the Relay Application ID, while all other Diameter nodes MUST advertise locally supported applications."
+    text-only
+
+
+; Type: Interpreted Constraints
+; Id: cea-auth-application-id-relay
+; AVP: Auth-Application-Id
+; Command: Capabilities-Exchange-Answer
+; Section: 2.4
+"Relay and redirect agents MUST advertise the Relay Application ID, while all other Diameter nodes MUST advertise locally supported applications."
+    text-only
 
 
 ;; Section 5.3.1 and 5.3.2: the transport is no part of the message.
@@ -101,13 +123,25 @@
     absent
 
 
+;; Whether a request was forwarded, and by whom, the request does not show:
+;; on the originator's link it carries none.
+; Type: Interpreted Constraints
+; Id: route-record-appended-by-an-agent
+; AVP: Route-Record
+; Section: 6.1.9
+"A relay or proxy agent MUST append a Route-Record AVP to all requests forwarded. The AVP contains the identity of the peer from which the request was received."
+    text-only
+
+
 ;; Section 6.2: what an answer carries of its request's, in every answer
 ;; of any application, the <answer-message> of an answer with the E bit set
 ;; among them ("Note that the error messages (see Section 7) are also
 ;; subjected to the above processing rules"). A relay or proxy passes the
 ;; answer on as received, its own Proxy-Info aside (section 6.2.2), so the
 ;; pair on each link is held to it; the ACA's Session-Id is read in clause
-;; 9.7.2, which sets this reading aside there.
+;; 9.7.2, which sets this reading aside there. Proxy-Info's order, and each
+;; instance's contents, no rule compares: an `equals` would hold each of the
+;; answer's to every one of the request's.
 ; Type: Interpreted Constraints
 ; Id: answer-session-id-the-requests
 ; AVP: Session-Id
@@ -182,9 +216,22 @@
     text-only
 
 
+;; The capabilities exchange it is negotiated in: table 10.1 gives it "0" in
+;; every other command (below).
 ; Type: Interpreted Constraints
-; Id: inband-security-id-default
+; Id: cer-inband-security-id-default
 ; AVP: Inband-Security-Id
+; Command: Capabilities-Exchange-Request
+; Section: 6.10
+"NO_INBAND_SECURITY 0"
+"This peer does not support TLS/TCP and DTLS/SCTP. This is the default value, if the AVP is omitted."
+    default NO_INBAND_SECURITY
+
+
+; Type: Interpreted Constraints
+; Id: cea-inband-security-id-default
+; AVP: Inband-Security-Id
+; Command: Capabilities-Exchange-Answer
 ; Section: 6.10
 "NO_INBAND_SECURITY 0"
 "This peer does not support TLS/TCP and DTLS/SCTP. This is the default value, if the AVP is omitted."
@@ -224,6 +271,15 @@
     present-if Result-Code = DIAMETER_REDIRECT_INDICATION
 
 
+; Type: Interpreted Constraints
+; Id: redirect-host-usage-default
+; AVP: Redirect-Host-Usage
+; Section: 6.13
+"DONT_CACHE 0"
+"The host specified in the Redirect-Host AVP SHOULD NOT be cached. This is the default value."
+    default DONT_CACHE
+
+
 ;; As Redirect-Host's; a non-zero Redirect-Host-Usage is any but
 ;; DONT_CACHE (0, section 6.13).
 ; Type: Interpreted Constraints
@@ -248,7 +304,10 @@
 ;; MUST carry a Failed-AVP (DIAMETER_INVALID_AVP_LENGTH's and
 ;; DIAMETER_INVALID_AVP_BIT_COMBO's in DIAMETER_INVALID_AVP_VALUE's words),
 ;; read in every answer of any application, the <answer-message> among them;
-;; DIAMETER_MISSING_AVP's "SHOULD be included" is not read.
+;; DIAMETER_MISSING_AVP's "SHOULD be included" is not read. What the
+;; Failed-AVP holds, the request's offending AVP or an example of the
+;; missing one, is the request's against its command's definition, which no
+;; rule compares.
 ; Type: Interpreted Constraints
 ; Id: answer-failed-avp-with-the-error
 ; AVP: Failed-AVP
@@ -270,6 +329,9 @@
         DIAMETER_INVALID_AVP_VALUE, DIAMETER_CONTRADICTING_AVPS,
         DIAMETER_AVP_NOT_ALLOWED, DIAMETER_AVP_OCCURS_TOO_MANY_TIMES,
         DIAMETER_INVALID_AVP_LENGTH, DIAMETER_INVALID_AVP_BIT_COMBO
+"DIAMETER_MISSING_AVP 5005"
+"The Failed-AVP AVP MUST contain an example of the missing AVP complete with the Vendor-Id if applicable."
+    text-only
 
 
 ;; As clause 7.1's: only where another host set the Result-Code.
@@ -279,6 +341,20 @@
 ; Section: 7.4
 "This AVP contains the identity of the Diameter host that sent the Result-Code AVP to a value other than 2001 (Success), only if the host setting the Result-Code is different from the one encoded in the Origin-Host AVP. This AVP is intended to be used for troubleshooting purposes, and it MUST be set when the Result-Code AVP indicates a failure."
     text-only
+
+
+;; In every answer of any application: a Result-Code where it holds no
+;; Experimental-Result. An IETF application's answers print { Result-Code }
+;; and keep it; "either one ... or one" is not read as excluding both, which
+;; section 7.2's <answer-message> prints, { Result-Code } beside an
+;; [ Experimental-Result ].
+; Type: Interpreted Constraints
+; Id: answer-result-code-or-experimental-result
+; AVP: Result-Code
+; Messages: answers
+; Section: 7.6
+"All Diameter answer messages defined in vendor-specific applications MUST include either one Result-Code AVP or one Experimental-Result AVP."
+    present-if not Experimental-Result
 
 
 ;; The server's intent, which the answer does not show.
@@ -299,8 +375,9 @@
     text-only
 
 
-;; The identity is DiameterIdentity's, up to the first ";"; the session
-;; spans messages.
+;; The identity is DiameterIdentity's, up to the first ";", the remainder
+;; after it, which "MAY be any sequence" the client keeps unique, not empty;
+;; the session spans messages.
 ; Type: Interpreted Constraints
 ; Id: session-id-the-senders-identity
 ; AVP: Session-Id
@@ -322,14 +399,28 @@
     text-only
 
 
-;; The applications' auth answers, which carry the two; the base
-;; protocol's answers carry neither (table 10.1).
+; Type: Interpreted Constraints
+; Id: auth-session-state-default
+; AVP: Auth-Session-State
+; Section: 8.11
+"STATE_MAINTAINED 0"
+"This value is used to specify that session state is being maintained, and the access device MUST issue a session termination message when service to the user is terminated. This is the default value."
+    default STATE_MAINTAINED
+
+
+;; In every answer of any application, the applications' auth answers
+;; carrying the two; the base protocol's answers carry neither (table 10.1).
+;; A value of all ones means, as the AVP's absence does, that no re-auth is
+;; expected (section 8.9), so no action upon its expiration, and is not read
+;; as positive here. AUTHORIZE_ONLY's default is for an answer whose
+;; Authorization-Lifetime is zero or all ones.
 ; Type: Interpreted Constraints
 ; Id: re-auth-request-type-with-a-lifetime
 ; AVP: Re-Auth-Request-Type
+; Messages: answers
 ; Section: 8.12
 "If the answer message contains an Authorization-Lifetime AVP with a positive value, the Re-Auth-Request-Type AVP MUST be present in an answer message."
-    text-only
+    present-if Authorization-Lifetime in 1..4294967294
 
 
 ;; Two values compared.
@@ -350,14 +441,18 @@
     text-only
 
 
-;; An earlier answer's Session-Binding.
+;; An earlier answer's Session-Binding, and of an accounting message's
+;; Destination-Host whether it is known.
 ; Type: Interpreted Constraints
 ; Id: destination-host-session-binding
 ; AVP: Destination-Host
 ; Section: 8.17
 "When set, future re-auth messages for this session MUST NOT include the Destination-Host AVP."
+"When cleared, the default value, the Destination-Host AVP MUST be present in all re-auth messages for this session."
 "When set, the STR message for this session MUST NOT include the Destination-Host AVP."
+"When cleared, the default value, the Destination-Host AVP MUST be present in the STR message for this session."
 "When set, all accounting messages for this session MUST NOT include the Destination-Host AVP."
+"When cleared, the default value, the Destination-Host AVP, if known, MUST be present in all accounting messages for this session."
     text-only
 
 
@@ -380,13 +475,26 @@
     text-only
 
 
-;; The service accounted.
+;; The service accounted, and the record's place in the session's sequence.
 ; Type: Interpreted Constraints
 ; Id: acr-accounting-record-type-the-service
 ; AVP: Accounting-Record-Type
 ; Command: Accounting-Request
 ; Section: 9.5
 "If the accounted service is a one-time event, meaning that the start and stop of the event are simultaneous, then the Accounting-Record-Type AVP MUST be present and set to the value EVENT_RECORD."
+    text-only
+"When the initial Accounting-Request for a given session is sent, the Accounting-Record-Type AVP MUST be set to the value START_RECORD. When the last Accounting-Request is sent, the value MUST be STOP_RECORD."
+    text-only
+
+
+;; An earlier answer, and the session's later messages.
+; Type: Interpreted Constraints
+; Id: acct-multi-session-id-in-later-records
+; AVP: Acct-Multi-Session-Id
+; Section: 9.6
+"The access device MUST then include the Acct-Multi-Session-Id AVP in all subsequent accounting messages."
+    text-only
+"Its contents are implementation specific, but the MUST be globally unique across other Acct-Multi-Session-Ids and MUST NOT change during the life of a session."
     text-only
 
 
@@ -1034,6 +1142,16 @@
 
 
 ; Type: Interpreted Constraints
+; Id: dpr-inband-security-id-table-absent
+; AVP: Inband-Security-Id
+; Command: Disconnect-Peer-Request
+; Section: 10.1
+"0 The AVP MUST NOT be present in the message."
+"Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+    absent
+
+
+; Type: Interpreted Constraints
 ; Id: dpr-multi-round-time-out-table-absent
 ; AVP: Multi-Round-Time-Out
 ; Command: Disconnect-Peer-Request
@@ -1043,14 +1161,17 @@
     absent
 
 
+;; Section 8.16 lets Origin-State-Id "be included in any Diameter message,
+;; including CER", where the table's cell has "0": neither is read over the
+;; other (docs/constraints.md).
 ; Type: Interpreted Constraints
-; Id: dpr-origin-state-id-table-absent
+; Id: dpr-origin-state-id-table-disputed
 ; AVP: Origin-State-Id
 ; Command: Disconnect-Peer-Request
 ; Section: 10.1
 "0 The AVP MUST NOT be present in the message."
 "Origin-State-Id |0-1|0-1|0 |0 |0-1|0-1|0-1|0-1|0-1|0-1|0-1|0-1|"
-    absent
+    text-only
 
 
 ; Type: Interpreted Constraints
@@ -1356,6 +1477,16 @@
 
 
 ; Type: Interpreted Constraints
+; Id: dpa-inband-security-id-table-absent
+; AVP: Inband-Security-Id
+; Command: Disconnect-Peer-Answer
+; Section: 10.1
+"0 The AVP MUST NOT be present in the message."
+"Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+    absent
+
+
+; Type: Interpreted Constraints
 ; Id: dpa-multi-round-time-out-table-absent
 ; AVP: Multi-Round-Time-Out
 ; Command: Disconnect-Peer-Answer
@@ -1365,14 +1496,17 @@
     absent
 
 
+;; Section 8.16 lets Origin-State-Id "be included in any Diameter message,
+;; including CER", where the table's cell has "0": neither is read over the
+;; other (docs/constraints.md).
 ; Type: Interpreted Constraints
-; Id: dpa-origin-state-id-table-absent
+; Id: dpa-origin-state-id-table-disputed
 ; AVP: Origin-State-Id
 ; Command: Disconnect-Peer-Answer
 ; Section: 10.1
 "0 The AVP MUST NOT be present in the message."
 "Origin-State-Id |0-1|0-1|0 |0 |0-1|0-1|0-1|0-1|0-1|0-1|0-1|0-1|"
-    absent
+    text-only
 
 
 ; Type: Interpreted Constraints
@@ -1684,6 +1818,16 @@
 ; Section: 10.1
 "0 The AVP MUST NOT be present in the message."
 "Host-IP-Address |1+ |1+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+    absent
+
+
+; Type: Interpreted Constraints
+; Id: dwr-inband-security-id-table-absent
+; AVP: Inband-Security-Id
+; Command: Device-Watchdog-Request
+; Section: 10.1
+"0 The AVP MUST NOT be present in the message."
+"Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
     absent
 
 
@@ -2000,6 +2144,16 @@
 
 
 ; Type: Interpreted Constraints
+; Id: dwa-inband-security-id-table-absent
+; AVP: Inband-Security-Id
+; Command: Device-Watchdog-Answer
+; Section: 10.1
+"0 The AVP MUST NOT be present in the message."
+"Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+    absent
+
+
+; Type: Interpreted Constraints
 ; Id: dwa-multi-round-time-out-table-absent
 ; AVP: Multi-Round-Time-Out
 ; Command: Device-Watchdog-Answer
@@ -2292,6 +2446,16 @@
 
 
 ; Type: Interpreted Constraints
+; Id: rar-inband-security-id-table-absent
+; AVP: Inband-Security-Id
+; Command: Re-Auth-Request
+; Section: 10.1
+"0 The AVP MUST NOT be present in the message."
+"Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+    absent
+
+
+; Type: Interpreted Constraints
 ; Id: rar-multi-round-time-out-table-absent
 ; AVP: Multi-Round-Time-Out
 ; Command: Re-Auth-Request
@@ -2544,6 +2708,16 @@
 
 
 ; Type: Interpreted Constraints
+; Id: raa-inband-security-id-table-absent
+; AVP: Inband-Security-Id
+; Command: Re-Auth-Answer
+; Section: 10.1
+"0 The AVP MUST NOT be present in the message."
+"Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+    absent
+
+
+; Type: Interpreted Constraints
 ; Id: raa-multi-round-time-out-table-absent
 ; AVP: Multi-Round-Time-Out
 ; Command: Re-Auth-Answer
@@ -2792,6 +2966,16 @@
 ; Section: 10.1
 "0 The AVP MUST NOT be present in the message."
 "Host-IP-Address |1+ |1+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+    absent
+
+
+; Type: Interpreted Constraints
+; Id: asr-inband-security-id-table-absent
+; AVP: Inband-Security-Id
+; Command: Abort-Session-Request
+; Section: 10.1
+"0 The AVP MUST NOT be present in the message."
+"Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
     absent
 
 
@@ -3058,6 +3242,16 @@
 
 
 ; Type: Interpreted Constraints
+; Id: asa-inband-security-id-table-absent
+; AVP: Inband-Security-Id
+; Command: Abort-Session-Answer
+; Section: 10.1
+"0 The AVP MUST NOT be present in the message."
+"Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+    absent
+
+
+; Type: Interpreted Constraints
 ; Id: asa-multi-round-time-out-table-absent
 ; AVP: Multi-Round-Time-Out
 ; Command: Abort-Session-Answer
@@ -3300,6 +3494,16 @@
 
 
 ; Type: Interpreted Constraints
+; Id: str-inband-security-id-table-absent
+; AVP: Inband-Security-Id
+; Command: Session-Termination-Request
+; Section: 10.1
+"0 The AVP MUST NOT be present in the message."
+"Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+    absent
+
+
+; Type: Interpreted Constraints
 ; Id: str-multi-round-time-out-table-absent
 ; AVP: Multi-Round-Time-Out
 ; Command: Session-Termination-Request
@@ -3538,6 +3742,16 @@
 ; Section: 10.1
 "0 The AVP MUST NOT be present in the message."
 "Host-IP-Address |1+ |1+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+    absent
+
+
+; Type: Interpreted Constraints
+; Id: sta-inband-security-id-table-absent
+; AVP: Inband-Security-Id
+; Command: Session-Termination-Answer
+; Section: 10.1
+"0 The AVP MUST NOT be present in the message."
+"Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
     absent
 
 

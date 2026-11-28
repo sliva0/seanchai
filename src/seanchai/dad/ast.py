@@ -1474,8 +1474,8 @@ class Codec(enum.StrEnum):
       alphabet, four to a group, the last group padded with `=` (TS 29.214
       clause 5.3.77).
     - `session-id`: a Session-Id's text, the sender's DiameterIdentity
-      first, then nothing or a `;` and any text (RFC 6733 clauses 8.8 and
-      9.8.5), `aaa.example.com;1876543210;523`.
+      first, then a `;` and any text but none, the remainder (RFC 6733
+      clauses 8.8 and 9.8.5), `aaa.example.com;1876543210;523`.
     - `element`: an information element another document defines, carried
       whole: `document`, and the `clause` and `element` name where the
       clause gives them. Checked no further than a length rule states.

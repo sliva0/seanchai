@@ -4,6 +4,24 @@
 ; Link: https://www.rfc-editor.org/rfc/rfc6733.txt
 
 
+; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#cer-auth-application-id-relay)
+; AVP: Auth-Application-Id
+; Command: Capabilities-Exchange-Request
+; Section: 2.4
+; Page: 24
+"Relay and redirect agents MUST advertise the Relay Application ID, while all other Diameter nodes MUST advertise locally supported applications."
+    text-only
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#cea-auth-application-id-relay)
+; AVP: Auth-Application-Id
+; Command: Capabilities-Exchange-Answer
+; Section: 2.4
+; Page: 24
+"Relay and redirect agents MUST advertise the Relay Application ID, while all other Diameter nodes MUST advertise locally supported applications."
+    text-only
+
+
 ; Type: Application Scope ;; inserted: (RFC6733.py#application-id-common)
 ; Name: Diameter common message
 ; Section: 2.5
@@ -450,6 +468,14 @@ Disconnect-Cause ::= < Enumerated AVP header: 273 >
     absent
 
 
+; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#route-record-appended-by-an-agent)
+; AVP: Route-Record
+; Section: 6.1.9
+; Page: 79
+"A relay or proxy agent MUST append a Route-Record AVP to all requests forwarded. The AVP contains the identity of the peer from which the request was received."
+    text-only
+
+
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#answer-session-id-the-requests)
 ; AVP: Session-Id
 ; Messages: answers
@@ -538,8 +564,19 @@ NO_INBAND_SECURITY = 0
 TLS                = 1
 
 
-; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#inband-security-id-default)
+; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#cer-inband-security-id-default)
 ; AVP: Inband-Security-Id
+; Command: Capabilities-Exchange-Request
+; Section: 6.10
+; Page: 84
+"NO_INBAND_SECURITY 0"
+"This peer does not support TLS/TCP and DTLS/SCTP. This is the default value, if the AVP is omitted."
+    default NO_INBAND_SECURITY
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#cea-inband-security-id-default)
+; AVP: Inband-Security-Id
+; Command: Capabilities-Exchange-Answer
 ; Section: 6.10
 ; Page: 84
 "NO_INBAND_SECURITY 0"
@@ -597,6 +634,15 @@ Redirect-Host-Usage ::= < Enumerated AVP header: 261 >
         ALL_APPLICATION       = 4
         ALL_HOST              = 5
         ALL_USER              = 6
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#redirect-host-usage-default)
+; AVP: Redirect-Host-Usage
+; Section: 6.13
+; Page: 85
+"DONT_CACHE 0"
+"The host specified in the Redirect-Host AVP SHOULD NOT be cached. This is the default value."
+    default DONT_CACHE
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#redirect-max-cache-time-redirect-indication)
@@ -677,6 +723,9 @@ DIAMETER_NO_COMMON_SECURITY        = 5017 ; 7.1.5
         DIAMETER_INVALID_AVP_VALUE, DIAMETER_CONTRADICTING_AVPS,
         DIAMETER_AVP_NOT_ALLOWED, DIAMETER_AVP_OCCURS_TOO_MANY_TIMES,
         DIAMETER_INVALID_AVP_LENGTH, DIAMETER_INVALID_AVP_BIT_COMBO
+"DIAMETER_MISSING_AVP 5005"
+"The Failed-AVP AVP MUST contain an example of the missing AVP complete with the Vendor-Id if applicable."
+    text-only
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#error-reporting-host-a-failure)
@@ -702,6 +751,15 @@ Failed-AVP ::= < AVP header: 279 >
 Experimental-Result ::= < AVP header: 297 >
         { Vendor-Id }
         { Experimental-Result-Code }
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#answer-result-code-or-experimental-result)
+; AVP: Result-Code
+; Messages: answers
+; Section: 7.6
+; Page: 97
+"All Diameter answer messages defined in vendor-specific applications MUST include either one Result-Code AVP or one Experimental-Result AVP."
+    present-if not Experimental-Result
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#authorization-lifetime-extendable)
@@ -759,6 +817,15 @@ Auth-Session-State ::= < Enumerated AVP header: 277 >
         NO_STATE_MAINTAINED = 1
 
 
+; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#auth-session-state-default)
+; AVP: Auth-Session-State
+; Section: 8.11
+; Page: 118
+"STATE_MAINTAINED 0"
+"This value is used to specify that session state is being maintained, and the access device MUST issue a session termination message when service to the user is terminated. This is the default value."
+    default STATE_MAINTAINED
+
+
 ; Type: Enumerated AVP
 ; Name: Re-Auth-Request-Type
 ; Section: 8.12
@@ -770,10 +837,11 @@ Re-Auth-Request-Type ::= < Enumerated AVP header: 285 >
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#re-auth-request-type-with-a-lifetime)
 ; AVP: Re-Auth-Request-Type
+; Messages: answers
 ; Section: 8.12
 ; Page: 118
 "If the answer message contains an Authorization-Lifetime AVP with a positive value, the Re-Auth-Request-Type AVP MUST be present in an answer message."
-    text-only
+    present-if Authorization-Lifetime in 1..4294967294
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#session-timeout-not-below-the-lifetime)
@@ -824,8 +892,11 @@ ACCOUNTING = 2
 ; Section: 8.17
 ; Page: 120
 "When set, future re-auth messages for this session MUST NOT include the Destination-Host AVP."
+"When cleared, the default value, the Destination-Host AVP MUST be present in all re-auth messages for this session."
 "When set, the STR message for this session MUST NOT include the Destination-Host AVP."
+"When cleared, the default value, the Destination-Host AVP MUST be present in the STR message for this session."
 "When set, all accounting messages for this session MUST NOT include the Destination-Host AVP."
+"When cleared, the default value, the Destination-Host AVP, if known, MUST be present in all accounting messages for this session."
     text-only
 
 
@@ -863,6 +934,18 @@ Session-Server-Failover ::= < Enumerated AVP header: 271 >
 ; Section: 9.5
 ; Page: 125
 "If the accounted service is a one-time event, meaning that the start and stop of the event are simultaneous, then the Accounting-Record-Type AVP MUST be present and set to the value EVENT_RECORD."
+    text-only
+"When the initial Accounting-Request for a given session is sent, the Accounting-Record-Type AVP MUST be set to the value START_RECORD. When the last Accounting-Request is sent, the value MUST be STOP_RECORD."
+    text-only
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#acct-multi-session-id-in-later-records)
+; AVP: Acct-Multi-Session-Id
+; Section: 9.6
+; Page: 126
+"The access device MUST then include the Acct-Multi-Session-Id AVP in all subsequent accounting messages."
+    text-only
+"Its contents are implementation specific, but the MUST be globally unique across other Acct-Multi-Session-Ids and MUST NOT change during the life of a session."
     text-only
 
 
@@ -1522,6 +1605,16 @@ Accounting-Realtime-Required ::= < Enumerated AVP header: 483 >
     absent
 
 
+; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#dpr-inband-security-id-table-absent)
+; AVP: Inband-Security-Id
+; Command: Disconnect-Peer-Request
+; Section: 10.1
+; Page: 133
+"0 The AVP MUST NOT be present in the message."
+"Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+    absent
+
+
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#dpr-multi-round-time-out-table-absent)
 ; AVP: Multi-Round-Time-Out
 ; Command: Disconnect-Peer-Request
@@ -1532,14 +1625,14 @@ Accounting-Realtime-Required ::= < Enumerated AVP header: 483 >
     absent
 
 
-; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#dpr-origin-state-id-table-absent)
+; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#dpr-origin-state-id-table-disputed)
 ; AVP: Origin-State-Id
 ; Command: Disconnect-Peer-Request
 ; Section: 10.1
 ; Page: 133
 "0 The AVP MUST NOT be present in the message."
 "Origin-State-Id |0-1|0-1|0 |0 |0-1|0-1|0-1|0-1|0-1|0-1|0-1|0-1|"
-    absent
+    text-only
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#dpr-product-name-table-absent)
@@ -1842,6 +1935,16 @@ Accounting-Realtime-Required ::= < Enumerated AVP header: 483 >
     absent
 
 
+; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#dpa-inband-security-id-table-absent)
+; AVP: Inband-Security-Id
+; Command: Disconnect-Peer-Answer
+; Section: 10.1
+; Page: 133
+"0 The AVP MUST NOT be present in the message."
+"Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+    absent
+
+
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#dpa-multi-round-time-out-table-absent)
 ; AVP: Multi-Round-Time-Out
 ; Command: Disconnect-Peer-Answer
@@ -1852,14 +1955,14 @@ Accounting-Realtime-Required ::= < Enumerated AVP header: 483 >
     absent
 
 
-; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#dpa-origin-state-id-table-absent)
+; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#dpa-origin-state-id-table-disputed)
 ; AVP: Origin-State-Id
 ; Command: Disconnect-Peer-Answer
 ; Section: 10.1
 ; Page: 133
 "0 The AVP MUST NOT be present in the message."
 "Origin-State-Id |0-1|0-1|0 |0 |0-1|0-1|0-1|0-1|0-1|0-1|0-1|0-1|"
-    absent
+    text-only
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#dpa-product-name-table-absent)
@@ -2169,6 +2272,16 @@ Accounting-Realtime-Required ::= < Enumerated AVP header: 483 >
 ; Page: 133
 "0 The AVP MUST NOT be present in the message."
 "Host-IP-Address |1+ |1+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+    absent
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#dwr-inband-security-id-table-absent)
+; AVP: Inband-Security-Id
+; Command: Device-Watchdog-Request
+; Section: 10.1
+; Page: 133
+"0 The AVP MUST NOT be present in the message."
+"Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
     absent
 
 
@@ -2482,6 +2595,16 @@ Accounting-Realtime-Required ::= < Enumerated AVP header: 483 >
     absent
 
 
+; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#dwa-inband-security-id-table-absent)
+; AVP: Inband-Security-Id
+; Command: Device-Watchdog-Answer
+; Section: 10.1
+; Page: 133
+"0 The AVP MUST NOT be present in the message."
+"Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+    absent
+
+
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#dwa-multi-round-time-out-table-absent)
 ; AVP: Multi-Round-Time-Out
 ; Command: Device-Watchdog-Answer
@@ -2772,6 +2895,16 @@ Accounting-Realtime-Required ::= < Enumerated AVP header: 483 >
     absent
 
 
+; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#rar-inband-security-id-table-absent)
+; AVP: Inband-Security-Id
+; Command: Re-Auth-Request
+; Section: 10.1
+; Page: 133
+"0 The AVP MUST NOT be present in the message."
+"Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+    absent
+
+
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#rar-multi-round-time-out-table-absent)
 ; AVP: Multi-Round-Time-Out
 ; Command: Re-Auth-Request
@@ -3022,6 +3155,16 @@ Accounting-Realtime-Required ::= < Enumerated AVP header: 483 >
     absent
 
 
+; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#raa-inband-security-id-table-absent)
+; AVP: Inband-Security-Id
+; Command: Re-Auth-Answer
+; Section: 10.1
+; Page: 133
+"0 The AVP MUST NOT be present in the message."
+"Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+    absent
+
+
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#raa-multi-round-time-out-table-absent)
 ; AVP: Multi-Round-Time-Out
 ; Command: Re-Auth-Answer
@@ -3269,6 +3412,16 @@ Accounting-Realtime-Required ::= < Enumerated AVP header: 483 >
 ; Page: 133
 "0 The AVP MUST NOT be present in the message."
 "Host-IP-Address |1+ |1+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+    absent
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#asr-inband-security-id-table-absent)
+; AVP: Inband-Security-Id
+; Command: Abort-Session-Request
+; Section: 10.1
+; Page: 133
+"0 The AVP MUST NOT be present in the message."
+"Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
     absent
 
 
@@ -3532,6 +3685,16 @@ Accounting-Realtime-Required ::= < Enumerated AVP header: 483 >
     absent
 
 
+; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#asa-inband-security-id-table-absent)
+; AVP: Inband-Security-Id
+; Command: Abort-Session-Answer
+; Section: 10.1
+; Page: 133
+"0 The AVP MUST NOT be present in the message."
+"Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+    absent
+
+
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#asa-multi-round-time-out-table-absent)
 ; AVP: Multi-Round-Time-Out
 ; Command: Abort-Session-Answer
@@ -3772,6 +3935,16 @@ Accounting-Realtime-Required ::= < Enumerated AVP header: 483 >
     absent
 
 
+; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#str-inband-security-id-table-absent)
+; AVP: Inband-Security-Id
+; Command: Session-Termination-Request
+; Section: 10.1
+; Page: 133
+"0 The AVP MUST NOT be present in the message."
+"Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+    absent
+
+
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#str-multi-round-time-out-table-absent)
 ; AVP: Multi-Round-Time-Out
 ; Command: Session-Termination-Request
@@ -4009,6 +4182,16 @@ Accounting-Realtime-Required ::= < Enumerated AVP header: 483 >
 ; Page: 133
 "0 The AVP MUST NOT be present in the message."
 "Host-IP-Address |1+ |1+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+    absent
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#sta-inband-security-id-table-absent)
+; AVP: Inband-Security-Id
+; Command: Session-Termination-Answer
+; Section: 10.1
+; Page: 133
+"0 The AVP MUST NOT be present in the message."
+"Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
     absent
 
 

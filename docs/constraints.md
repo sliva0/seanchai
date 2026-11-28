@@ -195,7 +195,7 @@ name. A layout no clause states is not here.
 | `time-zone` | a sign and decimal digits, the offset from UTC in 15 minutes: `+8`, a zero offset `+0`, never `-0` | TS 29.272 clause 7.3.163 |
 | `mac-address` | a 6-octet MAC address as text, each octet two upper-case hexadecimal digits, joined by dashes: `00-10-A4-23-19-C0` | TS 29.273 clauses 5.2.3.23 and 5.2.3.30 |
 | `ip-filter` | an IPFilterRule as TS 29.212 restricts it: `permit`, `in` or `out`, a protocol number or `ip`, `from` a source and `to` a destination, each `any`, `assigned` or an IPv4 or IPv6 number with an optional mask width, then optional ports, a list of ports and port ranges; no options, no `!`. A clause restricting it further says so after the codec: the direction (`out`), and for the source (`from`) and the destination (`to`) the keywords the address may be, `any`, `assigned`, both or neither, and the ports `port` (one) or `port-or-range` (one port or one range), so that `encoding ip-filter out from any to assigned` admits `permit out 17 from 192.0.2.10/32 5060 to assigned` and refuses `permit out ip from any to any` | RFC 6733 clause 4.3.1, as TS 29.212 clause 5.3.34 restricts it; further, TS 29.212 clauses 5.3.13, 5.3.54 and 5.4.2, TS 29.214 clause 5.3.8, ETSI TS 183 017 clause 7.3.17 |
-| `session-id` | a Session-Id's text: the sender's DiameterIdentity (a host name in ASCII, its labels of letters, digits and inner hyphens, at most 63 octets each and 255 in all), then nothing or a `;` and any text: `aaa.example.com;1876543210;523` | RFC 6733 clauses 8.8 and 9.8.5 |
+| `session-id` | a Session-Id's text: the sender's DiameterIdentity (a host name in ASCII, its labels of letters, digits and inner hyphens, at most 63 octets each and 255 in all), then a `;` and the remainder, any text but none: `aaa.example.com;1876543210;523` | RFC 6733 clauses 8.8 and 9.8.5 |
 | `base64` | text in base64: characters of its alphabet, four to a group, the last group padded with `=`: `c2VhbmNoYWk=` | RFC 4648 clause 4, as TS 29.214 clause 5.3.77 names it |
 | `element` | another document's information element, carried whole: its document, and the clause and name of the element | the cited document, as the element registry reads it ([below](#elements)) |
 
@@ -2050,7 +2050,7 @@ codes, which are what the HSS answers with.
 ## RFC 6733
 
 RFC 6733 is read for what it says of the base protocol's AVPs and its own
-commands: sections 3 to 9, and section 10.1's occurrence table. The base
+commands: sections 2.4 to 9, and section 10.1's occurrence table. The base
 protocol's AVPs are read by every application, so a block with no scope says
 only what the RFC says of the AVP wherever it is sent; what it says of
 answer messages in general is read in every answer of any application
@@ -2062,23 +2062,23 @@ which no application's own print of a command shares
 
 | | |
 |---|---|
-| sections 5.3 to 9.8 (capabilities, routing, errors, sessions, accounting) | 39 blocks |
-| section 10.1's table, each "0" cell of an AVP the command's body admits only through `* [ AVP ]` | 321 blocks |
-| blocks | 360: 332 within a command, 7 in every answer, 1 within a grouped AVP, 20 on an AVP wherever read |
-| readings | 363 |
+| sections 2.4 to 9.8 (applications, capabilities, routing, errors, sessions, accounting) | 47 blocks |
+| section 10.1's table, each "0" cell of an AVP the command's body admits only through `* [ AVP ]` | 331 blocks, 2 of them text-only |
+| blocks | 378: 346 within a command, 9 in every answer, 1 within a grouped AVP, 22 on an AVP wherever read |
+| readings | 384 |
 
 | Rules | |
 |---|---|
 | `encoding`, a codec | 2: `session-id` (Session-Id, Acct-Multi-Session-Id) |
 | `exclude` | 1: Supported-Vendor-Id 0 |
-| `default` | 1: Inband-Security-Id NO_INBAND_SECURITY |
+| `default` | 4: Inband-Security-Id NO_INBAND_SECURITY in CER and CEA (section 6.10), Redirect-Host-Usage DONT_CACHE (6.13), Auth-Session-State STATE_MAINTAINED (8.11) |
 | `members` | 1: `at-least-one`, Vendor-Specific-Application-Id's Auth- and Acct-Application-Id |
 | `excludes` | 1: the two within Vendor-Specific-Application-Id, exactly one of them |
-| `present-if` | 5, in every answer: Session-Id and Proxy-Info after the request's (section 6.2), Failed-AVP with the seven permanent failures whose clause requires one (7.1.5), Redirect-Host with DIAMETER_REDIRECT_INDICATION (6.12) and Redirect-Max-Cache-Time beside a Redirect-Host-Usage other than DONT_CACHE (6.14) |
+| `present-if` | 7, in every answer: Session-Id and Proxy-Info after the request's (section 6.2), Failed-AVP with the seven permanent failures whose clause requires one (7.1.5), Redirect-Host with DIAMETER_REDIRECT_INDICATION (6.12), Redirect-Max-Cache-Time beside a Redirect-Host-Usage other than DONT_CACHE (6.14), Result-Code where there is no Experimental-Result (7.6) and Re-Auth-Request-Type beside an Authorization-Lifetime of 1 to 4294967294 (8.12) |
 | `equals` | 2: Session-Id in every answer (section 6.2) and in ACA (9.7.2), the request's |
-| `absent` | 329: Destination-Host and Destination-Realm in every answer (sections 6.5, 6.6) and in CER, DPR and DWR, which cannot be proxied (6.1), and table 10.1's other "0" cells |
+| `absent` | 337: Destination-Host and Destination-Realm in every answer (sections 6.5, 6.6) and in CER, DPR and DWR, which cannot be proxied (6.1), and table 10.1's other "0" cells, Inband-Security-Id's among them in the ten commands after CER and CEA |
 | reading the request | 4: the answers' Session-Id and Proxy-Info, ACA's Session-Id |
-| `text-only` | 22 |
+| `text-only` | 30 |
 
 The header's fields and flags (sections 3 and 7.2: the version, the R, P, E
 and T bits, a protocol error's E bit, the P bit an answer shares with its
@@ -2086,47 +2086,73 @@ request) are what the Wireshark plugin checks of the header
 ([wireshark-plugin.md](wireshark-plugin.md#what-it-checks)), and no block
 reads them; nor sections 4.2 and 4.3.1's data formats, which the plugin
 checks by type. A Session-Id begins with its sender's DiameterIdentity,
-the `session-id` codec, whatever follows its first `;`. An answer with the E
+the `session-id` codec, then a `;` and the remainder, which "MAY be any
+sequence that the client can guarantee to be eternally unique" and so is
+not empty, whatever it holds. An answer with the E
 bit set conforms to section 7.2's `<answer-message>`, not to its command's
 CCF, and holds the rules in every answer that read no request: Redirect-Host
 and Redirect-Max-Cache-Time with DIAMETER_REDIRECT_INDICATION (sections
 6.12, 6.14), whose answer is a protocol error's and so sets the E bit
-(7.1.3), Destination-Host and Destination-Realm absent, and Failed-AVP with
-the permanent failures, which section 7.1.5 lets such an answer carry. The
-Session-Id and Proxy-Info echo holds of each command's answer, against its
-own request; an `<answer-message>` answers any, and is not held to one.
+(7.1.3), Destination-Host and Destination-Realm absent, Failed-AVP with
+the permanent failures, which section 7.1.5 lets such an answer carry, a
+Result-Code or an Experimental-Result (7.6) and Re-Auth-Request-Type
+beside a positive Authorization-Lifetime (8.12). The Session-Id and
+Proxy-Info echo holds of each command's answer, against its own request;
+an `<answer-message>` answers any, and is not held to one. The echo is of
+Proxy-Info's presence: its order and each one's contents no rule compares,
+an `equals` holding each of the answer's to every one of the request's.
+Section 7.6's "either one Result-Code AVP or one Experimental-Result AVP"
+is read as a Result-Code where there is no Experimental-Result, in every
+answer, an IETF application's printing `{ Result-Code }` already; not as
+excluding both, which section 7.2's `<answer-message>` prints, `{
+Result-Code }` beside `[ Experimental-Result ]`. A Re-Auth-Request-Type
+follows an Authorization-Lifetime of 1 to 4294967294: all ones means, as
+the AVP's absence does, that no re-auth is expected (section 8.9), and
+AUTHORIZE_ONLY's "default value if the AVP is not present in answer
+messages that include the Authorization-Lifetime" is for a lifetime of
+zero or all ones, which require none.
 
 The text-only rules are conditions on the transport (Host-IP-Address per
-address over SCTP), the node (an unsolicited agent-initiated request's
-Destination-Host, which host set a Result-Code for Error-Reporting-Host, a
-server's intent to extend an authorization), the session or an earlier
-message (Route-Record against the peer's CER, Auth-Session-State in a
-re-authorization, Origin-State-Id rising, Session-Binding's bits on later
-messages, Class carried on, a sub-session's identifier rising, the service an
-ACR accounts), two values compared (Session-Timeout and
-Authorization-Lifetime, an answer's Authorization-Lifetime and its request's),
-the header's Application-ID, which no rule reads (Auth-Application-Id,
-Acct-Application-Id and Vendor-Specific-Application-Id "MUST match the
-Application Id present in the Diameter message header", sections 6.8, 6.9,
-6.11), and the applications' auth answers (Re-Auth-Request-Type beside a
-positive Authorization-Lifetime, section 8.12), which no block of this file
-is scoped to.
+address over SCTP), the node (a relay or redirect agent's Relay Application
+ID in CER and CEA, section 2.4, an agent's Route-Record on a request it
+forwards, 6.1.9, an unsolicited agent-initiated request's Destination-Host,
+which host set a Result-Code for Error-Reporting-Host, a server's intent to
+extend an authorization), the session or an earlier message (Route-Record
+against the peer's CER, Auth-Session-State in a re-authorization,
+Origin-State-Id rising, Session-Binding's bits, set or cleared, on later
+messages, Class carried on, Acct-Multi-Session-Id in the later accounting
+messages and unchanged, a sub-session's identifier rising, the service an
+ACR accounts and its records' START, INTERIM and STOP sequence), two values
+compared (Session-Timeout and Authorization-Lifetime, an answer's
+Authorization-Lifetime and its request's), the request against its
+command's definition (DIAMETER_MISSING_AVP's Failed-AVP holding "an example
+of the missing AVP"), and the header's Application-ID, which no rule reads
+(Auth-Application-Id, Acct-Application-Id and Vendor-Specific-Application-Id
+"MUST match the Application Id present in the Diameter message header",
+sections 6.8, 6.9, 6.11).
 
 The document disagrees with itself where the corpus reads around it: table
 10.1 gives Inband-Security-Id "0" in CER and CEA, whose bodies print
 `* [ Inband-Security-Id ]` (sections 5.3.1, 5.3.2) and whose clause 6.10
-calls its use there "NOT RECOMMENDED", so no block reads the cells; and the
-table gives the RAR Acct-Interim-Interval and Accounting-Realtime-Required
-"0-1", which its body admits only through `* [ AVP ]`. Left unread: section
+calls its use there "NOT RECOMMENDED", so no block reads the two cells,
+where its other ten are read; the table gives Origin-State-Id "0" in DPR and
+DPA, where section 8.16 says it "MAY be included in any Diameter message,
+including CER", so the two cells are text-only, neither read over the
+other; and the table gives the RAR Acct-Interim-Interval and
+Accounting-Realtime-Required "0-1", which its body admits only through
+`* [ AVP ]`. Left unread: section
 10.2's accounting table, whose requirements it calls "guidelines, which may
 be expanded, and/or overridden by application-specific requirements";
-DIAMETER_MISSING_AVP's Failed-AVP, which "SHOULD be included"; clause 7.1.3's
+DIAMETER_MISSING_AVP's Failed-AVP, which "SHOULD be included"; section 6.1's
+request that cannot be proxied, read on RFC 6733's CER, DPR and DWR, where
+another document's (RFC 6737's Capabilities-Update-Request) would be its own
+reading; section 13.3's security-sensitive AVPs, sent "protected via
+mutually authenticated TLS or IPsec" and not "via intermediate nodes unless
+there is end-to-end security", the transport's and the route's; clause 7.1.3's
 "these errors MUST only be used in answer messages whose 'E' bit is set",
 which the plugin checks as the E bit's; the "MUST" sentences of what a node
 does on receipt (routing, loop detection, failover, the state machines of
-sections 5.6, 8.1 and 8.2); clause 7.6's Result-Code or Experimental-Result,
-which the base protocol's answers' bodies already require; and the IANA
-section's assignments.
+sections 5.6, 8.1 and 8.2); and the IANA section's assignments.
 
 ## RFC 4006
 

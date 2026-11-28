@@ -127,7 +127,9 @@ VECTORS = [
         True,
         id="session-optional",
     ),
-    pytest.param(Codec.SESSION_ID, b"aaa.example.com", True, id="session-identity"),
+    pytest.param(Codec.SESSION_ID, b"aaa.example.com", False, id="session-identity"),
+    pytest.param(Codec.SESSION_ID, b"aaa.example.com;", False, id="session-no-rest"),
+    pytest.param(Codec.SESSION_ID, b"aaa.example.com;;", True, id="session-semicolon"),
     pytest.param(Codec.SESSION_ID, b";1876543210;523", False, id="session-no-sender"),
     pytest.param(
         Codec.SESSION_ID, b"aaa_1.example.com;1", False, id="session-underscore"
@@ -199,7 +201,8 @@ def test_each_codec_reads_its_layout(codec, payload, holds):
 
 # A Session-Id's sender: the character set is checked last, as the weakest
 # of a DiameterIdentity's problems (RFC 6733 clause 4.3.1 says "FQDN"
-# without spelling out its characters), so a label's problem is said first.
+# without spelling out its characters), so a label's problem is said first;
+# then the ";" after it, and a remainder after that (clause 8.8).
 _SENDERS = [
     (b"cx_emulator;1", "not begun by its sender's: a character no host name holds"),
     (b"cx_emulator..example.com;1", "not begun by its sender's: an empty label"),
@@ -207,6 +210,9 @@ _SENDERS = [
         b"-cx_emulator.example.com;1",
         "not begun by its sender's: a label starting or ending in a hyphen",
     ),
+    (b"cx_emulator", "not begun by its sender's: a character no host name holds"),
+    (b"aaa.example.com", "no ';' after its sender's identity"),
+    (b"aaa.example.com;", "nothing after its sender's identity's ';'"),
 ]
 
 

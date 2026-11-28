@@ -26274,13 +26274,17 @@
      "kind": "interpret",
      "reason": "interpreted from clause 6.9: 'If present in a message other than CER and CEA, the value of the Acct-Application-Id AVP MUST match the Application Id present in the Diameter message header.'"
     },
+    "RFC6733.dadx#acct-multi-session-id-in-later-records": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 9.6: 'The access device MUST then include the Acct-Multi-Session-Id AVP in all subsequent accounting messages.'; 'Its contents are implementation specific, but the MUST be globally unique across other Acct-Multi-Session-Ids and MUST NOT change during the life of a session.'"
+    },
     "RFC6733.dadx#acct-multi-session-id-the-session-id-format": {
      "kind": "interpret",
      "reason": "interpreted from clause 9.8.5: 'The Acct-Multi-Session-Id AVP (AVP Code 50) is of type UTF8String, following the format specified in Section 8.8.'"
     },
     "RFC6733.dadx#acr-accounting-record-type-the-service": {
      "kind": "interpret",
-     "reason": "interpreted from clause 9.5: 'If the accounted service is a one-time event, meaning that the start and stop of the event are simultaneous, then the Accounting-Record-Type AVP MUST be present and set to the value EVENT_RECORD.'"
+     "reason": "interpreted from clause 9.5: 'If the accounted service is a one-time event, meaning that the start and stop of the event are simultaneous, then the Accounting-Record-Type AVP MUST be present and set to the value EVENT_RECORD.'; 'When the initial Accounting-Request for a given session is sent, the Accounting-Record-Type AVP MUST be set to the value START_RECORD. When the last Accounting-Request is sent, the value MUST be STOP_RECORD.'"
     },
     "RFC6733.dadx#acr-user-name-available": {
      "kind": "interpret",
@@ -26296,11 +26300,15 @@
     },
     "RFC6733.dadx#answer-failed-avp-with-the-error": {
      "kind": "interpret",
-     "reason": "interpreted from clause 7.1.5: 'DIAMETER_AVP_UNSUPPORTED 5001'; 'A Diameter message with this error MUST contain one or more Failed-AVP AVPs containing the AVPs that caused the failure.'; 'DIAMETER_INVALID_AVP_VALUE 5004'; 'A Diameter message indicating this error MUST include the offending AVPs within a Failed-AVP AVP.'; 'DIAMETER_CONTRADICTING_AVPS 5007'; 'The Failed-AVP AVP MUST be present, which contain the AVPs that contradicted each other.'; 'DIAMETER_AVP_NOT_ALLOWED 5008'; 'The Failed-AVP AVP MUST be included and contain a copy of the offending AVP.'; 'DIAMETER_AVP_OCCURS_TOO_MANY_TIMES 5009'; 'The Failed-AVP AVP MUST be included and contain a copy of the first instance of the offending AVP that exceeded the maximum number of occurrences.'; 'DIAMETER_INVALID_AVP_LENGTH 5014'; 'DIAMETER_INVALID_AVP_BIT_COMBO 5016'"
+     "reason": "interpreted from clause 7.1.5: 'DIAMETER_AVP_UNSUPPORTED 5001'; 'A Diameter message with this error MUST contain one or more Failed-AVP AVPs containing the AVPs that caused the failure.'; 'DIAMETER_INVALID_AVP_VALUE 5004'; 'A Diameter message indicating this error MUST include the offending AVPs within a Failed-AVP AVP.'; 'DIAMETER_CONTRADICTING_AVPS 5007'; 'The Failed-AVP AVP MUST be present, which contain the AVPs that contradicted each other.'; 'DIAMETER_AVP_NOT_ALLOWED 5008'; 'The Failed-AVP AVP MUST be included and contain a copy of the offending AVP.'; 'DIAMETER_AVP_OCCURS_TOO_MANY_TIMES 5009'; 'The Failed-AVP AVP MUST be included and contain a copy of the first instance of the offending AVP that exceeded the maximum number of occurrences.'; 'DIAMETER_INVALID_AVP_LENGTH 5014'; 'DIAMETER_INVALID_AVP_BIT_COMBO 5016'; 'DIAMETER_MISSING_AVP 5005'; 'The Failed-AVP AVP MUST contain an example of the missing AVP complete with the Vendor-Id if applicable.'"
     },
     "RFC6733.dadx#answer-proxy-info-the-requests": {
      "kind": "interpret",
      "reason": "interpreted from clause 6.2: 'Any Proxy-Info AVPs in the request MUST be added to the answer message, in the same order they were present in the request.'"
+    },
+    "RFC6733.dadx#answer-result-code-or-experimental-result": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.6: 'All Diameter answer messages defined in vendor-specific applications MUST include either one Result-Code AVP or one Experimental-Result AVP.'"
     },
     "RFC6733.dadx#answer-session-id-the-requests": {
      "kind": "interpret",
@@ -26353,6 +26361,10 @@
     "RFC6733.dadx#asa-host-ip-address-table-absent": {
      "kind": "interpret",
      "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Host-IP-Address |1+ |1+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |'"
+    },
+    "RFC6733.dadx#asa-inband-security-id-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |'"
     },
     "RFC6733.dadx#asa-multi-round-time-out-table-absent": {
      "kind": "interpret",
@@ -26454,6 +26466,10 @@
      "kind": "interpret",
      "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Host-IP-Address |1+ |1+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |'"
     },
+    "RFC6733.dadx#asr-inband-security-id-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |'"
+    },
     "RFC6733.dadx#asr-multi-round-time-out-table-absent": {
      "kind": "interpret",
      "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Multi-Round-Time-Out|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |'"
@@ -26514,6 +26530,10 @@
      "kind": "interpret",
      "reason": "interpreted from clause 6.8: 'If present in a message other than CER and CEA, the value of the Auth-Application-Id AVP MUST match the Application Id present in the Diameter message header.'"
     },
+    "RFC6733.dadx#auth-session-state-default": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 8.11: 'STATE_MAINTAINED 0'; 'This value is used to specify that session state is being maintained, and the access device MUST issue a session termination message when service to the user is terminated. This is the default value.'"
+    },
     "RFC6733.dadx#auth-session-state-not-in-re-authorization": {
      "kind": "interpret",
      "reason": "interpreted from clause 8: 'Note that the value NO_STATE_MAINTAINED MUST NOT be set in subsequent re-authorization requests and answers.'"
@@ -26533,6 +26553,10 @@
     "RFC6733.dadx#cea-acct-interim-interval-table-absent": {
      "kind": "interpret",
      "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | | | | | | |'"
+    },
+    "RFC6733.dadx#cea-auth-application-id-relay": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 2.4: 'Relay and redirect agents MUST advertise the Relay Application ID, while all other Diameter nodes MUST advertise locally supported applications.'"
     },
     "RFC6733.dadx#cea-auth-grace-period-table-absent": {
      "kind": "interpret",
@@ -26565,6 +26589,10 @@
     "RFC6733.dadx#cea-host-ip-address-per-address": {
      "kind": "interpret",
      "reason": "interpreted from clause 5.3.2: 'When Diameter is run over SCTP [RFC4960] or DTLS/SCTP [RFC6083], which allow connections to span multiple interfaces, hence, multiple IP addresses, the Capabilities-Exchange-Answer message MUST contain one Host-IP-Address AVP for each potential IP address that MAY be locally used when transmitting Diameter messages.'"
+    },
+    "RFC6733.dadx#cea-inband-security-id-default": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.10: 'NO_INBAND_SECURITY 0'; 'This peer does not support TLS/TCP and DTLS/SCTP. This is the default value, if the AVP is omitted.'"
     },
     "RFC6733.dadx#cea-multi-round-time-out-table-absent": {
      "kind": "interpret",
@@ -26626,6 +26654,10 @@
      "kind": "interpret",
      "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | | | | | | |'"
     },
+    "RFC6733.dadx#cer-auth-application-id-relay": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 2.4: 'Relay and redirect agents MUST advertise the Relay Application ID, while all other Diameter nodes MUST advertise locally supported applications.'"
+    },
     "RFC6733.dadx#cer-auth-grace-period-table-absent": {
      "kind": "interpret",
      "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Auth-Grace-Period |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |'"
@@ -26673,6 +26705,10 @@
     "RFC6733.dadx#cer-host-ip-address-per-address": {
      "kind": "interpret",
      "reason": "interpreted from clause 5.3.1: 'When Diameter is run over SCTP [RFC4960] or DTLS/SCTP [RFC6083], which allow for connections to span multiple interfaces and multiple IP addresses, the Capabilities-Exchange-Request message MUST contain one Host-IP-Address AVP for each potential IP address that MAY be locally used when transmitting Diameter messages.'"
+    },
+    "RFC6733.dadx#cer-inband-security-id-default": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.10: 'NO_INBAND_SECURITY 0'; 'This peer does not support TLS/TCP and DTLS/SCTP. This is the default value, if the AVP is omitted.'"
     },
     "RFC6733.dadx#cer-multi-round-time-out-table-absent": {
      "kind": "interpret",
@@ -26740,7 +26776,7 @@
     },
     "RFC6733.dadx#destination-host-session-binding": {
      "kind": "interpret",
-     "reason": "interpreted from clause 8.17: 'When set, future re-auth messages for this session MUST NOT include the Destination-Host AVP.'; 'When set, the STR message for this session MUST NOT include the Destination-Host AVP.'; 'When set, all accounting messages for this session MUST NOT include the Destination-Host AVP.'"
+     "reason": "interpreted from clause 8.17: 'When set, future re-auth messages for this session MUST NOT include the Destination-Host AVP.'; 'When cleared, the default value, the Destination-Host AVP MUST be present in all re-auth messages for this session.'; 'When set, the STR message for this session MUST NOT include the Destination-Host AVP.'; 'When cleared, the default value, the Destination-Host AVP MUST be present in the STR message for this session.'; 'When set, all accounting messages for this session MUST NOT include the Destination-Host AVP.'; 'When cleared, the default value, the Destination-Host AVP, if known, MUST be present in all accounting messages for this session.'"
     },
     "RFC6733.dadx#dpa-accounting-realtime-required-table-absent": {
      "kind": "interpret",
@@ -26794,11 +26830,15 @@
      "kind": "interpret",
      "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Host-IP-Address |1+ |1+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |'"
     },
+    "RFC6733.dadx#dpa-inband-security-id-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |'"
+    },
     "RFC6733.dadx#dpa-multi-round-time-out-table-absent": {
      "kind": "interpret",
      "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Multi-Round-Time-Out|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |'"
     },
-    "RFC6733.dadx#dpa-origin-state-id-table-absent": {
+    "RFC6733.dadx#dpa-origin-state-id-table-disputed": {
      "kind": "interpret",
      "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Origin-State-Id |0-1|0-1|0 |0 |0-1|0-1|0-1|0-1|0-1|0-1|0-1|0-1|'"
     },
@@ -26930,11 +26970,15 @@
      "kind": "interpret",
      "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Host-IP-Address |1+ |1+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |'"
     },
+    "RFC6733.dadx#dpr-inband-security-id-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |'"
+    },
     "RFC6733.dadx#dpr-multi-round-time-out-table-absent": {
      "kind": "interpret",
      "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Multi-Round-Time-Out|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |'"
     },
-    "RFC6733.dadx#dpr-origin-state-id-table-absent": {
+    "RFC6733.dadx#dpr-origin-state-id-table-disputed": {
      "kind": "interpret",
      "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Origin-State-Id |0-1|0-1|0 |0 |0-1|0-1|0-1|0-1|0-1|0-1|0-1|0-1|'"
     },
@@ -27057,6 +27101,10 @@
     "RFC6733.dadx#dwa-host-ip-address-table-absent": {
      "kind": "interpret",
      "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Host-IP-Address |1+ |1+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |'"
+    },
+    "RFC6733.dadx#dwa-inband-security-id-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |'"
     },
     "RFC6733.dadx#dwa-multi-round-time-out-table-absent": {
      "kind": "interpret",
@@ -27194,6 +27242,10 @@
      "kind": "interpret",
      "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Host-IP-Address |1+ |1+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |'"
     },
+    "RFC6733.dadx#dwr-inband-security-id-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |'"
+    },
     "RFC6733.dadx#dwr-multi-round-time-out-table-absent": {
      "kind": "interpret",
      "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Multi-Round-Time-Out|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |'"
@@ -27274,10 +27326,6 @@
      "kind": "interpret",
      "reason": "interpreted from clause 7.1: 'A non-successful Result-Code AVP (one containing a non-2xxx value other than DIAMETER_REDIRECT_INDICATION) MUST include the Error-Reporting-Host AVP if the host setting the Result-Code AVP is different from the identity encoded in the Origin-Host AVP.'"
     },
-    "RFC6733.dadx#inband-security-id-default": {
-     "kind": "interpret",
-     "reason": "interpreted from clause 6.10: 'NO_INBAND_SECURITY 0'; 'This peer does not support TLS/TCP and DTLS/SCTP. This is the default value, if the AVP is omitted.'"
-    },
     "RFC6733.dadx#origin-state-id-higher-after-a-reset": {
      "kind": "interpret",
      "reason": "interpreted from clause 8.16: 'A Diameter entity issuing this AVP MUST create a higher value for this AVP each time its state is reset.'"
@@ -27329,6 +27377,10 @@
     "RFC6733.dadx#raa-host-ip-address-table-absent": {
      "kind": "interpret",
      "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Host-IP-Address |1+ |1+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |'"
+    },
+    "RFC6733.dadx#raa-inband-security-id-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |'"
     },
     "RFC6733.dadx#raa-multi-round-time-out-table-absent": {
      "kind": "interpret",
@@ -27422,6 +27474,10 @@
      "kind": "interpret",
      "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Host-IP-Address |1+ |1+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |'"
     },
+    "RFC6733.dadx#rar-inband-security-id-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |'"
+    },
     "RFC6733.dadx#rar-multi-round-time-out-table-absent": {
      "kind": "interpret",
      "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Multi-Round-Time-Out|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |'"
@@ -27482,9 +27538,17 @@
      "kind": "interpret",
      "reason": "interpreted from clause 6.12: 'One or more instances of this AVP MUST be present if the answer message's 'E' bit is set and the Result-Code AVP is set to DIAMETER_REDIRECT_INDICATION.'"
     },
+    "RFC6733.dadx#redirect-host-usage-default": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.13: 'DONT_CACHE 0'; 'The host specified in the Redirect-Host AVP SHOULD NOT be cached. This is the default value.'"
+    },
     "RFC6733.dadx#redirect-max-cache-time-redirect-indication": {
      "kind": "interpret",
      "reason": "interpreted from clause 6.14: 'This AVP MUST be present in answer messages whose 'E' bit is set, whose Result-Code AVP is set to DIAMETER_REDIRECT_INDICATION, and whose Redirect-Host-Usage AVP set to a non-zero value.'"
+    },
+    "RFC6733.dadx#route-record-appended-by-an-agent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.1.9: 'A relay or proxy agent MUST append a Route-Record AVP to all requests forwarded. The AVP contains the identity of the peer from which the request was received.'"
     },
     "RFC6733.dadx#route-record-the-peers-origin-host": {
      "kind": "interpret",
@@ -27541,6 +27605,10 @@
     "RFC6733.dadx#sta-host-ip-address-table-absent": {
      "kind": "interpret",
      "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Host-IP-Address |1+ |1+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |'"
+    },
+    "RFC6733.dadx#sta-inband-security-id-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |'"
     },
     "RFC6733.dadx#sta-multi-round-time-out-table-absent": {
      "kind": "interpret",
@@ -27637,6 +27705,10 @@
     "RFC6733.dadx#str-host-ip-address-table-absent": {
      "kind": "interpret",
      "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Host-IP-Address |1+ |1+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |'"
+    },
+    "RFC6733.dadx#str-inband-security-id-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |'"
     },
     "RFC6733.dadx#str-multi-round-time-out-table-absent": {
      "kind": "interpret",

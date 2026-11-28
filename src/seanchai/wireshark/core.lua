@@ -815,11 +815,18 @@ local function codec_problem(codec, s, f)
       return "not six upper-case hexadecimal octets joined by '-'"
     end
   elseif codec == "session-id" then
-    -- RFC 6733 clause 8.8: the sender's DiameterIdentity, then ";" and any
-    -- text, or nothing.
+    -- RFC 6733 clause 8.8: the sender's DiameterIdentity, then ";" and the
+    -- remainder, any text but none.
     local problem = identity_problem(s:match("^[^;]*"))
     if problem then
       return "not begun by its sender's: " .. problem
+    end
+    local remainder = s:match("^[^;]*;(.*)$")
+    if not remainder then
+      return "no ';' after its sender's identity"
+    end
+    if remainder == "" then
+      return "nothing after its sender's identity's ';'"
     end
   elseif codec == "ip-filter" then
     return ip_filter_problem(s, f)
