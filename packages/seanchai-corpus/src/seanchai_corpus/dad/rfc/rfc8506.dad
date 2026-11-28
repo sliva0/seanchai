@@ -95,9 +95,9 @@
       * [ AVP ]
 
 
-; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#cca-rating-failed-failed-avp)
+; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#answer-rating-failed-failed-avp)
 ; AVP: Failed-AVP
-; Command: Credit-Control-Answer
+; Messages: answers
 ; Section: 4.1.3
 ; Page: 16
 "A CCA message with this error MUST contain one or more Failed-AVP AVPs containing the missing and/or unsupported AVPs that caused the failure."
@@ -119,6 +119,8 @@
 ; Section: 5.1.1
 ; Page: 18
 "When the Diameter Credit-Control client reports the used units and a tariff change has occurred during the reporting period, the Diameter Credit-Control client MUST separately itemize the units used before and after the tariff change."
+    text-only
+"If the client is unable to distinguish whether units straddling the tariff change were used before or after the tariff change, the credit-control client MUST itemize those units in a third category."
     text-only
 
 
@@ -196,6 +198,15 @@
     text-only
 
 
+; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#ccr-final-units-consumed-no-rating-input)
+; AVP: Service-Parameter-Info
+; Command: Credit-Control-Request
+; Section: 5.6.2
+; Page: 38
+"credit-control client MUST NOT include any rating-related AVPs in the request sent once all the final granted units have been consumed, as an indication to the server that (1) the requested final unit action started and (2) rating and money reservation are not required (when the Multiple-Services-Credit-Control AVP is used, the Service-Identifier AVP or the Rating-Group AVP is included to indicate the services concerned)."
+    text-only
+
+
 ; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#cca-final-units-consumed-validity-time)
 ; AVP: Validity-Time
 ; Command: Credit-Control-Answer
@@ -223,6 +234,15 @@
     present-if Requested-Action = PRICE_ENQUIRY
 
 
+; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#cca-price-enquiry-cost-information)
+; AVP: Cost-Information
+; Command: Credit-Control-Answer
+; Section: 6.1
+; Page: 45
+"The estimated cost of the requested service event is returned to the credit-control client in the Cost-Information AVP in the Credit-Control-Answer message."
+    present-if request/Requested-Action = PRICE_ENQUIRY and Result-Code = DIAMETER_SUCCESS
+
+
 ; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#ccr-check-balance-event-request)
 ; AVP: CC-Request-Type
 ; Command: Credit-Control-Request
@@ -239,6 +259,24 @@
 ; Page: 46
 "A Diameter Credit-Control client requesting a balance check MUST set the CC-Request-Type AVP equal to EVENT_REQUEST, include a Requested-Action AVP set to CHECK_BALANCE, and include the Subscription-Id AVP or Subscription-Id-Extension AVP in order to identify the end user in the credit-control server."
     present-if Requested-Action = CHECK_BALANCE and not Subscription-Id-Extension
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#cca-check-balance-result)
+; AVP: Check-Balance-Result
+; Command: Credit-Control-Answer
+; Section: 6.2
+; Page: 46
+"The result of the balance check (ENOUGH_CREDIT/NO_CREDIT) is returned to the credit-control client in the Check-Balance-Result AVP in the Credit-Control-Answer message."
+    present-if request/Requested-Action = CHECK_BALANCE and Result-Code = DIAMETER_SUCCESS
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#ccr-direct-debiting-event-request)
+; AVP: CC-Request-Type
+; Command: Credit-Control-Request
+; Section: 6.3
+; Page: 46
+"In the Credit-Control-Request message, the CC-Request-Type AVP is set to the value EVENT_REQUEST and the Requested-Action AVP is set to DIRECT_DEBITING."
+    values 4 if Requested-Action = DIRECT_DEBITING
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#ccr-refund-account-event-request)
@@ -381,6 +419,15 @@ Check-Balance-Result ::= < Enumerated AVP header: 422 >
         NO_CREDIT     = 1
 
 
+; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#cca-check-balance-result-applicable)
+; AVP: Check-Balance-Result
+; Command: Credit-Control-Answer
+; Section: 8.6
+; Page: 64
+"This AVP is applicable only when the Requested-Action AVP indicates CHECK_BALANCE in the Credit-Control-Request command."
+    requires request/Requested-Action = CHECK_BALANCE
+
+
 ; Type: Grouped AVP
 ; Name: Cost-Information
 ; Section: 8.7
@@ -519,6 +566,8 @@ Multiple-Services-Credit-Control ::= < AVP header: 456 >
 ; Page: 68
 "When both the Tariff-Time-Change AVP and the Tariff-Change-Usage AVP are present, the server MUST include two separate instances of the Multiple-Services-Credit-Control AVP with the Granted-Service-Unit AVP associated to the same service-identifier and/or rating-group."
     text-only
+"If the credit-control client does not include the Requested-Service-Unit AVP in a request command -- because, for instance, it has determined that the end user terminated the service -- the server MUST debit the used amount from the user's account but MUST NOT return a new quota in the corresponding answer."
+    text-only
 
 
 ; Type: Grouped AVP
@@ -600,6 +649,15 @@ Tariff-Change-Usage ::= < Enumerated AVP header: 452 >
     text-only
 
 
+; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#tariff-change-usage-indeterminate-used-units)
+; AVP: Tariff-Change-Usage
+; Within: Multiple-Services-Credit-Control
+; Section: 8.27
+; Page: 73
+"This value is to be used only in the Used-Service-Unit AVP and indicates the amount of resource units that straddle the tariff change (e.g., the metering process reports to the credit-control client in blocks of n octets, and one block straddled the tariff change)."
+    exclude 2
+
+
 ; Type: Grouped AVP
 ; Name: G-S-U-Pool-Reference
 ; Section: 8.30
@@ -640,6 +698,15 @@ Final-Unit-Indication ::= < AVP header: 430 >
 ; Page: 76
 "If the Final-Unit-Action AVP is set to TERMINATE, the Final-Unit-Indication group AVP MUST NOT contain any other AVPs."
     excludes Final-Unit-Action = TERMINATE and Restriction-Filter-Rule or Final-Unit-Action = TERMINATE and Filter-Id or Final-Unit-Action = TERMINATE and Redirect-Server
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#final-unit-indication-restrict-access-filters)
+; AVP: Restriction-Filter-Rule
+; Within: Final-Unit-Indication
+; Section: 8.34
+; Page: 76
+"If the Final-Unit-Action AVP is set to RESTRICT_ACCESS, either the Restriction-Filter-Rule AVP or the Filter-Id AVP SHOULD be present."
+    text-only
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#final-unit-indication-redirect-server)
@@ -717,7 +784,7 @@ Multiple-Services-Indicator ::= < Enumerated AVP header: 455 >
 ; Section: 8.40
 ; Page: 80
 "The absence of this AVP means that independent credit-control of multiple services is not supported."
-    default MULTIPLE_SERVICES_NOT_SUPPORTED
+    text-only
 
 
 ; Type: Enumerated AVP
@@ -750,9 +817,9 @@ Service-Parameter-Info ::= < AVP header: 440 >
         { Service-Parameter-Value }
 
 
-; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#cca-unknown-service-failed-avp)
+; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#answer-unknown-service-failed-avp)
 ; AVP: Failed-AVP
-; Command: Credit-Control-Answer
+; Messages: answers
 ; Section: 8.43
 ; Page: 82
 "A Credit-Control-Answer message with this error MUST contain one or more Failed-AVP AVPs containing the Service-Parameter-Info AVPs that caused the failure."
@@ -1100,6 +1167,15 @@ QoS-Final-Unit-Indication ::= < AVP header: 669 >
     present-if Final-Unit-Action = REDIRECT
 
 
+; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#qos-final-unit-indication-restrict-access-filters)
+; AVP: Filter-Rule
+; Within: QoS-Final-Unit-Indication
+; Section: 8.68
+; Page: 89
+"If the Final-Unit-Action AVP is set to RESTRICT_ACCESS, either the Filter-Rule AVP or the Filter-Id AVP SHOULD be present."
+    text-only
+
+
 ; Type: Value Table
 ; AVP: Result-Code
 ; Kind: result-codes
@@ -1112,25 +1188,15 @@ DIAMETER_USER_UNKNOWN                  = 5030 ; 9.2
 DIAMETER_RATING_FAILED                 = 5031 ; 9.2
 
 
-; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#cca-base-failed-avp)
+; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#answer-rating-failed-result-failed-avp)
 ; AVP: Failed-AVP
-; Command: Credit-Control-Answer
-; Section: 9
-; Page: 91
-"The Credit-Control-Answer message includes the Result-Code AVP, which may indicate that an error was present in the Credit-Control-Request message."
-    present-if Result-Code in DIAMETER_AVP_UNSUPPORTED,
-        DIAMETER_INVALID_AVP_VALUE, DIAMETER_CONTRADICTING_AVPS,
-        DIAMETER_AVP_NOT_ALLOWED, DIAMETER_AVP_OCCURS_TOO_MANY_TIMES,
-        DIAMETER_INVALID_AVP_LENGTH, DIAMETER_INVALID_AVP_BIT_COMBO
-
-
-; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#cca-rating-failed-result-failed-avp)
-; AVP: Failed-AVP
-; Command: Credit-Control-Answer
+; Messages: answers
 ; Section: 9.2
 ; Page: 92
 "The Failed-AVP AVP MUST be included and contain (1) a copy of the entire AVP or AVPs that could not be processed successfully or (2) an example of the missing AVP, complete with the Vendor-Id if applicable."
     present-if Result-Code = DIAMETER_RATING_FAILED
+"The value field of the missing AVP should be of correct minimum length and contain zeros."
+    text-only
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#ccr-cc-session-failover-table-absent)

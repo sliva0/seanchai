@@ -28659,6 +28659,18 @@
   },
   "rfc8506": {
    "edits": {
+    "RFC8506.dadx#answer-rating-failed-failed-avp": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 4.1.3: 'A CCA message with this error MUST contain one or more Failed-AVP AVPs containing the missing and/or unsupported AVPs that caused the failure.'"
+    },
+    "RFC8506.dadx#answer-rating-failed-result-failed-avp": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 9.2: 'The Failed-AVP AVP MUST be included and contain (1) a copy of the entire AVP or AVPs that could not be processed successfully or (2) an example of the missing AVP, complete with the Vendor-Id if applicable.'; 'The value field of the missing AVP should be of correct minimum length and contain zeros.'"
+    },
+    "RFC8506.dadx#answer-unknown-service-failed-avp": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 8.43: 'A Credit-Control-Answer message with this error MUST contain one or more Failed-AVP AVPs containing the Service-Parameter-Info AVPs that caused the failure.'"
+    },
     "RFC8506.dadx#cc-session-failover-default": {
      "kind": "interpret",
      "reason": "interpreted from clause 8.4: 'FAILOVER_NOT_SUPPORTED 0'; 'When the CC-Session-Failover AVP is set to FAILOVER_NOT_SUPPORTED, the credit-control message stream MUST NOT be moved to an alternative destination in the case of a communication failure. This is the default behavior if the AVP isn't included in the reply from the authorization or credit-control server.'"
@@ -28667,13 +28679,17 @@
      "kind": "interpret",
      "reason": "interpreted from clause 8.5: 'The combination of the Session-Id AVP and this AVP MUST be unique per sub-session, and the value of this AVP MUST be monotonically increased by one for all new sub-sessions.'; 'The absence of this AVP implies that no sub-sessions are in use.'"
     },
-    "RFC8506.dadx#cca-base-failed-avp": {
-     "kind": "interpret",
-     "reason": "interpreted from clause 9: 'The Credit-Control-Answer message includes the Result-Code AVP, which may indicate that an error was present in the Credit-Control-Request message.'"
-    },
     "RFC8506.dadx#cca-cc-correlation-id-table-absent": {
      "kind": "interpret",
      "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'CC-Correlation-Id | 0-1 | 0 |'"
+    },
+    "RFC8506.dadx#cca-check-balance-result": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.2: 'The result of the balance check (ENOUGH_CREDIT/NO_CREDIT) is returned to the credit-control client in the Check-Balance-Result AVP in the Credit-Control-Answer message.'"
+    },
+    "RFC8506.dadx#cca-check-balance-result-applicable": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 8.6: 'This AVP is applicable only when the Requested-Action AVP indicates CHECK_BALANCE in the Credit-Control-Request command.'"
     },
     "RFC8506.dadx#cca-destination-host-table-absent": {
      "kind": "interpret",
@@ -28695,13 +28711,9 @@
      "kind": "interpret",
      "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Multiple-Services-Indicator | 0-1 | 0 |'"
     },
-    "RFC8506.dadx#cca-rating-failed-failed-avp": {
+    "RFC8506.dadx#cca-price-enquiry-cost-information": {
      "kind": "interpret",
-     "reason": "interpreted from clause 4.1.3: 'A CCA message with this error MUST contain one or more Failed-AVP AVPs containing the missing and/or unsupported AVPs that caused the failure.'"
-    },
-    "RFC8506.dadx#cca-rating-failed-result-failed-avp": {
-     "kind": "interpret",
-     "reason": "interpreted from clause 9.2: 'The Failed-AVP AVP MUST be included and contain (1) a copy of the entire AVP or AVPs that could not be processed successfully or (2) an example of the missing AVP, complete with the Vendor-Id if applicable.'"
+     "reason": "interpreted from clause 6.1: 'The estimated cost of the requested service event is returned to the credit-control client in the Cost-Information AVP in the Credit-Control-Answer message.'"
     },
     "RFC8506.dadx#cca-requested-action-table-absent": {
      "kind": "interpret",
@@ -28733,15 +28745,11 @@
     },
     "RFC8506.dadx#cca-tariff-change-two-quotas": {
      "kind": "interpret",
-     "reason": "interpreted from clause 8.16: 'When both the Tariff-Time-Change AVP and the Tariff-Change-Usage AVP are present, the server MUST include two separate instances of the Multiple-Services-Credit-Control AVP with the Granted-Service-Unit AVP associated to the same service-identifier and/or rating-group.'"
+     "reason": "interpreted from clause 8.16: 'When both the Tariff-Time-Change AVP and the Tariff-Change-Usage AVP are present, the server MUST include two separate instances of the Multiple-Services-Credit-Control AVP with the Granted-Service-Unit AVP associated to the same service-identifier and/or rating-group.'; 'If the credit-control client does not include the Requested-Service-Unit AVP in a request command -- because, for instance, it has determined that the end user terminated the service -- the server MUST debit the used amount from the user's account but MUST NOT return a new quota in the corresponding answer.'"
     },
     "RFC8506.dadx#cca-termination-cause-table-absent": {
      "kind": "interpret",
      "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Termination-Cause | 0-1 | 0 |'"
-    },
-    "RFC8506.dadx#cca-unknown-service-failed-avp": {
-     "kind": "interpret",
-     "reason": "interpreted from clause 8.43: 'A Credit-Control-Answer message with this error MUST contain one or more Failed-AVP AVPs containing the Service-Parameter-Info AVPs that caused the failure.'"
     },
     "RFC8506.dadx#cca-used-service-unit-table-absent": {
      "kind": "interpret",
@@ -28783,6 +28791,10 @@
      "kind": "interpret",
      "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Credit-Control-Failure-Handling | 0 | 0-1 |'"
     },
+    "RFC8506.dadx#ccr-direct-debiting-event-request": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.3: 'In the Credit-Control-Request message, the CC-Request-Type AVP is set to the value EVENT_REQUEST and the Requested-Action AVP is set to DIRECT_DEBITING.'"
+    },
     "RFC8506.dadx#ccr-direct-debiting-failure-handling-table-absent": {
      "kind": "interpret",
      "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Direct-Debiting-Failure-Handling | 0 | 0-1 |'"
@@ -28798,6 +28810,10 @@
     "RFC8506.dadx#ccr-final-unit-indication-table-absent": {
      "kind": "interpret",
      "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Final-Unit-Indication | 0 | 0-1 |'"
+    },
+    "RFC8506.dadx#ccr-final-units-consumed-no-rating-input": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.6.2: 'credit-control client MUST NOT include any rating-related AVPs in the request sent once all the final granted units have been consumed, as an indication to the server that (1) the requested final unit action started and (2) rating and money reservation are not required (when the Multiple-Services-Credit-Control AVP is used, the Service-Identifier AVP or the Rating-Group AVP is included to indicate the services concerned).'"
     },
     "RFC8506.dadx#ccr-first-update-request-number": {
      "kind": "interpret",
@@ -28869,7 +28885,7 @@
     },
     "RFC8506.dadx#ccr-used-service-unit-tariff-change": {
      "kind": "interpret",
-     "reason": "interpreted from clause 5.1.1: 'When the Diameter Credit-Control client reports the used units and a tariff change has occurred during the reporting period, the Diameter Credit-Control client MUST separately itemize the units used before and after the tariff change.'"
+     "reason": "interpreted from clause 5.1.1: 'When the Diameter Credit-Control client reports the used units and a tariff change has occurred during the reporting period, the Diameter Credit-Control client MUST separately itemize the units used before and after the tariff change.'; 'If the client is unable to distinguish whether units straddling the tariff change were used before or after the tariff change, the credit-control client MUST itemize those units in a third category.'"
     },
     "RFC8506.dadx#ccr-validity-time-table-absent": {
      "kind": "interpret",
@@ -28899,6 +28915,10 @@
      "kind": "interpret",
      "reason": "interpreted from clause 8.34: 'If the Final-Unit-Action AVP is set to REDIRECT, the Redirect-Server AVP or the Redirect-Server-Extension AVP (at least one) MUST be present.'"
     },
+    "RFC8506.dadx#final-unit-indication-restrict-access-filters": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 8.34: 'If the Final-Unit-Action AVP is set to RESTRICT_ACCESS, either the Restriction-Filter-Rule AVP or the Filter-Id AVP SHOULD be present.'"
+    },
     "RFC8506.dadx#final-unit-indication-terminate": {
      "kind": "interpret",
      "reason": "interpreted from clause 8.34: 'If the Final-Unit-Action AVP is set to TERMINATE, the Final-Unit-Indication group AVP MUST NOT contain any other AVPs.'"
@@ -28922,6 +28942,10 @@
     "RFC8506.dadx#qos-final-unit-indication-redirect-server-extension": {
      "kind": "interpret",
      "reason": "interpreted from clause 8.64: 'It MUST be present inside the QoS-Final-Unit-Indication AVP when the Final-Unit-Action AVP is set to REDIRECT.'"
+    },
+    "RFC8506.dadx#qos-final-unit-indication-restrict-access-filters": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 8.68: 'If the Final-Unit-Action AVP is set to RESTRICT_ACCESS, either the Filter-Rule AVP or the Filter-Id AVP SHOULD be present.'"
     },
     "RFC8506.dadx#qos-final-unit-indication-terminate": {
      "kind": "interpret",
@@ -28998,6 +29022,10 @@
     "RFC8506.dadx#subscription-id-sip-uri-format": {
      "kind": "interpret",
      "reason": "interpreted from clause 8.61: 'The Subscription-Id-SIP-URI AVP contains the identifier in the form of a SIP URI, as defined in [RFC3261].'"
+    },
+    "RFC8506.dadx#tariff-change-usage-indeterminate-used-units": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 8.27: 'This value is to be used only in the Used-Service-Unit AVP and indicates the amount of resource units that straddle the tariff change (e.g., the metering process reports to the credit-control client in blocks of n octets, and one block straddled the tariff change).'"
     },
     "RFC8506.dadx#tariff-change-usage-omitted": {
      "kind": "interpret",

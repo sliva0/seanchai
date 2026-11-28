@@ -2265,16 +2265,17 @@ CCR and CCA; where it repeats RFC 4006, its file quotes its own text. It
 obsoletes RFC 4006, so its print of the commands is the one the Wireshark
 plugin holds an application 4 message to beside TS 32.299's and OMA's,
 and TS 29.212 reads the credit-control AVPs from it: a block with no scope,
-or within a grouped AVP, holds in Gx's commands, and a block on the CCR or
-CCA binds RFC 8506's print alone ([Precedence](#precedence)). An RFC has
-one edition, so no block names `; Versions:`.
+or within a grouped AVP, holds in Gx's commands, a block on the CCR or
+CCA binds RFC 8506's print alone, and one in every answer RFC 8506's own
+answers ([Precedence](#precedence)). An RFC has one edition, so no block
+names `; Versions:`.
 
 | | |
 |---|---|
-| sections 3 to 9.2 (the commands, the procedures, the AVPs, the result codes) | 68 blocks |
+| sections 3 to 9.2 (the commands, the procedures, the AVPs, the result codes) | 75 blocks |
 | section 10.1's table, each "0" cell of an AVP the command's body admits only through `* [ AVP ]` | 29 blocks |
-| blocks | 97: 52 within a command, 20 within a grouped AVP, 25 on an AVP wherever read |
-| readings | 104 |
+| blocks | 104: 53 within a command, 3 in every answer, 23 within a grouped AVP, 25 on an AVP wherever read |
+| readings | 114 |
 
 | Rules | |
 |---|---|
@@ -2282,13 +2283,16 @@ one edition, so no block names `; Versions:`.
 | `encoding element` | 4, naming 4 entries of the registry; 2 rules checked, 2 not ([above](#elements)) |
 | `length` | 1: User-Equipment-Info-EUI64, 8 octets |
 | `range` | 1: the CCR's Auth-Application-Id 4 |
-| `present-if` | 11: RFC 4006's nine, the CCR's Subscription-Id for a CHECK_BALANCE only where it holds no Subscription-Id-Extension, and QoS-Final-Unit-Indication's Redirect-Server-Extension for REDIRECT (8.64, 8.68) |
+| `exclude` | 1: as RFC 4006's, Tariff-Change-Usage's UNIT_INDETERMINATE (section 8.27) |
+| `present-if` | 12: RFC 4006's ten, the CCR's Subscription-Id for a CHECK_BALANCE only where it holds no Subscription-Id-Extension, and QoS-Final-Unit-Indication's Redirect-Server-Extension for REDIRECT (8.64, 8.68) |
+| `requires` | 1: as RFC 4006's, the CCA's Check-Balance-Result (8.6) |
 | `absent-if` | 2: the CCR's Multiple-Services-Credit-Control without a Requested-Service-Unit in an INITIAL_REQUEST (5.2, 8.16) |
 | `excludes` | 13: Final-Unit-Indication and QoS-Final-Unit-Indication with TERMINATE holding nothing else, a G-S-U-Pool-Reference's unit type absent from its Granted-Service-Unit, and the members of User-Equipment-Info-Extension (4), Subscription-Id-Extension (4) and Redirect-Server-Extension (2) two at a time |
-| `values` | 3: as RFC 4006's |
-| `default` | 5: as RFC 4006's |
+| `values` | 4: as RFC 4006's |
+| `default` | 4: as RFC 4006's |
 | `absent` | 29: table 10.1's "0" cells |
-| `text-only` | 34 |
+| reading the request | 3 rules, in the CCA |
+| `text-only` | 41 |
 
 The rules RFC 4006 states the document states again, but for the CCR's
 Tariff-Change-Usage: where RFC 4006 keeps it out of a request's
@@ -2298,12 +2302,19 @@ an earlier answer, and is `text-only`. Its extension AVPs hold "exactly
 one" member (sections 8.52, 8.58, 8.64): no two of the members its body
 names, read member by member against those after it; that one is present
 is not read, since each body's `[ AVP ]` may carry the one AVP of an
-identifier type defined later. The MAC and the modified EUI-64 of
+identifier type defined later, nor that no named member stands beside
+the one the `[ AVP ]` carries, which no rule counts. Nor does any rule
+keep out of a QoS-Final-Unit-Indication with TERMINATE the AVPs its
+`* [ AVP ]` admits (section 8.68), which a `members only` would hold
+whatever the Final-Unit-Action: its exclusions name the members its body
+prints. The MAC and the modified EUI-64 of
 User-Equipment-Info-Extension are RFC 5777's and RFC 4291's elements, its
 EUI-64 the clause's own 64 bits, and its IMEI and IMEISV TS 23.003's,
 whose digits neither document says how an OctetString carries.
 
-The text-only rules are RFC 4006's, and the extensions' identifiers and
+The text-only rules are RFC 4006's, QoS-Final-Unit-Indication's
+RESTRICT_ACCESS filters as Final-Unit-Indication's (sections 5.6.3, 8.68),
+and the extensions' identifiers and
 addresses as texts other documents define (E.164, E.212, SIP URI, NAI,
 URL), which no codec or element reads, Subscription-Id-Extension's one
 identifier, which its `[ AVP ]` may carry, and its use beside
@@ -2314,11 +2325,19 @@ The document disagrees with itself where the corpus reads around it:
 section 8.34 has a Final-Unit-Indication with REDIRECT carry "the
 Redirect-Server AVP or the Redirect-Server-Extension AVP (at least one)",
 where its body holds no Redirect-Server-Extension and no `* [ AVP ]`, so
-the block reads the Redirect-Server, as section 8.37 does. Left unread: as
-RFC 4006's, section 8.2's CC-Request-Number, which "should be set to 0" for
-an INITIAL_REQUEST or EVENT_REQUEST and so states no requirement; section
-8.38's receiver "MAY be liberal" in the IPv6 text it accepts; and the
-SHOULDs keeping RFC 4006's AVPs beside their extensions for older peers.
+the block reads the Redirect-Server, as section 8.37 does: a
+Final-Unit-Indication holding the extension alone breaks the body before
+any rule, and the extension's place is the QoS-Final-Unit-Indication the
+section says to use for a server of no Redirect-Address-Type. Left unread:
+as RFC 4006's, section 8.2's CC-Request-Number, which "should be set to 0"
+for an INITIAL_REQUEST or EVENT_REQUEST and so states no requirement,
+section 1.3's CER and CEA and section 5.5's RAR; section
+8.38's receiver "MAY be liberal" in the IPv6 text it accepts; the
+SHOULDs keeping RFC 4006's AVPs beside their extensions for older peers;
+and section 15.1's privacy-sensitive AVPs, not sent "across non-trusted
+networks or Diameter agents without end-to-end authentication and
+confidentiality protection", the route's and the transport's, as RFC
+6733's section 13.3.
 
 ## RFC 7683, RFC 8581, RFC 8583 and RFC 7944
 
