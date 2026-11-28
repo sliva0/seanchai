@@ -1308,10 +1308,11 @@ Auth-Application-Id 4 in the CCR, CCA and RAR. Clause 7.1.11 has the
 Result-Code operate as RFC 6733 and RFC 4006 describe it: the document's
 own blocks on the ACA's and CCA's Failed-AVP set aside RFC 6733's reading of
 every answer ([Precedence](#precedence)), so the ACA and the CCA read its
-seven codes again beside DIAMETER_RATING_FAILED, as RFC 4006's and RFC
-8506's CCA do. A CCR's Presence-Reporting-Area-Information holding both the
-identifier and the status no path binds, the PS-Information holding
-several.
+seven codes again beside DIAMETER_RATING_FAILED, where RFC 4006 and RFC
+8506 read DIAMETER_RATING_FAILED's in every answer, which leaves RFC 6733's
+reading standing in their own CCA. A CCR's
+Presence-Reporting-Area-Information holding both the identifier and the
+status no path binds, the PS-Information holding several.
 
 The text-only rules are conditions on the SIP signalling, the charging
 domain, the node's configuration or an earlier message (Called-Asserted-
@@ -2162,32 +2163,41 @@ obsoletes it, so the Wireshark plugin holds a message to RFC 8506's print of
 the commands, not RFC 4006's
 ([wireshark-plugin.md](wireshark-plugin.md#which-definition-a-message-is-held-to)),
 but TS 32.299 reads the credit-control AVPs from RFC 4006: a block with no
-scope, or within a grouped AVP, holds in Ro's commands, and a block on the
-CCR or CCA binds RFC 4006's print alone ([Precedence](#precedence)). An RFC
-has one edition, so no block names `; Versions:`.
+scope, or within a grouped AVP, holds in Ro's commands, a block on the
+CCR or CCA binds RFC 4006's print alone, and one in every answer
+(`; Messages: answers`) every answer of a document built on RFC 4006, TS
+32.299's and OMA's, but where the command's document reads the AVP itself
+([Precedence](#precedence)). An RFC has one edition, so no block names
+`; Versions:`.
 
 | | |
 |---|---|
-| sections 3 to 9.2 (the commands, the procedures, the AVPs, the result codes) | 42 blocks |
+| sections 3 to 9.2 (the commands, the procedures, the AVPs, the result codes) | 48 blocks |
 | section 10.1's table, each "0" cell of an AVP the command's body admits only through `* [ AVP ]` | 26 blocks |
-| blocks | 68: 49 within a command, 8 within a grouped AVP, 11 on an AVP wherever read |
-| readings | 74 |
+| blocks | 74: 50 within a command, 3 in every answer, 10 within a grouped AVP, 11 on an AVP wherever read |
+| readings | 83 |
 
 | Rules | |
 |---|---|
 | `range` | 1: the CCR's Auth-Application-Id 4 |
-| `present-if` | 9: the CCA's Failed-AVP with DIAMETER_RATING_FAILED (sections 4.1.3, 8.43, 9.2) and with RFC 6733's seven codes (9), the CCR's Service-Identifier for a PRICE_ENQUIRY, its Subscription-Id for a CHECK_BALANCE and its Requested-Action for an EVENT_REQUEST, Final-Unit-Indication's Redirect-Server for REDIRECT (8.34, 8.37) |
+| `exclude` | 1: Tariff-Change-Usage within Multiple-Services-Credit-Control no UNIT_INDETERMINATE, a value "to be used only in the Used-Service-Unit AVP" (section 8.27) |
+| `present-if` | 10: Failed-AVP with DIAMETER_RATING_FAILED in every answer (sections 4.1.3, 8.43, 9.2), the CCR's Service-Identifier for a PRICE_ENQUIRY, its Subscription-Id for a CHECK_BALANCE and its Requested-Action for an EVENT_REQUEST, the CCA's Cost-Information and Check-Balance-Result in a successful answer to a PRICE_ENQUIRY and a CHECK_BALANCE (6.1, 6.2), Final-Unit-Indication's Redirect-Server for REDIRECT (8.34, 8.37) |
+| `requires` | 1: the CCA's Check-Balance-Result answering a CHECK_BALANCE, "applicable only" there (8.6) |
 | `absent-if` | 3: the CCR's Multiple-Services-Credit-Control without a Requested-Service-Unit in an INITIAL_REQUEST (5.2, 8.16), or holding a Tariff-Change-Usage |
 | `excludes` | 2: Final-Unit-Indication with TERMINATE holding nothing else, a G-S-U-Pool-Reference's unit type absent from its Granted-Service-Unit |
-| `values` | 3: the CCR's CC-Request-Type EVENT_REQUEST for a PRICE_ENQUIRY, a CHECK_BALANCE and a REFUND_ACCOUNT |
-| `default` | 5: CC-Session-Failover, Credit-Control-Failure-Handling, Direct-Debiting-Failure-Handling, Multiple-Services-Indicator, Exponent within Unit-Value |
+| `values` | 4: the CCR's CC-Request-Type EVENT_REQUEST for a PRICE_ENQUIRY, a CHECK_BALANCE, a DIRECT_DEBITING and a REFUND_ACCOUNT |
+| `default` | 4: CC-Session-Failover, Credit-Control-Failure-Handling, Direct-Debiting-Failure-Handling, Exponent within Unit-Value |
 | `absent` | 26: table 10.1's "0" cells |
-| `text-only` | 25 |
+| reading the request | 3 rules, in the CCA |
+| `text-only` | 31 |
 
 Section 6's one-time events are told apart by their Requested-Action: a
-PRICE_ENQUIRY, CHECK_BALANCE or REFUND_ACCOUNT CCR is an EVENT_REQUEST,
-and a price enquiry carries its Service-Identifier, a balance check its
-Subscription-Id. The initial interrogation's Multiple-Services-Credit-
+PRICE_ENQUIRY, CHECK_BALANCE, DIRECT_DEBITING or REFUND_ACCOUNT CCR is an
+EVENT_REQUEST, a price enquiry carries its Service-Identifier, a balance
+check its Subscription-Id, and the successful answer to a price enquiry
+its Cost-Information, to a balance check its Check-Balance-Result, which
+no answer to another request holds; an error answer need carry neither.
+The initial interrogation's Multiple-Services-Credit-
 Control carries a Requested-Service-Unit (sections 5.2, 8.16) and a CCR's
 holds no Tariff-Change-Usage of its own, the Used-Service-Unit's member
 reporting the tariff change (8.16): both are read on the CCR through a
@@ -2196,37 +2206,52 @@ G-S-U-Pool-Reference names the unit type of a pool, and the
 Multiple-Services-Credit-Control's Granted-Service-Unit holds that type's
 units (8.16): TIME its CC-Time, MONEY its CC-Money, each octet type its
 count and SERVICE-SPECIFIC-UNITS its CC-Service-Specific-Units (8.32).
-The document's own blocks on the CCA's Failed-AVP set aside RFC 6733's
-reading of every answer ([Precedence](#precedence)), so the CCA reads its
-seven codes again, on section 9's "The Credit-Control-Answer message
-includes the Result-Code AVP, which may indicate that an error was present
-in the Credit-Control-Request message", beside DIAMETER_RATING_FAILED.
+DIAMETER_RATING_FAILED's Failed-AVP (sections 4.1.3, 8.43, 9.2) is read in
+every answer, as section 9.2 says it of the code wherever it is sent: a
+block of the document's own on the CCA's Failed-AVP would set aside RFC
+6733's reading of every answer there ([Precedence](#precedence)), which so
+holds in RFC 4006's CCA beside it, its seven permanent failures with a
+Failed-AVP. What the Failed-AVP holds, a copy of the request's AVP the
+server could not rate or an example of one missing, is the server's
+rating, which no rule compares.
 
 The text-only rules are conditions on the session or an earlier message
 (the session's one Session-Id, the first UPDATE_REQUEST's CC-Request-Number
-1, the Multiple-Services-Indicator in the first interrogation, the used
+1, the Multiple-Services-Indicator in the first interrogation, and its
+absence meaning no support, which holds of the first interrogation and not
+of a later request, section 5.1.2, so that no `default` reads it, the used
 units of each type the previous answer granted, a tariff change an earlier
-CCA announced, the Validity-Time answering a request after the final
-units), the node or the server (the Credit-Control AVP of an AA request
-from a node with credit-control capabilities, the granted units a server
-returns within Multiple-Services-Credit-Control, a Service-Context-Id
-identifying one document), two AVPs compared (the G-S-U-Pool-References of
-one pool, the two quotas of a tariff change), what an absent AVP means
-where that is no value (CC-Sub-Session-Id, Tariff-Time-Change,
-Tariff-Change-Usage), and texts no kind reads: Currency-Code's ISO 4217
+CCA announced and the units straddling it, the Validity-Time answering a
+request after the final units and the rating AVPs that request leaves out,
+section 5.6.2), the node or the server (the Credit-Control AVP of an AA
+request from a node with credit-control capabilities, the granted units a
+server returns within Multiple-Services-Credit-Control, a Service-Context-Id
+identifying one document, the RESTRICT_ACCESS filters another entity may
+provision instead, section 5.6.3, the missing AVP's zeroed value), two AVPs
+compared (the G-S-U-Pool-References of one pool, the two quotas of a tariff
+change, the new quota an answer's Multiple-Services-Credit-Control does
+not grant where the request's of its service or rating group held no
+Requested-Service-Unit, section 8.16, no rule pairing an instance of the
+answer with one of the request), what an absent AVP means where that is no
+value (CC-Sub-Session-Id, Tariff-Time-Change, Tariff-Change-Usage), and
+texts no kind reads: Currency-Code's ISO 4217
 codes, Service-Context-Id's `"service-context" "@" "domain"`, and the
 address or identifier Redirect-Server-Address, Subscription-Id-Data and
 User-Equipment-Info-Value carry by their sibling's type.
 
 Left unread: section 8.2's CC-Request-Number 0 for an INITIAL_REQUEST or
 EVENT_REQUEST, "an easy way to produce unique numbers", no requirement;
-section 1.3's advertised Auth-Application-Id 4, RFC 6733's CER and CEA,
-which this file does not print; the sentences repeating the commands'
+section 1.3's advertised Auth-Application-Id 4 and section 5.5's RAR, its
+Auth-Application-Id 4 and Re-Auth-Request-Type AUTHORIZE_ONLY, RFC 6733's
+CER, CEA and RAR, which this file does not print and a block on which
+would be RFC 6733's reading, holding in every application; sections 6.3's
+and 6.4's Service-Identifier that "always indicates the service
+concerned", with no MUST, where section 8.41 has the account debited or
+refunded by "the Requested-Service-Unit AVP and/or Service-Identifier
+AVP"; the sentences repeating the commands'
 ABNF (the Service-Context-Id "at the command level", CC-Request-Type in
 every CCR, the Final-Unit-Action in every Final-Unit-Indication, "a maximum
-of one instance of the same unit type"); the sentences saying what a value
-is "applicable only" to or "to be used only" in, with no MUST
-(Check-Balance-Result, Tariff-Change-Usage's UNIT_INDETERMINATE); the
+of one instance of the same unit type"); the
 "MUST" sentences of what a node does on receipt (failover, the T flag on a
 retransmission, terminating a session on DIAMETER_BAD_ANSWER, the state
 machines of section 7); the result codes a server answers with; and

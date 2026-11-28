@@ -6,7 +6,10 @@
 ;; TS 29.212 from RFC 8506. A block with no scope, or within a grouped AVP,
 ;; holds wherever a document reading RFC 4006's AVP reads it; a block on
 ;; the CCR or CCA binds RFC 4006's own print of the command, which no other
-;; document's print shares (docs/constraints.md, Precedence). The
+;; document's print shares, and one in every answer (`; Messages:
+;; answers`) every answer of a document built on RFC 4006, TS 32.299's
+;; and OMA's among them, unless the command's document reads the AVP in a
+;; block of its own on it (docs/constraints.md, Precedence). The
 ;; credit-control session spans the CCRs and CCAs of its INITIAL_REQUEST,
 ;; UPDATE_REQUESTs and TERMINATION_REQUEST, so what one message carries by
 ;; an earlier one is `text-only`, as is what turns on the node, the
@@ -22,12 +25,17 @@
     range 4
 
 
-;; DIAMETER_RATING_FAILED (5031), as sections 8.43 and 9.2 say too; which
-;; AVPs the Failed-AVP holds is the server's.
+;; DIAMETER_RATING_FAILED (5031), as sections 8.43 and 9.2 say too, read
+;; in every answer, as section 9.2 says it of the code wherever it is
+;; sent: a block of the document's own on the CCA's Failed-AVP would set
+;; aside RFC 6733's reading of every answer there (section 7.1.5), which
+;; so holds in the CCA beside this one. Which AVPs the Failed-AVP holds,
+;; the missing or unsupported ones, is the server's rating, which no rule
+;; compares.
 ; Type: Interpreted Constraints
-; Id: cca-rating-failed-failed-avp
+; Id: answer-rating-failed-failed-avp
 ; AVP: Failed-AVP
-; Command: Credit-Control-Answer
+; Messages: answers
 ; Section: 4.1.3
 "A CCA message with this error MUST contain one or more Failed-AVP AVPs containing the missing and/or unsupported AVPs that caused the failure."
     present-if Result-Code = DIAMETER_RATING_FAILED
@@ -44,13 +52,16 @@
 
 
 ;; Whether a tariff change occurred an earlier CCA's Tariff-Time-Change
-;; says.
+;; says, and whether the client can tell the units either side of it apart
+;; the metering's.
 ; Type: Interpreted Constraints
 ; Id: ccr-used-service-unit-tariff-change
 ; AVP: Used-Service-Unit
 ; Command: Credit-Control-Request
 ; Section: 5.1.1
 "When the Diameter credit-control client reports the used units and a tariff change has occurred during the reporting period, the Diameter credit-control client MUST separately itemize the units used before and after the tariff change."
+    text-only
+"If the client is unable to distinguish whether units straddling the tariff change were used before or after the tariff change, the credit-control client MUST itemize those units in a third category."
     text-only
 
 
@@ -142,6 +153,19 @@
     text-only
 
 
+;; The request sent once an earlier CCA's final units are consumed, which
+;; an intermediate interrogation sent before then does not show; rating
+;; input is the service's (section 4.1.1), the Service-Parameter-Info's
+;; among it.
+; Type: Interpreted Constraints
+; Id: ccr-final-units-consumed-no-rating-input
+; AVP: Service-Parameter-Info
+; Command: Credit-Control-Request
+; Section: 5.6.2
+"Therefore, the credit-control client MUST NOT include any rating related AVP in the request sent once all the final granted units have been consumed as an indication to the server that the requested final unit action started, rating and money reservation are not required (when the Multiple-Services-Credit-Control AVP is used, the Service-Identifier or Rating-Group AVPs is included to indicate the concerned services)."
+    text-only
+
+
 ;; The answer to the request an earlier CCA's final units ended.
 ; Type: Interpreted Constraints
 ; Id: cca-final-units-consumed-validity-time
@@ -173,6 +197,17 @@
     present-if Requested-Action = PRICE_ENQUIRY
 
 
+;; The answer to a price enquiry, read through the request it answers: a
+;; successful one carries the cost, an error answer need not.
+; Type: Interpreted Constraints
+; Id: cca-price-enquiry-cost-information
+; AVP: Cost-Information
+; Command: Credit-Control-Answer
+; Section: 6.1
+"The estimated cost of the requested service event is returned to the credit-control client in the Cost-Information AVP in the Credit-Control-Answer message."
+    present-if request/Requested-Action = PRICE_ENQUIRY and Result-Code = DIAMETER_SUCCESS
+
+
 ; Type: Interpreted Constraints
 ; Id: ccr-check-balance-event-request
 ; AVP: CC-Request-Type
@@ -189,6 +224,25 @@
 ; Section: 6.2
 "A Diameter credit-control client requesting the balance check MUST set the CC-Request-Type AVP equal to EVENT_REQUEST, include a Requested-Action AVP set to CHECK_BALANCE, and include the Subscription-Id AVP in order to identify the end user in the credit-control server."
     present-if Requested-Action = CHECK_BALANCE
+
+
+;; As section 6.1's, the balance check's result.
+; Type: Interpreted Constraints
+; Id: cca-check-balance-result
+; AVP: Check-Balance-Result
+; Command: Credit-Control-Answer
+; Section: 6.2
+"The result of balance check (ENOUGH_CREDIT/NO_CREDIT) is returned to the credit-control client in the Check-Balance-Result AVP in the Credit-Control-Answer message."
+    present-if request/Requested-Action = CHECK_BALANCE and Result-Code = DIAMETER_SUCCESS
+
+
+; Type: Interpreted Constraints
+; Id: ccr-direct-debiting-event-request
+; AVP: CC-Request-Type
+; Command: Credit-Control-Request
+; Section: 6.3
+"In the Credit-Control-Request message, the CC-Request-Type is set to the value EVENT_REQUEST and the Requested-Action AVP is set to DIRECT_DEBITING."
+    values 4 if Requested-Action = DIRECT_DEBITING
 
 
 ; Type: Interpreted Constraints
@@ -227,6 +281,18 @@
     text-only
 "The absence of this AVP implies that no sub-sessions are in use."
     text-only
+
+
+;; "Applicable only" to the answer to a balance check: the CCR's
+;; Requested-Action, read through the request the answer answers. Table
+;; 10.1 keeps the AVP out of the CCR, read below.
+; Type: Interpreted Constraints
+; Id: cca-check-balance-result-applicable
+; AVP: Check-Balance-Result
+; Command: Credit-Control-Answer
+; Section: 8.6
+"This AVP is applicable only when the Requested-Action AVP indicates CHECK_BALANCE in the Credit-Control-Request command."
+    requires request/Requested-Action = CHECK_BALANCE
 
 
 ; Type: Interpreted Constraints
@@ -309,13 +375,19 @@
     absent-if Multiple-Services-Credit-Control/Tariff-Change-Usage
 
 
-;; Two Multiple-Services-Credit-Control AVPs, which no kind counts.
+;; Two Multiple-Services-Credit-Control AVPs, which no kind counts; and
+;; an answer's Multiple-Services-Credit-Control against the request's of
+;; the same service or rating group, which held no Requested-Service-Unit:
+;; no rule pairs an instance of the answer with one of the request, and an
+;; initial request's quota the server may grant unasked.
 ; Type: Interpreted Constraints
 ; Id: cca-tariff-change-two-quotas
 ; AVP: Multiple-Services-Credit-Control
 ; Command: Credit-Control-Answer
 ; Section: 8.16
 "When both the Tariff-Time-Change and Tariff-Change-Usage AVPs are present, the server MUST include two separate instances of the Multiple-Services-Credit-Control AVP with the Granted-Service-Unit AVP associated to the same service-identifier and/or rating-group."
+    text-only
+"If the credit-control client does not include the Requested-Service-Unit AVP in a request command, because for instance, it has determined that the end-user terminated the service, the server MUST debit the used amount from the user's account but MUST NOT return a new quota in the corresponding answer."
     text-only
 
 
@@ -336,12 +408,36 @@
     text-only
 
 
+;; UNIT_INDETERMINATE (2) reports units used, the Used-Service-Unit's; the
+;; Multiple-Services-Credit-Control's own Tariff-Change-Usage says when
+;; units granted are to be used.
+; Type: Interpreted Constraints
+; Id: tariff-change-usage-indeterminate-used-units
+; AVP: Tariff-Change-Usage
+; Within: Multiple-Services-Credit-Control
+; Section: 8.27
+"This value is to be used only in the Used-Service-Unit AVP."
+    exclude 2
+
+
 ; Type: Interpreted Constraints
 ; Id: final-unit-indication-terminate
 ; AVP: Final-Unit-Indication
 ; Section: 8.34
 "If the Final-Unit-Action AVP is set to TERMINATE, no other AVPs MUST be present."
     excludes Final-Unit-Action = TERMINATE and Restriction-Filter-Rule or Final-Unit-Action = TERMINATE and Filter-Id or Final-Unit-Action = TERMINATE and Redirect-Server
+
+
+;; Section 5.6.3 has the server configurable to send the filters, or none
+;; where another entity provisions the access device with them, which the
+;; message does not show.
+; Type: Interpreted Constraints
+; Id: final-unit-indication-restrict-access-filters
+; AVP: Restriction-Filter-Rule
+; Within: Final-Unit-Indication
+; Section: 8.34
+"If the Final-Unit-Action AVP is set to RESTRICT_ACCESS, either the Restriction-Filter-Rule AVP or the Filter-Id AVP SHOULD be present."
+    text-only
 
 
 ; Type: Interpreted Constraints
@@ -375,12 +471,16 @@
     text-only
 
 
+;; The client indicates its support in the first interrogation (section
+;; 5.1.2), so the AVP's absence from a later request of the session says
+;; nothing of it: no default holds of every message the AVP is absent
+;; from, and which request is the first the session says.
 ; Type: Interpreted Constraints
 ; Id: multiple-services-indicator-default
 ; AVP: Multiple-Services-Indicator
 ; Section: 8.40
 "The absence of this AVP means that independent credit-control of multiple services is not supported."
-    default MULTIPLE_SERVICES_NOT_SUPPORTED
+    text-only
 
 
 ;; Who allocates the identifier, and a text's form, which no codec reads.
@@ -394,12 +494,12 @@
     text-only
 
 
-;; As section 4.1.3's; which Service-Parameter-Info caused the failure is
-;; the server's.
+;; As section 4.1.3's, in every answer; which Service-Parameter-Info
+;; caused the failure is the server's.
 ; Type: Interpreted Constraints
-; Id: cca-unknown-service-failed-avp
+; Id: answer-unknown-service-failed-avp
 ; AVP: Failed-AVP
-; Command: Credit-Control-Answer
+; Messages: answers
 ; Section: 8.43
 "A Credit-Control-Answer message with this error MUST contain one or more Failed-AVP AVPs containing the Service-Parameter-Info AVPs that caused the failure."
     present-if Result-Code = DIAMETER_RATING_FAILED
@@ -430,31 +530,18 @@
     text-only
 
 
-;; The document's own blocks on the CCA's Failed-AVP set aside RFC 6733's
-;; reading of every answer (section 7.1.5), so the CCA reads its codes
-;; again here: an error in the request reported by one of the base
-;; protocol's seven permanent failures whose section has the answer carry a
-;; Failed-AVP.
+;; As section 4.1.3's, in every answer; what the Failed-AVP holds, a copy
+;; of the request's AVP or an example of one missing from it, is the
+;; server's rating, which no rule compares.
 ; Type: Interpreted Constraints
-; Id: cca-base-failed-avp
+; Id: answer-rating-failed-result-failed-avp
 ; AVP: Failed-AVP
-; Command: Credit-Control-Answer
-; Section: 9
-"The Credit-Control-Answer message includes the Result-Code AVP, which may indicate that an error was present in the Credit-Control-Request message."
-    present-if Result-Code in DIAMETER_AVP_UNSUPPORTED,
-        DIAMETER_INVALID_AVP_VALUE, DIAMETER_CONTRADICTING_AVPS,
-        DIAMETER_AVP_NOT_ALLOWED, DIAMETER_AVP_OCCURS_TOO_MANY_TIMES,
-        DIAMETER_INVALID_AVP_LENGTH, DIAMETER_INVALID_AVP_BIT_COMBO
-
-
-;; As section 4.1.3's.
-; Type: Interpreted Constraints
-; Id: cca-rating-failed-result-failed-avp
-; AVP: Failed-AVP
-; Command: Credit-Control-Answer
+; Messages: answers
 ; Section: 9.2
 "The Failed-AVP AVP MUST be included and contain a copy of the entire AVP(s) that could not be processed successfully or an example of the missing AVP complete with the Vendor-Id if applicable."
     present-if Result-Code = DIAMETER_RATING_FAILED
+"The value field of the missing AVP should be of correct minimum length and contain zeros."
+    text-only
 
 
 ;; Table 10.1's CCR column: what its "0" says the Credit-Control-Request
