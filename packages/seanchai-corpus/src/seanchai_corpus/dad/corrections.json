@@ -26105,6 +26105,10 @@
      "kind": "interpret",
      "reason": "interpreted from clause 6.21: 'This AVP MUST be included if it is available in the home agent.'"
     },
+    "RFC5778.dadx#dea-chargeable-user-identity-not-multi-round": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.1.2: 'If the EAP-based authentication and the authorization for the mobility service succeeds, then the Mobile IPv6 bootstrapping AVPs are included in the last DEA message that also carries the EAP-Success EAP payload. The other DEA messages required by the used EAP-method do not include any Mobile IPv6 bootstrapping AVPs.'"
+    },
     "RFC5778.dadx#dea-mip-authenticator-table-absent": {
      "kind": "interpret",
      "reason": "interpreted from clause 8.1: '0:'; 'The AVP MUST NOT be present in the message.'; 'MIP-Authenticator | 0 | 0 | 0-1 | 0 |'"
@@ -26129,6 +26133,10 @@
      "kind": "interpret",
      "reason": "interpreted from clause 8.1: '0:'; 'The AVP MUST NOT be present in the message.'; 'MIP-MN-HA-SPI | 0 | 0 | 0-1 | 0 |'"
     },
+    "RFC5778.dadx#dea-mip-mobile-node-address-not-multi-round": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.1.2: 'If the EAP-based authentication and the authorization for the mobility service succeeds, then the Mobile IPv6 bootstrapping AVPs are included in the last DEA message that also carries the EAP-Success EAP payload. The other DEA messages required by the used EAP-method do not include any Mobile IPv6 bootstrapping AVPs.'"
+    },
     "RFC5778.dadx#dea-mip-msa-lifetime-table-absent": {
      "kind": "interpret",
      "reason": "interpreted from clause 8.1: '0:'; 'The AVP MUST NOT be present in the message.'; 'MIP-MSA-Lifetime | 0 | 0 | 0 | 1 |'"
@@ -26137,17 +26145,37 @@
      "kind": "interpret",
      "reason": "interpreted from clause 8.1: '0:'; 'The AVP MUST NOT be present in the message.'; 'MIP-Timestamp | 0 | 0 | 0-1 | 0-1 |'"
     },
+    "RFC5778.dadx#dea-mip6-agent-info-not-multi-round": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.1.2: 'If the EAP-based authentication and the authorization for the mobility service succeeds, then the Mobile IPv6 bootstrapping AVPs are included in the last DEA message that also carries the EAP-Success EAP payload. The other DEA messages required by the used EAP-method do not include any Mobile IPv6 bootstrapping AVPs.'"
+    },
     "RFC5778.dadx#dea-mip6-auth-mode-table-absent": {
      "kind": "interpret",
      "reason": "interpreted from clause 8.1: '0:'; 'The AVP MUST NOT be present in the message.'; 'MIP6-Auth-Mode | 0 | 0 | 1 | 0 |'"
+    },
+    "RFC5778.dadx#dea-mip6-feature-vector-not-multi-round": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.1.2: 'If the EAP-based authentication and the authorization for the mobility service succeeds, then the Mobile IPv6 bootstrapping AVPs are included in the last DEA message that also carries the EAP-Success EAP payload. The other DEA messages required by the used EAP-method do not include any Mobile IPv6 bootstrapping AVPs.'"
     },
     "RFC5778.dadx#dea-qos-capability-table-absent": {
      "kind": "interpret",
      "reason": "interpreted from clause 8.1: '0:'; 'The AVP MUST NOT be present in the message.'; 'QoS-Capability | 0-1 | 0 | 0-1 | 0 |'"
     },
+    "RFC5778.dadx#dea-qos-resources-not-multi-round": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.1.2: 'If the EAP-based authentication and the authorization for the mobility service succeeds, then the Mobile IPv6 bootstrapping AVPs are included in the last DEA message that also carries the EAP-Success EAP payload. The other DEA messages required by the used EAP-method do not include any Mobile IPv6 bootstrapping AVPs.'"
+    },
+    "RFC5778.dadx#dea-service-selection-not-multi-round": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.1.2: 'If the EAP-based authentication and the authorization for the mobility service succeeds, then the Mobile IPv6 bootstrapping AVPs are included in the last DEA message that also carries the EAP-Success EAP payload. The other DEA messages required by the used EAP-method do not include any Mobile IPv6 bootstrapping AVPs.'"
+    },
     "RFC5778.dadx#der-auth-request-type-authorize-authenticate": {
      "kind": "interpret",
      "reason": "interpreted from clause 5.1.1: 'Thus, the Auth-Request-Type AVP MUST be set to the value AUTHORIZE_AUTHENTICATE.'"
+    },
+    "RFC5778.dadx#der-chargeable-user-identity-first-der": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.1.1: 'Mobile IPv6 bootstrapping AVPs are only included in the first DER message send by the HA.'"
     },
     "RFC5778.dadx#der-mip-authenticator-table-absent": {
      "kind": "interpret",
@@ -26173,6 +26201,10 @@
      "kind": "interpret",
      "reason": "interpreted from clause 8.1: '0:'; 'The AVP MUST NOT be present in the message.'; 'MIP-MN-HA-SPI | 0 | 0 | 0-1 | 0 |'"
     },
+    "RFC5778.dadx#der-mip-mobile-node-address-first-der": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.1.1: 'Mobile IPv6 bootstrapping AVPs are only included in the first DER message send by the HA.'"
+    },
     "RFC5778.dadx#der-mip-msa-lifetime-table-absent": {
      "kind": "interpret",
      "reason": "interpreted from clause 8.1: '0:'; 'The AVP MUST NOT be present in the message.'; 'MIP-MSA-Lifetime | 0 | 0 | 0 | 1 |'"
@@ -26181,9 +26213,29 @@
      "kind": "interpret",
      "reason": "interpreted from clause 8.1: '0:'; 'The AVP MUST NOT be present in the message.'; 'MIP-Timestamp | 0 | 0 | 0-1 | 0-1 |'"
     },
+    "RFC5778.dadx#der-mip6-agent-info-first-der": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.1.1: 'Mobile IPv6 bootstrapping AVPs are only included in the first DER message send by the HA.'"
+    },
     "RFC5778.dadx#der-mip6-auth-mode-table-absent": {
      "kind": "interpret",
      "reason": "interpreted from clause 8.1: '0:'; 'The AVP MUST NOT be present in the message.'; 'MIP6-Auth-Mode | 0 | 0 | 1 | 0 |'"
+    },
+    "RFC5778.dadx#der-mip6-feature-vector-first-der": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.1.1: 'Mobile IPv6 bootstrapping AVPs are only included in the first DER message send by the HA.'"
+    },
+    "RFC5778.dadx#der-qos-capability-first-der": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.1.1: 'Mobile IPv6 bootstrapping AVPs are only included in the first DER message send by the HA.'"
+    },
+    "RFC5778.dadx#der-qos-resources-first-der": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.1.1: 'Mobile IPv6 bootstrapping AVPs are only included in the first DER message send by the HA.'"
+    },
+    "RFC5778.dadx#der-service-selection-first-der": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.1.1: 'Mobile IPv6 bootstrapping AVPs are only included in the first DER message send by the HA.'"
     },
     "RFC5778.dadx#mia-mip-authenticator-table-absent": {
      "kind": "interpret",
@@ -26228,6 +26280,14 @@
     "RFC5778.dadx#mia-success-mip-mobile-node-address": {
      "kind": "interpret",
      "reason": "interpreted from clause 5.2.2: 'An MIA message with the Result-Code AVP set to DIAMETER_SUCCESS MUST include the MIP-Mobile-Node-Address AVP.'"
+    },
+    "RFC5778.dadx#mia-unsupported-auth-mode": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.20: 'If the Diameter server does not support the Mobile IPv6 Authentication Protocol usage mode proposed by the HA, then the Diameter server MUST fail the authentication/authorization and MUST set the Result-Code AVP to the value of DIAMETER_ERROR_AUTH_MODE.'"
+    },
+    "RFC5778.dadx#mia-user-name-after-mir": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2.2: 'The User-Name AVP MAY be included in the MIA if it is present in the MIR.'"
     },
     "RFC5778.dadx#mip-careof-address-family": {
      "kind": "interpret",
@@ -26305,7 +26365,7 @@
      "targets": [
       [
        "sections",
-       10,
+       24,
        "rows",
        11
       ]

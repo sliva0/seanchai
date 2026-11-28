@@ -69,6 +69,69 @@
     range 3
 
 
+; Type: Interpreted Constraints ;; interpreted: (RFC5778.dadx#der-mip6-feature-vector-first-der)
+; AVP: MIP6-Feature-Vector
+; Command: Diameter-EAP-Request
+; Section: 5.1.1
+; Page: 13
+"Mobile IPv6 bootstrapping AVPs are only included in the first DER message send by the HA."
+    text-only
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC5778.dadx#der-mip6-agent-info-first-der)
+; AVP: MIP6-Agent-Info
+; Command: Diameter-EAP-Request
+; Section: 5.1.1
+; Page: 13
+"Mobile IPv6 bootstrapping AVPs are only included in the first DER message send by the HA."
+    text-only
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC5778.dadx#der-mip-mobile-node-address-first-der)
+; AVP: MIP-Mobile-Node-Address
+; Command: Diameter-EAP-Request
+; Section: 5.1.1
+; Page: 13
+"Mobile IPv6 bootstrapping AVPs are only included in the first DER message send by the HA."
+    text-only
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC5778.dadx#der-chargeable-user-identity-first-der)
+; AVP: Chargeable-User-Identity
+; Command: Diameter-EAP-Request
+; Section: 5.1.1
+; Page: 13
+"Mobile IPv6 bootstrapping AVPs are only included in the first DER message send by the HA."
+    text-only
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC5778.dadx#der-service-selection-first-der)
+; AVP: Service-Selection
+; Command: Diameter-EAP-Request
+; Section: 5.1.1
+; Page: 13
+"Mobile IPv6 bootstrapping AVPs are only included in the first DER message send by the HA."
+    text-only
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC5778.dadx#der-qos-capability-first-der)
+; AVP: QoS-Capability
+; Command: Diameter-EAP-Request
+; Section: 5.1.1
+; Page: 13
+"Mobile IPv6 bootstrapping AVPs are only included in the first DER message send by the HA."
+    text-only
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC5778.dadx#der-qos-resources-first-der)
+; AVP: QoS-Resources
+; Command: Diameter-EAP-Request
+; Section: 5.1.1
+; Page: 13
+"Mobile IPv6 bootstrapping AVPs are only included in the first DER message send by the HA."
+    text-only
+
+
 ; Type: Message
 ; Name: Diameter-EAP-Answer, DEA
 ; Section: 5.1.2
@@ -95,6 +158,60 @@
         [ Chargeable-User-Identity ]
 ;; ...
       * [ AVP ]
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC5778.dadx#dea-mip-mobile-node-address-not-multi-round)
+; AVP: MIP-Mobile-Node-Address
+; Command: Diameter-EAP-Answer
+; Section: 5.1.2
+; Page: 14
+"If the EAP-based authentication and the authorization for the mobility service succeeds, then the Mobile IPv6 bootstrapping AVPs are included in the last DEA message that also carries the EAP-Success EAP payload. The other DEA messages required by the used EAP-method do not include any Mobile IPv6 bootstrapping AVPs."
+    absent-if Result-Code = DIAMETER_MULTI_ROUND_AUTH
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC5778.dadx#dea-mip6-feature-vector-not-multi-round)
+; AVP: MIP6-Feature-Vector
+; Command: Diameter-EAP-Answer
+; Section: 5.1.2
+; Page: 14
+"If the EAP-based authentication and the authorization for the mobility service succeeds, then the Mobile IPv6 bootstrapping AVPs are included in the last DEA message that also carries the EAP-Success EAP payload. The other DEA messages required by the used EAP-method do not include any Mobile IPv6 bootstrapping AVPs."
+    absent-if Result-Code = DIAMETER_MULTI_ROUND_AUTH
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC5778.dadx#dea-mip6-agent-info-not-multi-round)
+; AVP: MIP6-Agent-Info
+; Command: Diameter-EAP-Answer
+; Section: 5.1.2
+; Page: 14
+"If the EAP-based authentication and the authorization for the mobility service succeeds, then the Mobile IPv6 bootstrapping AVPs are included in the last DEA message that also carries the EAP-Success EAP payload. The other DEA messages required by the used EAP-method do not include any Mobile IPv6 bootstrapping AVPs."
+    absent-if Result-Code = DIAMETER_MULTI_ROUND_AUTH
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC5778.dadx#dea-service-selection-not-multi-round)
+; AVP: Service-Selection
+; Command: Diameter-EAP-Answer
+; Section: 5.1.2
+; Page: 14
+"If the EAP-based authentication and the authorization for the mobility service succeeds, then the Mobile IPv6 bootstrapping AVPs are included in the last DEA message that also carries the EAP-Success EAP payload. The other DEA messages required by the used EAP-method do not include any Mobile IPv6 bootstrapping AVPs."
+    absent-if Result-Code = DIAMETER_MULTI_ROUND_AUTH
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC5778.dadx#dea-qos-resources-not-multi-round)
+; AVP: QoS-Resources
+; Command: Diameter-EAP-Answer
+; Section: 5.1.2
+; Page: 14
+"If the EAP-based authentication and the authorization for the mobility service succeeds, then the Mobile IPv6 bootstrapping AVPs are included in the last DEA message that also carries the EAP-Success EAP payload. The other DEA messages required by the used EAP-method do not include any Mobile IPv6 bootstrapping AVPs."
+    absent-if Result-Code = DIAMETER_MULTI_ROUND_AUTH
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC5778.dadx#dea-chargeable-user-identity-not-multi-round)
+; AVP: Chargeable-User-Identity
+; Command: Diameter-EAP-Answer
+; Section: 5.1.2
+; Page: 14
+"If the EAP-based authentication and the authorization for the mobility service succeeds, then the Mobile IPv6 bootstrapping AVPs are included in the last DEA message that also carries the EAP-Success EAP payload. The other DEA messages required by the used EAP-method do not include any Mobile IPv6 bootstrapping AVPs."
+    absent-if Result-Code = DIAMETER_MULTI_ROUND_AUTH
 
 
 ; Type: Message
@@ -169,6 +286,15 @@
         [ Redirect-Max-Cache-Time ]
       * [ Failed-AVP ]
       * [ AVP ]
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC5778.dadx#mia-user-name-after-mir)
+; AVP: User-Name
+; Command: MIP6-Answer
+; Section: 5.2.2
+; Page: 17
+"The User-Name AVP MAY be included in the MIA if it is present in the MIR."
+    requires request/User-Name
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC5778.dadx#mia-success-mip-mobile-node-address)
@@ -332,6 +458,15 @@ MIP-Replay-Mode ::= < Enumerated AVP header: 346 >
 ; Page: 25
 "When the MIP6-Auth_Mode AVP is set to the value of MIP6_AUTH_MN_AAA, the Auth-Request-Type AVP MUST be set to the value of AUTHORIZE_AUTHENTICATE."
     values 3 if MIP6-Auth-Mode = MIP6_AUTH_MN_AAA
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC5778.dadx#mia-unsupported-auth-mode)
+; AVP: Result-Code
+; Command: MIP6-Answer
+; Section: 6.20
+; Page: 25
+"If the Diameter server does not support the Mobile IPv6 Authentication Protocol usage mode proposed by the HA, then the Diameter server MUST fail the authentication/authorization and MUST set the Result-Code AVP to the value of DIAMETER_ERROR_AUTH_MODE."
+    text-only
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC5778.dadx#acr-chargeable-user-identity-if-available)

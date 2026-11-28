@@ -2413,8 +2413,8 @@ so no block names `; Versions:`.
 | | RFC 5447 | RFC 5777 | RFC 5778 | RFC 5779 |
 |---|---|---|---|---|
 | sections read | 4 and 6 | 3 to 6 | 3 to 8 | 4 to 7 |
-| blocks | 5: 4 on an AVP wherever read, 1 within a grouped AVP | 47: 24 on an AVP wherever read, 23 within a grouped AVP | 43: 38 within a command, 28 of them table 8.1's "0" cells, 1 within a grouped AVP, 4 on an AVP wherever read | 6: 5 on an AVP wherever read, 1 within a grouped AVP |
-| readings | 6 | 52 | 43 | 9 |
+| blocks | 5: 4 on an AVP wherever read, 1 within a grouped AVP | 47: 24 on an AVP wherever read, 23 within a grouped AVP | 58: 53 within a command, 28 of them table 8.1's "0" cells, 1 within a grouped AVP, 4 on an AVP wherever read | 6: 5 on an AVP wherever read, 1 within a grouped AVP |
+| readings | 6 | 52 | 58 | 9 |
 
 | Rules | |
 |---|---|
@@ -2425,11 +2425,11 @@ so no block names `; Versions:`.
 | `default` | 13: RFC 5777's Direction BOTH, Negated False, Port-Start 0, Port-End 65535, Time-Of-Day-Start 0, Time-Of-Day-End 86399, Day-Of-Week-Mask 127, Day-Of-Month-Mask 2147483647 and Month-Of-Year-Mask 4095, every day or month, the two fractional seconds 0 and Timezone-Flag UTC; RFC 5778's MIP-Replay-Mode None within MIP-MN-HA-MSA |
 | `members` | 1: MIP6-Agent-Info's MIP-Home-Agent-Address or MIP-Home-Agent-Host (RFC 5447 section 4.2.1) |
 | `bits` | 3: Day-Of-Week-Mask's and Month-Of-Year-Mask's undefined bits clear (RFC 5777 sections 4.2.4, 4.2.6), MIP6-Home-Link-Prefix's low 64 bits clear within RFC 5779's MIP6-Agent-Info (section 5.3) |
-| `requires`, `present-if`, `absent-if`, `excludes` | 3, 7, 2, 1: a Classifier's TCP-Option and TCP-Flags with no Protocol or TCP, its ICMP-Type with none or ICMP or IPv6-ICMP, Timezone-Offset with OFFSET, a Filter-Rule's QoS-Parameters for a shape or mark action, ETH-Ether-Type without ETH-SAP (RFC 5777); the MIR's MIP-MN-AAA-SPI, MIP-Authenticator and MIP-MAC-Mobility-Data for MIP6_AUTH_MN_AAA, the successful MIA's MIP-Mobile-Node-Address, and the MIA's MIP-MN-HA-MSA holding a MIP-MN-HA-SPI and a MIP-Algorithm-Type where the MIR's mode is MIP6_AUTH_MN_AAA (RFC 5778) |
+| `requires`, `present-if`, `absent-if`, `excludes` | 4, 7, 8, 1: a Classifier's TCP-Option and TCP-Flags with no Protocol or TCP, its ICMP-Type with none or ICMP or IPv6-ICMP, Timezone-Offset with OFFSET, a Filter-Rule's QoS-Parameters for a shape or mark action, ETH-Ether-Type without ETH-SAP (RFC 5777); the MIR's MIP-MN-AAA-SPI, MIP-Authenticator and MIP-MAC-Mobility-Data for MIP6_AUTH_MN_AAA, the successful MIA's MIP-Mobile-Node-Address, the MIA's MIP-MN-HA-MSA holding a MIP-MN-HA-SPI and a MIP-Algorithm-Type where the MIR's mode is MIP6_AUTH_MN_AAA, its User-Name only after the MIR's, and no bootstrapping AVP in a DEA with DIAMETER_MULTI_ROUND_AUTH (RFC 5778) |
 | `values` | 1: the MIR's Auth-Request-Type AUTHORIZE_AUTHENTICATE for MIP6_AUTH_MN_AAA (RFC 5778 section 6.20) |
 | `absent` | 28: RFC 5778 table 8.1's "0" cells |
-| reading the request | 2: the MIA's MIP-MN-HA-MSA members after the MIR's MIP6_AUTH_MN_AAA |
-| `text-only` | 20: RFC 5447's 3, RFC 5777's 8, RFC 5778's 3, RFC 5779's 6 |
+| reading the request | 3: the MIA's MIP-MN-HA-MSA members after the MIR's MIP6_AUTH_MN_AAA, and its User-Name after the MIR's |
+| `text-only` | 28: RFC 5447's 3, RFC 5777's 8, RFC 5778's 11, RFC 5779's 6 |
 
 RFC 5777's Treatment-Action values, listed in clause 5.1's prose and read
 by no value table, are written as numbers, 1 shape and 2 mark. An absent
@@ -2456,6 +2456,23 @@ none and may hold any. Port-Start and Port-End are port numbers, 0 to
 The general reading stays text-only, and so do IP-Mask-Bit-Mask-Width's
 32 bits for an IPv4 address, which would need a condition on the
 IP-Address's family; the bound both families share, 128, is read.
+
+RFC 5778's Mobile IPv6 bootstrapping AVPs are those section 5.1 adds to
+RFC 4072's DER and DEA bodies "to support Mobile IPv6 split scenario
+bootstrapping": the DER's MIP6-Feature-Vector, MIP6-Agent-Info,
+MIP-Mobile-Node-Address, Chargeable-User-Identity, Service-Selection,
+QoS-Capability and QoS-Resources, and the DEA's the same but
+QoS-Capability. "The other DEA messages required by the used EAP-method
+do not include any" (section 5.1.2), with no MUST, says where they are
+sent, as the NASREQ documents' "is only present when" does, and is read
+of a DEA with DIAMETER_MULTI_ROUND_AUTH, which is no last DEA; a failure's
+DEA, whose EAP Failure only the EAP-Payload's code tells from the
+success's EAP Success, is not read. Their place in the first DER alone
+(section 5.1.1) is text-only, which DER is the first no message showing.
+The MIA's User-Name "if it is present in the MIR" (section 5.2.2) is read
+on the request, which prints `{ User-Name }`: no vector breaks it, as no
+well-formed MIR lacks one, and the six DEA rules share their condition, so
+that no vector breaks one alone.
 
 The text-only rules are what the node decides, supports or learnt outside
 the message (RFC 5447's MIP6-Feature-Vector "with value 0 MUST be
@@ -2484,29 +2501,29 @@ and clause 4.1.7.6's body IP-Bit-Mask-Width, as a correction reads; clause
 4.2.5 names Day-Of-Month-Mask Day-Of-Month, and clause 4.2.9 names
 Absolute-End-Time Time-Of-Day-End; RFC 5778 section 6.20 names
 DIAMETER_ERROR_MIP6_AUTH_MODE DIAMETER_ERROR_AUTH_MODE, in a sentence on
-the server's answer no block reads, and section 8.1's table gives the DER
-MIP6-Agent-Info "1" and MIP-Mobile-Node-Address "1-2", where section
-5.1.1's body prints them optional and has only the first DER carry them,
-and the MIA MIP-MSA-Lifetime "1", an AVP its body holds only within
-MIP-MN-HA-MSA, so no block reads those cells. Left unread: the header's
-Application-ID, which RFC 5778 sections 5.1.1 and 5.1.2 set to 7 and no
-rule reads; the sentences repeating the ABNF (RFC 5777's "Exactly one
-Classifier-ID AVP", "Exactly zero or one Protocol AVP"); what a classifier
-or time window matches, and an AVP's absence making a comparison
-"irrelevant"; that a shape's or mark's QoS-Parameters holds a QoS
-information AVP at all, not only that it is present, its body naming no
-member a `members` rule could; TCP-Flag-Type's "unused" bits and RFC 5778
-section 6.14's replay modes "supported by this specification", with no
-MUST; the first DER and last DEA carrying the bootstrapping AVPs, with no
-MUST; RFC 5778 section 8.2's accounting table, on RFC 6733's ACR and ACA,
-which the document does not print; RFC 5779's User-Name in NAI form and the
-LMA's Auth-Request-Type AUTHORIZE_ONLY (sections 4.1, 4.2.1), RFC 6733's
-AVPs the file does not print and a request's interface the message does not
-show; its LMA address information, RFC 5447's rule again (section 4.2.2),
-and the session mapping of section 6; and RFC 5447 section 6's other row,
-MIP6-Agent-Info's "0+", and RFC 5779 section 7's occurrence tables, generic
-requests and answers of whichever application carries the AVPs, which no
-scope names, RFC 5779's symbols undefined in the document.
+the server's answer read as text-only, the modes the server supports being
+its own, and section 8.1's table gives the DER MIP6-Agent-Info "1" and
+MIP-Mobile-Node-Address "1-2", where section 5.1.1's body prints them
+optional and has only the first DER carry them, and the MIA
+MIP-MSA-Lifetime "1", an AVP its body holds only within MIP-MN-HA-MSA, so
+no block reads those cells. Left unread: the header's Application-ID, which
+RFC 5778 sections 5.1.1 and 5.1.2 set to 7 and no rule reads; the sentences
+repeating the ABNF (RFC 5777's "Exactly one Classifier-ID AVP", "Exactly
+zero or one Protocol AVP"); what a classifier or time window matches, and
+an AVP's absence making a comparison "irrelevant"; that a shape's or mark's
+QoS-Parameters holds a QoS information AVP at all, not only that it is
+present, its body naming no member a `members` rule could; TCP-Flag-Type's
+"unused" bits and RFC 5778 section 6.14's replay modes "supported by this
+specification", with no MUST; RFC 5778 section 8.2's accounting table, on
+RFC 6733's ACR and ACA, which the document does not print; RFC 5779's
+User-Name in NAI form and the LMA's Auth-Request-Type AUTHORIZE_ONLY
+(sections 4.1, 4.2.1), RFC 6733's AVPs the file does not print and a
+request's interface the message does not show; its LMA address information,
+RFC 5447's rule again (section 4.2.2), and the session mapping of section
+6; and RFC 5447 section 6's other row, MIP6-Agent-Info's "0+", and RFC 5779
+section 7's occurrence tables, generic requests and answers of whichever
+application carries the AVPs, which no scope names, RFC 5779's symbols
+undefined in the document.
 
 ## RFC 4005, RFC 7155 and RFC 4072
 
