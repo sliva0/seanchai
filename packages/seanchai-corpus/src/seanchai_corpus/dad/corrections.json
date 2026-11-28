@@ -28778,7 +28778,7 @@
    "edits": {
     "RFC7944.dadx#drmp-absent-default-priority": {
      "kind": "interpret",
-     "reason": "interpreted from clause 8: 'When using DRMP information, Diameter nodes MUST use the default priority for transactions that do not have priority specified in a DRMP AVP.'"
+     "reason": "interpreted from clause 8: 'When routing priority information is available, Diameter nodes SHOULD include Diameter routing message priority in the DRMP AVP in all Diameter request messages.'; 'When determining the priority to apply to answer messages, Diameter nodes SHOULD use the priority indicated in the DRMP AVP carried in the answer message, if it exists. If there is not DRMP AVP in the answer message, then the Diameter node SHOULD use the priority indicated in the DRMP AVP of the associated request message.'; 'Diameter nodes MUST have a default priority to apply to transactions that do not have an explicit priority set in the DRMP AVP.'; 'In order to guarantee consistent handling of messages from non-upgraded Diameter Clients, Diameter nodes SHOULD use the PRIORITY_10 priority as this default priority value.'; 'When using DRMP information, Diameter nodes MUST use the default priority for transactions that do not have priority specified in a DRMP AVP.'"
     }
    },
    "reference": "RFC7944",

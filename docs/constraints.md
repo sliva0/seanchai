@@ -2368,7 +2368,7 @@ block names `; Versions:`.
 |---|---|---|---|---|
 | sections read | 5 to 8 | 6 and 7 | 6 and 7 | 8 and 9 |
 | blocks | 15: 11 on an AVP wherever read, 4 within a grouped AVP | 7, within a grouped AVP | 3, on an AVP wherever read | 1, on an AVP wherever read |
-| readings | 28 | 9 | 7 | 1 |
+| readings | 28 | 9 | 7 | 5 |
 
 | Rules | |
 |---|---|
@@ -2377,7 +2377,7 @@ block names `; Versions:`.
 | `default` | 2: OC-Validity-Duration 30 (RFC 7683 section 7.5), OC-Feature-Vector 1, the loss algorithm alone (section 7.2) |
 | `present-if` | 2: a peer report's SourceID, within an OC-OLR whose OC-Report-Type is PEER_REPORT (RFC 8581 sections 6.2.4, 7.2) |
 | `members` | 3: a Load's SourceID, Load-Type and Load-Value, which an endpoint's report and an agent's carry alike (RFC 8583 section 6.1.1, section 6.1.2's same sentences of an agent's recorded `text-only` beside them) |
-| `text-only` | 34: RFC 7683's 23, RFC 8581's 7, RFC 8583's 3, RFC 7944's 1 |
+| `text-only` | 38: RFC 7683's 23, RFC 8581's 7, RFC 8583's 3, RFC 7944's 5 |
 
 A receiver reads an OC-Validity-Duration above the maximum as the default
 and ignores an OC-Reduction-Percentage above 100 (RFC 7683 sections 7.5,
@@ -2406,9 +2406,13 @@ an active one, a new entry's sequence number 0, the OC-Validity-Duration 0
 ending an overload occurrence, all SHOULDs) and the reports' sequence
 numbers against earlier reports; a report type the reacting node
 advertised; the OC-Reduction-Percentage of the loss algorithm, which the
-answer's OC-Supported-Features selects outside the OC-OLR; and the default
-priority of a message with no DRMP, which a node's configuration sets (RFC
-7944 section 8). Whose DiameterIdentity a SourceID holds, and a Load's
+answer's OC-Supported-Features selects outside the OC-OLR; and RFC 7944's
+DRMP in a request where routing priority information is available, the
+priority applied to an answer, its own DRMP's or else its request's, and
+the default priority of a message with no DRMP, PRIORITY_10 recommended,
+which a node's configuration sets (section 8), the AVP's scope telling no
+request from an answer and an absent DRMP no value `default` could name.
+Whose DiameterIdentity a SourceID holds, and a Load's
 Load-Type, HOST for an endpoint and PEER for an agent (RFC 8583 sections
 6.1.1, 6.1.2), are the sender's role, which the message does not show.
 Left unread: the reserved value 0 of OC-Peer-Algo, which the clause does

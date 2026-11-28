@@ -5,11 +5,25 @@
 ;; application's messages through their * [ AVP ].
 
 
-;; The default priority is the node's, set by its local configuration
-;; (section 8), not a value of the AVP.
+;; Whether routing priority information is available is the node's, and
+;; the AVP's scope does not tell a request from an answer. The priority a
+;; node applies to an answer is its handling, not a value the answer
+;; carries: one without a DRMP takes its request's. The default priority is
+;; the node's, set by its local configuration (section 8), not a value of
+;; the AVP: PRIORITY_10 is the one recommended, which local configuration
+;; may change, and an answer without a DRMP takes its request's, so no
+;; `default` reads it.
 ; Type: Interpreted Constraints
 ; Id: drmp-absent-default-priority
 ; AVP: DRMP
 ; Section: 8
+"When routing priority information is available, Diameter nodes SHOULD include Diameter routing message priority in the DRMP AVP in all Diameter request messages."
+    text-only
+"When determining the priority to apply to answer messages, Diameter nodes SHOULD use the priority indicated in the DRMP AVP carried in the answer message, if it exists. If there is not DRMP AVP in the answer message, then the Diameter node SHOULD use the priority indicated in the DRMP AVP of the associated request message."
+    text-only
+"Diameter nodes MUST have a default priority to apply to transactions that do not have an explicit priority set in the DRMP AVP."
+    text-only
+"In order to guarantee consistent handling of messages from non-upgraded Diameter Clients, Diameter nodes SHOULD use the PRIORITY_10 priority as this default priority value."
+    text-only
 "When using DRMP information, Diameter nodes MUST use the default priority for transactions that do not have priority specified in a DRMP AVP."
     text-only
