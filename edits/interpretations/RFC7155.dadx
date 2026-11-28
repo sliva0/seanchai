@@ -52,6 +52,27 @@
     range 1
 
 
+;; The coupled accounting model is RECOMMENDED, not required: under the
+;; split model the id is the base accounting application's (RFC 6733
+;; section 9.3), so the value is the sender's choice.
+; Type: Interpreted Constraints
+; Id: acr-acct-application-id-coupled
+; AVP: Acct-Application-Id
+; Command: Accounting-Request
+; Section: 1.6
+"It is RECOMMENDED that the coupled accounting model (RFC 6733, Section 9.3) be used with this application; therefore, the value of the Acct-Application-Id AVP in the Accounting-Request (Section 3.9) and Accounting-Answer (Section 3.10) messages SHOULD be set to one (1)."
+    text-only
+
+
+; Type: Interpreted Constraints
+; Id: aca-acct-application-id-coupled
+; AVP: Acct-Application-Id
+; Command: Accounting-Answer
+; Section: 1.6
+"It is RECOMMENDED that the coupled accounting model (RFC 6733, Section 9.3) be used with this application; therefore, the value of the Acct-Application-Id AVP in the Accounting-Request (Section 3.9) and Accounting-Answer (Section 3.10) messages SHOULD be set to one (1)."
+    text-only
+
+
 ;; The State AVPs of the AA-Answer before, an earlier message.
 ; Type: Interpreted Constraints
 ; Id: aar-state-from-the-aaa
@@ -60,6 +81,17 @@
 ; Section: 3.1
 "A subsequent AAR message SHOULD be sent, with the User-Password AVP that includes the user's response to the prompt and MUST include any State AVPs that were present in the AAA message."
     text-only
+
+
+;; RFC 6733 section 6.2's echo, which this document's own print of the
+;; command sets aside, read here.
+; Type: Interpreted Constraints
+; Id: aca-session-id-the-requests
+; AVP: Session-Id
+; Command: Accounting-Answer
+; Section: 3.10
+"The Accounting-Answer command contains the same Session-Id as the Request."
+    equals request/Session-Id
 
 
 ;; The QoSFilterRule's text, with section 4.4.9's options, which no codec
@@ -81,7 +113,8 @@
 
 
 ;; The AVP carries the clear text: the encryption is the transport's, IPsec
-;; or TLS, as the clause says before.
+;; or TLS, as the clause says before, and no end-to-end mechanism is
+;; specified that would replace the AVP's octets (RFC 6733 section 13.3).
 ; Type: Interpreted Constraints
 ; Id: user-password-length
 ; AVP: User-Password
@@ -127,15 +160,28 @@
 
 
 ;; The AA-Request is the one command of the document printing the three;
-;; the clause's "is only present when the Framed-Protocol AVP ... is set to
-;; ARAP" has no MUST, and is not read.
+;; "is only present when", with no MUST, says when the AVP is sent at all,
+;; and ARAP is Framed-Protocol's value 3.
 ; Type: Interpreted Constraints
 ; Id: aar-arap-password-without-other-passwords
 ; AVP: ARAP-Password
 ; Command: AA-Request
 ; Section: 4.3.9
+"The ARAP-Password AVP (AVP Code 70) is of type OctetString and is only present when the Framed-Protocol AVP (Section 4.4.10.1) is included in the message and is set to ARAP."
+    requires Framed-Protocol = "AppleTalk Remote Access Protocol (ARAP)"
 "This AVP MUST NOT be present if either the User-Password or the CHAP-Auth AVP is present."
     excludes User-Password or CHAP-Auth
+
+
+;; As section 4.3.9's: the AA-Answer is the one command of the document
+;; printing the AVP, and prints Framed-Protocol beside it.
+; Type: Interpreted Constraints
+; Id: aaa-arap-challenge-response-for-arap
+; AVP: ARAP-Challenge-Response
+; Command: AA-Answer
+; Section: 4.3.10
+"The ARAP-Challenge-Response AVP (AVP Code 84) is of type OctetString and is only present when the Framed-Protocol AVP (Section 4.4.10.1) is included in the message and is set to ARAP."
+    requires Framed-Protocol = "AppleTalk Remote Access Protocol (ARAP)"
 
 
 ; Type: Interpreted Constraints
@@ -144,6 +190,17 @@
 ; Section: 4.3.10
 "This AVP contains an 8-octet response to the dial-in client's challenge."
     length 8 octets
+
+
+;; The options a tag or meter action takes, within the QoSFilterRule's
+;; text, which no codec reads (section 4.1.1's block).
+; Type: Interpreted Constraints
+; Id: qos-filter-rule-tag-and-meter-options
+; AVP: QoS-Filter-Rule
+; Section: 4.4.9
+"If action is set to tag (Section 4.1.1), this option MUST be included in the rule."
+"The metering option provides Assured Forwarding, as defined in [RFC2597]. and MUST be present if the action is set to meter (Section 4.1.1)"
+    text-only
 
 
 ; Type: Interpreted Constraints
@@ -266,6 +323,27 @@
     requires Login-Service = LAT
 
 
+;; An FQDN or an address's text as the Tunneling's Tunnel-Medium-Type
+;; says, or a local tag: a codec chosen by a sibling's value has no form.
+; Type: Interpreted Constraints
+; Id: tunnel-client-endpoint-text
+; AVP: Tunnel-Client-Endpoint
+; Section: 4.5.4
+"If Tunnel-Medium-Type is IPv6 (2), then this string is either the FQDN of the tunnel client machine or a text representation of the address in either the preferred or alternate form [RFC3516]."
+"If Tunnel-Medium-Type is neither IPv4 nor IPv6, then this string is a tag referring to configuration data local to the Diameter client that describes the interface or medium-specific client address to use."
+    text-only
+
+
+;; As section 4.5.4's.
+; Type: Interpreted Constraints
+; Id: tunnel-server-endpoint-text
+; AVP: Tunnel-Server-Endpoint
+; Section: 4.5.5
+"If Tunnel-Medium-Type is IPv6 (2), then this string is either the FQDN of the tunnel server machine, or a text representation of the address in either the preferred or alternate form [RFC3516]."
+"If Tunnel-Medium-Type is not IPv4 or IPv6, this string is a tag referring to configuration data local to the Diameter client that describes the interface or medium-specific server address to use."
+    text-only
+
+
 ;; Whether a name other than the default is desired is the server's.
 ; Type: Interpreted Constraints
 ; Id: tunnel-client-auth-id-other-than-default
@@ -284,6 +362,58 @@
 ; Section: 4.5.11
 "This AVP MUST be present in the authorization response if an authentication name other than the default is desired."
     text-only
+
+
+;; Sections 4.6.1 to 4.6.5: "can only", with no MUST, says in which records
+;; the counter is sent at all; section 5.2.1's "1" in every ACR is read by
+;; no block (docs/constraints.md).
+; Type: Interpreted Constraints
+; Id: acr-accounting-input-octets-interim-or-stop
+; AVP: Accounting-Input-Octets
+; Command: Accounting-Request
+; Section: 4.6.1
+"It can only be present in ACR messages with an Accounting-Record-Type [RFC6733] of INTERIM_RECORD or STOP_RECORD."
+    requires Accounting-Record-Type in INTERIM_RECORD, STOP_RECORD
+
+
+;; As section 4.6.1's.
+; Type: Interpreted Constraints
+; Id: acr-accounting-output-octets-interim-or-stop
+; AVP: Accounting-Output-Octets
+; Command: Accounting-Request
+; Section: 4.6.2
+"It can only be present in ACR messages with an Accounting-Record-Type of INTERIM_RECORD or STOP_RECORD."
+    requires Accounting-Record-Type in INTERIM_RECORD, STOP_RECORD
+
+
+;; As section 4.6.1's.
+; Type: Interpreted Constraints
+; Id: acr-accounting-input-packets-interim-or-stop
+; AVP: Accounting-Input-Packets
+; Command: Accounting-Request
+; Section: 4.6.3
+"It can only be present in ACR messages with an Accounting-Record-Type of INTERIM_RECORD or STOP_RECORD."
+    requires Accounting-Record-Type in INTERIM_RECORD, STOP_RECORD
+
+
+;; As section 4.6.1's.
+; Type: Interpreted Constraints
+; Id: acr-accounting-output-packets-interim-or-stop
+; AVP: Accounting-Output-Packets
+; Command: Accounting-Request
+; Section: 4.6.4
+"It can only be present in ACR messages with an Accounting-Record-Type of INTERIM_RECORD or STOP_RECORD."
+    requires Accounting-Record-Type in INTERIM_RECORD, STOP_RECORD
+
+
+;; As section 4.6.1's.
+; Type: Interpreted Constraints
+; Id: acr-acct-session-time-interim-or-stop
+; AVP: Acct-Session-Time
+; Command: Accounting-Request
+; Section: 4.6.5
+"It can only be present in ACR messages with an Accounting-Record-Type of INTERIM_RECORD or STOP_RECORD."
+    requires Accounting-Record-Type in INTERIM_RECORD, STOP_RECORD
 
 
 ;; Table 5.1's AAR column: what its "0" says the AA-Request never
@@ -797,4 +927,235 @@
 ; Section: 5.1
 "0 The AVP MUST NOT be present in the message."
 "User-Password | 0-1 | 0 | ------------------------------|"
+    absent
+
+
+;; Section 5.2's tables' ACR column: what both, the Framed Access
+;; table's and the Non-Framed Access table's (5.2.2, which prints the same
+;; row), say the Accounting-Request never carries, whatever access the Service-Type
+;; specifies, an AVP its body admits only through * [ AVP ]. A cell the two
+;; tables do not share turns on the access, and is not read.
+; Type: Interpreted Constraints
+; Id: acr-error-message-tables-absent
+; AVP: Error-Message
+; Command: Accounting-Request
+; Section: 5.2.1
+"0 The AVP MUST NOT be present in the message."
+"Error-Message | 0 | 0-1 |"
+    absent
+
+
+; Type: Interpreted Constraints
+; Id: acr-error-reporting-host-tables-absent
+; AVP: Error-Reporting-Host
+; Command: Accounting-Request
+; Section: 5.2.1
+"0 The AVP MUST NOT be present in the message."
+"Error-Reporting-Host | 0 | 0-1 |"
+    absent
+
+
+; Type: Interpreted Constraints
+; Id: acr-failed-avp-tables-absent
+; AVP: Failed-AVP
+; Command: Accounting-Request
+; Section: 5.2.1
+"0 The AVP MUST NOT be present in the message."
+"Failed-AVP | 0 | 0+ |"
+    absent
+
+
+; Type: Interpreted Constraints
+; Id: acr-result-code-tables-absent
+; AVP: Result-Code
+; Command: Accounting-Request
+; Section: 5.2.1
+"0 The AVP MUST NOT be present in the message."
+"Result-Code | 0 | 1 |"
+    absent
+
+
+;; Section 5.2's tables' ACA column: what both, the Framed Access
+;; table's and the Non-Framed Access table's (5.2.2, which prints the same
+;; row), say the Accounting-Answer never carries, whatever access the Service-Type
+;; specifies, an AVP its body admits only through * [ AVP ]. A cell the two
+;; tables do not share turns on the access, and is not read.
+; Type: Interpreted Constraints
+; Id: aca-accounting-auth-method-tables-absent
+; AVP: Accounting-Auth-Method
+; Command: Accounting-Answer
+; Section: 5.2.1
+"0 The AVP MUST NOT be present in the message."
+"Accounting-Auth-Method | 0-1 | 0 |"
+    absent
+
+
+; Type: Interpreted Constraints
+; Id: aca-accounting-input-octets-tables-absent
+; AVP: Accounting-Input-Octets
+; Command: Accounting-Answer
+; Section: 5.2.1
+"0 The AVP MUST NOT be present in the message."
+"Accounting-Input-Octets | 1 | 0 |"
+    absent
+
+
+; Type: Interpreted Constraints
+; Id: aca-accounting-output-octets-tables-absent
+; AVP: Accounting-Output-Octets
+; Command: Accounting-Answer
+; Section: 5.2.1
+"0 The AVP MUST NOT be present in the message."
+"Accounting-Output-Octets | 1 | 0 |"
+    absent
+
+
+; Type: Interpreted Constraints
+; Id: aca-acct-authentic-tables-absent
+; AVP: Acct-Authentic
+; Command: Accounting-Answer
+; Section: 5.2.1
+"0 The AVP MUST NOT be present in the message."
+"Acct-Authentic | 1 | 0 |"
+    absent
+
+
+; Type: Interpreted Constraints
+; Id: aca-acct-delay-time-tables-absent
+; AVP: Acct-Delay-Time
+; Command: Accounting-Answer
+; Section: 5.2.1
+"0 The AVP MUST NOT be present in the message."
+"Acct-Delay-Time | 0-1 | 0 |"
+    absent
+
+
+; Type: Interpreted Constraints
+; Id: aca-acct-link-count-tables-absent
+; AVP: Acct-Link-Count
+; Command: Accounting-Answer
+; Section: 5.2.1
+"0 The AVP MUST NOT be present in the message."
+"Acct-Link-Count | 0-1 | 0 |"
+    absent
+
+
+; Type: Interpreted Constraints
+; Id: aca-acct-session-time-tables-absent
+; AVP: Acct-Session-Time
+; Command: Accounting-Answer
+; Section: 5.2.1
+"0 The AVP MUST NOT be present in the message."
+"Acct-Session-Time | 1 | 0 |"
+    absent
+
+
+; Type: Interpreted Constraints
+; Id: aca-authorization-lifetime-tables-absent
+; AVP: Authorization-Lifetime
+; Command: Accounting-Answer
+; Section: 5.2.1
+"0 The AVP MUST NOT be present in the message."
+"Authorization-Lifetime | 0-1 | 0 |"
+    absent
+
+
+; Type: Interpreted Constraints
+; Id: aca-callback-id-tables-absent
+; AVP: Callback-Id
+; Command: Accounting-Answer
+; Section: 5.2.1
+"0 The AVP MUST NOT be present in the message."
+"Callback-Id | 0-1 | 0 |"
+    absent
+
+
+; Type: Interpreted Constraints
+; Id: aca-callback-number-tables-absent
+; AVP: Callback-Number
+; Command: Accounting-Answer
+; Section: 5.2.1
+"0 The AVP MUST NOT be present in the message."
+"Callback-Number | 0-1 | 0 |"
+    absent
+
+
+; Type: Interpreted Constraints
+; Id: aca-called-station-id-tables-absent
+; AVP: Called-Station-Id
+; Command: Accounting-Answer
+; Section: 5.2.1
+"0 The AVP MUST NOT be present in the message."
+"Called-Station-Id | 0-1 | 0 |"
+    absent
+
+
+; Type: Interpreted Constraints
+; Id: aca-calling-station-id-tables-absent
+; AVP: Calling-Station-Id
+; Command: Accounting-Answer
+; Section: 5.2.1
+"0 The AVP MUST NOT be present in the message."
+"Calling-Station-Id | 0-1 | 0 |"
+    absent
+
+
+;; The tables spell Connect-Info Connection-Info, as the ACR's body does.
+; Type: Interpreted Constraints
+; Id: aca-connect-info-tables-absent
+; AVP: Connect-Info
+; Command: Accounting-Answer
+; Section: 5.2.1
+"0 The AVP MUST NOT be present in the message."
+"Connection-Info | 0+ | 0 |"
+    absent
+
+
+; Type: Interpreted Constraints
+; Id: aca-destination-host-tables-absent
+; AVP: Destination-Host
+; Command: Accounting-Answer
+; Section: 5.2.1
+"0 The AVP MUST NOT be present in the message."
+"Destination-Host | 0-1 | 0 |"
+    absent
+
+
+; Type: Interpreted Constraints
+; Id: aca-destination-realm-tables-absent
+; AVP: Destination-Realm
+; Command: Accounting-Answer
+; Section: 5.2.1
+"0 The AVP MUST NOT be present in the message."
+"Destination-Realm | 1 | 0 |"
+    absent
+
+
+; Type: Interpreted Constraints
+; Id: aca-originating-line-info-tables-absent
+; AVP: Originating-Line-Info
+; Command: Accounting-Answer
+; Section: 5.2.1
+"0 The AVP MUST NOT be present in the message."
+"Originating-Line-Info | 0-1 | 0 |"
+    absent
+
+
+; Type: Interpreted Constraints
+; Id: aca-qos-filter-rule-tables-absent
+; AVP: QoS-Filter-Rule
+; Command: Accounting-Answer
+; Section: 5.2.1
+"0 The AVP MUST NOT be present in the message."
+"QoS-Filter-Rule | 0+ | 0 |"
+    absent
+
+
+; Type: Interpreted Constraints
+; Id: aca-route-record-tables-absent
+; AVP: Route-Record
+; Command: Accounting-Answer
+; Section: 5.2.1
+"0 The AVP MUST NOT be present in the message."
+"Route-Record | 0+ | 0 |"
     absent
