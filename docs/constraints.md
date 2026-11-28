@@ -2413,8 +2413,8 @@ so no block names `; Versions:`.
 | | RFC 5447 | RFC 5777 | RFC 5778 | RFC 5779 |
 |---|---|---|---|---|
 | sections read | 4 and 6 | 3 to 6 | 3 to 8 | 4 to 7 |
-| blocks | 5: 4 on an AVP wherever read, 1 within a grouped AVP | 47: 24 on an AVP wherever read, 23 within a grouped AVP | 58: 53 within a command, 28 of them table 8.1's "0" cells, 1 within a grouped AVP, 4 on an AVP wherever read | 6: 5 on an AVP wherever read, 1 within a grouped AVP |
-| readings | 6 | 52 | 58 | 9 |
+| blocks | 5: 4 on an AVP wherever read, 1 within a grouped AVP | 47: 24 on an AVP wherever read, 23 within a grouped AVP | 58: 53 within a command, 28 of them table 8.1's "0" cells, 1 within a grouped AVP, 4 on an AVP wherever read | 7: 5 on an AVP wherever read, 2 within a grouped AVP |
+| readings | 6 | 52 | 58 | 11 |
 
 | Rules | |
 |---|---|
@@ -2429,7 +2429,7 @@ so no block names `; Versions:`.
 | `values` | 1: the MIR's Auth-Request-Type AUTHORIZE_AUTHENTICATE for MIP6_AUTH_MN_AAA (RFC 5778 section 6.20) |
 | `absent` | 28: RFC 5778 table 8.1's "0" cells |
 | reading the request | 3: the MIA's MIP-MN-HA-MSA members after the MIR's MIP6_AUTH_MN_AAA, and its User-Name after the MIR's |
-| `text-only` | 28: RFC 5447's 3, RFC 5777's 8, RFC 5778's 11, RFC 5779's 6 |
+| `text-only` | 30: RFC 5447's 3, RFC 5777's 8, RFC 5778's 11, RFC 5779's 8 |
 
 RFC 5777's Treatment-Action values, listed in clause 5.1's prose and read
 by no value table, are written as numbers, 1 shape and 2 mark. An absent
@@ -2479,10 +2479,13 @@ the message (RFC 5447's MIP6-Feature-Vector "with value 0 MUST be
 supported", RFC 5778's User-Name copied from the Binding Update's MN-NAI
 option, the Chargeable-User-Identity an accounting request carries "if it
 is available in the home agent", RFC 5779's all-zero address where the LMA
-delegates the assignment, a Service-Selection the MAG received from the MN,
-whether a VLAN-ID-Range means a single VLAN-ID), what the server assigned
-(RFC 5778's home address of a prefix-only assignment), two values compared
-(RFC 5777's IP-Address-Start below IP-Address-End), a Classifier's
+delegates the assignment, the HAAA's answer to the LMA, which no message
+tells from one to the MAG, holding no MIP-Home-Agent-Host (section 4.2.2),
+whether a PMIP6-DHCP-Server-Address names a DHCPv4 or a DHCPv6 server,
+whose family it is held to, a Service-Selection the MAG received from the
+MN, whether a VLAN-ID-Range means a single VLAN-ID), what the server
+assigned (RFC 5778's home address of a prefix-only assignment), two values
+compared (RFC 5777's IP-Address-Start below IP-Address-End), a Classifier's
 attributes against its Protocol, but for one protocol's header options,
 what an absent AVP means where that is no value of the AVP's own (an
 address range's open end, an open-ended window, a Time's or a grouped AVP's
@@ -2506,24 +2509,29 @@ its own, and section 8.1's table gives the DER MIP6-Agent-Info "1" and
 MIP-Mobile-Node-Address "1-2", where section 5.1.1's body prints them
 optional and has only the first DER carry them, and the MIA
 MIP-MSA-Lifetime "1", an AVP its body holds only within MIP-MN-HA-MSA, so
-no block reads those cells. Left unread: the header's Application-ID, which
-RFC 5778 sections 5.1.1 and 5.1.2 set to 7 and no rule reads; the sentences
-repeating the ABNF (RFC 5777's "Exactly one Classifier-ID AVP", "Exactly
-zero or one Protocol AVP"); what a classifier or time window matches, and
-an AVP's absence making a comparison "irrelevant"; that a shape's or mark's
-QoS-Parameters holds a QoS information AVP at all, not only that it is
-present, its body naming no member a `members` rule could; TCP-Flag-Type's
-"unused" bits and RFC 5778 section 6.14's replay modes "supported by this
-specification", with no MUST; RFC 5778 section 8.2's accounting table, on
-RFC 6733's ACR and ACA, which the document does not print; RFC 5779's
-User-Name in NAI form and the LMA's Auth-Request-Type AUTHORIZE_ONLY
-(sections 4.1, 4.2.1), RFC 6733's AVPs the file does not print and a
-request's interface the message does not show; its LMA address information,
-RFC 5447's rule again (section 4.2.2), and the session mapping of section
-6; and RFC 5447 section 6's other row, MIP6-Agent-Info's "0+", and RFC 5779
-section 7's occurrence tables, generic requests and answers of whichever
-application carries the AVPs, which no scope names, RFC 5779's symbols
-undefined in the document.
+no block reads those cells. RFC 5779 section 5.8 has the HAAA return the
+default service's Service-Selection in its answer to the MAG, where figure
+2 gives the answer "0", which no block reads either. Left unread: the
+header's Application-ID, which RFC 5778 sections 5.1.1 and 5.1.2 set to 7
+and no rule reads; the sentences repeating the ABNF (RFC 5777's "Exactly
+one Classifier-ID AVP", "Exactly zero or one Protocol AVP"); what a
+classifier or time window matches, and an AVP's absence making a comparison
+"irrelevant"; that a shape's or mark's QoS-Parameters holds a QoS
+information AVP at all, not only that it is present, its body naming no
+member a `members` rule could; TCP-Flag-Type's "unused" bits and RFC 5778
+section 6.14's replay modes "supported by this specification", with no
+MUST; RFC 5778 section 8.2's accounting table, on RFC 6733's ACR and ACA,
+which the document does not print; RFC 5779's User-Name in NAI form and the
+LMA's Auth-Request-Type AUTHORIZE_ONLY (sections 4.1, 4.2.1), RFC 6733's
+AVPs the file does not print and a request's interface the message does not
+show; the LMA address information of its requests, RFC 5447's rule again
+(section 4.2.2), the DIAMETER_AUTHORIZATION_REJECTED of an LMA's refused
+authorization (section 4.2.1), the HAAA's, on RFC 6733's Result-Code, which
+the file does not print, and the session mapping of section 6; and RFC 5447
+section 6's other row, MIP6-Agent-Info's "0+", and RFC 5779 section 7's
+occurrence tables, generic requests and answers of whichever application
+carries the AVPs, which no scope names, RFC 5779's symbols undefined in the
+document.
 
 ## RFC 4005, RFC 7155 and RFC 4072
 

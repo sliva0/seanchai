@@ -4,6 +4,15 @@
 ; Link: https://www.rfc-editor.org/rfc/rfc5779.txt
 
 
+; Type: Interpreted Constraints ;; interpreted: (RFC5779.dadx#lma-answer-no-home-agent-host)
+; AVP: MIP-Home-Agent-Host
+; Within: MIP6-Agent-Info
+; Section: 4.2.2
+; Page: 8
+"Therefore, when the MIP6-Agent-Info AVP is included in Diameter answer messages sent from the HAAA to the LMA, the HAAA indicates this by setting the MIP-Home-Agent-Address AVP to all zeroes address (e.g., 0::0) and not including the MIP-Home-Agent-Host AVP."
+    text-only
+
+
 ; Type: AVP Table
 ; Section: 5.2
 ; Page: 10
@@ -75,8 +84,10 @@ MIP6-Home-Link-Prefix   RFC5447
 ; AVP: PMIP6-DHCP-Server-Address
 ; Section: 5.4
 ; Page: 10
-"If the AVP contains a DHCPv4 [RFC2131] server address, then the Address type MUST be IPv4. If the AVP contains a DHCPv6 [RFC3315] server address, then the Address type MUST be IPv6."
+"The PMIP6-DHCP-Server-Address AVP (AVP Code 504) is of type Address and contains the IP address of the Dynamic Host Configuration Protocol (DHCP) server assigned to the MAG serving the newly attached MN."
     encoding ip-address
+"If the AVP contains a DHCPv4 [RFC2131] server address, then the Address type MUST be IPv4. If the AVP contains a DHCPv6 [RFC3315] server address, then the Address type MUST be IPv6."
+    text-only
 
 
 ; Type: Value Table

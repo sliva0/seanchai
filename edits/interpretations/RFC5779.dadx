@@ -9,6 +9,19 @@
 ;; the HAAA is the node's, which the request does not show.
 
 
+;; An answer of the HAAA's to the LMA, which no message tells from one to
+;; the MAG: the interface is the node's. Read on MIP-Home-Agent-Host, so
+;; that RFC 5447's rule on MIP-Home-Agent-Address holds in this
+;; MIP6-Agent-Info too.
+; Type: Interpreted Constraints
+; Id: lma-answer-no-home-agent-host
+; AVP: MIP-Home-Agent-Host
+; Within: MIP6-Agent-Info
+; Section: 4.2.2
+"Therefore, when the MIP6-Agent-Info AVP is included in Diameter answer messages sent from the HAAA to the LMA, the HAAA indicates this by setting the MIP-Home-Agent-Address AVP to all zeroes address (e.g., 0::0) and not including the MIP-Home-Agent-Host AVP."
+    text-only
+
+
 ;; Of the Address's two families, the IPv4's, an Address of six octets.
 ; Type: Interpreted Constraints
 ; Id: pmip6-ipv4-home-address-family
@@ -36,14 +49,17 @@
     text-only
 
 
-;; A DHCPv4 server's address an IPv4 one and a DHCPv6 server's an IPv6
-;; one: the Address's two families, whichever server it names.
+;; The Address's two families, whichever server it names; whether that is
+;; a DHCPv4 or a DHCPv6 server, whose address the family is held to, the
+;; message does not say.
 ; Type: Interpreted Constraints
 ; Id: pmip6-dhcp-server-address-family
 ; AVP: PMIP6-DHCP-Server-Address
 ; Section: 5.4
-"If the AVP contains a DHCPv4 [RFC2131] server address, then the Address type MUST be IPv4. If the AVP contains a DHCPv6 [RFC3315] server address, then the Address type MUST be IPv6."
+"The PMIP6-DHCP-Server-Address AVP (AVP Code 504) is of type Address and contains the IP address of the Dynamic Host Configuration Protocol (DHCP) server assigned to the MAG serving the newly attached MN."
     encoding ip-address
+"If the AVP contains a DHCPv4 [RFC2131] server address, then the Address type MUST be IPv4. If the AVP contains a DHCPv6 [RFC3315] server address, then the Address type MUST be IPv6."
+    text-only
 
 
 ;; A text's form, which no codec reads.

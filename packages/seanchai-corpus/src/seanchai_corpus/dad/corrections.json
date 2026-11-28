@@ -26399,6 +26399,10 @@
      "kind": "interpret",
      "reason": "interpreted from clause 5.7: 'The Link-Layer Identifier is encoded in ASCII format (upper case only), with octet values separated by a \"-\".'"
     },
+    "RFC5779.dadx#lma-answer-no-home-agent-host": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 4.2.2: 'Therefore, when the MIP6-Agent-Info AVP is included in Diameter answer messages sent from the HAAA to the LMA, the HAAA indicates this by setting the MIP-Home-Agent-Address AVP to all zeroes address (e.g., 0::0) and not including the MIP-Home-Agent-Host AVP.'"
+    },
     "RFC5779.dadx#mip6-home-link-prefix-mn-hnp": {
      "kind": "interpret",
      "reason": "interpreted from clause 5.3: 'This AVP is used to carry the MN-HNP, if available, from the HAAA to the MAG. The low 64 bits of the prefix MUST be all zeroes.'; 'If the LMA delegates the assignment of the MN-HNP to the HAAA, the AVP MUST contain all zeroes address (i.e., 0::0) in the request message.'"
@@ -26409,7 +26413,7 @@
     },
     "RFC5779.dadx#pmip6-dhcp-server-address-family": {
      "kind": "interpret",
-     "reason": "interpreted from clause 5.4: 'If the AVP contains a DHCPv4 [RFC2131] server address, then the Address type MUST be IPv4. If the AVP contains a DHCPv6 [RFC3315] server address, then the Address type MUST be IPv6.'"
+     "reason": "interpreted from clause 5.4: 'The PMIP6-DHCP-Server-Address AVP (AVP Code 504) is of type Address and contains the IP address of the Dynamic Host Configuration Protocol (DHCP) server assigned to the MAG serving the newly attached MN.'; 'If the AVP contains a DHCPv4 [RFC2131] server address, then the Address type MUST be IPv4. If the AVP contains a DHCPv6 [RFC3315] server address, then the Address type MUST be IPv6.'"
     },
     "RFC5779.dadx#pmip6-ipv4-home-address-family": {
      "kind": "interpret",
