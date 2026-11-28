@@ -25885,13 +25885,33 @@
      "kind": "interpret",
      "reason": "interpreted from clause 4.1.8.21: 'The value MUST be in the range from 0 to 4095.'"
     },
+    "RFC5777.dadx#classifier-icmp-type-protocol": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 4.1.3: 'The attributes included in the Classifier AVP MUST be consistent with the value of the Protocol AVP.'; 'If the Protocol AVP is omitted from the classifier, then comparison of the protocol of the packet is irrelevant.'"
+    },
+    "RFC5777.dadx#classifier-tcp-flags-protocol": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 4.1.3: 'The attributes included in the Classifier AVP MUST be consistent with the value of the Protocol AVP.'; 'If the Protocol AVP is omitted from the classifier, then comparison of the protocol of the packet is irrelevant.'"
+    },
+    "RFC5777.dadx#classifier-tcp-option-protocol": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 4.1.3: 'The attributes included in the Classifier AVP MUST be consistent with the value of the Protocol AVP.'; 'If the Protocol AVP is omitted from the classifier, then comparison of the protocol of the packet is irrelevant.'"
+    },
+    "RFC5777.dadx#day-of-month-mask-every-day": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 4.2.5: 'If this AVP is absent from the Time-Of-Day-Condition AVP, the time windows match on all days of the month.'"
+    },
     "RFC5777.dadx#day-of-month-mask-range": {
      "kind": "interpret",
-     "reason": "interpreted from clause 4.2.5: 'The value MUST be in the range from 0 to 2147483647.'; 'If this AVP is absent from the Time-Of-Day-Condition AVP, the time windows match on all days of the month.'"
+     "reason": "interpreted from clause 4.2.5: 'The value MUST be in the range from 0 to 2147483647.'"
     },
     "RFC5777.dadx#day-of-week-mask-bits": {
      "kind": "interpret",
-     "reason": "interpreted from clause 4.2.4: 'Bit 0 is the least significant bit and unused bits MUST be cleared.'; 'If this AVP is absent from the Time-Of-Day-Condition AVP, the time windows match on all days of the week.'"
+     "reason": "interpreted from clause 4.2.4: 'Bit 0 is the least significant bit and unused bits MUST be cleared.'"
+    },
+    "RFC5777.dadx#day-of-week-mask-every-day": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 4.2.4: 'If this AVP is absent from the Time-Of-Day-Condition AVP, the time windows match on all days of the week.'"
     },
     "RFC5777.dadx#direction-default": {
      "kind": "interpret",
@@ -25967,11 +25987,19 @@
     },
     "RFC5777.dadx#month-of-year-mask-bits": {
      "kind": "interpret",
-     "reason": "interpreted from clause 4.2.6: 'Bit 0 is the least significant bit and unused bits MUST be cleared.'; 'If this AVP is absent from the Time-Of-Day-Condition AVP, the time windows match during all months of the year.'"
+     "reason": "interpreted from clause 4.2.6: 'Bit 0 is the least significant bit and unused bits MUST be cleared.'"
+    },
+    "RFC5777.dadx#month-of-year-mask-every-month": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 4.2.6: 'If this AVP is absent from the Time-Of-Day-Condition AVP, the time windows match during all months of the year.'"
     },
     "RFC5777.dadx#negated-default": {
      "kind": "interpret",
      "reason": "interpreted from clause 4.1.7.1: 'When set to False, or when the Negated AVP is not present, the classifier will match the addresses specified by the From-Spec or To-Spec AVP.'"
+    },
+    "RFC5777.dadx#port-end-range": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 4.1.7.17: 'The Port-End AVP (AVP Code 533) is of type Integer32 and specifies the last port number of an IP port range.'"
     },
     "RFC5777.dadx#port-range": {
      "kind": "interpret",
@@ -25984,6 +26012,10 @@
     "RFC5777.dadx#port-range-start-default": {
      "kind": "interpret",
      "reason": "interpreted from clause 4.1.7.15: 'If the Port-Start AVP is omitted, then port 0 is assumed.'"
+    },
+    "RFC5777.dadx#port-start-range": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 4.1.7.16: 'The Port-Start AVP (AVP Code 532) is of type Integer32 and specifies the first port number of an IP port range.'"
     },
     "RFC5777.dadx#protocol-consistent-attributes": {
      "kind": "interpret",

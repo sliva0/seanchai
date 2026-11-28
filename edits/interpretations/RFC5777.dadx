@@ -20,13 +20,51 @@
     text-only
 
 
-;; What a classifier's attributes may be for its protocol no kind says.
+;; What a classifier's attributes may be for its protocol no kind says in
+;; general; the options of one protocol's header, TCP's and ICMP's, are
+;; read on those options below.
 ; Type: Interpreted Constraints
 ; Id: protocol-consistent-attributes
 ; AVP: Protocol
 ; Section: 4.1.3
 "The attributes included in the Classifier AVP MUST be consistent with the value of the Protocol AVP."
     text-only
+
+
+;; A TCP header's option matches a TCP packet alone, TCP (6); a classifier
+;; with no Protocol compares no protocol, and may hold it.
+; Type: Interpreted Constraints
+; Id: classifier-tcp-option-protocol
+; AVP: TCP-Option
+; Within: Classifier
+; Section: 4.1.3
+"The attributes included in the Classifier AVP MUST be consistent with the value of the Protocol AVP."
+"If the Protocol AVP is omitted from the classifier, then comparison of the protocol of the packet is irrelevant."
+    requires not Protocol or Protocol = TCP
+
+
+;; As TCP-Option's.
+; Type: Interpreted Constraints
+; Id: classifier-tcp-flags-protocol
+; AVP: TCP-Flags
+; Within: Classifier
+; Section: 4.1.3
+"The attributes included in the Classifier AVP MUST be consistent with the value of the Protocol AVP."
+"If the Protocol AVP is omitted from the classifier, then comparison of the protocol of the packet is irrelevant."
+    requires not Protocol or Protocol = TCP
+
+
+;; An ICMP header's type matches an ICMP packet, ICMP (1), or an ICMPv6
+;; one, IPv6-ICMP (58), whose types section 4.1.8.12's registry does not
+;; hold but a classifier may name all the same.
+; Type: Interpreted Constraints
+; Id: classifier-icmp-type-protocol
+; AVP: ICMP-Type
+; Within: Classifier
+; Section: 4.1.3
+"The attributes included in the Classifier AVP MUST be consistent with the value of the Protocol AVP."
+"If the Protocol AVP is omitted from the classifier, then comparison of the protocol of the packet is irrelevant."
+    requires not Protocol or Protocol in ICMP, IPv6-ICMP
 
 
 ;; BOTH (2), "flows both to and from the managed terminal".
@@ -163,6 +201,25 @@
     default 65535
 
 
+;; A port number, 0 to 65535 as section 4.1.7.14's Port and the range's
+;; open ends of section 4.1.7.15 have it, an Integer32 holding more.
+; Type: Interpreted Constraints
+; Id: port-start-range
+; AVP: Port-Start
+; Section: 4.1.7.16
+"The Port-Start AVP (AVP Code 532) is of type Integer32 and specifies the first port number of an IP port range."
+    range 0..65535
+
+
+;; As Port-Start's.
+; Type: Interpreted Constraints
+; Id: port-end-range
+; AVP: Port-End
+; Section: 4.1.7.17
+"The Port-End AVP (AVP Code 533) is of type Integer32 and specifies the last port number of an IP port range."
+    range 0..65535
+
+
 ;; The clause's "in this case" is DIX's or SNAP's, which the ETH-Ether-Type
 ;; carries; clause 4.1.8.15 calls the two "mutually exclusive".
 ; Type: Interpreted Constraints
@@ -272,16 +329,24 @@
     default 86399
 
 
-;; Bits 0 to 6, SUNDAY to SATURDAY; an absent mask meaning every day is no
-;; value the clause gives.
+;; Bits 0 to 6, SUNDAY to SATURDAY.
 ; Type: Interpreted Constraints
 ; Id: day-of-week-mask-bits
 ; AVP: Day-Of-Week-Mask
 ; Section: 4.2.4
 "Bit 0 is the least significant bit and unused bits MUST be cleared."
     bits only 0 1 2 3 4 5 6
+
+
+;; Every day of the week is the mask of all seven bits, 127, which matches
+;; as the absent one does.
+; Type: Interpreted Constraints
+; Id: day-of-week-mask-every-day
+; AVP: Day-Of-Week-Mask
+; Within: Time-Of-Day-Condition
+; Section: 4.2.4
 "If this AVP is absent from the Time-Of-Day-Condition AVP, the time windows match on all days of the week."
-    text-only
+    default 127
 
 
 ;; Bits 0 to 30, the first day of the month to the last; bit 31, the unused
@@ -293,8 +358,17 @@
 ; Section: 4.2.5
 "The value MUST be in the range from 0 to 2147483647."
     range 0..2147483647
+
+
+;; Every day of the month is the mask of all 31 bits, 2147483647, the
+;; range's top.
+; Type: Interpreted Constraints
+; Id: day-of-month-mask-every-day
+; AVP: Day-Of-Month-Mask
+; Within: Time-Of-Day-Condition
+; Section: 4.2.5
 "If this AVP is absent from the Time-Of-Day-Condition AVP, the time windows match on all days of the month."
-    text-only
+    default 2147483647
 
 
 ;; Bits 0 to 11, JANUARY to DECEMBER.
@@ -304,8 +378,16 @@
 ; Section: 4.2.6
 "Bit 0 is the least significant bit and unused bits MUST be cleared."
     bits only 0 1 2 3 4 5 6 7 8 9 10 11
+
+
+;; Every month is the mask of all twelve bits, 4095.
+; Type: Interpreted Constraints
+; Id: month-of-year-mask-every-month
+; AVP: Month-Of-Year-Mask
+; Within: Time-Of-Day-Condition
+; Section: 4.2.6
 "If this AVP is absent from the Time-Of-Day-Condition AVP, the time windows match during all months of the year."
-    text-only
+    default 4095
 
 
 ;; January 1, 1900, 00:00 UTC is the Time type's 0, but a `default` takes
@@ -371,7 +453,9 @@
 ;; The Treatment-Action's values the clause lists in prose, "1: shape" and
 ;; "2: mark", which the corpus does not read as a table, written as
 ;; numbers; which QoS information AVPs the QoS-Parameters holds, "such as"
-;; RFC 5624's, is the profile's, and only its presence is read.
+;; RFC 5624's, is the profile's, the Filter-Rule's QoS-Profile-Template or
+;; its default, and only its presence is read: that it holds one at all no
+;; kind says, a `members` rule naming members and its body * [ AVP ] alone.
 ; Type: Interpreted Constraints
 ; Id: filter-rule-shape-and-mark-qos-parameters
 ; AVP: QoS-Parameters

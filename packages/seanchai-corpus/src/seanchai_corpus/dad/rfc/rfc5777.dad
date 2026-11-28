@@ -302,6 +302,36 @@ Protocol ::= < Enumerated AVP header: 513 >
     text-only
 
 
+; Type: Interpreted Constraints ;; interpreted: (RFC5777.dadx#classifier-tcp-option-protocol)
+; AVP: TCP-Option
+; Within: Classifier
+; Section: 4.1.3
+; Page: 9
+"The attributes included in the Classifier AVP MUST be consistent with the value of the Protocol AVP."
+"If the Protocol AVP is omitted from the classifier, then comparison of the protocol of the packet is irrelevant."
+    requires not Protocol or Protocol = TCP
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC5777.dadx#classifier-tcp-flags-protocol)
+; AVP: TCP-Flags
+; Within: Classifier
+; Section: 4.1.3
+; Page: 9
+"The attributes included in the Classifier AVP MUST be consistent with the value of the Protocol AVP."
+"If the Protocol AVP is omitted from the classifier, then comparison of the protocol of the packet is irrelevant."
+    requires not Protocol or Protocol = TCP
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC5777.dadx#classifier-icmp-type-protocol)
+; AVP: ICMP-Type
+; Within: Classifier
+; Section: 4.1.3
+; Page: 9
+"The attributes included in the Classifier AVP MUST be consistent with the value of the Protocol AVP."
+"If the Protocol AVP is omitted from the classifier, then comparison of the protocol of the packet is irrelevant."
+    requires not Protocol or Protocol in ICMP, IPv6-ICMP
+
+
 ; Type: Enumerated AVP
 ; Name: Direction
 ; Section: 4.1.4
@@ -534,6 +564,22 @@ Port-Range ::= < AVP header: 531 >
 ; Page: 15
 "If the Port-End AVP is omitted, then port 65535 is assumed."
     default 65535
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC5777.dadx#port-start-range)
+; AVP: Port-Start
+; Section: 4.1.7.16
+; Page: 15
+"The Port-Start AVP (AVP Code 532) is of type Integer32 and specifies the first port number of an IP port range."
+    range 0..65535
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC5777.dadx#port-end-range)
+; AVP: Port-End
+; Section: 4.1.7.17
+; Page: 15
+"The Port-End AVP (AVP Code 533) is of type Integer32 and specifies the last port number of an IP port range."
+    range 0..65535
 
 
 ; Type: Enumerated AVP
@@ -951,8 +997,15 @@ SATURDAY  = 6
 ; Page: 23
 "Bit 0 is the least significant bit and unused bits MUST be cleared."
     bits only 0 1 2 3 4 5 6
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC5777.dadx#day-of-week-mask-every-day)
+; AVP: Day-Of-Week-Mask
+; Within: Time-Of-Day-Condition
+; Section: 4.2.4
+; Page: 23
 "If this AVP is absent from the Time-Of-Day-Condition AVP, the time windows match on all days of the week."
-    text-only
+    default 127
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC5777.dadx#day-of-month-mask-range)
@@ -961,8 +1014,15 @@ SATURDAY  = 6
 ; Page: 24
 "The value MUST be in the range from 0 to 2147483647."
     range 0..2147483647
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC5777.dadx#day-of-month-mask-every-day)
+; AVP: Day-Of-Month-Mask
+; Within: Time-Of-Day-Condition
+; Section: 4.2.5
+; Page: 24
 "If this AVP is absent from the Time-Of-Day-Condition AVP, the time windows match on all days of the month."
-    text-only
+    default 2147483647
 
 
 ; Type: Value Table
@@ -990,8 +1050,15 @@ DECEMBER  = 11
 ; Page: 24
 "Bit 0 is the least significant bit and unused bits MUST be cleared."
     bits only 0 1 2 3 4 5 6 7 8 9 10 11
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC5777.dadx#month-of-year-mask-every-month)
+; AVP: Month-Of-Year-Mask
+; Within: Time-Of-Day-Condition
+; Section: 4.2.6
+; Page: 24
 "If this AVP is absent from the Time-Of-Day-Condition AVP, the time windows match during all months of the year."
-    text-only
+    default 4095
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC5777.dadx#absolute-start-time-default)
