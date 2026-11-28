@@ -31,6 +31,15 @@
     present-if Result-Code = DIAMETER_MULTI_ROUND_AUTH and not EAP-Payload
 
 
+; Type: Interpreted Constraints ;; interpreted: (RFC4072.dadx#dea-eap-payload-framed-mtu)
+; AVP: EAP-Payload
+; Command: Diameter-EAP-Answer
+; Section: 2.6
+; Page: 12
+"A Diameter server having received a Framed-MTU AVP in a Diameter-EAP-Request message MUST NOT send any subsequent packet in this EAP conversation containing EAP-Payload AVP whose length exceeds that specified by the Framed-MTU value, taking the link type (specified by the NAS-Port-Type AVP) into account."
+    text-only
+
+
 ; Type: Interpreted Constraints ;; interpreted: (RFC4072.dadx#dea-eap-result-not-multi-round)
 ; AVP: Result-Code
 ; Command: Diameter-EAP-Answer
@@ -195,6 +204,15 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Page: 19
 "As a result, a Key-Name AVP sent in a Diameter-EAP-Request MUST NOT contain any data."
     length 0 octets
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4072.dadx#dea-eap-key-name-asked)
+; AVP: EAP-Key-Name
+; Command: Diameter-EAP-Answer
+; Section: 4.1.4
+; Page: 19
+"In addition, the home Diameter server SHOULD include this AVP in Diameter-EAP-Response only if an empty EAP-Key-Name AVP was present in Diameter-EAP-Request."
+    requires request/EAP-Key-Name
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4072.dadx#der-accounting-eap-auth-method-table-absent)

@@ -25311,6 +25311,14 @@
      "kind": "interpret",
      "reason": "interpreted from clause 5.1: '0 The AVP MUST NOT be present in the message'; 'Destination-Realm [BASE] | 1 | 0 |'"
     },
+    "RFC4072.dadx#dea-eap-key-name-asked": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 4.1.4: 'In addition, the home Diameter server SHOULD include this AVP in Diameter-EAP-Response only if an empty EAP-Key-Name AVP was present in Diameter-EAP-Request.'"
+    },
+    "RFC4072.dadx#dea-eap-payload-framed-mtu": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 2.6: 'A Diameter server having received a Framed-MTU AVP in a Diameter-EAP-Request message MUST NOT send any subsequent packet in this EAP conversation containing EAP-Payload AVP whose length exceeds that specified by the Framed-MTU value, taking the link type (specified by the NAS-Port-Type AVP) into account.'"
+    },
     "RFC4072.dadx#dea-eap-result-not-multi-round": {
      "kind": "interpret",
      "reason": "interpreted from clause 2.8.2: 'A Diameter-EAP-Answer message containing an EAP-Payload of type EAP-Success or EAP-Failure MUST NOT have the Result-Code AVP set to DIAMETER_MULTI_ROUND_AUTH.'"

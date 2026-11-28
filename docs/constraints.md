@@ -2503,22 +2503,25 @@ so no block names `; Versions:`.
 | sections read | 1 to 9, 10.1, 10.2 | 1 to 4, 5.1, 5.2 | 2 to 4, 5.1 |
 | table 10.1's or 5.1's "0" cells, each an AVP the command's body admits only through `* [ AVP ]` | 50: 34 in AA-Request, 16 in AA-Answer | 51: 34 and 17, the AA-Answer's Route-Record among them | 43: 31 in Diameter-EAP-Request, 12 in Diameter-EAP-Answer |
 | section 10.2's or 5.2's "0" cells both accounting tables give, each an AVP the command's body admits only through `* [ AVP ]` | 21: 4 in Accounting-Request, 17 in Accounting-Answer | 22: 4 and 18, the Accounting-Answer's Route-Record among them | |
-| blocks | 112: 93 within a command, 3 within a grouped AVP, 16 on an AVP wherever read | 114: 94 within a command, 3 within a grouped AVP, 17 on an AVP wherever read | 50, within a command |
-| readings | 113 | 115 | 50 |
+| blocks | 112: 93 within a command, 3 within a grouped AVP, 16 on an AVP wherever read | 114: 94 within a command, 3 within a grouped AVP, 17 on an AVP wherever read | 52, within a command |
+| readings | 113 | 115 | 52 |
 
 | Rules | |
 |---|---|
 | `length` | 15: Originating-Line-Info 2 octets, User-Password at most 128, CHAP-Ident 1, CHAP-Response 16, ARAP-Challenge-Response 8, Framed-IP-Address and Framed-IP-Netmask 4, in each NASREQ document; the DER's EAP-Key-Name empty (RFC 4072 section 4.1.4) |
 | `range` | 14: Auth-Application-Id 1 in RFC 4005's AA-Request and AA-Answer (section 1.3) and in RFC 7155's AA-Request, Re-Auth-Request, Session-Termination-Request and Abort-Session-Request (section 1.5); Framed-MTU 64 to 65535, Framed-AppleTalk-Link and -Network and Login-TCP-Port at most 65535, in each |
-| `requires`, `present-if`, `absent-if`, `excludes` | 24, 7, 2, 3: the AA-Request's CHAP-Auth with a CHAP-Challenge and its ARAP-Password without a User-Password or CHAP-Auth, the AA-Answer's Login-LAT-Service, -Node, -Group and -Port with Login-Service LAT, CHAP-Auth's CHAP-Response for CHAP with MD5, ARAP-Password and the AA-Answer's ARAP-Challenge-Response with an ARAP Framed-Protocol (RFC 4005 sections 5.9, 5.10, RFC 7155 4.3.9, 4.3.10), the Accounting-Request's octet and packet counters and Acct-Session-Time in an INTERIM_RECORD or STOP_RECORD (RFC 4005 8.1 to 8.5, RFC 7155 4.6.1 to 4.6.5), in each NASREQ document; RFC 4005's Accounting-Request and -Answer holding an Acct-Application-Id or a Vendor-Specific-Application-Id (sections 3.9, 3.10), the answer's each where the request held it and not otherwise; the DEA's EAP-Reissued-Payload with DIAMETER_MULTI_ROUND_AUTH and no EAP-Payload, and its Reply-Message never beside an EAP-Payload (RFC 4072 sections 2.4, 2.8.3) |
+| `requires`, `present-if`, `absent-if`, `excludes` | 25, 7, 2, 3: the AA-Request's CHAP-Auth with a CHAP-Challenge and its ARAP-Password without a User-Password or CHAP-Auth, the AA-Answer's Login-LAT-Service, -Node, -Group and -Port with Login-Service LAT, CHAP-Auth's CHAP-Response for CHAP with MD5, ARAP-Password and the AA-Answer's ARAP-Challenge-Response with an ARAP Framed-Protocol (RFC 4005 sections 5.9, 5.10, RFC 7155 4.3.9, 4.3.10), the Accounting-Request's octet and packet counters and Acct-Session-Time in an INTERIM_RECORD or STOP_RECORD (RFC 4005 8.1 to 8.5, RFC 7155 4.6.1 to 4.6.5), in each NASREQ document; RFC 4005's Accounting-Request and -Answer holding an Acct-Application-Id or a Vendor-Specific-Application-Id (sections 3.9, 3.10), the answer's each where the request held it and not otherwise; the DEA's EAP-Reissued-Payload with DIAMETER_MULTI_ROUND_AUTH and no EAP-Payload, its Reply-Message never beside an EAP-Payload, and its EAP-Key-Name only where the DER held its empty one (RFC 4072 sections 2.4, 2.8.3, 4.1.4) |
 | `members`, `equals` | 1, 3: RFC 4005's Accounting-Request's Vendor-Specific-Application-Id holding an Acct-Application-Id (section 3.9), its Accounting-Answer's Session-Id and Acct-Application-Id the request's (3.10), and RFC 7155's Accounting-Answer's Session-Id (3.10) |
 | `absent` | 187: the tables' "0" cells |
-| reading the request | 7 rules, in the NASREQ documents' Accounting-Answer, RFC 4005's 6 |
-| `text-only` | 26: RFC 4005's 10, RFC 7155's 12, RFC 4072's 4 |
+| reading the request | 8 rules, in the NASREQ documents' Accounting-Answer, RFC 4005's 6, and RFC 4072's DEA |
+| `text-only` | 27: RFC 4005's 10, RFC 7155's 12, RFC 4072's 5 |
 
 The text-only rules are an earlier message (the State an AA-Request or DER
 returns from the answer before, RFC 4005 section 9.3.4's State returned
-unmodified), the server's choice (a Tunneling's Tunnel-Client-Auth-Id and
+unmodified, the previous EAP Request a DEA's EAP-Reissued-Payload holds,
+and an EAP-Payload no longer than the Framed-MTU an earlier DER of the EAP
+conversation gave, less the link's overhead by its NAS-Port-Type, RFC
+4072 section 2.6), the server's choice (a Tunneling's Tunnel-Client-Auth-Id and
 Tunnel-Server-Auth-Id "if an authentication name other than the default
 is desired", a fatal error's EAP Failure), a request's OctetString value
 (the AA-Answer's Framed-IP-Netmask after the request's 0xFFFFFFFF), the
@@ -2552,7 +2555,10 @@ The documents disagree with themselves where the corpus reads around
 them: RFC 4005 sections 6.17.2 to 6.17.4 and RFC 7155 sections 4.4.11.5.2
 to 4.4.11.5.4 name Login-Service Login-Service-Type, read as Login-Service;
 the tables of RFC 4005 and RFC 4072 spell Framed-AppleTalk-Link, -Network
-and -Zone Framed-Appletalk-, as RFC 7155 spells them throughout; the
+and -Zone Framed-Appletalk-, as RFC 7155 spells them throughout; RFC 4072
+section 4.1.4 names the DEA Diameter-EAP-Response, read as
+Diameter-EAP-Answer, its "SHOULD include this AVP ... only if" read as a
+rule; the
 NASREQ documents' accounting tables spell Connect-Info Connection-Info, as
 their Accounting-Request bodies do; the AppleTalk AVPs "MUST only be
 present in an authorization response" (RFC 4005 sections 6.13.1 to 6.13.3,

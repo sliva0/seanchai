@@ -23,7 +23,9 @@
 
 ;; The non-fatal error's answer is the one with DIAMETER_MULTI_ROUND_AUTH
 ;; and no EAP-Payload, as the paragraph after it reads it; every other
-;; round's answer carries its EAP Request.
+;; round's answer carries its EAP Request. That the EAP-Reissued-Payload
+;; holds the server's previous EAP Request is an earlier DEA's, which no
+;; rule compares.
 ; Type: Interpreted Constraints
 ; Id: dea-non-fatal-error-reissued-payload
 ; AVP: EAP-Reissued-Payload
@@ -36,6 +38,17 @@
 
 ;; The EAP packet's Code, the EAP-Payload's first octet, which no condition
 ;; reads.
+;; The Framed-MTU of a request earlier in the EAP conversation, and the
+;; link's overhead by its NAS-Port-Type, which no length rule reads.
+; Type: Interpreted Constraints
+; Id: dea-eap-payload-framed-mtu
+; AVP: EAP-Payload
+; Command: Diameter-EAP-Answer
+; Section: 2.6
+"A Diameter server having received a Framed-MTU AVP in a Diameter-EAP-Request message MUST NOT send any subsequent packet in this EAP conversation containing EAP-Payload AVP whose length exceeds that specified by the Framed-MTU value, taking the link type (specified by the NAS-Port-Type AVP) into account."
+    text-only
+
+
 ; Type: Interpreted Constraints
 ; Id: dea-eap-result-not-multi-round
 ; AVP: Result-Code
@@ -83,6 +96,18 @@
 ; Section: 4.1.4
 "As a result, a Key-Name AVP sent in a Diameter-EAP-Request MUST NOT contain any data."
     length 0 octets
+
+
+;; The section's Diameter-EAP-Response is the Diameter-EAP-Answer; the
+;; request's EAP-Key-Name is empty by the rule above, so the answer's is
+;; held to the request's presence.
+; Type: Interpreted Constraints
+; Id: dea-eap-key-name-asked
+; AVP: EAP-Key-Name
+; Command: Diameter-EAP-Answer
+; Section: 4.1.4
+"In addition, the home Diameter server SHOULD include this AVP in Diameter-EAP-Response only if an empty EAP-Key-Name AVP was present in Diameter-EAP-Request."
+    requires request/EAP-Key-Name
 
 
 ;; Table 5.1's DER column: what its "0" says the Diameter-EAP-Request
