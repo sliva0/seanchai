@@ -440,6 +440,15 @@
     present-if not Vendor-Specific-Application-Id
 
 
+; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#acr-vendor-specific-application-id-accounting)
+; AVP: Vendor-Specific-Application-Id
+; Command: Accounting-Request
+; Section: 3.9
+; Page: 17
+"If the Vendor-Specific-Application-Id grouped AVP is present, it must have an Acct-Application-Id inside."
+    members at-least-one Acct-Application-Id
+
+
 ; Type: Message
 ; Name: Accounting-Answer, ACA
 ; Section: 3.10
@@ -479,6 +488,15 @@
       * [ AVP ]
 
 
+; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#aca-session-id-the-requests)
+; AVP: Session-Id
+; Command: Accounting-Answer
+; Section: 3.10
+; Page: 19
+"The Accounting-Answer command contains the same Session-Id as the Request."
+    equals request/Session-Id
+
+
 ; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#aca-acct-application-id-or-vendor-specific)
 ; AVP: Acct-Application-Id
 ; Command: Accounting-Answer
@@ -486,6 +504,19 @@
 ; Page: 19
 "Either Acct-Application-Id or Vendor-Specific-Application-Id AVPs MUST be present, as it was in the request."
     present-if not Vendor-Specific-Application-Id
+    present-if request/Acct-Application-Id
+    absent-if not request/Acct-Application-Id
+    equals request/Acct-Application-Id
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#aca-vendor-specific-application-id-the-requests)
+; AVP: Vendor-Specific-Application-Id
+; Command: Accounting-Answer
+; Section: 3.10
+; Page: 19
+"Either Acct-Application-Id or Vendor-Specific-Application-Id AVPs MUST be present, as it was in the request."
+    present-if request/Vendor-Specific-Application-Id
+    absent-if not request/Vendor-Specific-Application-Id
 
 
 ; Type: AVP Table
@@ -743,8 +774,19 @@ CHAP-Algorithm ::= < Enumerated AVP header: 403 >
 ; Command: AA-Request
 ; Section: 5.9
 ; Page: 28
+"The ARAP-Password AVP (AVP Code 70) is of type OctetString and is only present when the Framed-Protocol AVP (see section 6.10.1) is included in the message and is set to ARAP."
+    requires Framed-Protocol = "AppleTalk Remote Access Protocol (ARAP)"
 "This AVP MUST NOT be present if either the User-Password or the CHAP-Auth AVP is present."
     excludes User-Password or CHAP-Auth
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#aaa-arap-challenge-response-for-arap)
+; AVP: ARAP-Challenge-Response
+; Command: AA-Answer
+; Section: 5.10
+; Page: 28
+"The ARAP-Challenge-Response AVP (AVP Code 84) is of type OctetString and is only present when the Framed-Protocol AVP (see section 6.10.1) is included in the message and is set to ARAP."
+    requires Framed-Protocol = "AppleTalk Remote Access Protocol (ARAP)"
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#arap-challenge-response-octets)
@@ -1027,6 +1069,24 @@ Tunnel-Medium-Type ::= < Enumerated AVP header: 65 >
         "E.164 with NSAP format subaddress"                               = 15
 
 
+; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#tunnel-client-endpoint-text)
+; AVP: Tunnel-Client-Endpoint
+; Section: 7.4
+; Page: 46
+"If Tunnel-Medium-Type is IPv6 (2), then this string is either the FQDN of the tunnel client machine, or a text representation of the address in either the preferred or alternate form [IPv6Addr]."
+"If Tunnel-Medium-Type is neither IPv4 nor IPv6, then this string is a tag referring to configuration data local to the Diameter client that describes the interface or medium-specific client address to use."
+    text-only
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#tunnel-server-endpoint-text)
+; AVP: Tunnel-Server-Endpoint
+; Section: 7.5
+; Page: 47
+"If Tunnel-Medium-Type is IPv6 (2), then this string is either the FQDN of the tunnel server machine, or a text representation of the address in either the preferred or alternate form [IPv6Addr]."
+"If Tunnel-Medium-Type is not IPv4 or IPv6, this string is a tag referring to configuration data local to the Diameter client that describes the interface or medium-specific server address to use."
+    text-only
+
+
 ; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#tunnel-client-auth-id-other-than-default)
 ; AVP: Tunnel-Client-Auth-Id
 ; Within: Tunneling
@@ -1043,6 +1103,51 @@ Tunnel-Medium-Type ::= < Enumerated AVP header: 65 >
 ; Page: 50
 "This AVP MUST be present in the authorization response if an authentication name other than the default is desired."
     text-only
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#acr-accounting-input-octets-interim-or-stop)
+; AVP: Accounting-Input-Octets
+; Command: Accounting-Request
+; Section: 8.1
+; Page: 51
+"It can only be present in ACR messages with an Accounting-Record-Type of INTERIM_RECORD or STOP_RECORD."
+    requires Accounting-Record-Type in INTERIM_RECORD, STOP_RECORD
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#acr-accounting-output-octets-interim-or-stop)
+; AVP: Accounting-Output-Octets
+; Command: Accounting-Request
+; Section: 8.2
+; Page: 52
+"It can only be present in ACR messages with an Accounting-Record-Type of INTERIM_RECORD or STOP_RECORD."
+    requires Accounting-Record-Type in INTERIM_RECORD, STOP_RECORD
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#acr-accounting-input-packets-interim-or-stop)
+; AVP: Accounting-Input-Packets
+; Command: Accounting-Request
+; Section: 8.3
+; Page: 52
+"It can only be present in ACR messages with an Accounting-Record-Type of INTERIM_RECORD or STOP_RECORD."
+    requires Accounting-Record-Type in INTERIM_RECORD, STOP_RECORD
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#acr-accounting-output-packets-interim-or-stop)
+; AVP: Accounting-Output-Packets
+; Command: Accounting-Request
+; Section: 8.4
+; Page: 52
+"It can only be present in ACR messages with an Accounting-Record-Type of INTERIM_RECORD or STOP_RECORD."
+    requires Accounting-Record-Type in INTERIM_RECORD, STOP_RECORD
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#acr-acct-session-time-interim-or-stop)
+; AVP: Acct-Session-Time
+; Command: Accounting-Request
+; Section: 8.5
+; Page: 52
+"It can only be present in ACR messages with an Accounting-Record-Type of INTERIM_RECORD or STOP_RECORD."
+    requires Accounting-Record-Type in INTERIM_RECORD, STOP_RECORD
 
 
 ; Type: Enumerated AVP
@@ -1614,4 +1719,214 @@ Origin-AAA-Protocol ::= < Enumerated AVP header: 408 >
 ; Page: 71
 "0 The AVP MUST NOT be present in the message."
 "User-Password | 0-1 | 0 | ------------------------------|"
+    absent
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#acr-error-message-tables-absent)
+; AVP: Error-Message
+; Command: Accounting-Request
+; Section: 10.2.1
+; Page: 74
+"0 The AVP MUST NOT be present in the message."
+"Error-Message | 0 | 0-1 |"
+    absent
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#acr-error-reporting-host-tables-absent)
+; AVP: Error-Reporting-Host
+; Command: Accounting-Request
+; Section: 10.2.1
+; Page: 74
+"0 The AVP MUST NOT be present in the message."
+"Error-Reporting-Host | 0 | 0-1 |"
+    absent
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#acr-failed-avp-tables-absent)
+; AVP: Failed-AVP
+; Command: Accounting-Request
+; Section: 10.2.1
+; Page: 74
+"0 The AVP MUST NOT be present in the message."
+"Failed-AVP | 0 | 0+ |"
+    absent
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#acr-result-code-tables-absent)
+; AVP: Result-Code
+; Command: Accounting-Request
+; Section: 10.2.1
+; Page: 74
+"0 The AVP MUST NOT be present in the message."
+"Result-Code | 0 | 1 |"
+    absent
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#aca-accounting-auth-method-tables-absent)
+; AVP: Accounting-Auth-Method
+; Command: Accounting-Answer
+; Section: 10.2.1
+; Page: 74
+"0 The AVP MUST NOT be present in the message."
+"Accounting-Auth-Method | 0-1 | 0 |"
+    absent
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#aca-accounting-input-octets-tables-absent)
+; AVP: Accounting-Input-Octets
+; Command: Accounting-Answer
+; Section: 10.2.1
+; Page: 74
+"0 The AVP MUST NOT be present in the message."
+"Accounting-Input-Octets | 1 | 0 |"
+    absent
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#aca-accounting-output-octets-tables-absent)
+; AVP: Accounting-Output-Octets
+; Command: Accounting-Answer
+; Section: 10.2.1
+; Page: 74
+"0 The AVP MUST NOT be present in the message."
+"Accounting-Output-Octets | 1 | 0 |"
+    absent
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#aca-acct-authentic-tables-absent)
+; AVP: Acct-Authentic
+; Command: Accounting-Answer
+; Section: 10.2.1
+; Page: 74
+"0 The AVP MUST NOT be present in the message."
+"Acct-Authentic | 1 | 0 |"
+    absent
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#aca-acct-delay-time-tables-absent)
+; AVP: Acct-Delay-Time
+; Command: Accounting-Answer
+; Section: 10.2.1
+; Page: 74
+"0 The AVP MUST NOT be present in the message."
+"Acct-Delay-Time | 0-1 | 0 |"
+    absent
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#aca-acct-link-count-tables-absent)
+; AVP: Acct-Link-Count
+; Command: Accounting-Answer
+; Section: 10.2.1
+; Page: 74
+"0 The AVP MUST NOT be present in the message."
+"Acct-Link-Count | 0-1 | 0 |"
+    absent
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#aca-acct-session-time-tables-absent)
+; AVP: Acct-Session-Time
+; Command: Accounting-Answer
+; Section: 10.2.1
+; Page: 74
+"0 The AVP MUST NOT be present in the message."
+"Acct-Session-Time | 1 | 0 |"
+    absent
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#aca-authorization-lifetime-tables-absent)
+; AVP: Authorization-Lifetime
+; Command: Accounting-Answer
+; Section: 10.2.1
+; Page: 74
+"0 The AVP MUST NOT be present in the message."
+"Authorization-Lifetime | 0-1 | 0 |"
+    absent
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#aca-callback-id-tables-absent)
+; AVP: Callback-Id
+; Command: Accounting-Answer
+; Section: 10.2.1
+; Page: 74
+"0 The AVP MUST NOT be present in the message."
+"Callback-Id | 0-1 | 0 |"
+    absent
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#aca-callback-number-tables-absent)
+; AVP: Callback-Number
+; Command: Accounting-Answer
+; Section: 10.2.1
+; Page: 74
+"0 The AVP MUST NOT be present in the message."
+"Callback-Number | 0-1 | 0 |"
+    absent
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#aca-called-station-id-tables-absent)
+; AVP: Called-Station-Id
+; Command: Accounting-Answer
+; Section: 10.2.1
+; Page: 74
+"0 The AVP MUST NOT be present in the message."
+"Called-Station-Id | 0-1 | 0 |"
+    absent
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#aca-calling-station-id-tables-absent)
+; AVP: Calling-Station-Id
+; Command: Accounting-Answer
+; Section: 10.2.1
+; Page: 74
+"0 The AVP MUST NOT be present in the message."
+"Calling-Station-Id | 0-1 | 0 |"
+    absent
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#aca-connect-info-tables-absent)
+; AVP: Connect-Info
+; Command: Accounting-Answer
+; Section: 10.2.1
+; Page: 74
+"0 The AVP MUST NOT be present in the message."
+"Connection-Info | 0+ | 0 |"
+    absent
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#aca-destination-host-tables-absent)
+; AVP: Destination-Host
+; Command: Accounting-Answer
+; Section: 10.2.1
+; Page: 74
+"0 The AVP MUST NOT be present in the message."
+"Destination-Host | 0-1 | 0 |"
+    absent
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#aca-destination-realm-tables-absent)
+; AVP: Destination-Realm
+; Command: Accounting-Answer
+; Section: 10.2.1
+; Page: 74
+"0 The AVP MUST NOT be present in the message."
+"Destination-Realm | 1 | 0 |"
+    absent
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#aca-originating-line-info-tables-absent)
+; AVP: Originating-Line-Info
+; Command: Accounting-Answer
+; Section: 10.2.1
+; Page: 74
+"0 The AVP MUST NOT be present in the message."
+"Originating-Line-Info | 0-1 | 0 |"
+    absent
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#aca-qos-filter-rule-tables-absent)
+; AVP: QoS-Filter-Rule
+; Command: Accounting-Answer
+; Section: 10.2.1
+; Page: 74
+"0 The AVP MUST NOT be present in the message."
+"QoS-Filter-Rule | 0+ | 0 |"
     absent

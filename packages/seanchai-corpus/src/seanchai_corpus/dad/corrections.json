@@ -24384,6 +24384,10 @@
   },
   "rfc4005": {
    "edits": {
+    "RFC4005.dadx#aaa-arap-challenge-response-for-arap": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.10: 'The ARAP-Challenge-Response AVP (AVP Code 84) is of type OctetString and is only present when the Framed-Protocol AVP (see section 6.10.1) is included in the message and is set to ARAP.'"
+    },
     "RFC4005.dadx#aaa-arap-password-table-absent": {
      "kind": "interpret",
      "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'ARAP-Password | 0-1 | 0 |'"
@@ -24486,7 +24490,7 @@
     },
     "RFC4005.dadx#aar-arap-password-without-other-passwords": {
      "kind": "interpret",
-     "reason": "interpreted from clause 5.9: 'This AVP MUST NOT be present if either the User-Password or the CHAP-Auth AVP is present.'"
+     "reason": "interpreted from clause 5.9: 'The ARAP-Password AVP (AVP Code 70) is of type OctetString and is only present when the Framed-Protocol AVP (see section 6.10.1) is included in the message and is set to ARAP.'; 'This AVP MUST NOT be present if either the User-Password or the CHAP-Auth AVP is present.'"
     },
     "RFC4005.dadx#aar-arap-zone-access-table-absent": {
      "kind": "interpret",
@@ -24628,13 +24632,129 @@
      "kind": "interpret",
      "reason": "interpreted from clause 9.3.4: 'If so, the NAS MUST return it unmodified in the subsequent AA-Request command.'; 'If the NAS performs the Termination-Action by sending a new AA-Request command upon termination of the current service, it MUST return the State AVP unmodified in the new request command.'"
     },
+    "RFC4005.dadx#aca-accounting-auth-method-tables-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 10.2.1: '0 The AVP MUST NOT be present in the message.'; 'Accounting-Auth-Method | 0-1 | 0 |'"
+    },
+    "RFC4005.dadx#aca-accounting-input-octets-tables-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 10.2.1: '0 The AVP MUST NOT be present in the message.'; 'Accounting-Input-Octets | 1 | 0 |'"
+    },
+    "RFC4005.dadx#aca-accounting-output-octets-tables-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 10.2.1: '0 The AVP MUST NOT be present in the message.'; 'Accounting-Output-Octets | 1 | 0 |'"
+    },
     "RFC4005.dadx#aca-acct-application-id-or-vendor-specific": {
      "kind": "interpret",
      "reason": "interpreted from clause 3.10: 'Either Acct-Application-Id or Vendor-Specific-Application-Id AVPs MUST be present, as it was in the request.'"
     },
+    "RFC4005.dadx#aca-acct-authentic-tables-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 10.2.1: '0 The AVP MUST NOT be present in the message.'; 'Acct-Authentic | 1 | 0 |'"
+    },
+    "RFC4005.dadx#aca-acct-delay-time-tables-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 10.2.1: '0 The AVP MUST NOT be present in the message.'; 'Acct-Delay-Time | 0-1 | 0 |'"
+    },
+    "RFC4005.dadx#aca-acct-link-count-tables-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 10.2.1: '0 The AVP MUST NOT be present in the message.'; 'Acct-Link-Count | 0-1 | 0 |'"
+    },
+    "RFC4005.dadx#aca-acct-session-time-tables-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 10.2.1: '0 The AVP MUST NOT be present in the message.'; 'Acct-Session-Time | 1 | 0 |'"
+    },
+    "RFC4005.dadx#aca-authorization-lifetime-tables-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 10.2.1: '0 The AVP MUST NOT be present in the message.'; 'Authorization-Lifetime | 0-1 | 0 |'"
+    },
+    "RFC4005.dadx#aca-callback-id-tables-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 10.2.1: '0 The AVP MUST NOT be present in the message.'; 'Callback-Id | 0-1 | 0 |'"
+    },
+    "RFC4005.dadx#aca-callback-number-tables-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 10.2.1: '0 The AVP MUST NOT be present in the message.'; 'Callback-Number | 0-1 | 0 |'"
+    },
+    "RFC4005.dadx#aca-called-station-id-tables-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 10.2.1: '0 The AVP MUST NOT be present in the message.'; 'Called-Station-Id | 0-1 | 0 |'"
+    },
+    "RFC4005.dadx#aca-calling-station-id-tables-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 10.2.1: '0 The AVP MUST NOT be present in the message.'; 'Calling-Station-Id | 0-1 | 0 |'"
+    },
+    "RFC4005.dadx#aca-connect-info-tables-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 10.2.1: '0 The AVP MUST NOT be present in the message.'; 'Connection-Info | 0+ | 0 |'"
+    },
+    "RFC4005.dadx#aca-destination-host-tables-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 10.2.1: '0 The AVP MUST NOT be present in the message.'; 'Destination-Host | 0-1 | 0 |'"
+    },
+    "RFC4005.dadx#aca-destination-realm-tables-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 10.2.1: '0 The AVP MUST NOT be present in the message.'; 'Destination-Realm | 1 | 0 |'"
+    },
+    "RFC4005.dadx#aca-originating-line-info-tables-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 10.2.1: '0 The AVP MUST NOT be present in the message.'; 'Originating-Line-Info | 0-1 | 0 |'"
+    },
+    "RFC4005.dadx#aca-qos-filter-rule-tables-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 10.2.1: '0 The AVP MUST NOT be present in the message.'; 'QoS-Filter-Rule | 0+ | 0 |'"
+    },
+    "RFC4005.dadx#aca-session-id-the-requests": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 3.10: 'The Accounting-Answer command contains the same Session-Id as the Request.'"
+    },
+    "RFC4005.dadx#aca-vendor-specific-application-id-the-requests": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 3.10: 'Either Acct-Application-Id or Vendor-Specific-Application-Id AVPs MUST be present, as it was in the request.'"
+    },
+    "RFC4005.dadx#acr-accounting-input-octets-interim-or-stop": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 8.1: 'It can only be present in ACR messages with an Accounting-Record-Type of INTERIM_RECORD or STOP_RECORD.'"
+    },
+    "RFC4005.dadx#acr-accounting-input-packets-interim-or-stop": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 8.3: 'It can only be present in ACR messages with an Accounting-Record-Type of INTERIM_RECORD or STOP_RECORD.'"
+    },
+    "RFC4005.dadx#acr-accounting-output-octets-interim-or-stop": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 8.2: 'It can only be present in ACR messages with an Accounting-Record-Type of INTERIM_RECORD or STOP_RECORD.'"
+    },
+    "RFC4005.dadx#acr-accounting-output-packets-interim-or-stop": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 8.4: 'It can only be present in ACR messages with an Accounting-Record-Type of INTERIM_RECORD or STOP_RECORD.'"
+    },
     "RFC4005.dadx#acr-acct-application-id-or-vendor-specific": {
      "kind": "interpret",
      "reason": "interpreted from clause 3.9: 'Either of Acct-Application-Id or Vendor-Specific-Application-Id AVPs MUST be present.'"
+    },
+    "RFC4005.dadx#acr-acct-session-time-interim-or-stop": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 8.5: 'It can only be present in ACR messages with an Accounting-Record-Type of INTERIM_RECORD or STOP_RECORD.'"
+    },
+    "RFC4005.dadx#acr-error-message-tables-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 10.2.1: '0 The AVP MUST NOT be present in the message.'; 'Error-Message | 0 | 0-1 |'"
+    },
+    "RFC4005.dadx#acr-error-reporting-host-tables-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 10.2.1: '0 The AVP MUST NOT be present in the message.'; 'Error-Reporting-Host | 0 | 0-1 |'"
+    },
+    "RFC4005.dadx#acr-failed-avp-tables-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 10.2.1: '0 The AVP MUST NOT be present in the message.'; 'Failed-AVP | 0 | 0+ |'"
+    },
+    "RFC4005.dadx#acr-result-code-tables-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 10.2.1: '0 The AVP MUST NOT be present in the message.'; 'Result-Code | 0 | 1 |'"
+    },
+    "RFC4005.dadx#acr-vendor-specific-application-id-accounting": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 3.9: 'If the Vendor-Specific-Application-Id grouped AVP is present, it must have an Acct-Application-Id inside.'"
     },
     "RFC4005.dadx#arap-challenge-response-octets": {
      "kind": "interpret",
@@ -24696,9 +24816,17 @@
      "kind": "interpret",
      "reason": "interpreted from clause 7.10: 'This AVP MUST be present in the authorization response if an authentication name other than the default is desired.'"
     },
+    "RFC4005.dadx#tunnel-client-endpoint-text": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.4: 'If Tunnel-Medium-Type is IPv6 (2), then this string is either the FQDN of the tunnel client machine, or a text representation of the address in either the preferred or alternate form [IPv6Addr].'; 'If Tunnel-Medium-Type is neither IPv4 nor IPv6, then this string is a tag referring to configuration data local to the Diameter client that describes the interface or medium-specific client address to use.'"
+    },
     "RFC4005.dadx#tunnel-server-auth-id-other-than-default": {
      "kind": "interpret",
      "reason": "interpreted from clause 7.11: 'This AVP MUST be present in the authorization response if an authentication name other than the default is desired.'"
+    },
+    "RFC4005.dadx#tunnel-server-endpoint-text": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.5: 'If Tunnel-Medium-Type is IPv6 (2), then this string is either the FQDN of the tunnel server machine, or a text representation of the address in either the preferred or alternate form [IPv6Addr].'; 'If Tunnel-Medium-Type is not IPv4 or IPv6, this string is a tag referring to configuration data local to the Diameter client that describes the interface or medium-specific server address to use.'"
     },
     "RFC4005.dadx#user-password-length": {
      "kind": "interpret",
