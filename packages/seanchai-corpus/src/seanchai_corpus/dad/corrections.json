@@ -26464,6 +26464,134 @@
   },
   "es283034-020200": {
    "edits": {
+    "ETSI-ES283.034.dadx#access-profile-push-result": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2.1.1: 'Result-Code AVP shall be used for errors defined in the Diameter base protocol. Experimental-Result AVP shall be used for other errors.'"
+    },
+    "ETSI-ES283.034.dadx#address-realm-fqdn": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.3.2: 'The Address-Realm AVP (AVP code 301 13019) is of type OctetString and contains an address realm in the form of a FQDN.'"
+    },
+    "ETSI-ES283.034.dadx#globally-unique-address-ip-address": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2.1.2: 'The Globally-Unique-Address AVP shall contain a Frame-IP-Address or Frame-IPv6-Prefix AVP value, and an Address-Realm AVP.'"
+    },
+    "ETSI-ES283.034.dadx#globally-unique-address-realm": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2.1.2: 'The Globally-Unique-Address AVP shall contain a Frame-IP-Address or Frame-IPv6-Prefix AVP value, and an Address-Realm AVP.'"
+    },
+    "ETSI-ES283.034.dadx#ip-connectivity-release-result": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2.3.1: 'Result-Code AVP shall be used for errors defined in the Diameter base protocol. Experimental-Result AVP shall be used for other errors.'"
+    },
+    "ETSI-ES283.034.dadx#nas-filter-rule-multicast": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.3.16: 'When used to convey filters for multicast traffic towards the NASS user the AVP value shall be set as follows: • action: \"permit\" or \"deny\" • direction: \"out\" • protocol: \"ip\"'"
+    },
+    "ETSI-ES283.034.dadx#pna-auth-session-state": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.3: 'The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in RFC 3588 [7].'"
+    },
+    "ETSI-ES283.034.dadx#pna-authorization-lifetime-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.3: 'Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses.'"
+    },
+    "ETSI-ES283.034.dadx#pna-result-code-absent-with-experimental-result": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.2: 'When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and Result-Code AVP shall be absent.'"
+    },
+    "ETSI-ES283.034.dadx#pna-session-timeout-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.3: 'Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses.'"
+    },
+    "ETSI-ES283.034.dadx#pnr-auth-session-state": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.3: 'The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in RFC 3588 [7].'"
+    },
+    "ETSI-ES283.034.dadx#pnr-authorization-lifetime-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.3: 'Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses.'"
+    },
+    "ETSI-ES283.034.dadx#pnr-initial-gate-setting-id-alone": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.3.22: 'This AVP and the Initial-Gate-Setting-Description AVP shall not be used in the same command.'"
+    },
+    "ETSI-ES283.034.dadx#pnr-ip-connectivity-lost": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2.3.2: 'On receipt of an external event indicating that the allocated IP address has been released or the underlying layer 2 connection has been lost, the CLF shall clear all information stored against the IP address and issue a Push-Notification-Request representing an IP-Connectivity-Release-Indication with the IP-Connectivity-Status AVP set to the value IP-CONNECTIVITY-LOST.'"
+    },
+    "ETSI-ES283.034.dadx#pnr-push-globally-unique-address": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2.1.2: 'The CLF shall populate the Access Profile Push as follows: • The Globally-Unique-Address AVP shall contain a Frame-IP-Address or Frame-IPv6-Prefix AVP value, and an Address-Realm AVP.'"
+    },
+    "ETSI-ES283.034.dadx#pnr-push-logical-access-id": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2.1.2: 'The Logical-Access-ID AVP shall be present.'"
+    },
+    "ETSI-ES283.034.dadx#pnr-release-globally-unique-address": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2.3.1: 'Globally unique IP Address Globally-Unique-Address M This information element contains: - The IP address of the NASS User for which profile information is being pushed. - The addressing domain in which the IP address is significant.'"
+    },
+    "ETSI-ES283.034.dadx#pnr-session-timeout-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.3: 'Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses.'"
+    },
+    "ETSI-ES283.034.dadx#pnr-user-name-available": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2.1.1: 'NOTE: The NASS User ID shall be included if available in the CLF.'"
+    },
+    "ETSI-ES283.034.dadx#uda-auth-session-state": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.3: 'The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in RFC 3588 [7].'"
+    },
+    "ETSI-ES283.034.dadx#uda-authorization-lifetime-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.3: 'Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses.'"
+    },
+    "ETSI-ES283.034.dadx#uda-initial-gate-setting-id-alone": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.3.22: 'This AVP and the Initial-Gate-Setting-Description AVP shall not be used in the same command.'"
+    },
+    "ETSI-ES283.034.dadx#uda-logical-access-id": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2.2.1: 'Logical Access ID Logical-Access-Id M The identity of the logical access to which the user equipment is connected.'"
+    },
+    "ETSI-ES283.034.dadx#uda-result-code-absent-with-experimental-result": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.2: 'When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and Result-Code AVP shall be absent.'"
+    },
+    "ETSI-ES283.034.dadx#uda-session-timeout-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.3: 'Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses.'"
+    },
+    "ETSI-ES283.034.dadx#udr-address-realm-setting": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2.2.2: 'The Address-Realm AVP shall be included and set either using configuration data (in which case all terminal equipment served by the A-RACF belong to the same addressing domain) or from the physical or logical interface over which was received the resource request that triggered the pull procedure.'"
+    },
+    "ETSI-ES283.034.dadx#udr-af-application-identifier": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2.2.2: 'The AF-Application-Identifier AVP shall be present and set to the A-RACF Identity.'"
+    },
+    "ETSI-ES283.034.dadx#udr-auth-session-state": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.3: 'The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in RFC 3588 [7].'"
+    },
+    "ETSI-ES283.034.dadx#udr-authorization-lifetime-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.3: 'Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses.'"
+    },
+    "ETSI-ES283.034.dadx#udr-destination-host": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.5: 'Requests initiated by the A-RACF towards the CLF shall include both Destination-Host and Destination-Realm AVPs.'"
+    },
+    "ETSI-ES283.034.dadx#udr-globally-unique-address": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2.2.2: 'The User-Name AVP or the Globally-Unique-Address AVP shall be included.'; 'The Globally-Unique-Address AVP shall be included in configurations where more than one IP address may be assigned per NASS User ID .'"
+    },
+    "ETSI-ES283.034.dadx#udr-session-timeout-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.3: 'Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses.'"
+    },
     "ETSI-ES283.034.py#globally-unique-address-frame-ip-address": {
      "kind": "correction",
      "reason": "clause 7.3.1's AVP format prints Frame-IP-Address, which nothing defines; table 12 imports Framed-IP-Address from RFC 4005 and clause 7.3.17 names it, and TS 183 017 clause 7.3.10 re-prints the body with Framed-IP-Address"

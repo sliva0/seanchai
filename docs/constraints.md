@@ -3823,3 +3823,122 @@ Experimental-Result-Code's number alone does not tell, another vendor's
 code of the number being no breach; Codec-Data's coding, TS 29.214's AVP,
 as that document reads it; and the capabilities exchange and transport of
 clauses 6.4 and 6.6, RFC 3588's commands.
+
+## ETSI ES 283 034
+
+ETSI ES 283 034 V2.2.0 is read for e4, between the CLF and the A-RACF:
+clause 5's information-element tables (tables 1 to 8) and procedures for
+what they state of one message, clause 6's use of the base protocol, and
+clause 7's commands, result codes and every AVP clause of 7.3. The document
+is a hand transcription, so its quotes are held to the text of the PDF it
+was copied from ([above](#the-interpretations-file)), and every block is
+`quoted_from_pdf`. It prints TS 29.329's UDR, UDA, PNR and PNA again under
+e4's 16777231, with AVPs of its own, which ES 283 035 and TS 183 059-1 print
+too, `Model.precedence` putting this document first. Its AVPs are re-used by
+TS 29.212, TS 29.219, TS 29.273 and TS 32.299 (Logical-Access-ID,
+Physical-Access-ID), by RFC 6736's NAT control, by ES 283 035's e2 and TS
+183 059-1's a2, which print their commands under 16777231 too, by TS 183
+066's a4, and by ETSI TS 183 017 and ES 283 026, which print the
+Globally-Unique-Address again naming this document its origin: a block with
+no scope holds wherever one of them reads the AVP from this one, as
+Address-Realm's FQDN does where each defines the AVP by pointing here, and a
+block within the Globally-Unique-Address reaches their prints of it, so the
+members clauses 5.2.1.2 and 5.2.2.2 give it are read within it for
+16777231's messages alone (`; Application-ID: 16777231`), e2's and a2's
+among them, whose clauses say the same of it (ES 283 035 and TS 183
+059-1 clause 5.2.1.2).
+
+The PNR carries two procedures, clause 5.2.1's access profile push and
+clause 5.2.3's IP connectivity release indication, the latter "with the
+IP-Connectivity-Status AVP set to the value IP-CONNECTIVITY-LOST" (clause
+5.2.3.2): a PNR holding that value is a release indication, one holding
+none a push, which table 3 does not list the status in, so the push's
+Logical-Access-ID and the Globally-Unique-Address each table makes
+mandatory are read by it.
+
+| | |
+|---|---|
+| information-element tables (5.1.2's 1 and 2, 5.2.1.1's 3 and 4, 5.2.2.1's 5 and 6, 5.2.3.1's 7 and 8) | the M rows the bodies print optional, the Result rows, table 3's note |
+| procedure clauses (5.2.1.2, 5.2.2.2, 5.2.3.2) | what the CLF and A-RACF populate a request with |
+| clause 6.3's sessions, 6.5's routing | 12, 1 blocks |
+| clause 7.2's result codes | 2 blocks |
+| AVP clauses (7.3.1 to 7.3.23) | 23: with something to declare 3 (7.3.2, 7.3.16, 7.3.22), in 4 blocks |
+| blocks | 32: 24 within a command, 2 within a grouped AVP, 6 on an AVP wherever read |
+| readings | 33 |
+
+| Rules | |
+|---|---|
+| `encoding`, a codec | 1: `labels` (Address-Realm, an FQDN) |
+| `range` | 4: Auth-Session-State NO_STATE_MAINTAINED (1) in the UDR, UDA, PNR and PNA |
+| `absent` | 8: Authorization-Lifetime and Session-Timeout in the four commands |
+| `present` | 3: the UDR's AF-Application-Identifier and Destination-Host, which its body prints optional; Address-Realm within a Globally-Unique-Address of e4 |
+| `present-if` | 6: the push PNR's Globally-Unique-Address and Logical-Access-ID, the release PNR's Globally-Unique-Address, the UDR's Globally-Unique-Address without a User-Name, a success's UDA's Logical-Access-ID, and within an e4 Globally-Unique-Address a Framed-IP-Address without a Framed-IPv6-Prefix |
+| `excludes` | 4: Experimental-Result in the UDA and PNA holding DIAMETER_SYSTEM_UNAVAILABLE (4001) under the ETSI Vendor-Id beside no Result-Code; Initial-Gate-Setting-ID beside no Initial-Gate-Setting-Description in the UDA and PNR |
+| `text-only` | 7 |
+
+Clause 5.1.1's categories are TS 29.328's: an M row is read where the body
+prints the AVP optional, the push's Globally-Unique-Address and
+Logical-Access-ID (table 3, clause 5.2.1.2), the release indication's
+Globally-Unique-Address (table 7), the UDA's Logical-Access-ID, a success's,
+clause 5.2.2.3 returning the session data with DIAMETER_SUCCESS alone (table
+6), and the UDR's AF-Application-Identifier (table 5, clause 5.2.2.2); the C
+rows state conditions the message does not show (the NASS User ID "if
+available in the CLF", the Globally-Unique-Address "in configurations where
+more than one IP address may be assigned per NASS User ID"), and the one it
+shows, a UDR carrying the User-Name or the Globally-Unique-Address, is read
+as the address present without the name, so that clause 5.1.1's "If those
+conditions are not fulfilled, the information element shall be absent" is
+read into none. Each table describing a Globally-Unique-Address has it
+contain the NASS User's IP address and its addressing domain, and clauses
+5.2.1.2 and 5.2.2.2 its members, "a Frame-IP-Address or Frame-IPv6-Prefix
+AVP value, and an Address-Realm AVP": read within it in e4's messages, one
+of the two at least, RFC 4005's Framed-IP-Address and Framed-IPv6-Prefix,
+which the corrected body prints for the clauses' "Frame-", and the realm.
+The Result rows are read as TS 29.228's ([above](#ts-29228)), Result-Code
+with no scope, and clause 7.2's code on Experimental-Result in each answer,
+as TS 29.229's file reads Cx's: a block on an answer's Result-Code would set
+aside RFC 6733's reading of it in every answer, and 4001 is RFC 6733's
+DIAMETER_AUTHENTICATION_REJECTED, so no Result-Code value is excluded.
+Clause 6.3's NO_STATE_MAINTAINED and the absent Authorization-Lifetime and
+Session-Timeout are read in each command; clause 6.5's A-RACF request, the
+UDR, holds the Destination-Host its ABNF prints optional.
+
+The text-only rules are conditions on the node, its configuration or an
+earlier message (the NASS User ID the CLF has, a configuration of more
+than one address per NASS User ID, the Address-Realm's source, the
+A-RACF Identity an AF-Application-Identifier holds, which PNR an external
+event makes a release), the Result rows' base protocol errors, and what no
+kind says: a NAS-Filter-Rule for multicast traffic, "permit" or "deny",
+"out" and "ip", which turns on the destination being a multicast group,
+no codec reading an address's kind, and which a codec restriction under
+that condition would need (a language change).
+
+The document disagrees with itself where the corpus reads around it:
+clause 6.5 has the A-RACF's requests' Destination-Host "declared as
+mandatory in the ABNF", where clause 7.1.1's UDR prints
+`[ Destination-Host ]`, read as `present`; clauses 5.2.1.2, 5.2.2.2 and
+7.3.1 name Frame-IP-Address and Frame-IPv6-Prefix for RFC 4005's
+Framed-IP-Address and Framed-IPv6-Prefix, which
+`edits/corrections/ETSI-ES283.034.py` corrects in the body, and clause
+7.3.18 heads Framed-IPv6-Prefix "Framed-IP-Prefix"; tables 3 and 6 spell
+Logical-Access-Id and Physical-Access-Id where clause 7.3 spells -ID, and
+name "Initial-Gate-Setting", "QoS-Profile" and "Initial-QoS-Profile-ID" for
+Initial-Gate-Setting-Description, QoS-Profile-Description and QoS-Profile-ID;
+table 13 types Reservation-Priority, ETSI TS 183 017's, Unsigned32, where
+clause 7.3.11 and ETSI TS 183 017 type it Enumerated, clause 7.3.11 with
+eight values, PRIORITY 0 to 7, ETSI TS 183 017 with others; clause 5.2.2.3 calls
+its answer "Access Pull Profile response". Left unread: clause 5.1.2's QoS
+profile and initial gate setting "may" be sent as an identifier or a
+description, a "may" no rule reads but clause 7.3.22's for the gate
+setting; clause 6.6's advertising and clause 6.4's transport, RFC 3588's
+commands and SCTP; clause 6.2's accounting "not used", no requirement;
+clause 7's application id, which no clause has a command's
+Vendor-Specific-Application-Id carry; clause 7.1's commands and AVPs of TS
+29.329 "ignored" by a receiver; tables 11, 12 and 13's AVPs of TS 29.209,
+RFC 4005 and ETSI TS 183 017 they do not list, which "should not be sent",
+a rule on every AVP the three documents define but these; the vendors
+clause 7.2 gives each code, which an Experimental-Result-Code's number
+alone does not tell, as ETSI TS 183 017's section reads its own; clauses
+7.3.4 and 7.3.5's absent AVPs meaning no limitation, no value a `default`
+gives; and the CLF's and A-RACF's result codes (clauses 5.2.1.3, 5.2.2.3,
+5.2.3.3), what a node answers with.

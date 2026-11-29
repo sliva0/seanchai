@@ -6,6 +6,240 @@
 ; Transcribed: by hand from https://www.etsi.org/deliver/etsi_es/283000_283099/283034/02.02.00_60/es_283034v020200p.pdf
 
 
+; Type: Interpreted Constraints ;; interpreted: (ETSI-ES283.034.dadx#access-profile-push-result), quoted from the PDF
+; AVP: Result-Code
+; Section: 5.2.1.1
+; Versions: 2.2.0
+"Result-Code AVP shall be used for errors defined in the Diameter base protocol. Experimental-Result AVP shall be used for other errors."
+    text-only
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-ES283.034.dadx#pnr-user-name-available), quoted from the PDF
+; AVP: User-Name
+; Command: Push-Notification-Request
+; Section: 5.2.1.1
+; Versions: 2.2.0
+"NOTE: The NASS User ID shall be included if available in the CLF."
+    text-only
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-ES283.034.dadx#pnr-push-globally-unique-address), quoted from the PDF
+; AVP: Globally-Unique-Address
+; Command: Push-Notification-Request
+; Section: 5.2.1.2
+; Versions: 2.2.0
+"The CLF shall populate the Access Profile Push as follows: • The Globally-Unique-Address AVP shall contain a Frame-IP-Address or Frame-IPv6-Prefix AVP value, and an Address-Realm AVP."
+    present-if not IP-Connectivity-Status = IP-CONNECTIVITY-LOST
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-ES283.034.dadx#pnr-push-logical-access-id), quoted from the PDF
+; AVP: Logical-Access-ID
+; Command: Push-Notification-Request
+; Section: 5.2.1.2
+; Versions: 2.2.0
+"The Logical-Access-ID AVP shall be present."
+    present-if not IP-Connectivity-Status = IP-CONNECTIVITY-LOST
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-ES283.034.dadx#globally-unique-address-ip-address), quoted from the PDF
+; AVP: Framed-IP-Address
+; Within: Globally-Unique-Address
+; Application-ID: 16777231
+; Section: 5.2.1.2
+; Versions: 2.2.0
+"The Globally-Unique-Address AVP shall contain a Frame-IP-Address or Frame-IPv6-Prefix AVP value, and an Address-Realm AVP."
+    present-if not Framed-IPv6-Prefix
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-ES283.034.dadx#globally-unique-address-realm), quoted from the PDF
+; AVP: Address-Realm
+; Within: Globally-Unique-Address
+; Application-ID: 16777231
+; Section: 5.2.1.2
+; Versions: 2.2.0
+"The Globally-Unique-Address AVP shall contain a Frame-IP-Address or Frame-IPv6-Prefix AVP value, and an Address-Realm AVP."
+    present
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-ES283.034.dadx#uda-logical-access-id), quoted from the PDF
+; AVP: Logical-Access-ID
+; Command: User-Data-Answer
+; Section: 5.2.2.1
+; Versions: 2.2.0
+"Logical Access ID Logical-Access-Id M The identity of the logical access to which the user equipment is connected."
+    present-if Result-Code = DIAMETER_SUCCESS
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-ES283.034.dadx#udr-globally-unique-address), quoted from the PDF
+; AVP: Globally-Unique-Address
+; Command: User-Data-Request
+; Section: 5.2.2.2
+; Versions: 2.2.0
+"The User-Name AVP or the Globally-Unique-Address AVP shall be included."
+    present-if not User-Name
+"The Globally-Unique-Address AVP shall be included in configurations where more than one IP address may be assigned per NASS User ID ."
+    text-only
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-ES283.034.dadx#udr-address-realm-setting), quoted from the PDF
+; AVP: Address-Realm
+; Section: 5.2.2.2
+; Versions: 2.2.0
+"The Address-Realm AVP shall be included and set either using configuration data (in which case all terminal equipment served by the A-RACF belong to the same addressing domain) or from the physical or logical interface over which was received the resource request that triggered the pull procedure."
+    text-only
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-ES283.034.dadx#udr-af-application-identifier), quoted from the PDF
+; AVP: AF-Application-Identifier
+; Command: User-Data-Request
+; Section: 5.2.2.2
+; Versions: 2.2.0
+"The AF-Application-Identifier AVP shall be present and set to the A-RACF Identity."
+    present
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-ES283.034.dadx#pnr-release-globally-unique-address), quoted from the PDF
+; AVP: Globally-Unique-Address
+; Command: Push-Notification-Request
+; Section: 5.2.3.1
+; Versions: 2.2.0
+"Globally unique IP Address Globally-Unique-Address M This information element contains: - The IP address of the NASS User for which profile information is being pushed. - The addressing domain in which the IP address is significant."
+    present-if IP-Connectivity-Status = IP-CONNECTIVITY-LOST
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-ES283.034.dadx#ip-connectivity-release-result), quoted from the PDF
+; AVP: Result-Code
+; Section: 5.2.3.1
+; Versions: 2.2.0
+"Result-Code AVP shall be used for errors defined in the Diameter base protocol. Experimental-Result AVP shall be used for other errors."
+    text-only
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-ES283.034.dadx#pnr-ip-connectivity-lost), quoted from the PDF
+; AVP: IP-Connectivity-Status
+; Section: 5.2.3.2
+; Versions: 2.2.0
+"On receipt of an external event indicating that the allocated IP address has been released or the underlying layer 2 connection has been lost, the CLF shall clear all information stored against the IP address and issue a Push-Notification-Request representing an IP-Connectivity-Release-Indication with the IP-Connectivity-Status AVP set to the value IP-CONNECTIVITY-LOST."
+    text-only
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-ES283.034.dadx#udr-auth-session-state), quoted from the PDF
+; AVP: Auth-Session-State
+; Command: User-Data-Request
+; Section: 6.3
+; Versions: 2.2.0
+"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in RFC 3588 [7]."
+    range 1
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-ES283.034.dadx#udr-authorization-lifetime-absent), quoted from the PDF
+; AVP: Authorization-Lifetime
+; Command: User-Data-Request
+; Section: 6.3
+; Versions: 2.2.0
+"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+    absent
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-ES283.034.dadx#udr-session-timeout-absent), quoted from the PDF
+; AVP: Session-Timeout
+; Command: User-Data-Request
+; Section: 6.3
+; Versions: 2.2.0
+"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+    absent
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-ES283.034.dadx#uda-auth-session-state), quoted from the PDF
+; AVP: Auth-Session-State
+; Command: User-Data-Answer
+; Section: 6.3
+; Versions: 2.2.0
+"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in RFC 3588 [7]."
+    range 1
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-ES283.034.dadx#uda-authorization-lifetime-absent), quoted from the PDF
+; AVP: Authorization-Lifetime
+; Command: User-Data-Answer
+; Section: 6.3
+; Versions: 2.2.0
+"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+    absent
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-ES283.034.dadx#uda-session-timeout-absent), quoted from the PDF
+; AVP: Session-Timeout
+; Command: User-Data-Answer
+; Section: 6.3
+; Versions: 2.2.0
+"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+    absent
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-ES283.034.dadx#pnr-auth-session-state), quoted from the PDF
+; AVP: Auth-Session-State
+; Command: Push-Notification-Request
+; Section: 6.3
+; Versions: 2.2.0
+"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in RFC 3588 [7]."
+    range 1
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-ES283.034.dadx#pnr-authorization-lifetime-absent), quoted from the PDF
+; AVP: Authorization-Lifetime
+; Command: Push-Notification-Request
+; Section: 6.3
+; Versions: 2.2.0
+"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+    absent
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-ES283.034.dadx#pnr-session-timeout-absent), quoted from the PDF
+; AVP: Session-Timeout
+; Command: Push-Notification-Request
+; Section: 6.3
+; Versions: 2.2.0
+"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+    absent
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-ES283.034.dadx#pna-auth-session-state), quoted from the PDF
+; AVP: Auth-Session-State
+; Command: Push-Notification-Answer
+; Section: 6.3
+; Versions: 2.2.0
+"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in RFC 3588 [7]."
+    range 1
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-ES283.034.dadx#pna-authorization-lifetime-absent), quoted from the PDF
+; AVP: Authorization-Lifetime
+; Command: Push-Notification-Answer
+; Section: 6.3
+; Versions: 2.2.0
+"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+    absent
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-ES283.034.dadx#pna-session-timeout-absent), quoted from the PDF
+; AVP: Session-Timeout
+; Command: Push-Notification-Answer
+; Section: 6.3
+; Versions: 2.2.0
+"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+    absent
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-ES283.034.dadx#udr-destination-host), quoted from the PDF
+; AVP: Destination-Host
+; Command: User-Data-Request
+; Section: 6.5
+; Versions: 2.2.0
+"Requests initiated by the A-RACF towards the CLF shall include both Destination-Host and Destination-Realm AVPs."
+    present
+
+
 ; Type: Message
 ; Name: User-Data-Request, UDR
 ; Section: 7.1.1
@@ -99,6 +333,24 @@
       * [ Route-Record ]
 
 
+; Type: Interpreted Constraints ;; interpreted: (ETSI-ES283.034.dadx#uda-result-code-absent-with-experimental-result), quoted from the PDF
+; AVP: Experimental-Result
+; Command: User-Data-Answer
+; Section: 7.2
+; Versions: 2.2.0
+"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and Result-Code AVP shall be absent."
+    excludes Result-Code and Experimental-Result/Vendor-Id = 13019 and Experimental-Result/Experimental-Result-Code = 4001
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-ES283.034.dadx#pna-result-code-absent-with-experimental-result), quoted from the PDF
+; AVP: Experimental-Result
+; Command: Push-Notification-Answer
+; Section: 7.2
+; Versions: 2.2.0
+"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and Result-Code AVP shall be absent."
+    excludes Result-Code and Experimental-Result/Vendor-Id = 13019 and Experimental-Result/Experimental-Result-Code = 4001
+
+
 ; Type: AVP Table
 ; Section: 7.3
 ; Table: 10
@@ -168,6 +420,14 @@ Globally-Unique-Address ::= < AVP header: 300 13019 >
         [ Address-Realm ]
 
 
+; Type: Interpreted Constraints ;; interpreted: (ETSI-ES283.034.dadx#address-realm-fqdn), quoted from the PDF
+; AVP: Address-Realm
+; Section: 7.3.2
+; Versions: 2.2.0
+"The Address-Realm AVP (AVP code 301 13019) is of type OctetString and contains an address realm in the form of a FQDN."
+    encoding labels
+
+
 ; Type: Grouped AVP
 ; Name: Initial-Gate-Setting-Description
 ; Section: 7.3.4
@@ -233,3 +493,29 @@ Reservation-Priority ::= < Enumerated AVP header: 458 13019 >
         "PRIORITY 6" = 6
         "PRIORITY 7" = 7
         ;; NOTE: PRIORITY 0 is the lowest priority.
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-ES283.034.dadx#nas-filter-rule-multicast), quoted from the PDF
+; AVP: NAS-Filter-Rule
+; Section: 7.3.16
+; Versions: 2.2.0
+"When used to convey filters for multicast traffic towards the NASS user the AVP value shall be set as follows: • action: \"permit\" or \"deny\" • direction: \"out\" • protocol: \"ip\""
+    text-only
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-ES283.034.dadx#uda-initial-gate-setting-id-alone), quoted from the PDF
+; AVP: Initial-Gate-Setting-ID
+; Command: User-Data-Answer
+; Section: 7.3.22
+; Versions: 2.2.0
+"This AVP and the Initial-Gate-Setting-Description AVP shall not be used in the same command."
+    excludes Initial-Gate-Setting-Description
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-ES283.034.dadx#pnr-initial-gate-setting-id-alone), quoted from the PDF
+; AVP: Initial-Gate-Setting-ID
+; Command: Push-Notification-Request
+; Section: 7.3.22
+; Versions: 2.2.0
+"This AVP and the Initial-Gate-Setting-Description AVP shall not be used in the same command."
+    excludes Initial-Gate-Setting-Description

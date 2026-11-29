@@ -1,0 +1,382 @@
+; Interprets: ETSI ES 283 034
+;; What ETSI ES 283 034's clauses state in prose about an AVP's value or
+;; presence, read by hand and pinned to the sentences read
+;; (docs/constraints.md), in clause order: clause 5's information-element
+;; tables and procedures of the CLF and the A-RACF, clause 6's use of the
+;; base protocol, and clause 7's commands, result codes and AVPs. The
+;; document is a hand transcription, so each quote is held to the text of
+;; the V2.2.0 PDF it was copied from. It prints e4's four commands, TS
+;; 29.329's UDR, UDA, PNR and PNA with AVPs of its own, under 16777231,
+;; which ES 283 035 and TS 183 059-1 print too and `Model.precedence` puts
+;; after this one. Its AVPs are re-used by TS 29.212, TS 29.214, TS 29.219,
+;; TS 29.273, TS 32.299, ETSI TS 183 017 and ES 283 026: a block with no
+;; scope holds wherever one of them reads the AVP from this one, and a
+;; block within a grouped AVP reaches their prints of it, so a sentence
+;; about e4's messages alone is read on the commands, or within a grouped
+;; AVP for e4's application. The Push-Notification-Request carries two
+;; procedures, clause 5.2.1's access profile push and clause 5.2.3's IP
+;; connectivity release indication, which sets IP-Connectivity-Status to
+;; IP-CONNECTIVITY-LOST: a push is a PNR holding no such status. A rule
+;; depending on the node, its configuration or an earlier message is
+;; `text-only`.
+
+
+;; Clause 5.2.1.1's table 4, Result: which codes are the base protocol's
+;; no rule tells; read with no scope, since a block on an answer's
+;; Result-Code would set aside RFC 6733's reading of it in every answer.
+; Type: Interpreted Constraints
+; Id: access-profile-push-result
+; AVP: Result-Code
+; Section: 5.2.1.1
+; Versions: 2.2.0
+"Result-Code AVP shall be used for errors defined in the Diameter base protocol. Experimental-Result AVP shall be used for other errors."
+    text-only
+
+
+;; Table 3's note: what the CLF holds the PNR does not show.
+; Type: Interpreted Constraints
+; Id: pnr-user-name-available
+; AVP: User-Name
+; Command: Push-Notification-Request
+; Section: 5.2.1.1
+; Versions: 2.2.0
+"NOTE: The NASS User ID shall be included if available in the CLF."
+    text-only
+
+
+;; Clause 5.2.1.2, the access profile push, a PNR with no
+;; IP-CONNECTIVITY-LOST.
+; Type: Interpreted Constraints
+; Id: pnr-push-globally-unique-address
+; AVP: Globally-Unique-Address
+; Command: Push-Notification-Request
+; Section: 5.2.1.2
+; Versions: 2.2.0
+"The CLF shall populate the Access Profile Push as follows: • The Globally-Unique-Address AVP shall contain a Frame-IP-Address or Frame-IPv6-Prefix AVP value, and an Address-Realm AVP."
+    present-if not IP-Connectivity-Status = IP-CONNECTIVITY-LOST
+
+
+; Type: Interpreted Constraints
+; Id: pnr-push-logical-access-id
+; AVP: Logical-Access-ID
+; Command: Push-Notification-Request
+; Section: 5.2.1.2
+; Versions: 2.2.0
+"The Logical-Access-ID AVP shall be present."
+    present-if not IP-Connectivity-Status = IP-CONNECTIVITY-LOST
+
+
+;; Each table describing a Globally-Unique-Address (tables 3, 5, 6 and 7)
+;; has it contain the NASS User's IP address and its addressing domain, and
+;; clauses 5.2.1.2 and 5.2.2.2 its members: read within it in e4's
+;; messages, as ETSI TS 183 017 and ES 283 026 print it again, an IPv4
+;; address or an IPv6 prefix, one at least, and the realm. "Frame-" is the
+;; clauses' spelling of RFC 4005's Framed-IP-Address and Framed-IPv6-Prefix,
+;; which the corrected body prints.
+; Type: Interpreted Constraints
+; Id: globally-unique-address-ip-address
+; AVP: Framed-IP-Address
+; Within: Globally-Unique-Address
+; Application-ID: 16777231
+; Section: 5.2.1.2
+; Versions: 2.2.0
+"The Globally-Unique-Address AVP shall contain a Frame-IP-Address or Frame-IPv6-Prefix AVP value, and an Address-Realm AVP."
+    present-if not Framed-IPv6-Prefix
+
+
+; Type: Interpreted Constraints
+; Id: globally-unique-address-realm
+; AVP: Address-Realm
+; Within: Globally-Unique-Address
+; Application-ID: 16777231
+; Section: 5.2.1.2
+; Versions: 2.2.0
+"The Globally-Unique-Address AVP shall contain a Frame-IP-Address or Frame-IPv6-Prefix AVP value, and an Address-Realm AVP."
+    present
+
+
+;; Clause 5.2.2.1's table 6, Logical Access ID M: a success's, clause
+;; 5.2.2.3 returning the session data with DIAMETER_SUCCESS alone.
+; Type: Interpreted Constraints
+; Id: uda-logical-access-id
+; AVP: Logical-Access-ID
+; Command: User-Data-Answer
+; Section: 5.2.2.1
+; Versions: 2.2.0
+"Logical Access ID Logical-Access-Id M The identity of the logical access to which the user equipment is connected."
+    present-if Result-Code = DIAMETER_SUCCESS
+
+
+;; Clause 5.2.2.2, the A-RACF's Access Profile Pull. A configuration
+;; assigning more than one IP address per NASS User ID, and the A-RACF
+;; Identity, the message does not show; the realm's source neither.
+; Type: Interpreted Constraints
+; Id: udr-globally-unique-address
+; AVP: Globally-Unique-Address
+; Command: User-Data-Request
+; Section: 5.2.2.2
+; Versions: 2.2.0
+"The User-Name AVP or the Globally-Unique-Address AVP shall be included."
+    present-if not User-Name
+"The Globally-Unique-Address AVP shall be included in configurations where more than one IP address may be assigned per NASS User ID ."
+    text-only
+
+
+; Type: Interpreted Constraints
+; Id: udr-address-realm-setting
+; AVP: Address-Realm
+; Section: 5.2.2.2
+; Versions: 2.2.0
+"The Address-Realm AVP shall be included and set either using configuration data (in which case all terminal equipment served by the A-RACF belong to the same addressing domain) or from the physical or logical interface over which was received the resource request that triggered the pull procedure."
+    text-only
+
+
+; Type: Interpreted Constraints
+; Id: udr-af-application-identifier
+; AVP: AF-Application-Identifier
+; Command: User-Data-Request
+; Section: 5.2.2.2
+; Versions: 2.2.0
+"The AF-Application-Identifier AVP shall be present and set to the A-RACF Identity."
+    present
+
+
+;; Clause 5.2.3.1's table 7, the IP connectivity release indication, a
+;; PNR holding IP-CONNECTIVITY-LOST (clause 5.2.3.2); its table 8's Result
+;; as table 4's.
+; Type: Interpreted Constraints
+; Id: pnr-release-globally-unique-address
+; AVP: Globally-Unique-Address
+; Command: Push-Notification-Request
+; Section: 5.2.3.1
+; Versions: 2.2.0
+"Globally unique IP Address Globally-Unique-Address M This information element contains: - The IP address of the NASS User for which profile information is being pushed. - The addressing domain in which the IP address is significant."
+    present-if IP-Connectivity-Status = IP-CONNECTIVITY-LOST
+
+
+; Type: Interpreted Constraints
+; Id: ip-connectivity-release-result
+; AVP: Result-Code
+; Section: 5.2.3.1
+; Versions: 2.2.0
+"Result-Code AVP shall be used for errors defined in the Diameter base protocol. Experimental-Result AVP shall be used for other errors."
+    text-only
+
+
+;; Clause 5.2.3.2: which PNR is a release the message shows by this value
+;; alone.
+; Type: Interpreted Constraints
+; Id: pnr-ip-connectivity-lost
+; AVP: IP-Connectivity-Status
+; Section: 5.2.3.2
+; Versions: 2.2.0
+"On receipt of an external event indicating that the allocated IP address has been released or the underlying layer 2 connection has been lost, the CLF shall clear all information stored against the IP address and issue a Push-Notification-Request representing an IP-Connectivity-Release-Indication with the IP-Connectivity-Status AVP set to the value IP-CONNECTIVITY-LOST."
+    text-only
+
+
+;; Clause 6.3 in the UDR: implicitly terminated sessions.
+; Type: Interpreted Constraints
+; Id: udr-auth-session-state
+; AVP: Auth-Session-State
+; Command: User-Data-Request
+; Section: 6.3
+; Versions: 2.2.0
+"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in RFC 3588 [7]."
+    range 1
+
+
+; Type: Interpreted Constraints
+; Id: udr-authorization-lifetime-absent
+; AVP: Authorization-Lifetime
+; Command: User-Data-Request
+; Section: 6.3
+; Versions: 2.2.0
+"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+    absent
+
+
+; Type: Interpreted Constraints
+; Id: udr-session-timeout-absent
+; AVP: Session-Timeout
+; Command: User-Data-Request
+; Section: 6.3
+; Versions: 2.2.0
+"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+    absent
+
+
+;; Clause 6.3 in the UDA: implicitly terminated sessions.
+; Type: Interpreted Constraints
+; Id: uda-auth-session-state
+; AVP: Auth-Session-State
+; Command: User-Data-Answer
+; Section: 6.3
+; Versions: 2.2.0
+"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in RFC 3588 [7]."
+    range 1
+
+
+; Type: Interpreted Constraints
+; Id: uda-authorization-lifetime-absent
+; AVP: Authorization-Lifetime
+; Command: User-Data-Answer
+; Section: 6.3
+; Versions: 2.2.0
+"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+    absent
+
+
+; Type: Interpreted Constraints
+; Id: uda-session-timeout-absent
+; AVP: Session-Timeout
+; Command: User-Data-Answer
+; Section: 6.3
+; Versions: 2.2.0
+"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+    absent
+
+
+;; Clause 6.3 in the PNR: implicitly terminated sessions.
+; Type: Interpreted Constraints
+; Id: pnr-auth-session-state
+; AVP: Auth-Session-State
+; Command: Push-Notification-Request
+; Section: 6.3
+; Versions: 2.2.0
+"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in RFC 3588 [7]."
+    range 1
+
+
+; Type: Interpreted Constraints
+; Id: pnr-authorization-lifetime-absent
+; AVP: Authorization-Lifetime
+; Command: Push-Notification-Request
+; Section: 6.3
+; Versions: 2.2.0
+"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+    absent
+
+
+; Type: Interpreted Constraints
+; Id: pnr-session-timeout-absent
+; AVP: Session-Timeout
+; Command: Push-Notification-Request
+; Section: 6.3
+; Versions: 2.2.0
+"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+    absent
+
+
+;; Clause 6.3 in the PNA: implicitly terminated sessions.
+; Type: Interpreted Constraints
+; Id: pna-auth-session-state
+; AVP: Auth-Session-State
+; Command: Push-Notification-Answer
+; Section: 6.3
+; Versions: 2.2.0
+"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in RFC 3588 [7]."
+    range 1
+
+
+; Type: Interpreted Constraints
+; Id: pna-authorization-lifetime-absent
+; AVP: Authorization-Lifetime
+; Command: Push-Notification-Answer
+; Section: 6.3
+; Versions: 2.2.0
+"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+    absent
+
+
+; Type: Interpreted Constraints
+; Id: pna-session-timeout-absent
+; AVP: Session-Timeout
+; Command: Push-Notification-Answer
+; Section: 6.3
+; Versions: 2.2.0
+"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+    absent
+
+
+;; Clause 6.5: the A-RACF's request, the UDR, which its ABNF prints
+;; optional where the clause says it declares it mandatory; the CLF's PNR
+;; prints both required.
+; Type: Interpreted Constraints
+; Id: udr-destination-host
+; AVP: Destination-Host
+; Command: User-Data-Request
+; Section: 6.5
+; Versions: 2.2.0
+"Requests initiated by the A-RACF towards the CLF shall include both Destination-Host and Destination-Realm AVPs."
+    present
+
+
+;; Clause 7.2, in each answer: the code it defines, DIAMETER_SYSTEM_UNAVAILABLE
+;; (4001) under the ETSI Vendor-Id (clause 7.2.3), stands in an
+;; Experimental-Result and no Result-Code. Read on Experimental-Result, so
+;; that RFC 6733's reading of Result-Code in every answer still holds;
+;; 4001 is RFC 6733's DIAMETER_AUTHENTICATION_REJECTED too, so no
+;; Result-Code value is excluded.
+; Type: Interpreted Constraints
+; Id: uda-result-code-absent-with-experimental-result
+; AVP: Experimental-Result
+; Command: User-Data-Answer
+; Section: 7.2
+; Versions: 2.2.0
+"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and Result-Code AVP shall be absent."
+    excludes Result-Code and Experimental-Result/Vendor-Id = 13019 and Experimental-Result/Experimental-Result-Code = 4001
+
+
+; Type: Interpreted Constraints
+; Id: pna-result-code-absent-with-experimental-result
+; AVP: Experimental-Result
+; Command: Push-Notification-Answer
+; Section: 7.2
+; Versions: 2.2.0
+"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and Result-Code AVP shall be absent."
+    excludes Result-Code and Experimental-Result/Vendor-Id = 13019 and Experimental-Result/Experimental-Result-Code = 4001
+
+
+;; Clause 7.3.2, wherever a document reads the AVP from this one: a domain
+;; name's labels.
+; Type: Interpreted Constraints
+; Id: address-realm-fqdn
+; AVP: Address-Realm
+; Section: 7.3.2
+; Versions: 2.2.0
+"The Address-Realm AVP (AVP code 301 13019) is of type OctetString and contains an address realm in the form of a FQDN."
+    encoding labels
+
+
+;; Clause 7.3.16: a filter for multicast traffic is one whose destination
+;; is a multicast group, which no codec reads of an address; the action,
+;; direction and protocol would be a codec's restriction under that
+;; condition.
+; Type: Interpreted Constraints
+; Id: nas-filter-rule-multicast
+; AVP: NAS-Filter-Rule
+; Section: 7.3.16
+; Versions: 2.2.0
+"When used to convey filters for multicast traffic towards the NASS user the AVP value shall be set as follows: • action: \"permit\" or \"deny\" • direction: \"out\" • protocol: \"ip\""
+    text-only
+
+
+;; Clause 7.3.22, in the two commands printing both.
+; Type: Interpreted Constraints
+; Id: uda-initial-gate-setting-id-alone
+; AVP: Initial-Gate-Setting-ID
+; Command: User-Data-Answer
+; Section: 7.3.22
+; Versions: 2.2.0
+"This AVP and the Initial-Gate-Setting-Description AVP shall not be used in the same command."
+    excludes Initial-Gate-Setting-Description
+
+
+; Type: Interpreted Constraints
+; Id: pnr-initial-gate-setting-id-alone
+; AVP: Initial-Gate-Setting-ID
+; Command: Push-Notification-Request
+; Section: 7.3.22
+; Versions: 2.2.0
+"This AVP and the Initial-Gate-Setting-Description AVP shall not be used in the same command."
+    excludes Initial-Gate-Setting-Description
