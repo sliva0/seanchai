@@ -470,6 +470,23 @@ holds it to its `1* { AVP }` alone. Any other interpreted rule no negative
 breaks alone is listed in `skipped` with why: no value of the AVP breaks it
 and keeps its other rules, breaking it breaks another predicate too, its
 conditions cannot be made to hold, and the like.
+A `present-if` is broken by its AVP's absence where the body leaves the AVP
+to its `* [ AVP ]` too (RFC 6733 section 7.1.5's Failed-AVP).
+
+A rule holding in every answer or request of the documents built on its own
+(`; Messages:`, RFC 6733's, RFC 4006's) is broken in each of its document's
+commands and, of each application id carrying it, in the first command whose
+message can break it, so that the negatives grow by the applications, not by
+their commands: section 7.6's Result-Code where an answer holds no
+Experimental-Result in Gx's CCA, which no command of RFC 6733's own can
+break, its Re-Auth-Request-Type beside a positive Authorization-Lifetime
+(8.12) in NASREQ's AA-Answer. Every command's valid messages keep it. One no
+command of an application breaks is listed in `skipped` once, at the first
+command tried, with why: Redirect-Host's DIAMETER_REDIRECT_INDICATION is a
+protocol error, sent with the E bit (sections 6.12, 7.1.3), and a
+`< Session-Id >` is never absent. One reading a request that no print of the
+answer's application prints (STa's Diameter-EAP-Answer) is not broken there,
+a checker having no request to read it against.
 
 An answer whose rules read the request it answers is sent with that request,
 `request` in the vector, the pair sharing Hop-by-Hop and End-to-End

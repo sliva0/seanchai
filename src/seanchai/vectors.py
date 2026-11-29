@@ -1562,6 +1562,11 @@ def _application_name(application: dictionary.Application) -> str:
     )
 
 
+# A rule holding in every answer or request, in an application: its
+# document, clause, AVP and kind, and the application id.
+type _Sample = tuple[str, str, str, str, int | None]
+
+
 class _Generator:
     def __init__(
         self,
@@ -1576,11 +1581,22 @@ class _Generator:
         self.skipped: list[Skipped] = []
         # The negatives another print of the command accepts, skipped.
         self.elsewhere: list[Vector] = []
+        # The rules holding in every answer or request of the documents built
+        # on another (RFC 6733's), broken in one command of each application
+        # carrying them, by rule and application id; and of those no command
+        # of an application has broken yet, the first one tried and why not.
+        self.sampled: set[_Sample] = set()
+        self.unsampled: dict[_Sample, Skipped] = {}
 
     def run(self) -> Vectors:
         for application in self.built.applications:
             for command in application.commands:
                 self.command(application, command)
+        self.skipped += [
+            skipped
+            for sample, skipped in self.unsampled.items()
+            if sample not in self.sampled
+        ]
         return Vectors(
             format_version=FORMAT_VERSION,
             seanchai_version=__version__,
@@ -1876,9 +1892,48 @@ class _Negatives:
 
     def elsewhere(self, each: dictionary.Constraint) -> bool:
         """Whether `each` holds in every answer or request and is another
-        document's than the command's: its negatives are its own document's
-        commands', and every other command's valid vectors keep it."""
+        document's than the command's: every command's valid vectors keep
+        it, and its negatives are its own document's commands' and one
+        command's of each application carrying it (`sample`)."""
         return each.messages is not None and each.reference != self.command.defined_in
+
+    def sample(
+        self, each: dictionary.Constraint, rule: dictionary.Rule
+    ) -> _Sample | None:
+        """For a rule `elsewhere` holds of `each`, the key its negative is
+        built under once per application; None for one whose application
+        has one already, which the command builds none of."""
+        sample = (
+            each.reference,
+            each.section,
+            each.avp,
+            rule.kind,
+            self.command.application_id,
+        )
+        return None if sample in self.generator.sampled else sample
+
+    def sampled(self, sample: _Sample, what: str, why: str | None, built: bool) -> None:
+        """Record whether the command built the negative of a sampled rule:
+        one built, here or as a print another holds no such rule of, ends
+        the application's sampling; one not, the first command of the
+        application to try is listed in `skipped`, with why, if no other
+        builds it."""
+        if built:
+            self.generator.sampled.add(sample)
+            return
+        self.generator.unsampled.setdefault(
+            sample,
+            Skipped(
+                command=self.generator.label(self.application, self.command),
+                what=what,
+                reason=why or "no negative is built",
+            ),
+        )
+
+    def built_count(self) -> int:
+        """How many negatives the generator has built, those another print
+        holds no such rule of among them."""
+        return len(self.generator.vectors) + len(self.generator.elsewhere)
 
     def skip(self, what: str, reason: str) -> None:
         self.generator.skipped.append(
@@ -2666,14 +2721,19 @@ class _Negatives:
         for name, each, rule in self.builder.predicates(self.scope):
             if _reads_request(rule):
                 continue  # `request_vectors`
-            if self.elsewhere(each):
+            what = f"constraint-{rule.kind}/{name}/{each.section}"
+            sample = None
+            if self.elsewhere(each) and (sample := self.sample(each, rule)) is None:
                 continue
             message = self.full()
+            before = self.built_count()
             why = self.predicate_vector(
                 message, message.nodes, self.scope, name, each, rule
             )
-            if why is not None:
-                self.skip(f"constraint-{rule.kind}/{name}/{each.section}", why)
+            if sample is not None:
+                self.sampled(sample, what, why, self.built_count() > before)
+            elif why is not None:
+                self.skip(what, why)
         full = self.full()
         # Of a grouped AVP's, why the last occurrence tried could not.
         missed: dict[tuple[str, str, str], str] = {}
@@ -2724,10 +2784,13 @@ class _Negatives:
                 return "breaking it breaks a predicate on a path into it"
         else:
             member = next((m for m in scope.members if m.name == name), None)
-            if member is None:
+            # A `present-if` is broken by the AVP's absence, which needs no
+            # member to leave out (RFC 6733 section 7.1.5's Failed-AVP in an
+            # answer leaving it to its `* [ AVP ]`).
+            if member is None and rule.kind != "present-if":
                 return "the body admits the AVP only through * [ AVP ]"
             subject = [n for n in nodes if n.avp.name == name]
-            if len(subject) > 1 and member.min_occurs <= 1:
+            if len(subject) > 1 and member is not None and member.min_occurs <= 1:
                 # One instance to break, so that the checker reports one.
                 nodes[:] = [n for n in nodes if n.avp.name != name or n is subject[0]]
                 subject = subject[:1]
@@ -2738,13 +2801,14 @@ class _Negatives:
                 if not all(self.make_hold(nodes, c, scope) for c in rule.conditions[0]):
                     return "its conditions cannot be made to hold"
                 if rule.kind == "present-if":
-                    if member.min_occurs:
+                    if member is not None and member.min_occurs:
                         return "the AVP is required, so never absent"
                     nodes[:] = [n for n in nodes if n.avp.name != name]
                 elif not any(n.avp.name == name for n in nodes):
                     # Making a condition on a path into the subject hold
                     # placed it (TS 29.272's AMBR, excluded with both its
                     # bandwidths 0).
+                    assert member is not None
                     if member.avp is None:
                         return "the corpus cannot complete the AVP"
                     nodes.append(
@@ -2753,6 +2817,7 @@ class _Negatives:
                         )
                     )
             else:  # requires
+                assert member is not None
                 if not subject:
                     if member.avp is None:
                         return "the corpus cannot complete the AVP"
@@ -2792,6 +2857,7 @@ class _Negatives:
                 good is not None
                 and rule.kind != "present-if"
                 and _binds(rule, name)
+                and member is not None
                 and (member.max_occurs is None or member.max_occurs > 1)
             ):
                 self.beside(message, nodes, scope, name, rule, good, top)
@@ -2916,16 +2982,33 @@ class _Negatives:
         if self.scope.request is None:
             return
         for name, each, rule in self.builder.predicates(self.scope):
-            if not _reads_request(rule) or self.elsewhere(each):
+            if not _reads_request(rule):
+                continue
+            sample = None
+            if self.elsewhere(each) and (sample := self.sample(each, rule)) is None:
                 continue
             what = f"{rule.kind}/{name}/{each.section}"
-            made = self.pair(name, rule, each)
-            if made is None:
-                self.skip(
-                    f"constraint-{what}",
+            member = next((m for m in self.scope.members if m.name == name), None)
+            made = why = None
+            if each.request_section is None:
+                # The rule reads no print of the request the command's other
+                # rules read, so a checker reading the answer against that
+                # request leaves it unchecked: STa's Diameter-EAP-Answer,
+                # whose application prints no Diameter-EAP-Request, and
+                # RFC 6733's Session-Id echo.
+                why = "the rule reads no print of the request the answer is sent with"
+            elif rule.kind == "present-if" and member is not None and member.min_occurs:
+                why = "the AVP is required, so never absent"
+            elif (made := self.pair(name, rule, each)) is None:
+                why = (
                     "no request and answer meet the rule's conditions and keep"
-                    " every other rule",
+                    " every other rule"
                 )
+            if sample is not None:
+                self.sampled(sample, f"constraint-{what}", why, made is not None)
+            elif why is not None:
+                self.skip(f"constraint-{what}", why)
+            if made is None:
                 continue
             valid, negative = made
             self.generator.emit(valid, "maximal", f"request/{what}")

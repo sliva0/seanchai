@@ -5,6 +5,7 @@ exactly the finding it expects, under
 each Lua on PATH; the generated plugin under tshark reads the capture alike.
 """
 
+import collections
 import dataclasses
 import gc
 import json
@@ -740,7 +741,7 @@ def test_an_answer_reading_its_request_is_sent_with_it(asked):
     (pair,) = [node for node in count.tree if node.name == "Ex-Pair"]
     assert [node.name for node in pair.children] == ["Example-Count"]
     # An AVP only `* [ AVP ]` admits, which a rule keeps out.
-    (never,) = [v for v in found.vectors if "/constraint-absent/" in v.id]
+    (never,) = [v for v in found.vectors if "/constraint-absent/Example-" in v.id]
     assert never.id == "16777999/EXA/negative/constraint-absent/Example-Never/6.1.2"
     assert never.tree[-1].name == "Example-Never"
     # A pair shares its identifiers, which no other vector's are.
@@ -826,15 +827,19 @@ def test_the_plugin_pairs_an_answer_with_its_request_in_the_capture(asked, tmp_p
             assert missing == ""
     # Without the requests, the answers' rules on them go unchecked, said
     # once per answer, and no finding of them is reported (Example-Count's
-    # reads the answer's Ex-Pair alone): the five of the document's own and
-    # RFC 6733's two on every answer's Session-Id (section 6.2).
+    # reads the answer's Ex-Pair alone, and RFC 6733's rules on every answer
+    # that read no request, broken in EXA too, are left out): the five of
+    # the document's own and RFC 6733's two on every answer's Session-Id
+    # (section 6.2).
     alone = vectors.Vectors.model_validate(
         {
             **found.model_dump(),
             "vectors": [
                 {**v.model_dump(), "request": None}
                 for v in answers
-                if v.request and "/Example-Count/" not in v.id
+                if v.request
+                and "/Example-Count/" not in v.id
+                and (v.breaks is None or "request/" in v.breaks.rule)
             ],
         }
     )
@@ -1161,8 +1166,9 @@ def test_a_values_rule_on_a_result_code_is_broken_by_a_numbered_code(built):
 
 def test_the_base_protocols_rules_on_every_answer_hold_in_each(built):
     """RFC 6733 section 6.2's echo of the request's Session-Id and Proxy-Info
-    holds in every answer: S6a's valid answers carry the request's, and
-    their negatives are the base protocol's own commands', not S6a's."""
+    holds in every answer: S6a's valid answers carry the request's. Its
+    negatives are each of the base protocol's own commands', and of one
+    command of each application carrying it, S6a's among them."""
     s6a = _vectors(built, 16777251)
     (ula,) = [v for v in s6a.vectors if v.id == "16777251/ULA/maximal"]
     assert ula.request is not None
@@ -1171,11 +1177,53 @@ def test_the_base_protocols_rules_on_every_answer_hold_in_each(built):
     assert [n for n in ula.tree if n.name == "Proxy-Info"] == asked
     session = [n.data for n in ula.tree if n.name == "Session-Id"]
     assert session == [n.data for n in ula.request.tree if n.name == "Session-Id"]
-    assert not [v.id for v in s6a.vectors if v.id.endswith(("/6.2", "/6.5", "/6.6"))]
-    base = _vectors(built, 0)
-    assert any(
-        v.id.endswith("/constraint-absent/Destination-Host/6.5") for v in base.vectors
+    broken = collections.Counter(
+        v.id.split("/negative/")[1]
+        for v in s6a.vectors
+        if v.kind == "negative" and v.id.endswith(("/6.2", "/6.5", "/6.6", "/7.1.5"))
     )
+    assert set(broken) >= {
+        "constraint-absent/Destination-Host/6.5",
+        "constraint-equals/Session-Id/6.2",
+        "constraint-present-if/Proxy-Info/6.2",
+    }
+    assert set(broken.values()) == {1}
+    base = _vectors(built, 0)
+    assert (
+        sum(
+            v.id.endswith("/constraint-absent/Destination-Host/6.5")
+            for v in base.vectors
+        )
+        > 1
+    )
+
+
+def test_the_base_protocols_rules_on_every_answer_are_broken_elsewhere(built):
+    """RFC 6733 section 7.6's Result-Code where an answer holds no
+    Experimental-Result, and section 8.12's Re-Auth-Request-Type beside a
+    positive Authorization-Lifetime, which no command of RFC 6733's own can
+    break, are broken in a command of an application built on it: Gx's CCA
+    holding neither result, NASREQ's AA-Answer a lifetime of 1 and no
+    Re-Auth-Request-Type."""
+    (gx,) = [
+        v
+        for v in _vectors(built, 16777238).vectors
+        if v.id.endswith("/negative/constraint-present-if/Result-Code/7.6")
+    ]
+    names = {node.name for node in gx.tree}
+    assert not names & {"Result-Code", "Experimental-Result"}
+    assert gx.expected == (
+        vectors.Expected(rule="constraint-present-if", severity="note"),
+    )
+    (nasreq,) = [
+        v
+        for v in _vectors(built, 1).vectors
+        if v.id.endswith("/negative/constraint-present-if/Re-Auth-Request-Type/8.12")
+    ]
+    fields = {node.name: node.data for node in nasreq.tree}
+    assert "Re-Auth-Request-Type" not in fields
+    lifetime = fields["Authorization-Lifetime"]
+    assert lifetime is not None and 0 < int(lifetime, 16) < 2**32 - 1
 
 
 def test_a_feature_named_in_a_condition_is_its_lists_bit(built):
