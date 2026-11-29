@@ -1401,3 +1401,187 @@ def test_a_path_of_any_depth_is_mended_and_broken(tmp_path):
         assert sorted(reported) == sorted(
             f"{e.severity} {e.rule}" for e in vector.expected
         ), vector.id
+
+
+# An answer whose grouped AVP holds the request's reference, as TS 29.154's
+# ECA holds the ECR's Extended-SCEF-Reference-ID in its Event-Reports, and
+# whose request carries an empty key it answers, as RFC 4072's
+# Diameter-EAP-Request carries an empty EAP-Key-Name.
+_ECHOED = """\
+; Specification: 3GPP TS 29.995
+; Version: 19.0.0
+; Vendor-ID: 10415
+; Bases: RFC6733
+
+
+; Type: Message
+; Name: Echo-Request, ECQ
+; Section: 6.1.1
+<Echo-Request> ::= < Diameter Header: 9, REQ, PXY, 16777995 >
+        < Session-Id >
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        { Destination-Realm }
+        [ Ec-Ref ]
+        [ Ec-Key ]
+        *[ AVP ]
+
+
+; Type: Message
+; Name: Echo-Answer, ECN
+; Section: 6.1.2
+<Echo-Answer> ::= < Diameter Header: 9, PXY, 16777995 >
+        < Session-Id >
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        [ Result-Code ]
+        [ Ec-Status ]
+        [ Ec-Key ]
+        *[ AVP ]
+
+
+; Type: Grouped AVP
+; Name: Ec-Status
+; Section: 6.2.1
+Ec-Status ::= < AVP header: 1 10415 >
+        [ Ec-Ref ]
+
+
+; Type: Interpreted Constraints
+; AVP: Ec-Status
+; Command: Echo-Answer
+; Section: 6.1.2
+; Versions: 19.0.0
+"It holds the reference the request provided."
+    requires Ec-Status/Ec-Ref = request/Ec-Ref
+
+
+; Type: Interpreted Constraints
+; AVP: Ec-Key
+; Command: Echo-Request
+; Section: 6.1.1
+; Versions: 19.0.0
+"The request's key is empty."
+    length 0 octets
+
+
+; Type: Interpreted Constraints
+; AVP: Ec-Key
+; Command: Echo-Answer
+; Section: 6.1.2
+; Versions: 19.0.0
+"The answer carries a key only if the request carried an empty one."
+    requires request/Ec-Key
+
+
+; Type: AVP Table
+; Section: 6.2
+; Columns: Name   Code   Section   Type          Must
+Ec-Status         1      6.2.1     Grouped       M,V
+Ec-Ref            2      6.2.2     Unsigned64    M,V
+Ec-Key            3      6.2.3     OctetString   M,V
+"""
+
+
+def test_an_answer_echoing_its_requests_value_or_key_is_paired(tmp_path):
+    shutil.copy(CORPUS_DIR / "rfc" / "rfc6733.dad", tmp_path / "rfc6733.dad")
+    (tmp_path / "29995-j00.dad").write_text(_ECHOED, "utf-8")
+    options = ["--corpus", str(tmp_path), "--application", "16777995"]
+    for command in (
+        ["vectors", *options, "-o", str(tmp_path / "v.json")],
+        ["wireshark-plugin", *options, "--rules-only", "-o", str(tmp_path / "r.lua")],
+    ):
+        done = CliRunner().invoke(main, command)
+        assert done.exit_code == 0, done.output
+    found = vectors.Vectors.model_validate_json(
+        (tmp_path / "v.json").read_text("utf-8")
+    )
+    paired = {v.id: v for v in found.vectors if v.request is not None}
+
+    def field(tree: Sequence[vectors.Node], *path: str) -> str | None:
+        for node in tree:
+            if node.name == path[0]:
+                return node.data if len(path) == 1 else field(node.children, *path[1:])
+        return None
+
+    # The request's empty key is built, so its answer's rule on it is
+    # broken by a request without one.
+    valid = paired["16777995/ECN/maximal/request/requires/Ec-Key/6.1.2"]
+    broken = paired["16777995/ECN/negative/constraint-requires/Ec-Key/6.1.2"]
+    assert valid.request is not None and broken.request is not None
+    assert field(valid.request.tree, "Ec-Key") == ""
+    assert field(broken.request.tree, "Ec-Key") is None
+    assert field(broken.tree, "Ec-Key") is not None
+    # The answer's reference is the request's, and another in its negative.
+    valid = paired["16777995/ECN/maximal/request/requires/Ec-Status/6.1.2"]
+    broken = paired["16777995/ECN/negative/constraint-requires/Ec-Status/6.1.2"]
+    assert valid.request is not None and broken.request is not None
+    asked = field(valid.request.tree, "Ec-Ref")
+    assert asked is not None and field(valid.tree, "Ec-Status", "Ec-Ref") == asked
+    assert field(broken.tree, "Ec-Status", "Ec-Ref") not in (
+        None,
+        field(broken.request.tree, "Ec-Ref"),
+    )
+    if not LUAS:
+        return
+    lines = tmp_path / "lines.txt"
+    lines.write_text(
+        "".join(
+            f"{v.document}\t{v.octets}\t{v.request.octets if v.request else ''}\n"
+            for v in found.vectors
+        )
+    )
+    runner = tmp_path / "runner.lua"
+    runner.write_text(_RUNNER, "utf-8")
+    done = subprocess.run(
+        [LUAS[-1], str(runner), str(CORE), str(tmp_path / "r.lua"), str(lines)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    for vector, line in zip(found.vectors, done.stdout.splitlines(), strict=True):
+        _, *reported = line.split("\t")
+        assert sorted(reported) == sorted(
+            f"{e.severity} {e.rule}" for e in vector.expected
+        ), vector.id
+
+
+def test_rules_sharing_a_condition_are_broken_one_at_a_time(built):
+    """RFC 5778 section 5.1.2 keeps six AVPs out of a Diameter-EAP-Answer
+    with DIAMETER_MULTI_ROUND_AUTH: each negative holds the one it breaks
+    and none of the other five, which the code keeps out too."""
+    kept_out = {
+        "Chargeable-User-Identity",
+        "MIP-Mobile-Node-Address",
+        "MIP6-Agent-Info",
+        "MIP6-Feature-Vector",
+        "QoS-Resources",
+        "Service-Selection",
+    }
+    broken = {
+        v.id.split("/")[-2]: v
+        for v in _vectors(built, 7).vectors
+        if "/DEA/negative/constraint-absent-if/" in v.id and v.id.endswith("/5.1.2")
+    }
+    assert set(broken) == kept_out
+    for name, vector in broken.items():
+        assert {node.name for node in vector.tree} & kept_out == {name}
+        assert vector.expected == (
+            vectors.Expected(rule="constraint-absent-if", severity="note"),
+        )
+
+
+def test_a_request_holding_an_empty_avp_is_built(built):
+    """RFC 4072 section 4.1.4: a Diameter-EAP-Request's EAP-Key-Name holds
+    no data, and its answer's is sent only after one. The valid pair's
+    request holds it empty."""
+    (pair,) = [
+        v
+        for v in _vectors(built, 5).vectors
+        if v.id == "Diameter EAP/DEA/maximal/request/requires/EAP-Key-Name/4.1.4"
+    ]
+    assert pair.request is not None
+    assert [n.data for n in pair.request.tree if n.name == "EAP-Key-Name"] == [""]
+    assert any(n.name == "EAP-Key-Name" for n in pair.tree)

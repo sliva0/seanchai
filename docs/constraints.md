@@ -2017,11 +2017,13 @@ A.6.4.2's Supported-Features Vendor-Id in each command printing it, as TS
 `text-only` in Nta's commands, as TS 29.338's clause 5.3.2.2 is, and the
 successful ECA its Event-Configuration-Status (A.4.1). The ECA's
 Event-Configuration-Status and Event-Reports hold "the identifier provided
-by the SCEF" (A.6.3.8), the ECR's, read through the request; the ERR's is
-an earlier ECR's. Table A.6.4.1-1's "Only MONTE-Location-Type AVP is
-applicable for the Nta application" is read within Event-Configuration, the
-document's own grouped AVP, so that TS 29.336's Location-Information-
-Configuration keeps its members wherever another document carries it.
+by the SCEF" (A.6.3.8), the ECR's, read through the request, which no
+test message breaks, the ECR requiring an External-Group-Identifier the
+corpus cannot complete; the ERR's is an earlier ECR's. Table A.6.4.1-1's
+"Only MONTE-Location-Type AVP is applicable for the Nta application" is read
+within Event-Configuration, the document's own grouped AVP, so that TS
+29.336's Location-Information-Configuration keeps its members wherever
+another document carries it.
 Network-Area-Info-List, as TS 29.212's Presence-Reporting-Area-Elements-List,
 holds the Presence Reporting Area Action from its octet 9: the entry those
 read.
@@ -2607,8 +2609,8 @@ success's EAP Success, is not read. Their place in the first DER alone
 (section 5.1.1) is text-only, which DER is the first no message showing.
 The MIA's User-Name "if it is present in the MIR" (section 5.2.2) is read
 on the request, which prints `{ User-Name }`: no vector breaks it, as no
-well-formed MIR lacks one, and the six DEA rules share their condition, so
-that no vector breaks one alone.
+well-formed MIR lacks one. The six DEA rules share their condition, so that
+a vector breaking one leaves the other five AVPs out.
 
 The text-only rules are what the node decides, supports or learnt outside
 the message (RFC 5447's MIP6-Feature-Vector "with value 0 MUST be

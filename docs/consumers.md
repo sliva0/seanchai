@@ -492,7 +492,19 @@ An answer whose rules read the request it answers is sent with that request,
 `request` in the vector, the pair sharing Hop-by-Hop and End-to-End
 identifiers no other vector has; a checker reads the request first. Each
 such rule gets a valid pair, `maximal/request/<kind>/<AVP>/<clause>`, its
-conditions met and the rule kept, and a negative one breaking it.
+conditions met and the rule kept, and a negative one breaking it: an answer
+holding the request's value where a condition compares the two (TS 29.154's
+ECA, its Event-Reports holding the ECR's Extended-SCEF-Reference-ID) and
+another in the negative, an answer's `values` rule on the request (TS
+32.299's ACA, its Accounting-Record-Type the ACR's) its value and another.
+Where none can be built `skipped` says why: the request it reads cannot be
+built (that ECA's ECR), its conditions cannot be made to fail (RFC 5778's
+MIA, whose User-Name needs the MIR's, which the MIR requires), the AVP is
+required, so never absent.
+Rules sharing their condition are broken one at a time, the other AVPs they
+keep out left out (RFC 5778's Diameter-EAP-Answer, six AVPs kept out of a
+DIAMETER_MULTI_ROUND_AUTH answer); an AVP of no length is built empty (RFC
+4072's Diameter-EAP-Request, its EAP-Key-Name).
 
 Values are valid for their type and for every constraint read of the AVP: a
 codec's layout (a PLMN identity is MCC 123, MNC 45), an element's, a length, a

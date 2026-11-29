@@ -30,7 +30,7 @@ from __future__ import annotations
 import dataclasses
 import json
 import struct
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from typing import Annotated, Any, Literal
 
 import pydantic
@@ -494,7 +494,10 @@ def _payload(
                 ast.LengthUnit.OCTETS,
                 ast.LengthUnit.CHARACTERS,
             ):
-                size = rule.low if rule.low else (rule.high or len(base))
+                # The least length, or the most where no least is set; an
+                # empty one where that is 0 (RFC 4072 section 4.1.4's
+                # EAP-Key-Name of a Diameter-EAP-Request, length 0).
+                size = rule.low or (len(base) if rule.high is None else rule.high)
                 filler = b"\x01" if data_type is ast.DataType.OCTET_STRING else b"a"
                 candidates.insert(0, (base + filler * size)[:size])
         if data_type is ast.DataType.OCTET_STRING and any(
@@ -2816,6 +2819,10 @@ class _Negatives:
                             self.builder.avps[member.avp], scope, member, False, ()
                         )
                     )
+                if rule.kind != "present-if":
+                    self.drop_kept_out(
+                        nodes, scope, name, rule, message if top else None
+                    )
             else:  # requires
                 assert member is not None
                 if not subject:
@@ -2874,6 +2881,36 @@ class _Negatives:
             "note",
         )
         return None
+
+    def drop_kept_out(
+        self,
+        nodes: list[_Avp],
+        scope: _Scope,
+        name: str,
+        rule: dictionary.Rule,
+        message: _Message | None,
+    ) -> None:
+        """Drop from `nodes` each optional AVP but `name` an `absent-if` or
+        `excludes` keeps out once the conditions made to hold for `rule` on
+        `name` hold, so that the negative breaks that one alone: RFC 5778's
+        Diameter-EAP-Answer keeps six AVPs out of a DIAMETER_MULTI_ROUND_AUTH
+        answer (section 5.1.2), each broken beside none of the others. An
+        AVP the conditions name stays."""
+        optional = {m.name for m in scope.members if m.min_occurs == 0} - {
+            c.path[0] for c in _terms(rule) if c.root is None
+        }
+        request = None if message is None else message.asked
+        for _ in range(len(nodes)):
+            others = {
+                other
+                for other, kind, _ in self.builder.broken(scope, nodes, request)
+                if other != name
+                and other in optional
+                and kind in ("absent-if", "excludes")
+            }
+            if not others:
+                return
+            nodes[:] = [n for n in nodes if n.avp.name not in others]
 
     def protocol_error(self, nodes: Sequence[_Avp]) -> bool:
         """Whether `nodes` hold a Result-Code of a protocol error (3xxx)."""
@@ -2999,11 +3036,10 @@ class _Negatives:
                 why = "the rule reads no print of the request the answer is sent with"
             elif rule.kind == "present-if" and member is not None and member.min_occurs:
                 why = "the AVP is required, so never absent"
-            elif (made := self.pair(name, rule, each)) is None:
-                why = (
-                    "no request and answer meet the rule's conditions and keep"
-                    " every other rule"
-                )
+            elif isinstance(paired := self.pair(name, rule, each), str):
+                why = paired
+            else:
+                made = paired
             if sample is not None:
                 self.sampled(sample, f"constraint-{what}", why, made is not None)
             elif why is not None:
@@ -3047,12 +3083,26 @@ class _Negatives:
 
     def pair(
         self, name: str, rule: dictionary.Rule, each: dictionary.Constraint
-    ) -> tuple[_Message, _Message] | None:
+    ) -> tuple[_Message, _Message] | str:
         """A valid request and answer for `rule` on the answer's AVP `name`,
-        its conditions met, and the same pair breaking the rule. The AVP is
-        a member of the body or one its `* [ AVP ]` admits."""
+        its conditions met, and the same pair breaking the rule; or why
+        there is none. The AVP is a member of the body or one its `* [ AVP ]`
+        admits."""
         valid = self.full()
+        if valid.request is None:
+            # TS 29.154's ECA, whose ECR requires an External-Group-Identifier
+            # the corpus cannot complete.
+            return "the request it reads cannot be built"
         member = next((m for m in self.scope.members if m.name == name), None)
+        unmet = (
+            "no request and answer meet the rule's conditions and keep every other rule"
+        )
+
+        def reach(message: _Message) -> Callable[[dictionary.Reference], list[_Avp]]:
+            # The AVPs a condition's value names, in the answer or its request.
+            return lambda reference: self.builder.reached(
+                message.nodes, reference, message.asked
+            )
 
         def present(message: _Message) -> _Avp | None:
             if member is not None:
@@ -3081,12 +3131,12 @@ class _Negatives:
             found = self.run_of(valid, rule.reference)
             subject = present(valid)
             if found is None or subject is None or subject.payload is None:
-                return None
+                return unmet
             other = self.sibling(found[0], rule.reference.avp, found[1])
             if other is None or other.payload is None:
-                return None
+                return unmet
             if not self.keeps_rules(subject, self.scope, other.payload):
-                return None
+                return unmet
             subject.payload = other.payload
             negative = valid.copy()
             target = next(n for n in negative.nodes if n.avp.name == name)
@@ -3100,40 +3150,86 @@ class _Negatives:
                 None,
             )
             if payload is None:
-                return None
+                return unmet
             target.payload = payload
         else:
             for condition in rule.conditions[0]:
                 found = self.run_of(valid, condition)
-                if found is None or not self.make_hold(found[0], condition, found[1]):
-                    return None
-            if rule.kind in ("present-if", "requires"):
-                if present(valid) is None:
-                    return None
-            elif not absent(valid):
-                return None
-            negative = valid.copy()
-            if rule.kind == "present-if":
-                if not absent(negative):
-                    return None
-            elif rule.kind == "requires":
-                for conjunction in rule.conditions:
-                    if not any(
-                        (found := self.run_of(negative, condition)) is not None
-                        and self.make_fail(found[0], condition, found[1])
-                        for condition in conjunction
-                    ):
-                        return None
-            elif rule.kind in ("absent-if", "excludes"):
-                if present(negative) is None:
-                    return None
+                if found is None or not self.make_hold(
+                    found[0], condition, found[1], reach(valid)
+                ):
+                    return "its conditions cannot be made to hold"
+            if rule.kind == "values":
+                # The value the rule names, and another in the negative (TS
+                # 32.299's ACA, its Accounting-Record-Type the ACR's).
+                made = self.pair_values(valid, name, rule)
+                if made is None:
+                    return unmet
+                negative = made
             else:
-                return None
+                if rule.kind in ("present-if", "requires"):
+                    if present(valid) is None:
+                        return unmet
+                elif rule.kind in ("absent-if", "excludes"):
+                    if not absent(valid):
+                        return "the AVP is required, so never absent"
+                else:
+                    return unmet
+                negative = valid.copy()
+                if rule.kind == "present-if":
+                    if not absent(negative):
+                        return "the AVP is required, so never absent"
+                elif rule.kind == "requires":
+                    for conjunction in rule.conditions:
+                        if not any(
+                            (found := self.run_of(negative, condition)) is not None
+                            and self.make_fail(
+                                found[0], condition, found[1], reach(negative)
+                            )
+                            for condition in conjunction
+                        ):
+                            # RFC 5778's MIA, whose User-Name needs the
+                            # MIR's, which the MIR's body requires.
+                            return "its conditions cannot be made to fail"
+                elif present(negative) is None:
+                    return unmet
         if not self.holds_but(valid, []) or not self.holds_but(
             negative, [(name, rule.kind)]
         ):
-            return None
+            return unmet
         return valid, negative
+
+    def pair_values(
+        self, valid: _Message, name: str, rule: dictionary.Rule
+    ) -> _Message | None:
+        """Give `valid`'s AVP `name` the first value a `values` rule reading
+        the request names, and return a copy holding another: one its
+        values or, for a Result-Code, a document numbers, which no warning
+        of an unnamed value goes with. None where neither keeps its rules."""
+        subject = self.sibling(valid.nodes, name)
+        if subject is None or subject.avp.data_type not in _FIXED:
+            return None
+        allowed = _integer(subject.avp.data_type, rule.values[0])
+        if not self.keeps_rules(subject, self.scope, allowed):
+            return None
+        subject.payload = allowed
+        negative = valid.copy()
+        target = next(n for n in negative.nodes if n.avp.name == name)
+        named = [
+            v.value
+            for v in target.avp.values
+            if v.kind == "value" and v.value is not None
+        ]
+        if target.avp.name == "Result-Code":
+            named += sorted(self.builder.values.vendor_codes.get(0, ()))
+        for value in named or [0, 1, 2]:
+            payload = _integer(target.avp.data_type, value)
+            if value not in rule.values and self.keeps_rules(
+                target, self.scope, payload
+            ):
+                target.payload = payload
+                return negative
+        return None
 
     def counts_hold(self, nodes: Sequence[_Avp], scope: _Scope | None = None) -> bool:
         for member in (scope or self.scope).members:
@@ -3170,21 +3266,39 @@ class _Negatives:
         nodes: list[_Avp],
         condition: dictionary.Condition,
         scope: _Scope | None = None,
+        reach: Callable[[dictionary.Reference], list[_Avp]] | None = None,
     ) -> bool:
+        """Make `condition` hold of `nodes`, a run of `scope`: place what it
+        names, give it the number, bit or value it asks; one comparing with
+        another AVP's value, `reach` giving that AVP (TS 29.154's ECA, its
+        Event-Reports' reference ID the ECR's), takes its value. Whether it
+        could."""
         if condition.negated:
-            return self.make_fail(nodes, _positive(condition), scope)
-        if isinstance(condition.value, dictionary.Reference):
+            return self.make_fail(nodes, _positive(condition), scope, reach)
+        if isinstance(condition.value, dictionary.Reference) and reach is None:
             return False
         if len(condition.path) > 1:
             parent = self.sibling(nodes, condition.path[0], scope)
             if parent is None or parent.avp.kind != "grouped":
                 return False
             return self.make_hold(
-                parent.children, _deeper(condition), self.builder.scope_of(parent.avp)
+                parent.children,
+                _deeper(condition),
+                self.builder.scope_of(parent.avp),
+                reach,
             )
         node = self.sibling(nodes, condition.avp, scope)
         if node is None:
             return False
+        if isinstance(condition.value, dictionary.Reference):
+            assert reach is not None
+            held = [n.payload for n in reach(condition.value) if n.payload is not None]
+            if not held or node.payload is None:
+                return False
+            if not self.keeps_rules(node, scope or self.scope, held[0]):
+                return False
+            node.payload = held[0]
+            return True
         if condition.value is None and condition.bit is None and not condition.values:
             return True
         if condition.values:
@@ -3227,11 +3341,16 @@ class _Negatives:
         nodes: list[_Avp],
         condition: dictionary.Condition,
         scope: _Scope | None = None,
+        reach: Callable[[dictionary.Reference], list[_Avp]] | None = None,
     ) -> bool:
+        """Make `condition` fail of `nodes`, a run of `scope`: leave out what
+        it names, or give it another number, bit or value than it asks, one
+        comparing with another AVP's value, `reach` giving that AVP, another
+        than that one's. Whether it could."""
         scope = scope or self.scope
         if condition.negated:
-            return self.make_hold(nodes, _positive(condition), scope)
-        if isinstance(condition.value, dictionary.Reference):
+            return self.make_hold(nodes, _positive(condition), scope, reach)
+        if isinstance(condition.value, dictionary.Reference) and reach is None:
             return False
         if len(condition.path) > 1:
             # Every one the path passes through, the condition holding of any.
@@ -3241,6 +3360,7 @@ class _Negatives:
                     parent.children,
                     _deeper(condition),
                     self.builder.scope_of(parent.avp),
+                    reach,
                 )
                 for parent in nodes
                 if parent.avp.name == condition.path[0]
@@ -3248,6 +3368,24 @@ class _Negatives:
         member = next((m for m in scope.members if m.name == condition.avp), None)
         if member is None:
             return False
+        if isinstance(condition.value, dictionary.Reference):
+            assert reach is not None
+            node = next((n for n in nodes if n.avp.name == condition.avp), None)
+            if node is None or node.payload is None:
+                return node is None
+            held = {n.payload for n in reach(condition.value)}
+            other = next(
+                (
+                    each
+                    for each in _variants(node.avp, node.payload)
+                    if each not in held and self.keeps_rules(node, scope, each)
+                ),
+                None,
+            )
+            if other is None:
+                return False
+            node.payload = other
+            return True
         if condition.value is None and condition.bit is None and not condition.values:
             if member.min_occurs:
                 return False
