@@ -119,13 +119,16 @@
     present-if Transfer-Request-Type = 1
 
 
-;; Clause 5.2: Nt's session is one exchange, in both commands.
+;; Clause 5.2: Nt's session is one exchange, in both commands; that no
+;; later request reuses its Session-Id only the session's history shows.
 ; Type: Interpreted Constraints
 ; Id: btr-auth-session-state
 ; AVP: Auth-Session-State
 ; Command: BT-Request
 ; Section: 5.2
 ; Versions: 18.0.0..19.0.0
+"An Nt Diameter session shall consist of a single request and answer pair."
+    text-only
 "In order to indicate that the session state is not to be maintained, the Diameter client and server shall include the Auth-Session-State AVP with the value set to NO_STATE_MAINTAINED (1), in the request and in the answer messages (see IETF RFC 6733 [15])."
     range 1
 
@@ -160,6 +163,19 @@
     text-only
 
 
+;; The values clause 5.3.4 defines, the BTR's two procedures: an
+;; Unsigned32 the corpus holds no value table of, as a table's would be held.
+; Type: Interpreted Constraints
+; Id: transfer-request-type-values
+; AVP: Transfer-Request-Type
+; Section: 5.3.4
+; Versions: 18.0.0..19.0.0
+"The following values are defined:"
+"0 (TRANSFER_POLICY_REQUEST)"
+"1 (TRANSFER_POLICY_NOTIFICATION)"
+    range 0..1
+
+
 ;; The transfer policies of one BTA share its Reference-Id.
 ; Type: Interpreted Constraints
 ; Id: transfer-policy-id-unique
@@ -169,6 +185,20 @@
 ; Versions: 18.0.0..19.0.0
 "It is assigned by the PCRF and is unique per Reference-Id."
     unique
+
+
+;; Clause 5.4.1's table: the M bit of Load and its members cleared, a
+;; header flag no kind reads (RFC 8583 leaves it to the application), in
+;; the BTA, the Nt command printing Load.
+; Type: Interpreted Constraints
+; Id: bta-load-m-bit
+; AVP: Load
+; Command: BT-Answer
+; Section: 5.4.1
+; Table: 5.4.1
+; Versions: 18.0.0..19.0.0
+"This AVP and all AVPs within this grouped AVP shall have the 'M' bit cleared."
+    text-only
 
 
 ;; Clause 5.4.2, in the BTR and BTA. TS 29.229 clause 6.3.29 has a vendor's own
@@ -299,6 +329,19 @@
     text-only
 
 
+;; Whether the SCEF knows the reference ID only its own state says; the
+;; code is TS 29.336's, which clause 5.5, the one A.6.5 points at, does not
+;; list.
+; Type: Interpreted Constraints
+; Id: era-scef-reference-id-unknown
+; AVP: Experimental-Result
+; Command: ER-Answer
+; Section: A.4.2
+; Versions: 18.0.0..19.0.0
+"If the SCEF receives the Event-Reports AVP from the PCRF with an Extended-SCEF-Reference-ID not known by the SCEF, it shall reply with DIAMETER_ERROR_SCEF_REFERENCE_ID_UNKNOWN (5515)."
+    text-only
+
+
 ; Type: Interpreted Constraints
 ; Id: err-netloc-access-support
 ; AVP: NetLoc-Access-Support
@@ -310,13 +353,16 @@
 
 
 ;; Clause A.6.2: Nta's session is one exchange, in each of its four
-;; commands.
+;; commands; that no later request reuses its Session-Id only the
+;; session's history shows.
 ; Type: Interpreted Constraints
 ; Id: ecr-auth-session-state
 ; AVP: Auth-Session-State
 ; Command: EC-Request
 ; Section: A.6.2
 ; Versions: 18.0.0..19.0.0
+"An Nta Diameter session shall consist of a single request and answer pair."
+    text-only
 "In order to indicate that the session state is not to be maintained, the Diameter client and server shall include the Auth-Session-State AVP with the value set to NO_STATE_MAINTAINED (1), in the request and in the answer messages (see IETF RFC 6733 [15])."
     range 1
 
@@ -349,6 +395,76 @@
 ; Versions: 18.0.0..19.0.0
 "In order to indicate that the session state is not to be maintained, the Diameter client and server shall include the Auth-Session-State AVP with the value set to NO_STATE_MAINTAINED (1), in the request and in the answer messages (see IETF RFC 6733 [15])."
     range 1
+
+
+;; Clause A.6.3.8: the identifier the SCEF provided is the ECR's, which
+;; the ECA's Event-Configuration-Status and Event-Reports carry; the ERR's
+;; is an earlier ECR's.
+; Type: Interpreted Constraints
+; Id: eca-status-scef-reference-id
+; AVP: Event-Configuration-Status
+; Command: EC-Answer
+; Section: A.6.3.8
+; Versions: 18.0.0..19.0.0
+"The Extended-SCEF-Reference-ID AVP (AVP code 4216) is of type Unsigned64 and it shall contain the identifier provided by the SCEF."
+    requires Event-Configuration-Status/Extended-SCEF-Reference-ID = request/Event-Configuration/Extended-SCEF-Reference-ID
+
+
+; Type: Interpreted Constraints
+; Id: eca-reports-scef-reference-id
+; AVP: Event-Reports
+; Command: EC-Answer
+; Section: A.6.3.8
+; Versions: 18.0.0..19.0.0
+"The Extended-SCEF-Reference-ID AVP (AVP code 4216) is of type Unsigned64 and it shall contain the identifier provided by the SCEF."
+    requires Event-Reports/Extended-SCEF-Reference-ID = request/Event-Configuration/Extended-SCEF-Reference-ID
+
+
+; Type: Interpreted Constraints
+; Id: err-reports-scef-reference-id
+; AVP: Event-Reports
+; Command: ER-Request
+; Section: A.6.3.8
+; Versions: 18.0.0..19.0.0
+"The Extended-SCEF-Reference-ID AVP (AVP code 4216) is of type Unsigned64 and it shall contain the identifier provided by the SCEF."
+    text-only
+
+
+;; Clause A.6.4.1's table, within Event-Configuration, the document's own
+;; grouped AVP, so that TS 29.336's Location-Information-Configuration
+;; keeps its members elsewhere; Load's M bit as clause 5.4.1's, in the ECA
+;; and ERA, the Nta commands printing Load.
+; Type: Interpreted Constraints
+; Id: event-configuration-location-members
+; AVP: Location-Information-Configuration
+; Within: Event-Configuration
+; Section: A.6.4.1
+; Table: A.6.4.1-1
+; Versions: 18.0.0..19.0.0
+"Only MONTE-Location-Type AVP is applicable for the Nta application."
+    members only MONTE-Location-Type
+
+
+; Type: Interpreted Constraints
+; Id: eca-load-m-bit
+; AVP: Load
+; Command: EC-Answer
+; Section: A.6.4.1
+; Table: A.6.4.1-1
+; Versions: 18.0.0..19.0.0
+"This AVP and all AVPs within this grouped AVP shall have the 'M' bit cleared."
+    text-only
+
+
+; Type: Interpreted Constraints
+; Id: era-load-m-bit
+; AVP: Load
+; Command: ER-Answer
+; Section: A.6.4.1
+; Table: A.6.4.1-1
+; Versions: 18.0.0..19.0.0
+"This AVP and all AVPs within this grouped AVP shall have the 'M' bit cleared."
+    text-only
 
 
 ;; Clause A.6.4.2, in the ECR and ECA, the commands printing Supported-Features.

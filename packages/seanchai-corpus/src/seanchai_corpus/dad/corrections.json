@@ -2367,6 +2367,10 @@
      "kind": "interpret",
      "reason": "interpreted from clause 5.2: 'In order to indicate that the session state is not to be maintained, the Diameter client and server shall include the Auth-Session-State AVP with the value set to NO_STATE_MAINTAINED (1), in the request and in the answer messages (see IETF RFC 6733 [15]).'"
     },
+    "TS29.154.dadx#bta-load-m-bit": {
+     "kind": "interpret",
+     "reason": "interpreted from table 5.4.1: 'This AVP and all AVPs within this grouped AVP shall have the 'M' bit cleared.'"
+    },
     "TS29.154.dadx#bta-pcrf-address": {
      "kind": "interpret",
      "reason": "interpreted from clause 4.4.1: 'If more than one transfer policies are included in the BTA command, the PCRF shall also include the PCRF Id within the PCRF-Address AVP in the BTA command.'"
@@ -2389,7 +2393,7 @@
     },
     "TS29.154.dadx#btr-auth-session-state": {
      "kind": "interpret",
-     "reason": "interpreted from clause 5.2: 'In order to indicate that the session state is not to be maintained, the Diameter client and server shall include the Auth-Session-State AVP with the value set to NO_STATE_MAINTAINED (1), in the request and in the answer messages (see IETF RFC 6733 [15]).'"
+     "reason": "interpreted from clause 5.2: 'An Nt Diameter session shall consist of a single request and answer pair.'; 'In order to indicate that the session state is not to be maintained, the Diameter client and server shall include the Auth-Session-State AVP with the value set to NO_STATE_MAINTAINED (1), in the request and in the answer messages (see IETF RFC 6733 [15]).'"
     },
     "TS29.154.dadx#btr-notification-destination-host": {
      "kind": "interpret",
@@ -2435,9 +2439,21 @@
      "kind": "interpret",
      "reason": "interpreted from clause A.4.1: 'If the PCRF has at least one active IP-CAN session for received UE identities and for such IP-CAN session the PCEF/BBERF supports the NetLoc feature as defined in clause 5.4.1 of 3GPP TS 29.212 [aa], the Event-Configuration-State AVP within the Event-Configuration-Status AVP shall indicate this is not a final report with bit 0 not set.'"
     },
+    "TS29.154.dadx#eca-load-m-bit": {
+     "kind": "interpret",
+     "reason": "interpreted from table A.6.4.1-1: 'This AVP and all AVPs within this grouped AVP shall have the 'M' bit cleared.'"
+    },
     "TS29.154.dadx#eca-netloc-not-supported": {
      "kind": "interpret",
      "reason": "interpreted from clause A.4.1: 'For those UEs having active IP-CAN sessions but without the support of the NetLoc feature in the PCEF/BBERF, the PCRF shall also send Event-Reports AVP with NetLoc-Access-Support AVP set to the value NETLOC_ACCESS_NOT_SUPPORTED (0).'"
+    },
+    "TS29.154.dadx#eca-reports-scef-reference-id": {
+     "kind": "interpret",
+     "reason": "interpreted from clause A.6.3.8: 'The Extended-SCEF-Reference-ID AVP (AVP code 4216) is of type Unsigned64 and it shall contain the identifier provided by the SCEF.'"
+    },
+    "TS29.154.dadx#eca-status-scef-reference-id": {
+     "kind": "interpret",
+     "reason": "interpreted from clause A.6.3.8: 'The Extended-SCEF-Reference-ID AVP (AVP code 4216) is of type Unsigned64 and it shall contain the identifier provided by the SCEF.'"
     },
     "TS29.154.dadx#eca-supported-features-vendor": {
      "kind": "interpret",
@@ -2449,7 +2465,7 @@
     },
     "TS29.154.dadx#ecr-auth-session-state": {
      "kind": "interpret",
-     "reason": "interpreted from clause A.6.2: 'In order to indicate that the session state is not to be maintained, the Diameter client and server shall include the Auth-Session-State AVP with the value set to NO_STATE_MAINTAINED (1), in the request and in the answer messages (see IETF RFC 6733 [15]).'"
+     "reason": "interpreted from clause A.6.2: 'An Nta Diameter session shall consist of a single request and answer pair.'; 'In order to indicate that the session state is not to be maintained, the Diameter client and server shall include the Auth-Session-State AVP with the value set to NO_STATE_MAINTAINED (1), in the request and in the answer messages (see IETF RFC 6733 [15]).'"
     },
     "TS29.154.dadx#ecr-event-configuration": {
      "kind": "interpret",
@@ -2467,6 +2483,14 @@
      "kind": "interpret",
      "reason": "interpreted from clause A.6.2: 'In order to indicate that the session state is not to be maintained, the Diameter client and server shall include the Auth-Session-State AVP with the value set to NO_STATE_MAINTAINED (1), in the request and in the answer messages (see IETF RFC 6733 [15]).'"
     },
+    "TS29.154.dadx#era-load-m-bit": {
+     "kind": "interpret",
+     "reason": "interpreted from table A.6.4.1-1: 'This AVP and all AVPs within this grouped AVP shall have the 'M' bit cleared.'"
+    },
+    "TS29.154.dadx#era-scef-reference-id-unknown": {
+     "kind": "interpret",
+     "reason": "interpreted from clause A.4.2: 'If the SCEF receives the Event-Reports AVP from the PCRF with an Extended-SCEF-Reference-ID not known by the SCEF, it shall reply with DIAMETER_ERROR_SCEF_REFERENCE_ID_UNKNOWN (5515).'"
+    },
     "TS29.154.dadx#era-vendor-specific-application-id": {
      "kind": "interpret",
      "reason": "interpreted from clause A.6.6.1: 'The Vendor-Specific-Application-Id AVP shall not be included in any command sent by Diameter nodes supporting applications defined in this specification.'; 'If the Vendor-Specific-Application-Id AVP is received in any of the commands defined in this specification, it shall be ignored by the receiving node.'"
@@ -2483,9 +2507,17 @@
      "kind": "interpret",
      "reason": "interpreted from clause A.4.2: 'If the PCRF receives NetLoc-Access-Support AVP with the value NETLOC_ACCESS_NOT_SUPPORTED (0) from the PCEF/BBERF, it shall relay such AVP to the SCEF within the Access-Network-Reports AVP.'"
     },
+    "TS29.154.dadx#err-reports-scef-reference-id": {
+     "kind": "interpret",
+     "reason": "interpreted from clause A.6.3.8: 'The Extended-SCEF-Reference-ID AVP (AVP code 4216) is of type Unsigned64 and it shall contain the identifier provided by the SCEF.'"
+    },
     "TS29.154.dadx#err-vendor-specific-application-id": {
      "kind": "interpret",
      "reason": "interpreted from clause A.6.6.1: 'The Vendor-Specific-Application-Id AVP shall not be included in any command sent by Diameter nodes supporting applications defined in this specification.'; 'If the Vendor-Specific-Application-Id AVP is received in any of the commands defined in this specification, it shall be ignored by the receiving node.'"
+    },
+    "TS29.154.dadx#event-configuration-location-members": {
+     "kind": "interpret",
+     "reason": "interpreted from table A.6.4.1-1: 'Only MONTE-Location-Type AVP is applicable for the Nta application.'"
     },
     "TS29.154.dadx#event-configuration-location-reporting": {
      "kind": "interpret",
@@ -2506,6 +2538,10 @@
     "TS29.154.dadx#transfer-policy-id-unique": {
      "kind": "interpret",
      "reason": "interpreted from clause 5.3.9: 'It is assigned by the PCRF and is unique per Reference-Id.'"
+    },
+    "TS29.154.dadx#transfer-request-type-values": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.3.4: 'The following values are defined:'; '0 (TRANSFER_POLICY_REQUEST)'; '1 (TRANSFER_POLICY_NOTIFICATION)'"
     },
     "TS29.154.py#time-window-rule-case": {
      "kind": "correction",
@@ -2559,6 +2595,10 @@
      "kind": "interpret",
      "reason": "interpreted from clause 5.2: 'In order to indicate that the session state is not to be maintained, the Diameter client and server shall include the Auth-Session-State AVP with the value set to NO_STATE_MAINTAINED (1), in the request and in the answer messages (see IETF RFC 6733 [15]).'"
     },
+    "TS29.154.dadx#bta-load-m-bit": {
+     "kind": "interpret",
+     "reason": "interpreted from table 5.4.1: 'This AVP and all AVPs within this grouped AVP shall have the 'M' bit cleared.'"
+    },
     "TS29.154.dadx#bta-pcrf-address": {
      "kind": "interpret",
      "reason": "interpreted from clause 4.4.1: 'If more than one transfer policies are included in the BTA command, the PCRF shall also include the PCRF Id within the PCRF-Address AVP in the BTA command.'"
@@ -2581,7 +2621,7 @@
     },
     "TS29.154.dadx#btr-auth-session-state": {
      "kind": "interpret",
-     "reason": "interpreted from clause 5.2: 'In order to indicate that the session state is not to be maintained, the Diameter client and server shall include the Auth-Session-State AVP with the value set to NO_STATE_MAINTAINED (1), in the request and in the answer messages (see IETF RFC 6733 [15]).'"
+     "reason": "interpreted from clause 5.2: 'An Nt Diameter session shall consist of a single request and answer pair.'; 'In order to indicate that the session state is not to be maintained, the Diameter client and server shall include the Auth-Session-State AVP with the value set to NO_STATE_MAINTAINED (1), in the request and in the answer messages (see IETF RFC 6733 [15]).'"
     },
     "TS29.154.dadx#btr-notification-destination-host": {
      "kind": "interpret",
@@ -2627,9 +2667,21 @@
      "kind": "interpret",
      "reason": "interpreted from clause A.4.1: 'If the PCRF has at least one active IP-CAN session for received UE identities and for such IP-CAN session the PCEF/BBERF supports the NetLoc feature as defined in clause 5.4.1 of 3GPP TS 29.212 [aa], the Event-Configuration-State AVP within the Event-Configuration-Status AVP shall indicate this is not a final report with bit 0 not set.'"
     },
+    "TS29.154.dadx#eca-load-m-bit": {
+     "kind": "interpret",
+     "reason": "interpreted from table A.6.4.1-1: 'This AVP and all AVPs within this grouped AVP shall have the 'M' bit cleared.'"
+    },
     "TS29.154.dadx#eca-netloc-not-supported": {
      "kind": "interpret",
      "reason": "interpreted from clause A.4.1: 'For those UEs having active IP-CAN sessions but without the support of the NetLoc feature in the PCEF/BBERF, the PCRF shall also send Event-Reports AVP with NetLoc-Access-Support AVP set to the value NETLOC_ACCESS_NOT_SUPPORTED (0).'"
+    },
+    "TS29.154.dadx#eca-reports-scef-reference-id": {
+     "kind": "interpret",
+     "reason": "interpreted from clause A.6.3.8: 'The Extended-SCEF-Reference-ID AVP (AVP code 4216) is of type Unsigned64 and it shall contain the identifier provided by the SCEF.'"
+    },
+    "TS29.154.dadx#eca-status-scef-reference-id": {
+     "kind": "interpret",
+     "reason": "interpreted from clause A.6.3.8: 'The Extended-SCEF-Reference-ID AVP (AVP code 4216) is of type Unsigned64 and it shall contain the identifier provided by the SCEF.'"
     },
     "TS29.154.dadx#eca-supported-features-vendor": {
      "kind": "interpret",
@@ -2641,7 +2693,7 @@
     },
     "TS29.154.dadx#ecr-auth-session-state": {
      "kind": "interpret",
-     "reason": "interpreted from clause A.6.2: 'In order to indicate that the session state is not to be maintained, the Diameter client and server shall include the Auth-Session-State AVP with the value set to NO_STATE_MAINTAINED (1), in the request and in the answer messages (see IETF RFC 6733 [15]).'"
+     "reason": "interpreted from clause A.6.2: 'An Nta Diameter session shall consist of a single request and answer pair.'; 'In order to indicate that the session state is not to be maintained, the Diameter client and server shall include the Auth-Session-State AVP with the value set to NO_STATE_MAINTAINED (1), in the request and in the answer messages (see IETF RFC 6733 [15]).'"
     },
     "TS29.154.dadx#ecr-event-configuration": {
      "kind": "interpret",
@@ -2659,6 +2711,14 @@
      "kind": "interpret",
      "reason": "interpreted from clause A.6.2: 'In order to indicate that the session state is not to be maintained, the Diameter client and server shall include the Auth-Session-State AVP with the value set to NO_STATE_MAINTAINED (1), in the request and in the answer messages (see IETF RFC 6733 [15]).'"
     },
+    "TS29.154.dadx#era-load-m-bit": {
+     "kind": "interpret",
+     "reason": "interpreted from table A.6.4.1-1: 'This AVP and all AVPs within this grouped AVP shall have the 'M' bit cleared.'"
+    },
+    "TS29.154.dadx#era-scef-reference-id-unknown": {
+     "kind": "interpret",
+     "reason": "interpreted from clause A.4.2: 'If the SCEF receives the Event-Reports AVP from the PCRF with an Extended-SCEF-Reference-ID not known by the SCEF, it shall reply with DIAMETER_ERROR_SCEF_REFERENCE_ID_UNKNOWN (5515).'"
+    },
     "TS29.154.dadx#era-vendor-specific-application-id": {
      "kind": "interpret",
      "reason": "interpreted from clause A.6.6.1: 'The Vendor-Specific-Application-Id AVP shall not be included in any command sent by Diameter nodes supporting applications defined in this specification.'; 'If the Vendor-Specific-Application-Id AVP is received in any of the commands defined in this specification, it shall be ignored by the receiving node.'"
@@ -2675,9 +2735,17 @@
      "kind": "interpret",
      "reason": "interpreted from clause A.4.2: 'If the PCRF receives NetLoc-Access-Support AVP with the value NETLOC_ACCESS_NOT_SUPPORTED (0) from the PCEF/BBERF, it shall relay such AVP to the SCEF within the Access-Network-Reports AVP.'"
     },
+    "TS29.154.dadx#err-reports-scef-reference-id": {
+     "kind": "interpret",
+     "reason": "interpreted from clause A.6.3.8: 'The Extended-SCEF-Reference-ID AVP (AVP code 4216) is of type Unsigned64 and it shall contain the identifier provided by the SCEF.'"
+    },
     "TS29.154.dadx#err-vendor-specific-application-id": {
      "kind": "interpret",
      "reason": "interpreted from clause A.6.6.1: 'The Vendor-Specific-Application-Id AVP shall not be included in any command sent by Diameter nodes supporting applications defined in this specification.'; 'If the Vendor-Specific-Application-Id AVP is received in any of the commands defined in this specification, it shall be ignored by the receiving node.'"
+    },
+    "TS29.154.dadx#event-configuration-location-members": {
+     "kind": "interpret",
+     "reason": "interpreted from table A.6.4.1-1: 'Only MONTE-Location-Type AVP is applicable for the Nta application.'"
     },
     "TS29.154.dadx#event-configuration-location-reporting": {
      "kind": "interpret",
@@ -2698,6 +2766,10 @@
     "TS29.154.dadx#transfer-policy-id-unique": {
      "kind": "interpret",
      "reason": "interpreted from clause 5.3.9: 'It is assigned by the PCRF and is unique per Reference-Id.'"
+    },
+    "TS29.154.dadx#transfer-request-type-values": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.3.4: 'The following values are defined:'; '0 (TRANSFER_POLICY_REQUEST)'; '1 (TRANSFER_POLICY_NOTIFICATION)'"
     },
     "TS29.154.py#time-window-rule-case": {
      "kind": "correction",
