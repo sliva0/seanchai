@@ -1006,42 +1006,8 @@ Subscription-Id-Extension ::= < AVP header: 659 >
     text-only
 "If full backward compatibility with [RFC4006] is required, then the Subscription-Id AVP MUST be used to indicate identifier types enumerated in the Subscription-Id-Type AVP, whereas the Subscription-Id-Extension AVP MUST be used only for newly defined identifier types."
     text-only
-
-
-; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#subscription-id-extension-e164-alone)
-; AVP: Subscription-Id-E164
-; Within: Subscription-Id-Extension
-; Section: 8.58
-; Page: 87
 "Exactly one sub-AVP MUST be included inside the Subscription-Id-Extension AVP."
-    excludes Subscription-Id-IMSI or Subscription-Id-SIP-URI or Subscription-Id-NAI or Subscription-Id-Private
-
-
-; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#subscription-id-extension-imsi-alone)
-; AVP: Subscription-Id-IMSI
-; Within: Subscription-Id-Extension
-; Section: 8.58
-; Page: 87
-"Exactly one sub-AVP MUST be included inside the Subscription-Id-Extension AVP."
-    excludes Subscription-Id-SIP-URI or Subscription-Id-NAI or Subscription-Id-Private
-
-
-; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#subscription-id-extension-sip-uri-alone)
-; AVP: Subscription-Id-SIP-URI
-; Within: Subscription-Id-Extension
-; Section: 8.58
-; Page: 87
-"Exactly one sub-AVP MUST be included inside the Subscription-Id-Extension AVP."
-    excludes Subscription-Id-NAI or Subscription-Id-Private
-
-
-; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#subscription-id-extension-nai-alone)
-; AVP: Subscription-Id-NAI
-; Within: Subscription-Id-Extension
-; Section: 8.58
-; Page: 87
-"Exactly one sub-AVP MUST be included inside the Subscription-Id-Extension AVP."
-    excludes Subscription-Id-Private
+    members at-most-one Subscription-Id-E164 Subscription-Id-IMSI Subscription-Id-SIP-URI Subscription-Id-NAI Subscription-Id-Private
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#subscription-id-e164-format)
@@ -1096,22 +1062,12 @@ Redirect-Server-Extension ::= < AVP header: 665 >
     present-if Final-Unit-Action = REDIRECT
 
 
-; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#redirect-server-extension-ip-address-alone)
-; AVP: Redirect-Address-IPAddress
-; Within: Redirect-Server-Extension
+; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#redirect-server-extension-exactly-one)
+; AVP: Redirect-Server-Extension
 ; Section: 8.64
 ; Page: 88
 "Exactly one AVP MUST be included inside the Redirect-Server-Extension AVP."
-    excludes Redirect-Address-URL or Redirect-Address-SIP-URI
-
-
-; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#redirect-server-extension-url-alone)
-; AVP: Redirect-Address-URL
-; Within: Redirect-Server-Extension
-; Section: 8.64
-; Page: 88
-"Exactly one AVP MUST be included inside the Redirect-Server-Extension AVP."
-    excludes Redirect-Address-SIP-URI
+    members at-most-one Redirect-Address-IPAddress Redirect-Address-URL Redirect-Address-SIP-URI
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#redirect-address-ip-address-family)

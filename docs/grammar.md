@@ -871,7 +871,15 @@ them (TS 29.272 clauses 7.3.35 and 5.2.2.2.1):
   read as one big-endian number: at most one of them set, at least one,
   each set, each clear, or none but them set.
 - `members` is a rule on the members a grouped AVP holds: at least one of
-  them present (one name: it is present), or none but them.
+  them present (one name: it is present), none but them (`only`), one
+  instance of them at most (`at-most-one`), or exactly one
+  (`exactly-one`), every instance counted.
+- `occurs` bounds how many instances of the AVP each instance of the scope
+  holds, as `range` bounds a value, a single number for both bounds and
+  `*` for no high one: `occurs 0..2`; after `if`, conditions as a
+  predicate's, on the scope's members and reading no request, one of which
+  holds where the rule does: `occurs 1 if Content-Version`. It needs a
+  scope, and its low bound is a number; `occurs 0` is `absent`.
 - `unique` says no two of the grouped AVPs `; Within:` names, in one body,
   hold the AVP with the same value; it needs `; Within:`.
 - `values` restricts the AVP's integer value to those listed when one of

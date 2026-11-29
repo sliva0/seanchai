@@ -1816,6 +1816,14 @@ def test_the_linter_takes_an_avp_the_wildcard_admits_and_refuses_absent_required
             " Other-Request requires Example-Flags",
         )
     ]
+    assert found("Example-Flags", "    occurs 2..3") == [
+        (
+            "constraint-contradiction",
+            "Example-Flags in Other-Request: occurs 2..3, but the body of"
+            " Other-Request holds 1..1",
+        )
+    ]
+    assert found("Example-Flags", "    occurs 1..3") == []
     assert found("Example-Number", "    present") == []
     assert found("Example-Number", "    present", "    absent") == [
         (
@@ -1823,6 +1831,67 @@ def test_the_linter_takes_an_avp_the_wildcard_admits_and_refuses_absent_required
             "Example-Number in Other-Request: present, and absent",
         )
     ]
+
+
+def test_counting_rules_read_and_write_back():
+    text = _dad(
+        "; Type: Interpreted Constraints",
+        "; AVP: Codec-Data",
+        "; Within: Media-Component-Description",
+        "; Section: 7.3.26",
+        "; Versions: 19.0.0",
+        '"Zero, one or two."',
+        "    occurs 0..2",
+        "    occurs 1..* if Media-Type = 1 and not Flow-Status",
+        "",
+        "",
+        "; Type: Interpreted Constraints",
+        "; AVP: Vendor-Specific-Application-Id",
+        "; Section: 6.11",
+        "; Versions: 19.0.0",
+        '"Exactly one."',
+        "    members exactly-one Auth-Application-Id Acct-Application-Id",
+        "    members at-most-one Auth-Application-Id",
+    )
+    spec, comments = parser.parse_with_comments(text)
+    counted, members = spec.sections
+    assert isinstance(counted, ast.InterpretedConstraints)
+    assert isinstance(members, ast.InterpretedConstraints)
+    plain, conditional = counted.readings[0].rules
+    assert plain == ast.OccursRule(low=0, high=2)
+    assert isinstance(conditional, ast.OccursRule)
+    assert (conditional.low, conditional.high) == (1, None)
+    assert [c.avp for (c, _) in conditional.conditions] == ["Media-Type"]
+    exactly, most = members.readings[0].rules
+    assert exactly == ast.MembersRule(
+        relation=ast.BitsRelation.EXACTLY_ONE,
+        members=("Auth-Application-Id", "Acct-Application-Id"),
+    )
+    assert isinstance(most, ast.MembersRule)
+    assert most.relation is ast.BitsRelation.AT_MOST_ONE
+    assert formatter.format_spec(spec, comments) == text
+
+
+@pytest.mark.parametrize(
+    ("rule", "fact"),
+    [
+        ("occurs 0", "occurs 0 is absent"),
+        ("occurs *..2", "low bound is a number"),
+        ("occurs 0..1 if request/User-Name", "read no request"),
+    ],
+)
+def test_a_counting_rule_that_cannot_be_is_refused(rule, fact):
+    text = _dad(
+        "; Type: Interpreted Constraints",
+        "; AVP: Codec-Data",
+        "; Command: AA-Answer",
+        "; Section: 7.3.26",
+        "; Versions: 19.0.0",
+        '"Q."',
+        f"    {rule}",
+    )
+    with pytest.raises(parser.DadParseError, match=fact):
+        parser.parse(text)
 
 
 def test_present_holds_in_a_scope():
@@ -1836,6 +1905,9 @@ def test_present_holds_in_a_scope():
     )
     with pytest.raises(parser.DadParseError, match="present holds in a scope"):
         parser.parse(text)
+    counted = text.replace("    present", "    occurs 1..2")
+    with pytest.raises(parser.DadParseError, match="occurs holds in a scope"):
+        parser.parse(counted)
 
 
 _DEEP = _ASKED + "\n".join(

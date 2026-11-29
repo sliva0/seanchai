@@ -436,8 +436,9 @@ class ConstraintRule(_Model):
     each conditions joined by `and`;
     `default` its `value`; `bits` its `relation` and `bits`; `members` its
     `relation` and `members`; `values` its `values` and `conditions`;
-    `equals` its `reference`; `unique`, `absent`, `present` and `text-only`
-    nothing."""
+    `equals` its `reference`; `occurs` its `low`, `high` and `conditions`,
+    none where it always holds; `unique`, `absent`, `present` and
+    `text-only` nothing."""
 
     line: int
     kind: Literal[
@@ -457,6 +458,7 @@ class ConstraintRule(_Model):
         "equals",
         "absent",
         "present",
+        "occurs",
         "text-only",
     ]
     unit: ast.LengthUnit | None = None

@@ -819,6 +819,30 @@ def _constraints(
             isinstance(rule, ast.AbsentRule) for rule in rules
         ):
             found("constraint-contradiction", block, "present, and absent")
+        printed = [rule for rule in body or () if rule.name == block.avp]
+        for rule in rules:
+            if not isinstance(rule, ast.OccursRule) or rule.conditions or not printed:
+                continue
+            # What the body's occurrences allow, an optional member's none.
+            lowest = min(
+                0 if each.presence is ast.Presence.OPTIONAL else each.min_occurs
+                for each in printed
+            )
+            highest = (
+                None
+                if any(each.max_occurs is None for each in printed)
+                else sum(each.max_occurs or 0 for each in printed)
+            )
+            if (highest is not None and rule.low > highest) or (
+                rule.high is not None and rule.high < lowest
+            ):
+                found(
+                    "constraint-contradiction",
+                    block,
+                    f"{formatter.constraint_rule(rule)}, but the body of"
+                    f" {block.command or block.within} holds"
+                    f" {lowest}..{'*' if highest is None else highest}",
+                )
         # Two AVPs a rule compares hold values of one type.
         pairs = [
             (block.avp, rule.reference.avp)

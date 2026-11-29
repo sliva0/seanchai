@@ -1099,6 +1099,7 @@ _NAME_OR_NUMBER = rf"-?[0-9]+(?![A-Za-z0-9_-])|[A-Za-z0-9][A-Za-z0-9_-]*|{_QUOTE
 _QUOTE_LINE_RE = re.compile(r'^"(?P<text>(?:[^"\\]|\\["\\])*)"$')
 _LENGTH_RE = re.compile(rf"^length {_BOUNDS} (?P<unit>[a-z]+)$")
 _RANGE_RE = re.compile(rf"^range {_BOUNDS}$")
+_OCCURS_RE = re.compile(rf"^occurs {_BOUNDS}(?: if (?P<conditions>.+))?$")
 _EXCLUDE_RE = re.compile(r"^exclude (?P<values>-?[0-9]+(?:, -?[0-9]+)*)$")
 _ENCODING_RE = re.compile(
     r"^encoding (?P<codec>[a-z0-9-]+)"
@@ -1342,8 +1343,14 @@ def _constraint_rule(text: str, lineno: int) -> ast.ConstraintRule:
             assert value is not None
             return ast.DefaultRule(value=value)
         if match := _BITS_RE.match(text):
-            if match["relation"] not in ast.BitsRelation:
-                known = ", ".join(each.value for each in ast.BitsRelation)
+            # Exactly one counts a grouped AVP's members, not bits.
+            known_bits = [
+                each
+                for each in ast.BitsRelation
+                if each is not ast.BitsRelation.EXACTLY_ONE
+            ]
+            if match["relation"] not in known_bits:
+                known = ", ".join(each.value for each in known_bits)
                 raise DadParseError(
                     lineno,
                     f"unknown relation {match['relation']!r} (expected one of {known})",
@@ -1353,18 +1360,32 @@ def _constraint_rule(text: str, lineno: int) -> ast.ConstraintRule:
                 bits=tuple(int(each) for each in match["bits"].split()),
             )
         if match := _MEMBERS_RE.match(text):
-            relations = (ast.BitsRelation.AT_LEAST_ONE, ast.BitsRelation.ONLY)
+            relations: dict[str, ast.MembersRelation] = {
+                ast.BitsRelation.AT_LEAST_ONE.value: ast.BitsRelation.AT_LEAST_ONE,
+                ast.BitsRelation.ONLY.value: ast.BitsRelation.ONLY,
+                ast.BitsRelation.AT_MOST_ONE.value: ast.BitsRelation.AT_MOST_ONE,
+                ast.BitsRelation.EXACTLY_ONE.value: ast.BitsRelation.EXACTLY_ONE,
+            }
             if match["relation"] not in relations:
-                known = ", ".join(each.value for each in relations)
+                known = ", ".join(relations)
                 raise DadParseError(
                     lineno,
                     f"unknown relation {match['relation']!r} (expected one of {known})",
                 )
             return ast.MembersRule(
-                relation=ast.BitsRelation.ONLY
-                if match["relation"] == ast.BitsRelation.ONLY
-                else ast.BitsRelation.AT_LEAST_ONE,
+                relation=relations[match["relation"]],
                 members=tuple(match["members"].split()),
+            )
+        if match := _OCCURS_RE.match(text):
+            low, high = _bounds(match)
+            if low is None:
+                raise DadParseError(lineno, "an occurs rule's low bound is a number")
+            return ast.OccursRule(
+                low=low,
+                high=high,
+                conditions=()
+                if match["conditions"] is None
+                else _conditions(match["conditions"], lineno),
             )
         if match := _EQUALS_RE.match(text):
             return ast.EqualsRule(reference=_reference(match["path"]))

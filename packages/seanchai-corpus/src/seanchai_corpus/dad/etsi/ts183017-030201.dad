@@ -682,6 +682,7 @@ Media-Component-Description ::= < AVP header: 517 10415 > ;; corrected: (ETSI-TS
 ; Page: 29
 ; Versions: 3.2.1
 "Each Media-Component-Description AVP shall contain either zero, or one, or two Codec-Data AVPs."
+    occurs 0..2
 "If the Media-Component-Description AVP contains two Codec-Data AVPs, one of them shall represent an SDP offer and the other one the corresponding SDP answer."
     text-only
 "and this AVP represents an SDP offer, the AF shall provision the corresponding SDP answer information in a Codec-Data AVP within a subsequent Gq' message."

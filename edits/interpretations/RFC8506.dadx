@@ -545,7 +545,10 @@
 ;; member, each against those after it. That one of them is present is not
 ;; read, since the body's [ AVP ] may carry the one AVP of a type defined
 ;; after the document, and a named member beside the one the [ AVP ]
-;; carries no rule counts.
+;; carries no rule counts. Not one `members at-most-one` rule on the
+;; grouped AVP: TS 29.212 and TS 29.214 read User-Equipment-Info-Extension
+;; in blocks of their own, which set aside this document's on the AVP, and
+;; leave its members' blocks standing (constraints.md, Precedence).
 ; Type: Interpreted Constraints
 ; Id: user-equipment-info-extension-imeisv-alone
 ; AVP: User-Equipment-Info-IMEISV
@@ -628,7 +631,9 @@
 
 ;; That an identifier is present the body's [ AVP ] may meet with a type
 ;; defined after the document, and which identifier types the subscriber
-;; needs carried as RFC 4006's is the node's.
+;; needs carried as RFC 4006's is the node's; "Exactly one" is one of the
+;; named members at most, every instance counted, the [ AVP ] holding the
+;; one where none is named.
 ; Type: Interpreted Constraints
 ; Id: subscription-id-extension-one-identifier
 ; AVP: Subscription-Id-Extension
@@ -637,43 +642,8 @@
     text-only
 "If full backward compatibility with [RFC4006] is required, then the Subscription-Id AVP MUST be used to indicate identifier types enumerated in the Subscription-Id-Type AVP, whereas the Subscription-Id-Extension AVP MUST be used only for newly defined identifier types."
     text-only
-
-
-;; "Exactly one", read member by member as section 8.52's.
-; Type: Interpreted Constraints
-; Id: subscription-id-extension-e164-alone
-; AVP: Subscription-Id-E164
-; Within: Subscription-Id-Extension
-; Section: 8.58
 "Exactly one sub-AVP MUST be included inside the Subscription-Id-Extension AVP."
-    excludes Subscription-Id-IMSI or Subscription-Id-SIP-URI or Subscription-Id-NAI or Subscription-Id-Private
-
-
-; Type: Interpreted Constraints
-; Id: subscription-id-extension-imsi-alone
-; AVP: Subscription-Id-IMSI
-; Within: Subscription-Id-Extension
-; Section: 8.58
-"Exactly one sub-AVP MUST be included inside the Subscription-Id-Extension AVP."
-    excludes Subscription-Id-SIP-URI or Subscription-Id-NAI or Subscription-Id-Private
-
-
-; Type: Interpreted Constraints
-; Id: subscription-id-extension-sip-uri-alone
-; AVP: Subscription-Id-SIP-URI
-; Within: Subscription-Id-Extension
-; Section: 8.58
-"Exactly one sub-AVP MUST be included inside the Subscription-Id-Extension AVP."
-    excludes Subscription-Id-NAI or Subscription-Id-Private
-
-
-; Type: Interpreted Constraints
-; Id: subscription-id-extension-nai-alone
-; AVP: Subscription-Id-NAI
-; Within: Subscription-Id-Extension
-; Section: 8.58
-"Exactly one sub-AVP MUST be included inside the Subscription-Id-Extension AVP."
-    excludes Subscription-Id-Private
+    members at-most-one Subscription-Id-E164 Subscription-Id-IMSI Subscription-Id-SIP-URI Subscription-Id-NAI Subscription-Id-Private
 
 
 ;; Texts other documents define, which no codec or element reads.
@@ -718,23 +688,13 @@
     present-if Final-Unit-Action = REDIRECT
 
 
-;; "Exactly one", read member by member as section 8.52's.
+;; "Exactly one": one of the named members at most, as section 8.58's.
 ; Type: Interpreted Constraints
-; Id: redirect-server-extension-ip-address-alone
-; AVP: Redirect-Address-IPAddress
-; Within: Redirect-Server-Extension
+; Id: redirect-server-extension-exactly-one
+; AVP: Redirect-Server-Extension
 ; Section: 8.64
 "Exactly one AVP MUST be included inside the Redirect-Server-Extension AVP."
-    excludes Redirect-Address-URL or Redirect-Address-SIP-URI
-
-
-; Type: Interpreted Constraints
-; Id: redirect-server-extension-url-alone
-; AVP: Redirect-Address-URL
-; Within: Redirect-Server-Extension
-; Section: 8.64
-"Exactly one AVP MUST be included inside the Redirect-Server-Extension AVP."
-    excludes Redirect-Address-SIP-URI
+    members at-most-one Redirect-Address-IPAddress Redirect-Address-URL Redirect-Address-SIP-URI
 
 
 ; Type: Interpreted Constraints

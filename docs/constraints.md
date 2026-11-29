@@ -90,7 +90,8 @@ TS 29.272's file prints it:
 | `excludes` | `excludes Other-AVP` | no condition holds when the AVP is present |
 | `default` | `default FALSE`, `default 0` | (what an absent AVP is read as) |
 | `bits` | `bits at-most-one 3 6`, `bits at-least-one 0 1`, `bits set 1`, `bits clear 4 5 6 7`, `bits only 9` | of these bits of the AVP's own value, at most one is set, at least one, each is set, each is clear, or none but these is set |
-| `members` | `members at-least-one SCEF-Reference-ID SCEF-Reference-ID-Ext`, `members only IMEI Software-Version` | of the grouped AVP's members, at least one of these is present (one name: it is), or none but these |
+| `members` | `members at-least-one SCEF-Reference-ID SCEF-Reference-ID-Ext`, `members only IMEI Software-Version`, `members at-most-one Redirect-Address-IPAddress Redirect-Address-URL`, `members exactly-one Auth-Application-Id Acct-Application-Id` | of the grouped AVP's members, at least one of these is present (one name: it is), none but these, one instance of these at most, or exactly one, every instance counted |
+| `occurs` | `occurs 0..2`, `occurs 1 if Content-Version` | the block's scope, which it needs, holds the AVP so many times, where one of its conditions holds or with none always |
 | `unique` | `unique` | no two of the `; Within:` grouped AVPs beside each other hold the AVP with the same value |
 | `values` | `values 1 if Monitoring-Type = 1` | the integer value is one of these when a condition holds |
 | `equals` | `equals request/User-Name` | the AVP holds, octet for octet, the value of each one named, where both are present |
@@ -171,8 +172,14 @@ A `bits` rule numbers bits as the AVP's bit table does, bit 0 the least
 significant; an OctetString's bits are those of its octets read as one
 big-endian number, so `bits clear 4 5 6 7` is a one-octet AVP's four most
 significant bits. `members` says of a grouped AVP what `bits` says of a flags
-AVP, by member name. `unique` holds across the grouped AVPs one body holds, and
-needs `; Within:`: TS 29.272's Service-Selection within APN-Configuration
+AVP, by member name; `at-most-one` and `exactly-one` count instances, two of
+one name being two. `occurs` counts the AVP's instances in each instance of its
+scope, beyond what the body's occurrences say: ETSI TS 183 017's
+Media-Component-Description holds two Codec-Data AVPs at most (clause 7.3.26),
+and TS 29.212's Charging-Rule-Report beside a Content-Version one
+Charging-Rule-Name (clause 5.3.18); its conditions, a predicate's on the scope's
+members, read no request. `unique` holds across the grouped AVPs one body holds,
+and needs `; Within:`: TS 29.272's Service-Selection within APN-Configuration
 differs from one APN-Configuration of an APN-Configuration-Profile to the next.
 There is no kind for "should": a rule read from "should" is a rule like any
 other, its quote saying how far to trust it.
@@ -1022,7 +1029,8 @@ clause 4.5.5.0).
 | `length` | 1: ToS-Traffic-Class, 2 octets |
 | `range` | 19: Auth-Application-Id in the 13 commands printing it, Extended-APN-AMBR-DL and -UL at least 4294968, UDP-Source-Port and TCP-Source-Port 0 to 65535, Priority-Level 1 to 15, Routing-Filter's Flow-Direction BIDIRECTIONAL |
 | `exclude` | 2: Event-Trigger's obsolete values 8, 9, 10, 38 and 41, Sd's Usage-Monitoring-Level PCC_RULE_LEVEL |
-| `requires`, `present-if`, `absent-if`, `excludes` | 13, 59, 29, 2 |
+| `requires`, `present-if`, `absent-if`, `excludes` | 13, 57, 29, 2 |
+| `occurs` | 2: the one Charging-Rule-Name or QoS-Rule-Name of a Charging-Rule-Report or QoS-Rule-Report beside a Content-Version (clauses 5.3.18, 5a.3.5) |
 | `values` | 7: NO_EVENT_TRIGGERS alone in Gx's, Gxx's and Sd's CCA and RAR, St's address notification's Request-Type 1 |
 | reading the request | 3: the initial CCA's Supported-Features beside the CCR's, Sd's and St's TSA's none without the TSR's |
 | `default` | 4: QoS-Negotiation, Pre-emption-Capability, Pre-emption-Vulnerability, Usage-Monitoring-Level in Gx's messages |
@@ -1102,9 +1110,8 @@ Granted-Service-Unit's and Used-Service-Unit's re-used members, which a
 `members` rule cannot name beside the Monitoring-Time their `* [ AVP ]`
 admits, and whose "one of the CC-Input-Octets and CC-Output-Octets" clause
 4.5.16's "the uplink and downlink volume" threshold contradicts, the rule
-reports' "Multiple instances ... shall be used" where codes differ, a count
-(the one Charging-Rule-Name or QoS-Rule-Name beside a Content-Version, whose
-base names are read absent), non-GBR QCIs, which are TS 23.203's, and
+reports' "Multiple instances ... shall be used" where codes differ,
+non-GBR QCIs, which are TS 23.203's, and
 Max-PLR-DL's and Max-PLR-UL's range 0 to 1000, which the clauses read of an
 Unsigned32 and table 5.3.0.1, as the corpus prints it, types Float32: the
 document disagrees with itself in V18.2.0, V19.1.0 and Release 20's V20.0.0
@@ -2372,8 +2379,8 @@ names `; Versions:`.
 |---|---|
 | sections 3 to 9.2 (the commands, the procedures, the AVPs, the result codes) | 75 blocks |
 | section 10.1's table, each "0" cell of an AVP the command's body admits only through `* [ AVP ]` | 29 blocks |
-| blocks | 104: 53 within a command, 3 in every answer, 23 within a grouped AVP, 25 on an AVP wherever read |
-| readings | 114 |
+| blocks | 99: 53 within a command, 3 in every answer, 17 within a grouped AVP, 26 on an AVP wherever read |
+| readings | 110 |
 
 | Rules | |
 |---|---|
@@ -2385,7 +2392,8 @@ names `; Versions:`.
 | `present-if` | 12: RFC 4006's ten, the CCR's Subscription-Id for a CHECK_BALANCE only where it holds no Subscription-Id-Extension, and QoS-Final-Unit-Indication's Redirect-Server-Extension for REDIRECT (8.64, 8.68) |
 | `requires` | 1: as RFC 4006's, the CCA's Check-Balance-Result (8.6) |
 | `absent-if` | 2: the CCR's Multiple-Services-Credit-Control without a Requested-Service-Unit in an INITIAL_REQUEST (5.2, 8.16) |
-| `excludes` | 13: Final-Unit-Indication and QoS-Final-Unit-Indication with TERMINATE holding nothing else, a G-S-U-Pool-Reference's unit type absent from its Granted-Service-Unit, and the members of User-Equipment-Info-Extension (4), Subscription-Id-Extension (4) and Redirect-Server-Extension (2) two at a time |
+| `excludes` | 7: Final-Unit-Indication and QoS-Final-Unit-Indication with TERMINATE holding nothing else, a G-S-U-Pool-Reference's unit type absent from its Granted-Service-Unit, and the members of User-Equipment-Info-Extension two at a time (4) |
+| `members` | 2: `at-most-one`, Subscription-Id-Extension's and Redirect-Server-Extension's members (8.58, 8.64) |
 | `values` | 4: as RFC 4006's |
 | `default` | 4: as RFC 4006's |
 | `absent` | 29: table 10.1's "0" cells |
@@ -2397,14 +2405,17 @@ Tariff-Change-Usage: where RFC 4006 keeps it out of a request's
 Multiple-Services-Credit-Control, section 8.16 has a client reporting units
 either side of a tariff change use the Used-Service-Unit's, which turns on
 an earlier answer, and is `text-only`. Its extension AVPs hold "exactly
-one" member (sections 8.52, 8.58, 8.64): no two of the members its body
-names, read member by member against those after it; that one is present
-is not read, since each body's `[ AVP ]` may carry the one AVP of an
-identifier type defined later, nor that no named member stands beside
-the one the `[ AVP ]` carries, which no rule counts. Nor does any rule
-keep out of a QoS-Final-Unit-Indication with TERMINATE the AVPs its
-`* [ AVP ]` admits (section 8.68), which a `members only` would hold
-whatever the Final-Unit-Action: its exclusions name the members its body
+one" member (sections 8.52, 8.58, 8.64): one instance of the members its
+body names at most, `members at-most-one`; that one is present is not
+read, since each body's `[ AVP ]` may carry the one AVP of an identifier type
+defined later, nor that no named member stands beside the one the `[ AVP ]`
+carries, which no rule counts. User-Equipment-Info-Extension's is read member by
+member against those after it, `excludes` within it: TS 29.212 and TS 29.214
+read the grouped AVP in blocks of their own, which set aside a rule of this
+document's on it, and keep its members'. Nor does any rule keep out of a
+QoS-Final-Unit-Indication with TERMINATE the AVPs its `* [ AVP ]` admits
+(section 8.68), which a `members only` would hold whatever the
+Final-Unit-Action: its exclusions name the members its body
 prints. The MAC and the modified EUI-64 of
 User-Equipment-Info-Extension are RFC 5777's and RFC 4291's elements, its
 EUI-64 the clause's own 64 bits, and its IMEI and IMEISV TS 23.003's,
@@ -2795,7 +2806,7 @@ one reads it, TS 183 020, built on it, among them.
 | clause 6.3's sessions, 6.5's routing, 7's application, 7.1.3's RAR | 1, 2, 5, 1 blocks |
 | Annex A.1.2's forking, Annex B.1's SDP mapping | 1, 2 blocks |
 | blocks | 29: 16 within a command, 5 within a grouped AVP, 8 on an AVP wherever read |
-| readings | 30 |
+| readings | 31 |
 
 | Rules | |
 |---|---|
@@ -2803,6 +2814,7 @@ one reads it, TS 183 020, built on it, among them.
 | `range` | 5: Auth-Application-Id 16777222 in the AAR, AAA, RAR, STR and ASR, the commands printing it |
 | `present` | 2: the AF's AAR and STR's Destination-Host, which their bodies print optional |
 | `excludes` | 1: no two of the RAR's five Specific-Action values together |
+| `occurs` | 1: a Media-Component-Description's Codec-Data, two at most (clause 7.3.26) |
 | `default` | 4: Reservation-Priority DEFAULT in the AAR and in a Media-Component-Description, Flow-Usage NO_INFORMATION, SIP-Forking-Indication SINGLE_DIALOGUE |
 | `text-only` | 17 |
 
@@ -2832,8 +2844,8 @@ later message), the P-CSCF's SIP and SDP (the first final response's AAR
 without SIP-Forking-Indication, an SDP flow's source ports not supplied and
 its Flow-Usage RTCP), and what no kind says: the Binding-Input-List's and
 Binding-Output-List's pairs for each Media-Component-Description and their
-order, a Flow-Grouping without Flows alone, at most two Codec-Data AVPs, an
-offer and an answer, and one IP flow in one Media-Component-Description,
+order, a Flow-Grouping without Flows alone, two Codec-Data AVPs an offer
+and an answer, and one IP flow in one Media-Component-Description,
 which the flows' filters tell and the Flow-Number, a component's own, does
 not. The PDF prints words split by a space ("va lues",
 "AF-Charging-Id entifier"), as a quote must print them, and none is quoted

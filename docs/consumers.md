@@ -313,13 +313,15 @@ conflicts[]        vendor_id, code, defining, fields, obsolete,
   its `ports`, `ports`, `port-or-range` or `port`;
   [constraints.md](constraints.md#codecs)), a predicate's
   `conditions`, alternatives each a list of conditions that must all hold,
-  a default's `value`, a bits rule's `relation` and `bits`, a
-  members rule's `relation` and `members`, a values rule's `values` and
-  `conditions`, and an equals rule's `reference`; `unique`, `absent` and
-  `present` have none. A condition names its AVP by `root` and `path`: `path`
-  the names from the constraint's scope down to it, through the grouped AVPs
-  it names, `root` null for a sibling or `request` for a member of the
-  request the answer answers, printed at the constraint's
+  a default's `value`, a bits rule's `relation` and `bits`, a members rule's
+  `relation` (`at-least-one`, `only`, `at-most-one`, `exactly-one`) and
+  `members`, a values rule's `values` and `conditions`, an occurs rule's `low`,
+  `high` (null for no bound) and `conditions`, empty where it always holds, and
+  an equals rule's `reference`; `unique`, `absent` and `present` have none. A
+  condition names its AVP by `root` and `path`: `path` the names from the
+  constraint's scope down to it, through the grouped AVPs it names, `root` null
+  for a sibling or `request` for a member of the request the answer answers,
+  printed at the constraint's
   `request_section`; it has `value` (a number, a name, or a reference,
   `root` and `path`, to the AVP whose value it tests against), `values`
   (an `in` list, one of whose values it holds: each a number, a name, or a
@@ -436,7 +438,8 @@ suite, per command of the selection (`--application`, `--document`):
   another document's element as the element registry checks it, a rule on
   bits, a predicate on a command's own member or a grouped AVP's, a
   members, unique or values rule, an AVP an `absent` rule keeps out or a
-  `present` rule wants, and an answer's rule on its request.
+  `present` rule wants, a count an `occurs` rule forbids, and an answer's
+  rule on its request.
 
 A negative breaking an interpreted rule of a command's print that another
 print of the command under its application id does not hold (TS 29.273's two

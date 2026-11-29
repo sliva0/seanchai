@@ -1131,7 +1131,7 @@
     text-only
 
 
-;; That the report holds only one Charging-Rule-Name has no form.
+;; The one Charging-Rule-Name, beside a Content-Version: one instance.
 ; Type: Interpreted Constraints
 ; Id: charging-rule-report-charging-rule-name
 ; AVP: Charging-Rule-Name
@@ -1139,7 +1139,7 @@
 ; Section: 5.3.18
 ; Versions: 18.2.0..19.1.0
 "If the Content-Version is included in a Charging-Rule-Report AVP, then only the one corresponding Charging-Rule-Name AVP shall be included."
-    present-if Content-Version
+    occurs 1 if Content-Version
 
 
 ; Type: Interpreted Constraints
@@ -1997,7 +1997,7 @@
     text-only
 
 
-;; That the report holds only one QoS-Rule-Name has no form.
+;; The one QoS-Rule-Name, beside a Content-Version: one instance.
 ; Type: Interpreted Constraints
 ; Id: qos-rule-report-qos-rule-name
 ; AVP: QoS-Rule-Name
@@ -2005,7 +2005,7 @@
 ; Section: 5a.3.5
 ; Versions: 18.2.0..19.1.0
 "If the Content-Version AVP is included within a QoS-Rule-Report AVP, then only the one corresponding QoS-Rule-Name AVP shall be included."
-    present-if Content-Version
+    occurs 1 if Content-Version
 
 
 ; Type: Interpreted Constraints

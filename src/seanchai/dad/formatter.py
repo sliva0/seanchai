@@ -758,6 +758,11 @@ def constraint_rule(rule: ast.ConstraintRule, separator: str = ", ") -> str:
             return f"members {rule.relation} {' '.join(rule.members)}"
         case ast.UniqueRule():
             return "unique"
+        case ast.OccursRule():
+            text = f"occurs {_bounds(rule.low, rule.high)}"
+            if rule.conditions:
+                text += f" if {conditions(rule.conditions, separator)}"
+            return text
         case ast.AbsentRule():
             return "absent"
         case ast.PresentRule():

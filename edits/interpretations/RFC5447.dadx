@@ -51,8 +51,9 @@
 
 
 ;; At most one in a request or an answer of any application whose command
-;; admits it: a count, which no kind states, and generic commands, which
-;; no scope names.
+;; admits it, which `occurs` would count in a scope naming them: no scope
+;; names the NAS-to-HAAA interface's commands, `; Messages:` reaching only
+;; the documents built on this one, RFC 5778's home agent's.
 ; Type: Interpreted Constraints
 ; Id: mip6-feature-vector-at-most-one
 ; AVP: MIP6-Feature-Vector

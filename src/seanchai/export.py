@@ -757,6 +757,11 @@ def _constraint_readings(
                 fields |= {"relation": node.relation, "bits": node.bits}
             case ast.MembersRule():
                 fields |= {"relation": node.relation, "members": node.members}
+            case ast.OccursRule():
+                fields |= {"low": node.low, "high": node.high}
+                fields["conditions"] = tuple(
+                    tuple(map(_condition, each)) for each in node.conditions
+                )
             case ast.ValuesRule():
                 fields["values"] = node.values
                 fields["conditions"] = tuple(

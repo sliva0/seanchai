@@ -105,8 +105,8 @@ syn match dadConstraintQuote #^"\%([^"\\]\|\\["\\]\)*"\s*\%(;;.*\)\?$# contains=
 syn match dadQuote #^"\%([^"\\]\|\\["\\]\)*"# contained
 " The names in a constraint's rule, of a member, a sibling or a value (see
 " `dadConstraintRule`).
-syn match dadConstraintRule "^    \%(length\|range\|exclude\|encoding\|present-if\|absent-if\|requires\|excludes\|default\|bits\|members\|unique\|values\|equals\|absent\|present\|text-only\)\>.*$" contains=dadConstraintName,dadConstraintRoot,dadConstraintPath,dadConstraintKw,dadConstraintWord,dadConstraintOp,dadListComma,dadCodec,dadUnit,dadSpecRef,dadSection,dadElementClause,dadIpFilterWord,dadConstraintNumber,dadQuotedCell,dadComment
-syn match dadConstraintKw "^    \zs\%(length\|range\|exclude\|encoding\|present-if\|absent-if\|requires\|excludes\|default\|bits\|members\|unique\|values\|equals\|absent\|present\|text-only\)\>" contained
+syn match dadConstraintRule "^    \%(length\|range\|exclude\|encoding\|present-if\|absent-if\|requires\|excludes\|default\|bits\|members\|unique\|values\|equals\|absent\|present\|occurs\|text-only\)\>.*$" contains=dadConstraintName,dadConstraintRoot,dadConstraintPath,dadConstraintKw,dadConstraintWord,dadConstraintOp,dadListComma,dadCodec,dadUnit,dadSpecRef,dadSection,dadElementClause,dadIpFilterWord,dadConstraintNumber,dadQuotedCell,dadComment
+syn match dadConstraintKw "^    \zs\%(length\|range\|exclude\|encoding\|present-if\|absent-if\|requires\|excludes\|default\|bits\|members\|unique\|values\|equals\|absent\|present\|occurs\|text-only\)\>" contained
 " A rule line the formatter wraps goes on in lines indented eight spaces,
 " after a comma of an `in` list: no AVP rule (a bracket), no enum value
 " (`NAME = n`) and no comment.
@@ -115,7 +115,7 @@ syn match dadConstraintContinued #^        \%([0-9*]*\s*[[{<;]\)\@!\%(\%("\%([^"
 " names.
 syn match dadConstraintRoot "\s\@1<=request\ze/" contained
 syn match dadConstraintPath "/" contained
-syn match dadConstraintWord "\s\zs\%(or\|and\|not\|if\|bit\|in\|at-most-one\|at-least-one\|set\|clear\|only\)\ze\s" contained
+syn match dadConstraintWord "\s\zs\%(or\|and\|not\|if\|bit\|in\|at-most-one\|at-least-one\|exactly-one\|set\|clear\|only\)\ze\s" contained
 syn match dadConstraintOp "\.\.\|\%(\s\|\.\.\)\@2<=\*\|\s\@1<==\ze\s" contained
 " A codec after `encoding`, a length's unit after its bounds.
 syn match dadCodec "\%(encoding \)\@9<=\%(e164-tbcd\|plmn-id-prefix\|plmn-id\|digits\|labels\|apn\|epc-plmn-domain\|plmn-domain\|session-id\|ip-filter\|ip-address\|time-zone\|mac-address\|base64\|element\)\ze\%(\s\|$\)" contained

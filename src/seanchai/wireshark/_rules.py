@@ -597,8 +597,9 @@ def _constraint(
     `elements`, `r` and `b` for a bits rule's relation and bits,
     `r` and `m` for a members rule's relation and the identities of the
     members it names, `i` for a unique rule's member identity, `c` for a
-    predicate's conditions, and `v` and `c` for a values rule, the
-    conditions alternatives, each the conditions an `and` joins, as
+    predicate's conditions, `v` and `c` for a values rule, `lo`, `hi` and,
+    where it has conditions, `c` for an occurs rule, the conditions
+    alternatives, each the conditions an `and` joins, as
     `_condition` writes them, `r` for an `equals` rule's AVP, and `q=true`
     on a rule reading the request. `siblings` maps a member name to its
     reading's id, where the scope has members, and `request` a member of
@@ -717,6 +718,8 @@ def _constraint(
                     values = (
                         ",v={" + ",".join(str(each) for each in rule.values) + "}"
                         if kind == "values"
+                        else f"{_bound('lo', rule.low)}{_bound('hi', rule.high)}"
+                        if kind == "occurs"
                         else ""
                     )
                     reads = any(
@@ -728,8 +731,14 @@ def _constraint(
                         for conjunction in rule.conditions
                         for each in conjunction
                     )
+                    # An occurs rule with no condition holds always: no `c`.
+                    tested = (
+                        f",c={{{','.join(conditions)}}}"
+                        if conditions or kind != "occurs"
+                        else ""
+                    )
                     rules.append(
-                        f"{{k={lua_string(kind)}{values},c={{{','.join(conditions)}}}"
+                        f"{{k={lua_string(kind)}{values}{tested}"
                         f"{',q=true' if reads else ''}}}"
                     )
     if not rules:

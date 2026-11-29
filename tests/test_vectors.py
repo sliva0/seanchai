@@ -567,6 +567,8 @@ _ASKED = """\
         [ Example-Id ]
         [ Ex-Set ]
         [ Example-Must ]
+        *[ Example-Many ]
+        [ Ex-One ]
         *[ AVP ]
 
 
@@ -596,6 +598,32 @@ _ASKED = """\
 ; Versions: 19.0.0
 "It is always sent, though the body prints it optional."
     present
+
+
+; Type: Interpreted Constraints
+; AVP: Example-Many
+; Command: Example-Request
+; Section: 6.1.1
+; Versions: 19.0.0
+"It is sent twice at most."
+    occurs 0..2
+
+
+; Type: Grouped AVP
+; Name: Ex-One
+; Section: 6.3.14
+Ex-One ::= < AVP header: 15 10415 >
+        [ Example-Left ]
+        [ Example-Right ]
+        *[ AVP ]
+
+
+; Type: Interpreted Constraints
+; AVP: Ex-One
+; Section: 6.3.14
+; Versions: 19.0.0
+"It holds exactly one of the two."
+    members exactly-one Example-Left Example-Right
 
 
 ; Type: Interpreted Constraints
@@ -665,6 +693,7 @@ Ex-Set ::= < AVP header: 7 10415 >
 Ex-Pair ::= < AVP header: 11 10415 >
         [ Example-Mode ]
         [ Example-Count ]
+        *[ Example-Tag ]
 
 
 ; Type: Interpreted Constraints
@@ -674,6 +703,15 @@ Ex-Pair ::= < AVP header: 11 10415 >
 ; Versions: 19.0.0
 "A count goes with a mode."
     requires Example-Mode
+
+
+; Type: Interpreted Constraints
+; AVP: Example-Tag
+; Within: Ex-Pair
+; Section: 6.3.12
+; Versions: 19.0.0
+"Mode 1 carries one tag or more."
+    occurs 1..* if Example-Mode = 1
 
 
 ; Type: Interpreted Constraints
@@ -699,6 +737,11 @@ Example-Mode        9      6.3.10    Unsigned32    M,V
 Example-Count       10     6.3.11    Unsigned32    M,V
 Ex-Pair      11     6.3.12    Grouped       M,V
 Example-Must        12     6.3.13    OctetString   M,V
+Example-Many        13     6.3.15    OctetString   M,V
+Example-Tag         14     6.3.16    OctetString   M,V
+Ex-One       15     6.3.14    Grouped       M,V
+Example-Left        16     6.3.17    OctetString   M,V
+Example-Right       17     6.3.18    OctetString   M,V
 """
 
 
@@ -750,7 +793,9 @@ def test_an_answer_reading_its_request_is_sent_with_it(asked):
     ]
     assert count.id == "16777999/EXA/negative/constraint-requires/Example-Count/6.3.12"
     (pair,) = [node for node in count.tree if node.name == "Ex-Pair"]
-    assert [node.name for node in pair.children] == ["Example-Count"]
+    assert [n.name for n in pair.children if n.name != "Example-Tag"] == [
+        "Example-Count"
+    ]
     # An AVP only `* [ AVP ]` admits, which a rule keeps out.
     (never,) = [v for v in found.vectors if "/constraint-absent/Example-" in v.id]
     assert never.id == "16777999/EXA/negative/constraint-absent/Example-Never/6.1.2"
@@ -764,6 +809,25 @@ def test_an_answer_reading_its_request_is_sent_with_it(asked):
     assert requests and all(
         any(node.name == "Example-Must" for node in v.tree) for v in requests
     )
+    # A count, of the command's members and, where its condition holds, of a
+    # grouped AVP's, and a members rule counting instances.
+    many = [v for v in found.vectors if "/constraint-occurs/Example-Many/" in v.id]
+    assert [v.id for v in many] == [
+        "16777999/EXR/negative/constraint-occurs/Example-Many/6.1.1"
+    ]
+    assert sum(node.name == "Example-Many" for node in many[0].tree) == 3
+    (tag,) = [v for v in found.vectors if "/constraint-occurs/Example-Tag/" in v.id]
+    assert tag.id == "16777999/EXA/negative/constraint-occurs/Example-Tag/6.3.12"
+    (pair,) = [node for node in tag.tree if node.name == "Ex-Pair"]
+    assert not any(node.name == "Example-Tag" for node in pair.children)
+    (one,) = [v for v in found.vectors if "/constraint-members/Ex-One/" in v.id]
+    (group,) = [node for node in one.tree if node.name == "Ex-One"]
+    assert len(group.children) != 1
+    for vector in found.vectors:
+        if not vector.expected:
+            for node in vector.tree:
+                if node.name == "Ex-One":
+                    assert len(node.children) == 1, vector.id
     # A pair shares its identifiers, which no other vector's are.
     identifiers = [bytes.fromhex(v.octets)[12:20] for v in found.vectors]
     assert len(set(identifiers)) == len(identifiers)

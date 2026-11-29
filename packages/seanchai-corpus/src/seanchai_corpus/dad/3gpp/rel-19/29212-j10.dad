@@ -2658,7 +2658,7 @@ Charging-Rule-Report ::= < AVP header: 1018 10415 > ;; corrected: (TS29.212.py#v
 ; Page: 146
 ; Versions: 18.2.0..19.1.0
 "If the Content-Version is included in a Charging-Rule-Report AVP, then only the one corresponding Charging-Rule-Name AVP shall be included."
-    present-if Content-Version
+    occurs 1 if Content-Version
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.212.dadx#charging-rule-report-charging-rule-base-name)
@@ -4330,7 +4330,7 @@ QoS-Rule-Report ::= < AVP header: 1055 10415 > ;; corrected: (TS29.212.py#vendor
 ; Page: 204
 ; Versions: 18.2.0..19.1.0
 "If the Content-Version AVP is included within a QoS-Rule-Report AVP, then only the one corresponding QoS-Rule-Name AVP shall be included."
-    present-if Content-Version
+    occurs 1 if Content-Version
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.212.dadx#qos-rule-report-qos-rule-base-name)

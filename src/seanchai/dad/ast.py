@@ -82,10 +82,12 @@ __all__ = [
     "Mark",
     "MarkColumn",
     "Marks",
+    "MembersRelation",
     "MembersRule",
     "Message",
     "Messages",
     "Node",
+    "OccursRule",
     "PageNumber",
     "PredicateKind",
     "PredicateRule",
@@ -1817,6 +1819,8 @@ class BitsRelation(enum.StrEnum):
       "shall not both be set");
     - `at-least-one`: at least one is set, or present ("At least one of the
       bits 0 and 1 shall be set to 1");
+    - `exactly-one`: of members, one instance of them in all ("Exactly one
+      of either Auth-Application-Id or Acct-Application-Id");
     - `set`: each is set ("it shall have bit 1 set");
     - `clear`: each is clear ("shall have bit 0 cleared", "the 4 most
       significant bits of the octet ... shall be set to 0");
@@ -1826,6 +1830,7 @@ class BitsRelation(enum.StrEnum):
 
     AT_MOST_ONE = "at-most-one"
     AT_LEAST_ONE = "at-least-one"
+    EXACTLY_ONE = "exactly-one"
     SET = "set"
     CLEAR = "clear"
     ONLY = "only"
@@ -1854,7 +1859,18 @@ class BitsRule(Node):
             raise ValueError(f"bits {list(self.bits)} names a bit twice")
         if self.relation in _AMONG and len(self.bits) < 2:
             raise ValueError(f"bits {self.relation} names two bits or more")
+        if self.relation is BitsRelation.EXACTLY_ONE:
+            raise ValueError("exactly-one counts members, not bits")
         return self
+
+
+# The relations a `members` rule names.
+MembersRelation = Literal[
+    BitsRelation.AT_LEAST_ONE,
+    BitsRelation.ONLY,
+    BitsRelation.AT_MOST_ONE,
+    BitsRelation.EXACTLY_ONE,
+]
 
 
 class MembersRule(Node):
@@ -1864,16 +1880,49 @@ class MembersRule(Node):
     one of them at least is present, a single name being one that must be
     ("At least one reference ID ... shall be present", TS 29.272 clause
     7.3.193); `only`: no member but these is present ("only the IMEI and the
-    Software-Version AVPs shall be used", TS 29.272 table 5.2.5.1.1/1)."""
+    Software-Version AVPs shall be used", TS 29.272 table 5.2.5.1.1/1);
+    `at-most-one`: one instance of them at most, all instances counted ("MUST
+    contain exactly one", where the body's `* [ AVP ]` may hold the one);
+    `exactly-one`: one instance of them, neither none nor two ("MUST contain
+    exactly one of either Auth-Application-Id or Acct-Application-Id", RFC
+    6733 section 6.11)."""
 
     kind: Literal["members"] = "members"
-    relation: Literal[BitsRelation.AT_LEAST_ONE, BitsRelation.ONLY]
+    relation: MembersRelation
     members: Annotated[tuple[AvpName, ...], Field(min_length=1)]
 
     @pydantic.model_validator(mode="after")
     def _distinct(self) -> MembersRule:
         if len(set(self.members)) != len(self.members):
             raise ValueError(f"members {list(self.members)} names a member twice")
+        return self
+
+
+class OccursRule(Node):
+    """`occurs 0..2`, `occurs 0..1 if Foo = 1`: how many instances of the
+    AVP each instance of the block's scope holds, inclusive bounds, `high`
+    None for no bound, beyond what its body's occurrences say ("shall
+    contain either zero, or one, or two Codec-Data AVPs", ETSI TS 183 017
+    clause 7.3.26); with `conditions`, only when one of them holds, a
+    predicate's on the scope's members. It needs a scope, and its
+    conditions read no request."""
+
+    kind: Literal["occurs"] = "occurs"
+    low: Annotated[int, Field(ge=0)]
+    high: Annotated[int, Field(ge=0)] | None = None
+    conditions: tuple[Conjunction, ...] = ()
+
+    @pydantic.model_validator(mode="after")
+    def _ordered(self) -> OccursRule:
+        _bounds_ordered(self.low, self.high, "occurs")
+        if self.high == 0:
+            raise ValueError("occurs 0 is absent, or absent-if")
+        if any(
+            each.root is not None or isinstance(each.value, Reference)
+            for conjunction in self.conditions
+            for each in conjunction
+        ):
+            raise ValueError("an occurs rule's conditions read no request")
         return self
 
 
@@ -1957,6 +2006,7 @@ ConstraintRule = Annotated[
     | EqualsRule
     | AbsentRule
     | PresentRule
+    | OccursRule
     | TextOnly,
     Field(discriminator="kind"),
 ]
@@ -1964,8 +2014,8 @@ ConstraintRule = Annotated[
 
 def conditions_of(rule: ConstraintRule) -> tuple[Condition, ...]:
     """Every condition a rule tests, of each of its alternatives: a
-    predicate's or a `values` rule's, none for another kind."""
-    if isinstance(rule, PredicateRule | ValuesRule):
+    predicate's, a `values` or an `occurs` rule's, none for another kind."""
+    if isinstance(rule, PredicateRule | ValuesRule | OccursRule):
         return tuple(each for conjunction in rule.conditions for each in conjunction)
     return ()
 
@@ -2102,13 +2152,15 @@ class InterpretedConstraints(Node):
             isinstance(rule, UniqueRule) for rule in self.body
         ):
             raise ValueError("unique holds among the grouped AVPs Within names")
-        if (self.command, self.within, self.messages) == (None,) * 3 and any(
-            isinstance(rule, PresentRule) for rule in self.body
-        ):
-            raise ValueError(
-                "present holds in a scope: a command, the grouped AVP Within"
-                " names, or every answer or request"
-            )
+        for kind in (PresentRule, OccursRule):
+            if (self.command, self.within, self.messages) == (None,) * 3 and any(
+                isinstance(rule, kind) for rule in self.body
+            ):
+                raise ValueError(
+                    f"{kind.model_fields['kind'].default} holds in a scope: a"
+                    " command, the grouped AVP Within names, or every answer"
+                    " or request"
+                )
         return self
 
     @property

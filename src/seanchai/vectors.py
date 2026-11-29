@@ -796,7 +796,31 @@ class _Builder:
                     for child in children
                     if (child.member.name if child.member else "") in rule.members
                 ]
-            elif not any(
+                continue
+            if rule.relation in (
+                ast.BitsRelation.AT_MOST_ONE,
+                ast.BitsRelation.EXACTLY_ONE,
+            ):
+                # One instance of them: a required one, or else the first.
+                named = [
+                    child
+                    for child in children
+                    if child.member is not None and child.member.name in rule.members
+                ]
+                required = [c for c in named if c.member and c.member.min_occurs]
+                if len(required) > 1 or any(
+                    c.member and c.member.min_occurs > 1 for c in required
+                ):
+                    raise _Unbuildable(
+                        f"{', '.join(rule.members)} are required, and one at most"
+                        " may be there"
+                    )
+                kept = required[0] if required else named[0] if named else None
+                if len(named) > 1:
+                    children[:] = [c for c in children if c not in named or c is kept]
+                if rule.relation is ast.BitsRelation.AT_MOST_ONE:
+                    continue
+            if not any(
                 child.member is not None and child.member.name in rule.members
                 for child in children
             ):
@@ -983,6 +1007,7 @@ class _Builder:
                             "requires",
                             "excludes",
                             "values",
+                            "occurs",
                         ):
                             continue
                         if all(
@@ -1101,6 +1126,10 @@ class _Builder:
                 if not instances:
                     found.append((name, rule.kind, each, rule))
                 continue
+            if rule.kind == "occurs":
+                if self.miscounted(nodes, name, rule, request):
+                    found.append((name, rule.kind, each, rule))
+                continue
             # Each instance in turn, a path starting at the AVP's name
             # reading that one alone, as the plugin reads it.
             if any(
@@ -1115,6 +1144,21 @@ class _Builder:
             ):
                 found.append((name, rule.kind, each, rule))
         return found
+
+    def miscounted(
+        self,
+        nodes: Sequence[_Avp],
+        name: str,
+        rule: dictionary.Rule,
+        request: Sequence[_Avp] | None = None,
+    ) -> bool:
+        """Whether `nodes` hold the AVP `name` more or fewer times than an
+        `occurs` rule allows, where its conditions hold."""
+        if rule.conditions and not self.alternatives(nodes, rule.conditions, request):
+            return False
+        count = sum(1 for n in nodes if n.avp.name == name)
+        assert rule.low is not None
+        return count < rule.low or (rule.high is not None and count > rule.high)
 
     def breaking(
         self,
@@ -1220,6 +1264,8 @@ class _Builder:
                         if held.avp.data_type not in _FIXED:
                             raise _Unbuildable(f"{name} holds no integer to set")
                         held.payload = _integer(held.avp.data_type, rule.values[0])
+                elif kind == "occurs":
+                    self.recount(scope, nodes, name, each, rule)
                 elif kind in ("present-if", "present"):
                     if any(n.avp.name == name for n in nodes):
                         # Added for another block on it in this pass.
@@ -1270,6 +1316,35 @@ class _Builder:
                     raise _Unbuildable(f"{name} is required and a predicate forbids it")
         if self.broken(scope, nodes, request):
             raise _Unbuildable("the predicates cannot all hold")
+
+    def recount(
+        self,
+        scope: _Scope,
+        nodes: list[_Avp],
+        name: str,
+        each: dictionary.Constraint,
+        rule: dictionary.Rule,
+    ) -> None:
+        """Mend an `occurs` rule: drop the instances of `name` past its high
+        bound, or add those its low bound wants, within the body's own."""
+        member = next((m for m in scope.members if m.name == name), None)
+        held = [n for n in nodes if n.avp.name == name]
+        assert rule.low is not None
+        if rule.high is not None and len(held) > rule.high:
+            if member is not None and rule.high < member.min_occurs:
+                raise _Unbuildable(f"{name} is required more often than a rule allows")
+            dropped = held[rule.high :]
+            nodes[:] = [n for n in nodes if not any(n is d for d in dropped)]
+            return
+        identifier = self.admitted(scope, member, each)
+        if identifier is None or (
+            member is not None
+            and member.max_occurs is not None
+            and member.max_occurs < rule.low
+        ):
+            raise _Unbuildable(f"{name} is to be present {rule.low} times")
+        for _ in range(rule.low - len(held)):
+            nodes.append(self.avp(self.avps[identifier], scope, member, False, ()))
 
     def lesser(
         self,
@@ -2507,10 +2582,21 @@ class _Negatives:
                 for rule in reading.rules:
                     if rule.kind != "members":
                         continue
+                    count = sum(
+                        1
+                        for c in node.children
+                        if c.member and c.member.name in rule.members
+                    )
                     if rule.relation is ast.BitsRelation.ONLY:
                         if not names <= set(rule.members):
                             return False
-                    elif not names & set(rule.members):
+                    elif rule.relation is ast.BitsRelation.AT_MOST_ONE:
+                        if count > 1:
+                            return False
+                    elif rule.relation is ast.BitsRelation.EXACTLY_ONE:
+                        if count != 1:
+                            return False
+                    elif not count:
                         return False
         return True
 
@@ -2531,7 +2617,17 @@ class _Negatives:
     def break_members(self, node: _Avp, inner: _Scope, rule: dictionary.Rule) -> bool:
         """Break a members rule in grouped `node`, and nothing else."""
         children = node.children
-        if rule.relation is ast.BitsRelation.AT_LEAST_ONE:
+        if rule.relation in (
+            ast.BitsRelation.AT_MOST_ONE,
+            ast.BitsRelation.EXACTLY_ONE,
+        ) and self.add_named(children, inner, rule):
+            return self.inner_holds(inner, children)
+        if rule.relation is ast.BitsRelation.AT_MOST_ONE:
+            return False
+        if rule.relation in (
+            ast.BitsRelation.AT_LEAST_ONE,
+            ast.BitsRelation.EXACTLY_ONE,
+        ):
             children[:] = [
                 c for c in children if not (c.member and c.member.name in rule.members)
             ]
@@ -2557,6 +2653,32 @@ class _Negatives:
             else:
                 return False
         return self.inner_holds(inner, children)
+
+    def add_named(
+        self, children: list[_Avp], inner: _Scope, rule: dictionary.Rule
+    ) -> bool:
+        """Add to `children` an instance of a member a counting `members`
+        rule names, beside the one it holds, keeping the body's occurrences:
+        one more in all than the rule allows."""
+        held = [c for c in children if c.member and c.member.name in rule.members]
+        for member in inner.members:
+            if member.name not in rule.members or member.avp is None:
+                continue
+            count = sum(
+                1 for c in children if c.member and c.member.name == member.name
+            )
+            if member.max_occurs is not None and count >= member.max_occurs:
+                continue
+            try:
+                children.append(
+                    self.builder.avp(
+                        self.builder.avps[member.avp], inner, member, False, ()
+                    )
+                )
+            except _Unbuildable:
+                continue
+            return bool(held) or self.add_named(children, inner, rule)
+        return False
 
     def break_unique(self, node: _Avp, run: list[_Avp], member: str) -> bool:
         """Give the member `member` of `node` the value another grouped AVP of
@@ -2798,6 +2920,10 @@ class _Negatives:
                 return "an absent rule within a grouped AVP is broken by no vector"
             if not self.add_absent(message, name, each):
                 return "the AVP it keeps out cannot be added breaking nothing else"
+        elif rule.kind == "occurs":
+            why = self.miscount(message, nodes, scope, name, each, rule)
+            if why is not None:
+                return why
         elif rule.kind == "values":
             if not self.break_values(nodes, scope, name, rule):
                 return "no value it forbids keeps the message's other rules"
@@ -2902,6 +3028,64 @@ class _Negatives:
             f"constraint-{rule.kind}",
             "note",
         )
+        return None
+
+    def miscount(
+        self,
+        message: _Message,
+        nodes: list[_Avp],
+        scope: _Scope,
+        name: str,
+        each: dictionary.Constraint,
+        rule: dictionary.Rule,
+    ) -> str | None:
+        """Break an `occurs` rule on `name` in `nodes`, the run of `message`
+        `scope` reads: its conditions made to hold, one instance more than
+        it allows, or none where it wants one; why not where that breaks
+        something else too."""
+        top = nodes is message.nodes
+        member = next((m for m in scope.members if m.name == name), None)
+        if rule.conditions and not all(
+            self.make_hold(nodes, c, scope) for c in rule.conditions[0]
+        ):
+            return "its conditions cannot be made to hold"
+        held = [n for n in nodes if n.avp.name == name]
+        assert rule.low is not None
+        if rule.high is not None and (
+            member is None or member.max_occurs is None or member.max_occurs > rule.high
+        ):
+            identifier = self.builder.admitted(scope, member, each)
+            if identifier is None:
+                return "the corpus cannot complete the AVP"
+            try:
+                for _ in range(rule.high + 1 - len(held)):
+                    nodes.append(
+                        self.builder.avp(
+                            self.builder.avps[identifier], scope, member, False, ()
+                        )
+                    )
+            except _Unbuildable:
+                return "the corpus cannot complete the AVP"
+        elif rule.low > 0 and (member is None or not member.min_occurs):
+            nodes[:] = [n for n in nodes if n.avp.name != name]
+        else:
+            return "the body's occurrences leave no count it forbids"
+        broken = self.builder.broken(scope, nodes, message.asked if top else None)
+        if [(n, k) for n, k, _ in broken] != [(name, rule.kind)]:
+            return "breaking it breaks another predicate too"
+        if not self.counts_hold(nodes, scope):
+            return "breaking it breaks the body's occurrences"
+        if not top and (
+            self.builder.broken(self.scope, message.nodes, message.asked)
+            or not self.counts_hold(message.nodes)
+        ):
+            return "breaking it breaks a rule on a path into its grouped AVP"
+        if any(
+            self.builder.broken(self.builder.scope_of(node.avp), node.children)
+            for node, _, _ in self.each_grouped(message)
+            if node.children is not nodes
+        ):
+            return "making its conditions hold breaks a grouped AVP's own rule"
         return None
 
     def drop_kept_out(
@@ -3514,6 +3698,12 @@ def _rule_text(rule: dictionary.Rule) -> str:
         return f"members {rule.relation} {' '.join(rule.members)}"
     if rule.kind in ("unique", "absent", "present"):
         return rule.kind
+    if rule.kind == "occurs":
+        text = f"occurs {_span(rule.low, rule.high)}"
+        if not rule.conditions:
+            return text
+        rule = rule.model_copy(update={"kind": "present-if"})
+        return f"{text} if {_rule_text(rule).removeprefix('present-if ')}"
     if rule.kind == "equals" and rule.reference is not None:
         return f"equals {_path(rule.reference)}"
     conditions = " or ".join(

@@ -514,7 +514,8 @@ end
 -- restrictions `f` (`ip_filter_problem`), an element's `e`, its
 -- entry's number in the rules' `elements` (`element_problem`), a bits rule's
 -- relation `r` and bits `b`, a members rule's `r` and member identities `m`,
--- a unique rule's member identity `i`, a predicate's `c`, conditions on
+-- a unique rule's member identity `i`, an occurs rule's `lo`, `hi` and,
+-- where it has any, its conditions `c`, a predicate's `c`, conditions on
 -- siblings {avp=identity, t=text, v=value or b=bit or r=another AVP, n=true
 -- where negated}, alternatives of conditions `and` joins, and a
 -- values rule's `v` and `c`, an equals rule's `r` and words `t`. A term has
@@ -1258,6 +1259,44 @@ local function predicate_problem(ctx, rule, held, subject, name, identity)
   return nil
 end
 
+-- What breaks a members rule on grouped `avp` of `reading`: the problem's
+-- words and the detail naming every member, or nil. `at-most-one` and
+-- `exactly-one` count the instances of the members named.
+local function members_problem(ctx, avp, reading, rule, path)
+  local held, count = {}, 0
+  local listed, any = {}, false
+  for _, identity in ipairs(rule.m) do
+    listed[identity] = true
+  end
+  for _, each in ipairs(parse_avps(ctx.pdu, avp.data, avp.data + avp.size,
+    {}, path)) do
+    local identity = each.vendor .. ":" .. each.code
+    held[identity] = true
+    if listed[identity] then
+      any, count = true, count + 1
+    end
+  end
+  local short, all = members_text(reading, rule.m)
+  if (rule.r == "at-least-one" or rule.r == "exactly-one") and not any
+    and #rule.m == 1 then
+    return "missing " .. all
+  elseif (rule.r == "at-least-one" or rule.r == "exactly-one") and not any then
+    return string.format("none of %s, one must be held", short),
+      string.format("none of %s, one must be held", all)
+  elseif (rule.r == "at-most-one" or rule.r == "exactly-one") and count > 1 then
+    return string.format("%d of %s, one at most", count, short),
+      string.format("%d of %s, one at most", count, all)
+  elseif rule.r == "only" then
+    for identity in pairs(held) do
+      if not listed[identity] then
+        return string.format("holds a member besides %s", short),
+          string.format("holds a member besides %s", all)
+      end
+    end
+  end
+  return nil
+end
+
 -- Checks one AVP's data against its reading's constraints and `scoped`,
 -- those its command or grouped AVP holds for it. `path` names the AVP.
 local function check_constraints(ctx, avp, reading, path, scoped)
@@ -1321,31 +1360,7 @@ local function check_constraints(ctx, avp, reading, path, scoped)
           problem = predicate_problem(ctx, rule, { [identity] = { avp } }, avp,
             reading.name, identity)
         elseif rule.k == "members" and reading.type == "Grouped" then
-          local held = {}
-          for _, each in ipairs(parse_avps(ctx.pdu, avp.data, avp.data + avp.size,
-            {}, path)) do
-            held[each.vendor .. ":" .. each.code] = true
-          end
-          local listed, any = {}, false
-          for _, identity in ipairs(rule.m) do
-            listed[identity] = true
-            any = any or held[identity] == true
-          end
-          local short, all = members_text(reading, rule.m)
-          if rule.r == "at-least-one" and not any and #rule.m == 1 then
-            problem = "missing " .. all
-          elseif rule.r == "at-least-one" and not any then
-            problem = string.format("none of %s, one must be held", short)
-            detail = string.format("none of %s, one must be held", all)
-          elseif rule.r == "only" then
-            for identity in pairs(held) do
-              if not listed[identity] then
-                problem = string.format("holds a member besides %s", short)
-                detail = string.format("holds a member besides %s", all)
-                break
-              end
-            end
-          end
+          problem, detail = members_problem(ctx, avp, reading, rule, path)
         end
         if problem then
           local found = interpreted(ctx, cons, rule.k, problem, avp.offset,
@@ -1405,6 +1420,29 @@ local function check_predicates(ctx, scoped, identities, avps, path, here, ancho
           if not subjects[1] then
             interpreted(ctx, cons, rule.k, "missing " .. name, anchor[1],
               anchor[2], here, name)
+          end
+        elseif rule.k == "occurs" then
+          -- Where its condition holds, or with none: a count beyond the
+          -- bounds on the first instance past them, too few on the scope.
+          local holds = true
+          if rule.c then
+            holds = alternatives_hold(ctx, held, rule.c)
+          end
+          local count = #subjects
+          if holds and not within(count, rule.lo, rule.hi) then
+            local said = string.format("%d instances, not %s", count,
+              bounds(rule.lo, rule.hi))
+            if rule.c then
+              said = said .. ", with " .. conditions_text(rule.c)
+            end
+            local past = rule.hi and subjects[rule.hi + 1]
+            if past then
+              interpreted(ctx, cons, rule.k, said, past.offset, past.span,
+                join(path, instance(name, rule.hi + 1, count)), name)
+            else
+              interpreted(ctx, cons, rule.k, said, anchor[1], anchor[2], here,
+                name)
+            end
           end
         elseif rule.q and not ctx.request then
           -- Reads the request, which is not at hand: unchecked, said once

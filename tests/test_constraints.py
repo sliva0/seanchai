@@ -633,6 +633,7 @@ def test_the_plugin_reads_bits_as_python_does(lua, tmp_path):
     cases = [
         (rule, payload, data_type)
         for relation in ast.BitsRelation
+        if relation is not ast.BitsRelation.EXACTLY_ONE
         for bits in ((0, 1), (4, 5, 6, 7), (9,), (8,))
         if len(bits) > 1 or relation not in ("at-most-one", "at-least-one")
         for rule in [ast.BitsRule(relation=relation, bits=bits)]
@@ -720,6 +721,11 @@ _NAME = constraints.Avp("User-Name", DataType.UTF8_STRING, b"alice")
         ("absent", ["User-Name"], [], True),
         ("present", ["Example"], [], True),
         ("present", ["User-Name"], [], False),
+        ("occurs 1..2", ["Example", "Example"], [], True),
+        ("occurs 1..2", ["Example", "Example", "Example"], [], False),
+        ("occurs 1..2", [], [], False),
+        ("occurs 1..* if User-Name", ["User-Name"], [], False),
+        ("occurs 1..* if User-Name", [], [], True),
         (
             "present-if request/Example-Flags bit 1 and not request/User-Name",
             [],

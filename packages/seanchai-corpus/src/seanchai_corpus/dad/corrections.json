@@ -29351,11 +29351,7 @@
      "kind": "interpret",
      "reason": "interpreted from clause 8.38: 'IPv4 Address 0'; 'The address type is in the form of a \"dotted-decimal\" IPv4 address, as defined in [RFC791].'; 'IPv6 Address 1'; 'The address type is in the form of an IPv6 address, as defined in [RFC4291]. The address MUST conform to the textual representation of the address according to [RFC5952].'; 'URL 2'; 'The address type is in the form of a Uniform Resource Locator, as defined in [RFC3986].'; 'SIP URI 3'; 'The address type is in the form of a SIP Uniform Resource Identifier, as defined in [RFC3261].'"
     },
-    "RFC8506.dadx#redirect-server-extension-ip-address-alone": {
-     "kind": "interpret",
-     "reason": "interpreted from clause 8.64: 'Exactly one AVP MUST be included inside the Redirect-Server-Extension AVP.'"
-    },
-    "RFC8506.dadx#redirect-server-extension-url-alone": {
+    "RFC8506.dadx#redirect-server-extension-exactly-one": {
      "kind": "interpret",
      "reason": "interpreted from clause 8.64: 'Exactly one AVP MUST be included inside the Redirect-Server-Extension AVP.'"
     },
@@ -29375,25 +29371,9 @@
      "kind": "interpret",
      "reason": "interpreted from clause 8.59: 'The Subscription-Id-E164 AVP contains the international E.164 format (e.g., MSISDN), according to the ITU-T E.164 numbering plan defined in [E164] and [CE164].'"
     },
-    "RFC8506.dadx#subscription-id-extension-e164-alone": {
-     "kind": "interpret",
-     "reason": "interpreted from clause 8.58: 'Exactly one sub-AVP MUST be included inside the Subscription-Id-Extension AVP.'"
-    },
-    "RFC8506.dadx#subscription-id-extension-imsi-alone": {
-     "kind": "interpret",
-     "reason": "interpreted from clause 8.58: 'Exactly one sub-AVP MUST be included inside the Subscription-Id-Extension AVP.'"
-    },
-    "RFC8506.dadx#subscription-id-extension-nai-alone": {
-     "kind": "interpret",
-     "reason": "interpreted from clause 8.58: 'Exactly one sub-AVP MUST be included inside the Subscription-Id-Extension AVP.'"
-    },
     "RFC8506.dadx#subscription-id-extension-one-identifier": {
      "kind": "interpret",
-     "reason": "interpreted from clause 8.58: 'The Subscription-Id-Extension group AVP MUST include an AVP holding the subscription identifier.'; 'If full backward compatibility with [RFC4006] is required, then the Subscription-Id AVP MUST be used to indicate identifier types enumerated in the Subscription-Id-Type AVP, whereas the Subscription-Id-Extension AVP MUST be used only for newly defined identifier types.'"
-    },
-    "RFC8506.dadx#subscription-id-extension-sip-uri-alone": {
-     "kind": "interpret",
-     "reason": "interpreted from clause 8.58: 'Exactly one sub-AVP MUST be included inside the Subscription-Id-Extension AVP.'"
+     "reason": "interpreted from clause 8.58: 'The Subscription-Id-Extension group AVP MUST include an AVP holding the subscription identifier.'; 'If full backward compatibility with [RFC4006] is required, then the Subscription-Id AVP MUST be used to indicate identifier types enumerated in the Subscription-Id-Type AVP, whereas the Subscription-Id-Extension AVP MUST be used only for newly defined identifier types.'; 'Exactly one sub-AVP MUST be included inside the Subscription-Id-Extension AVP.'"
     },
     "RFC8506.dadx#subscription-id-imsi-format": {
      "kind": "interpret",

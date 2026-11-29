@@ -278,9 +278,8 @@
     default NO_INFORMATION
 
 
-;; How many Codec-Data AVPs a body holds no kind counts, and an offer from
-;; an answer no kind reads; the one offer's sentence is quoted from its
-;; "and", the PDF printing "contains on e Codec-Data AVP".
+;; An offer from an answer no kind reads; the one offer's sentence is
+;; quoted from its "and", the PDF printing "contains on e Codec-Data AVP".
 ; Type: Interpreted Constraints
 ; Id: media-component-codec-data
 ; AVP: Codec-Data
@@ -288,6 +287,7 @@
 ; Section: 7.3.26
 ; Versions: 3.2.1
 "Each Media-Component-Description AVP shall contain either zero, or one, or two Codec-Data AVPs."
+    occurs 0..2
 "If the Media-Component-Description AVP contains two Codec-Data AVPs, one of them shall represent an SDP offer and the other one the corresponding SDP answer."
     text-only
 "and this AVP represents an SDP offer, the AF shall provision the corresponding SDP answer information in a Codec-Data AVP within a subsequent Gq' message."
