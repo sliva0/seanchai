@@ -60,14 +60,16 @@ def test_every_command_gets_valid_and_negative_vectors_in_a_fixed_order(s6a, bui
         } == commands
     negative = [v for v in s6a.vectors if v.kind == "negative"]
     # One finding each, but a Result-Code holding one of TS 29.272's own
-    # codes (clause 7.4.3), which no Result-Code table names either, and one
-    # of each block holding the rule word for word (RFC 8581's SourceID
-    # within OC-OLR, sections 6.2.4 and 7.2).
+    # codes (clause 7.4.3), which no Result-Code table names either, a bit
+    # no table names where the flags AVP's bits rule leaves it out too
+    # (ULR-Flags, clause 7.3.7), and one of each block holding the rule word
+    # for word (RFC 8581's SourceID within OC-OLR, sections 6.2.4 and 7.2).
     assert all(
         v.breaks is not None
         and (
             len({e.rule for e in v.expected}) == 1
-            or [e.rule for e in v.expected] == ["constraint-exclude", "result-code"]
+            or [e.rule for e in v.expected]
+            in (["constraint-exclude", "result-code"], ["bits", "constraint-bits"])
         )
         for v in negative
     )
@@ -1756,3 +1758,57 @@ def test_a_message_names_its_own_application(s6a, built):
             for data in named(v.tree)
         ]
         assert held and set(held) == {f"{application:08x}"}
+
+
+def test_a_value_rule_two_blocks_print_alike_is_broken_with_both(s6a):
+    """TS 29.229 reads Confidentiality-Key and Integrity-Key as 16 octets
+    wherever the AVPs are read (clauses 6.3.27, 6.3.28), and TS 29.272 within
+    its UTRAN-Vector (clauses 7.3.57, 7.3.58): no payload breaks one and
+    keeps the other, so the AIA's negative breaks both, expecting a note of
+    each, and neither is skipped."""
+    broken = {
+        v.id.split("/")[-2]: v
+        for v in s6a.vectors
+        if "/AIA/negative/constraint-length/" in v.id
+        and v.id.split("/")[-2] in ("Confidentiality-Key", "Integrity-Key")
+    }
+    assert set(broken) == {"Confidentiality-Key", "Integrity-Key"}
+    for vector in broken.values():
+        assert (
+            vector.expected
+            == (vectors.Expected(rule="constraint-length", severity="note"),) * 2
+        )
+    assert not [
+        s
+        for s in s6a.skipped
+        if s.what.startswith(
+            (
+                "constraint-length/Confidentiality-Key/",
+                "constraint-length/Integrity-Key/",
+            )
+        )
+    ]
+
+
+def test_an_undefined_bit_a_bits_only_rule_leaves_out_is_still_sent(built):
+    """Each of Cx's UAR, LIA and RTR holds one flags AVP, whose table names
+    bit 0 alone and whose clause has the undefined bits cleared (TS 29.229
+    clauses 6.3.44, 6.3.59, 6.3.69): the negative setting bit 1 is built on
+    it, expecting the bits rule's note beside the table's. The SAR's
+    maximal message holds no SAR-Flags, which stands only beside two
+    Server-Assignment-Types its default is neither of (clause 6.3.63)."""
+    found = {
+        v.id: v.expected for v in _vectors(built, 16777216).vectors if "/bits/" in v.id
+    }
+    expected = (
+        vectors.Expected(rule="bits", severity="note"),
+        vectors.Expected(rule="constraint-bits", severity="note"),
+    )
+    assert found == {
+        f"16777216/{command}/negative/bits/{flags}/1": expected
+        for command, flags in (
+            ("UAR", "UAR-Flags"),
+            ("LIA", "LIA-Flags"),
+            ("RTR", "RTR-Flags"),
+        )
+    }

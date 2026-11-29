@@ -375,10 +375,16 @@ def test_tshark_reports_through_the_plugin(plugin, capture):
     assert "avp-missing" in frames[2]["seanchai.rule"]
     assert frames[3]["seanchai.errors"] == ["0"]
     assert frames[4]["seanchai.document"] == ["RFC6733"]
-    # The command's definition, then each finding's rule, beneath it.
-    assert frames[2]["seanchai.reference"][0].startswith("TS 29.229 clause 6.1.1,")
+    # The command's definition, then each finding's rule, beneath it. Its
+    # Auth-Session-State 7 breaks TS 29.229's interpreted range too (clause
+    # 5.3), so the message is held to 3GPP2 X.S0013-006's print of the UAR
+    # under the same application, which reads none and breaks no more.
+    assert frames[2]["seanchai.document"] == ["3GPP2-X.S0013-006"]
+    assert frames[2]["seanchai.reference"][0].startswith(
+        "3GPP2 X.S0013-006 clause 6.1.1,"
+    )
     assert "RFC 6733 section 4.3.1, page 44" in frames[2]["seanchai.reference"]
-    assert frames[2]["seanchai.url"][0].startswith("https://www.etsi.org/")
+    assert frames[2]["seanchai.url"][0].startswith("http://www.3gpp2.org/")
     assert (
         "https://www.rfc-editor.org/rfc/rfc6733.html#section-4.3.1"
         in frames[2]["seanchai.url"]

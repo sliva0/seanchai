@@ -542,6 +542,7 @@ _GTPV1 = ("TS29.060", "19.0.0")
 _NGAP = ("TS38.413", "19.4.0")
 _GAD = ("TS23.032", "19.0.0")
 _SH = ("TS29.328", "19.2.0")
+_CX = ("TS29.228", "19.2.0")
 _NON_3GPP_ACCESS = ("TS24.302", "19.0.0")
 _NON_3GPP_SECURITY = ("TS33.402", "19.0.0")
 _GBA = ("TS33.220", "19.1.0")
@@ -3086,6 +3087,78 @@ REGISTRY: tuple[Element, ...] = (
         "the realm's or MCC and MNC's form is not checked: no shape reads a"
         " text's form by a field's value",
         example=b"1example.com",
+    ),
+    # TS 29.229's.
+    Element(
+        "TS29.228",
+        "E",
+        "IMSSubscription",
+        "the user profile the HSS downloads over Cx, an XML document",
+        (
+            _source(
+                _CX,
+                "7.7",
+                "'This information element contains the user profile in XML"
+                " format. The user profile XML shall be valid against the user"
+                " profile XML schema defined in Annex E.'",
+            ),
+            _source(
+                _CX,
+                "Annex E",
+                "the XML schema for the Cx interface user profile,"
+                " CxDataType_Rel11.xsd, its root IMSSubscription",
+            ),
+        ),
+        (),
+        Depth.NONE,
+        "an XML document the schema of Annex E defines: no shape of the"
+        " registry reads XML",
+    ),
+    Element(
+        "TS23.003",
+        "13.5",
+        "Wildcarded PSI",
+        "a collection of public service identities, a SIP or Tel URI holding"
+        " a delimited regular expression",
+        (
+            _source(
+                _NUMBERING,
+                "13.5",
+                "'A wildcarded PSI consists of a delimited regular expression"
+                " located either in the userinfo portion of the SIP URI or in"
+                " the telephone-subscriber portion of the Tel URI', an Extended"
+                " Regular Expression of IEEE 1003.1-2004, 'The delimiter shall"
+                " be the exclamation mark character'",
+            ),
+        ),
+        (),
+        Depth.NONE,
+        "no shape of the registry reads a URI, nor a regular expression",
+    ),
+    Element(
+        "TS23.003",
+        "13.4A",
+        "Wildcarded Public User Identity",
+        "a collection of public user identities sharing a service profile,"
+        " formatted as a wildcarded PSI",
+        (
+            _source(
+                _NUMBERING,
+                "13.4A",
+                "'The format of a Wildcarded Public User Identity is the same as"
+                " for the Wildcarded PSI described in clause 13.5.'",
+            ),
+            _source(
+                _NUMBERING,
+                "13.5",
+                "'A wildcarded PSI consists of a delimited regular expression"
+                " located either in the userinfo portion of the SIP URI or in"
+                " the telephone-subscriber portion of the Tel URI'",
+            ),
+        ),
+        (),
+        Depth.NONE,
+        "no shape of the registry reads a URI, nor a regular expression",
     ),
 )
 

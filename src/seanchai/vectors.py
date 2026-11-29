@@ -2309,14 +2309,44 @@ class _Negatives:
             )
         )
 
-    def keeps_rules(self, node: _Avp, scope: _Scope, payload: bytes) -> bool:
+    def keeps_rules(
+        self,
+        node: _Avp,
+        scope: _Scope,
+        payload: bytes,
+        ignoring: Sequence[dictionary.Rule] = (),
+    ) -> bool:
         rules = _value_rules(
             self.builder.rules_for(
                 node.avp, scope, node.member.name if node.member else node.avp.name
             )
         )
         codec = _codec_of(rules)
-        return all(_holds(rule, payload, node.avp.data_type, codec) for rule in rules)
+        return all(
+            _holds(rule, payload, node.avp.data_type, codec)
+            for rule in rules
+            if not any(rule is each for each in ignoring)
+        )
+
+    def undefined_bit(
+        self, node: _Avp, scope: _Scope, bit: int
+    ) -> list[dictionary.Rule]:
+        """The `bits only` rules of `node` leaving out `bit`, one its table
+        names not: a flags AVP's "Bits not defined in this table shall be
+        cleared", which says of the bit what the table does."""
+        return [
+            rule
+            for rule in _value_rules(
+                self.builder.rules_for(
+                    node.avp,
+                    scope,
+                    node.member.name if node.member else node.avp.name,
+                )
+            )
+            if rule.kind == "bits"
+            and rule.relation is ast.BitsRelation.ONLY
+            and bit not in rule.bits
+        ]
 
     def values(self) -> None:
         # A reserved or void value.
@@ -2344,7 +2374,11 @@ class _Negatives:
                 "error",
             )
             break
-        # A bit no document names.
+        # A bit no document names. An AVP whose `bits only` rule leaves the
+        # bit out, as its table does, is taken where no other is, the
+        # negative expecting that rule's note too: TS 29.229's UAR-Flags,
+        # each Cx request's or answer's only flags AVP.
+        chosen: tuple[_Message, _Avp, int, list[dictionary.Rule]] | None = None
         for message, node, scope in self.first(
             lambda n: (
                 n.avp.data_type is ast.DataType.UNSIGNED32
@@ -2356,17 +2390,27 @@ class _Negatives:
             if bit is None:
                 continue
             payload = _integer(ast.DataType.UNSIGNED32, 1 << bit)
-            if not self.keeps_rules(node, scope, payload):
-                continue
-            node.payload = payload
+            if self.keeps_rules(node, scope, payload):
+                chosen = (message, node, bit, [])
+                break
+            undefined = self.undefined_bit(node, scope, bit)
+            if (
+                chosen is None
+                and undefined
+                and self.keeps_rules(node, scope, payload, ignoring=undefined)
+            ):
+                chosen = (message, node, bit, undefined)
+        if chosen is not None:
+            message, node, bit, undefined = chosen
+            node.payload = _integer(ast.DataType.UNSIGNED32, 1 << bit)
             self.emit(
                 message,
                 f"bits/{node.avp.name}/{bit}",
                 self.at_avp(node.avp, f"{node.avp.name} names no bit {bit}"),
                 "bits",
                 "note",
+                [Expected(rule="constraint-bits", severity="note")] * len(undefined),
             )
-            break
         # A value no document names.
         for message, node, scope in self.first(
             lambda n: (
@@ -2542,6 +2586,12 @@ class _Negatives:
                             missed[key] = f"constraint-{kind}/{name}/{each.section}"
                             continue
                         done.add(key)
+                        # Another block's rule word for word, which no payload
+                        # breaks apart, is broken with it, a note of each
+                        # expected: TS 29.229's Confidentiality-Key, 16 octets
+                        # wherever read, and TS 29.272's within UTRAN-Vector.
+                        twins = self.value_twins(held, each, rule)
+                        done.update((other, name, rule.kind) for other in twins)
                         trial = message.copy()
                         # The copy at the node's own place: another of its
                         # reading and value may sit in another grouped AVP
@@ -2564,7 +2614,11 @@ class _Negatives:
                             self.at_constraint(each, f"{name}: {_rule_text(rule)}"),
                             f"constraint-{kind}",
                             "note",
-                            self.unnamed_code(target),
+                            [
+                                *self.unnamed_code(target),
+                                *[Expected(rule=f"constraint-{kind}", severity="note")]
+                                * len(twins),
+                            ],
                         )
         for key, what in missed.items():
             if key not in done:
@@ -2574,6 +2628,26 @@ class _Negatives:
         self.predicate_vectors()
         self.request_vectors()
         self.grouped_vectors()
+
+    def value_twins(
+        self,
+        held: Sequence[dictionary.Constraint],
+        each: dictionary.Constraint,
+        rule: dictionary.Rule,
+    ) -> list[str]:
+        """The clauses of the other blocks of `held` holding `rule` word for
+        word, which `breaking` breaks with it; none where another print of
+        the command may be read instead (`printed_again`)."""
+        if self.printed_again():
+            return []
+        return [
+            other.section
+            for other in held
+            if other is not each
+            for reading in other.readings
+            for twin in _value_rules(reading.rules)
+            if twin == rule
+        ]
 
     def unnamed_code(self, node: _Avp) -> list[Expected]:
         """The warning a Result-Code no document numbers draws beside the
@@ -2942,10 +3016,13 @@ class _Negatives:
             and good
         ):
             candidates.append(broken(good))
+        # A rule word for word another block's is broken with it
+        # (`value_twins`), unless another print may be read instead.
+        alike = not self.printed_again()
         for payload in candidates:
             if _holds(rule, payload, data_type, codec):
                 continue
-            others = [r for r in rules if r is not rule]
+            others = [r for r in rules if r is not rule and not (alike and r == rule)]
             if not all(_holds(r, payload, data_type, codec) for r in others):
                 continue
             if data_type is ast.DataType.ENUMERATED:
