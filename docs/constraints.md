@@ -846,9 +846,11 @@ attaching the tables do. The plugin holds a message to the print it breaks
 least
 ([wireshark-plugin.md](wireshark-plugin.md#which-definition-a-message-is-held-to)),
 so a rule of one print where another print of the procedure reads none
-breaks nothing: SWd, which carries STa's first exchange through the 3GPP
-AAA Proxy (clause 6.1.2.1.1), takes table 5.1.2.1/2's and 5.1.2.1/1's
-rules on its own prints, and its session handling STa's. SWa's prints name
+breaks nothing, the plugin showing it apart, uncounted, as another reading
+([wireshark-plugin.md](wireshark-plugin.md#other-readings)): SWd, which
+carries STa's first exchange through the 3GPP AAA Proxy (clause
+6.1.2.1.1), takes table 5.1.2.1/2's and 5.1.2.1/1's rules on its own
+prints, and its session handling STa's. SWa's prints name
 no application, so traffic under 16777250 is held to STa's and SWd's: a
 rule on them holds of the print as read.
 

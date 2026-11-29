@@ -220,6 +220,14 @@ for line in io.lines(arg[3]) do
   for _, each in ipairs(result.findings) do
     parts[#parts + 1] = each.severity .. " " .. each.rule
   end
+  for _, reading in ipairs(result.other_readings) do
+    for _, each in ipairs(reading.findings) do
+      parts[#parts + 1] = "other " .. each.rule
+    end
+  end
+  for _, each in ipairs(result.others) do
+    parts[#parts + 1] = "candidate " .. each.candidate.document
+  end
   io.write(table.concat(parts, "\\t"), "\\n")
 end
 """
@@ -244,6 +252,11 @@ class _Checked:
     own_rules: dict[int | None, Path]
     lines: dict[int | None, Path]
     runner: Path
+    # The negatives another print of the command accepts (`vectors.build`'s
+    # `elsewhere`), read with no document pinned, and their applications.
+    elsewhere: list[_Kept]
+    elsewhere_lines: Path
+    elsewhere_applications: list[int | None]
 
 
 @pytest.fixture(scope="module")
@@ -275,7 +288,9 @@ def checked(built, tmp_path_factory) -> _Checked:
     for each in whole.applications:
         groups.setdefault(each.application_id, []).append(each)
     pages = vectors.pages_of(books)
-    checked = _Checked({}, rules, {}, {}, work / "runner.lua")
+    checked = _Checked(
+        {}, rules, {}, {}, work / "runner.lua", [], work / "elsewhere.txt", []
+    )
     checked.runner.write_text(_RUNNER, "utf-8")
     # One application id at a time, as `seanchai vectors --application`
     # builds them: from the dictionary of that application alone, whose
@@ -297,13 +312,22 @@ def checked(built, tmp_path_factory) -> _Checked:
         checked.own_rules[key] = own
         kept = checked.kept[key] = []
         lines = checked.lines[key] = work / f"vectors-{key}.txt"
+        elsewhere: list[vectors.Vector] = []
         with lines.open("w") as out:
-            for v in vectors.build(part, pages).vectors:
+            for v in vectors.build(part, pages, elsewhere=elsewhere).vectors:
                 if v.document in obsolete:
                     continue
                 request = v.request.octets if v.request else ""
                 out.write(f"{v.document}\t{v.octets}\t{request}\n")
                 kept.append(_Kept(v.id, v.document, v.expected))
+        with checked.elsewhere_lines.open("a") as out:
+            for v in elsewhere:
+                if v.document in obsolete:
+                    continue
+                request = v.request.octets if v.request else ""
+                out.write(f"-\t{v.octets}\t{request}\n")
+                checked.elsewhere.append(_Kept(v.id, v.document, v.expected))
+                checked.elsewhere_applications.append(v.application_id)
         del part
         gc.collect()
     return checked
@@ -329,6 +353,9 @@ def _judged(
     held, wrong = 0, []
     for vector, line in zip(kept, done.stdout.splitlines(), strict=True):
         chosen, *found = line.split("\t")
+        found = [
+            each for each in found if not each.startswith(("other ", "candidate "))
+        ]
         if chosen != vector.document:
             # Held to another document's definition of the command: one printing
             # no application id goes out in application 0 (TS 29.234's RAR),
@@ -362,6 +389,64 @@ def test_the_plugin_reports_exactly_what_each_vector_expects(lua, checked):
     count, held, wrong = _judged(lua, checked, checked.rules, list(checked.kept))
     assert not wrong, wrong[:5]
     assert held < count / 50
+
+
+@pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", LUAS)
+def test_a_negative_another_print_accepts_is_shown_as_one_reading_or_another(
+    lua, checked
+):
+    """The negatives `skipped` because another print of the command holds no
+    such rule (TS 29.273's S6b AA-Request and AA-Answer, NASREQ's and Gq's
+    commands, printed by two documents), built all the same and read with no
+    document pinned: each draws the errors and warnings it expects, and the
+    interpreted rule it breaks either from the print it is held to or, the
+    message fitting the other as well, as that print's other reading. One
+    held to no definition of its document is not read: a command printing
+    no application id goes out in application 0 (RFC 6733's RAR, which RFC
+    5866's defines there)."""
+    done = subprocess.run(
+        [
+            lua,
+            str(checked.runner),
+            str(CORE),
+            str(checked.rules),
+            str(checked.elsewhere_lines),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    wrong, shown, held = [], set(), 0
+    for vector, application, line in zip(
+        checked.elsewhere,
+        checked.elsewhere_applications,
+        done.stdout.splitlines(),
+        strict=True,
+    ):
+        chosen, *found = line.split("\t")
+        candidates = {
+            each.split(" ")[1] for each in found if each.startswith("candidate ")
+        }
+        if vector.document not in candidates | {chosen}:
+            held += 1
+            continue
+        found = [each for each in found if not each.startswith("candidate ")]
+        said = sorted(
+            each for each in found if not each.startswith(("note ", "other "))
+        )
+        noted = {each.split(" ")[1] for each in found if each.startswith("note ")}
+        other = {each.split(" ")[1] for each in found if each.startswith("other ")}
+        expected = vector.expected
+        if said != sorted(
+            f"{e.severity} {e.rule}" for e in expected if e.severity != "note"
+        ) or not all(e.rule in noted | other for e in expected if e.severity == "note"):
+            wrong.append((vector.id, expected, found))
+        if any(e.rule in other - noted for e in expected):
+            shown.add(application)
+    assert not wrong, wrong[:5]
+    assert {16777272, 1, 16777222} <= shown
+    assert held < len(checked.elsewhere) / 10
 
 
 @pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")

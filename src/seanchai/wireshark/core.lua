@@ -2080,6 +2080,77 @@ function M.request_values(rules, pdu)
   return kept
 end
 
+-- How many other readings `other_readings` gives at most.
+local MAX_READINGS = 3
+
+-- What `other_readings` tells findings apart by: the AVP instance or body a
+-- finding is about and its problem, the message up to its first comma:
+-- "missing Result-Code" of a body's "missing Result-Code, required with not
+-- Experimental-Result", "16 digits" of "16 digits, not 14 to 15". The rule
+-- alone would not do, a body's predicates naming the member in the message.
+local function finding_key(each)
+  local message = each.message or each.rule
+  return (each.path or "") .. "\0" .. (message:match("^(.-), ") or message)
+end
+
+-- The other prints of the command the message fits as well as the chosen
+-- one, `best`, but for interpreted rules: the same errors and warnings,
+-- losing only on breaches of interpreted rules, or tying on them too. The
+-- ranking cannot tell which procedure the message belongs to, so their
+-- interpreted findings, which the choice would hide, are kept: but those
+-- saying of an AVP instance or body what a finding of the chosen print says
+-- of it, by whatever rule (its avp-missing "missing Result-Code" for a
+-- predicate's "missing Result-Code, required with ..."), each candidate
+-- with none left out. Each is {candidate, form, where, label, reference,
+-- findings}, cited as
+-- the chosen print's findings are (`M.cited`); at most MAX_READINGS, the
+-- closest by the ranking first, and how many more there are.
+local function other_readings(rules, prefs, runs, best, best_score, findings)
+  local reported = {}
+  for _, each in ipairs(findings) do
+    reported[finding_key(each)] = true
+  end
+  local readings = {}
+  for _, each in ipairs(runs) do
+    if each.form ~= best and each.form.candidate
+      and each.score[1] == best_score[1] and each.score[2] == best_score[2] then
+      local kept = {}
+      for _, found in ipairs(each.ctx.findings) do
+        if found.interpreted and not reported[finding_key(found)] then
+          kept[#kept + 1] = found
+        end
+      end
+      if #kept > 0 then
+        readings[#readings + 1] = { run = each, findings = kept }
+      end
+    end
+  end
+  table.sort(readings, function(one, other)
+    local a, b = one.run.score, other.run.score
+    if a[3] ~= b[3] then
+      return a[3] < b[3]
+    end
+    if a[4] ~= b[4] then
+      return a[4] < b[4]
+    end
+    return one.run.order < other.run.order
+  end)
+  local shown = {}
+  for index = 1, math.min(#readings, MAX_READINGS) do
+    local form = readings[index].run.form
+    -- `command` for `M.cited`, which gives the reading its `reference`.
+    shown[index] = M.cited(rules, {
+      candidate = form.candidate,
+      command = form.candidate,
+      form = form.form,
+      where = form.where,
+      label = form.label,
+      findings = readings[index].findings,
+    }, prefs)
+  end
+  return shown, #readings - #shown
+end
+
 -- Validates one Diameter PDU, a string of its octets, and for an answer
 -- `asked`, what `M.request_values` kept of the request it answers, nil where
 -- that is not at hand. Returns a table:
@@ -2095,6 +2166,11 @@ end
 --   label       what the message's own AVPs are named by: the command's
 --               abbreviation, "answer-message" or nil
 --   others      the other candidates, each {candidate, errors, warnings, notes}
+--   other_readings  the other candidates the message fits as well but for
+--               interpreted rules, whose interpreted findings it hides
+--               (`other_readings`), each {candidate, form, where, label,
+--               reference, findings}, at most MAX_READINGS, the closest first
+--   more_readings  how many more there are than that
 --   header      code, flags, application, length
 --   request_unchecked  how many rules reading the request were left unchecked
 --               for want of it; a finding of one that was checked has
@@ -2102,7 +2178,9 @@ end
 function M.validate(rules, pdu, prefs, asked)
   prefs = prefs or {}
   local header_findings = {}
-  local result = { findings = header_findings, others = {} }
+  local result = {
+    findings = header_findings, others = {}, other_readings = {}, more_readings = 0,
+  }
   if #pdu < 20 then
     finding(header_findings, ERROR, "header-truncated",
       string.format("%d octets, too few for a header", #pdu), 0, #pdu, HEADER)
@@ -2211,14 +2289,15 @@ function M.validate(rules, pdu, prefs, asked)
   for _, form in ipairs(forms) do
     local ctx = run(rules, prefs, pdu, avps, header_findings, form, { 0, last }, asked)
     local errors, warnings, notes, interpreted = score(ctx.findings)
-    runs[#runs + 1] = {
-      form = form, ctx = ctx, errors = errors, warnings = warnings, notes = notes,
-    }
     -- Fewest errors, then fewest warnings, then fewest breaches of interpreted
     -- rules, then the body listing the most of the message's AVPs rather than
     -- leaving them to * [ AVP ]; on a tie the first, which the generator
     -- orders by what the registry allocates.
     local this = { errors, warnings, interpreted, -ctx.listed }
+    runs[#runs + 1] = {
+      form = form, ctx = ctx, errors = errors, warnings = warnings, notes = notes,
+      score = this, order = #runs + 1,
+    }
     local better = best == nil
     if not better then
       for index = 1, #this do
@@ -2282,6 +2361,8 @@ function M.validate(rules, pdu, prefs, asked)
     end
   end
 
+  result.other_readings, result.more_readings = other_readings(rules, prefs, runs,
+    best, best_score, best_ctx.findings)
   result.command = best.candidate
   result.request_unchecked = best_ctx.request_unchecked
   result.form = best.form

@@ -445,10 +445,13 @@ S6b AA-Answers, STa's and SWd's Diameter-EAP-Answer), or that it leaves to
 its `* [ AVP ]` where the rule is the AVP's wherever read (SWa's
 Diameter-EAP-Request, which prints no Visited-Network-Identifier), is listed
 in `skipped`: a checker may hold the message to the other print, which it
-breaks nothing of; so is one whose breaking value breaks a predicate on a
-path to it too. A value rule of a member is broken at that member's own
-place, another AVP of its reading and value elsewhere left as it is (TS
-29.273's PDN-Type in TWAN-Connectivity-Parameters beside APN-Configuration's).
+breaks nothing of, as the Wireshark plugin does, showing the rule broken as
+another reading
+([wireshark-plugin.md](wireshark-plugin.md#other-readings)); so is one
+whose breaking value breaks a predicate on a path to it too. A value rule
+of a member is broken at that member's own place, another AVP of its
+reading and value elsewhere left as it is (TS 29.273's PDN-Type in
+TWAN-Connectivity-Parameters beside APN-Configuration's).
 A condition naming a value of an integer AVP's `values` table holds as that
 table numbers it, as the plugin reads it (TS 29.128's CMR, its
 Connection-Action CONNECTION_ESTABLISHMENT, an Unsigned32's 0).

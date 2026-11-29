@@ -1527,6 +1527,8 @@ class _Generator:
         self.answers = {answer.id: answer for answer in built.answer_messages}
         self.vectors: list[Vector] = []
         self.skipped: list[Skipped] = []
+        # The negatives another print of the command accepts, skipped.
+        self.elsewhere: list[Vector] = []
 
     def run(self) -> Vectors:
         for application in self.built.applications:
@@ -1612,33 +1614,41 @@ class _Generator:
         breaks: Breaks | None = None,
         expected: Iterable[Expected] = (),
     ) -> None:
+        self.vectors.append(self.vector(message, kind, what, breaks, expected))
+
+    def vector(
+        self,
+        message: _Message,
+        kind: Literal["minimal", "maximal", "negative"],
+        what: str | None = None,
+        breaks: Breaks | None = None,
+        expected: Iterable[Expected] = (),
+    ) -> Vector:
         label = self.label(message.application, message.command)
         identifier = f"{label}/{kind}" + (f"/{what}" if what else "")
         identifiers = (_IDENTIFIERS + len(self.vectors)) % 2**32
         request = message.request
-        self.vectors.append(
-            Vector(
-                id=identifier,
-                kind=kind,
-                application_id=message.command.application_id,
-                command=message.command.name,
-                abbreviation=message.command.abbreviation,
-                command_code=message.command.command_code,
-                is_request=message.command.is_request,
-                error_bit=message.error_bit,
-                document=message.command.defined_in,
-                section=message.command.section,
-                octets=message.encode(identifiers).hex(),
-                tree=tuple(node.node() for node in message.nodes),
-                request=None
-                if request is None
-                else Request(
-                    octets=request.encode(identifiers).hex(),
-                    tree=tuple(node.node() for node in request.nodes),
-                ),
-                breaks=breaks,
-                expected=tuple(expected),
-            )
+        return Vector(
+            id=identifier,
+            kind=kind,
+            application_id=message.command.application_id,
+            command=message.command.name,
+            abbreviation=message.command.abbreviation,
+            command_code=message.command.command_code,
+            is_request=message.command.is_request,
+            error_bit=message.error_bit,
+            document=message.command.defined_in,
+            section=message.command.section,
+            octets=message.encode(identifiers).hex(),
+            tree=tuple(node.node() for node in message.nodes),
+            request=None
+            if request is None
+            else Request(
+                octets=request.encode(identifiers).hex(),
+                tree=tuple(node.node() for node in request.nodes),
+            ),
+            breaks=breaks,
+            expected=tuple(expected),
         )
 
     def command(
@@ -1736,6 +1746,15 @@ class _Negatives:
                 what,
                 f"the command's print in clause {other} holds no such rule, and"
                 " a checker may hold the message to it",
+            )
+            self.generator.elsewhere.append(
+                self.generator.vector(
+                    message,
+                    "negative",
+                    what,
+                    breaks,
+                    [Expected(rule=rule, severity=severity), *also],
+                )
             )
             return
         self.generator.emit(
@@ -3256,10 +3275,20 @@ def _span(low: int | None, high: int | None) -> str:
 def build(
     built: dictionary.Dictionary,
     pages: Mapping[tuple[str, str | None, str], int] | None = None,
+    *,
+    elsewhere: list[Vector] | None = None,
 ) -> Vectors:
     """The vectors of every command `built` holds. `pages` gives each clause's
-    page, by document, version and clause (`pages_of`), for `Breaks.page`."""
-    return _Generator(_feature_bits(built), pages or {}).run()
+    page, by document, version and clause (`pages_of`), for `Breaks.page`.
+    `elsewhere`, where given, is extended with the negatives `skipped` lists
+    because another print of the command holds no such rule, built all the
+    same: a checker choosing that print reports the rule broken, if at all,
+    as the other print's (the Wireshark plugin's other readings)."""
+    generator = _Generator(_feature_bits(built), pages or {})
+    done = generator.run()
+    if elsewhere is not None:
+        elsewhere.extend(generator.elsewhere)
+    return done
 
 
 def _feature_bits(built: dictionary.Dictionary) -> dictionary.Dictionary:

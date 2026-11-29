@@ -224,6 +224,7 @@ share:
 | Warning | `seanchai.warning` | Protocol | a bit set under Should not, reserved flags or nonzero padding, a value or Result-Code no document defines, an unknown AVP with the M bit, the E bit against the Result-Code, a DiameterIdentity's or DiameterURI host's character no host name holds |
 | Note | `seanchai.note` | Protocol | an unknown command or AVP without the M bit, a bit, an Unsigned32 value of a `values` table or an Experimental-Result-Code no document names, a member the corpus cannot complete, an AVP only `* [ AVP ]` admits |
 | Note | `seanchai.interpreted` | Protocol | an interpreted constraint broken |
+| Chat | `seanchai.other_interpreted` | Protocol | an interpreted constraint of another reading broken ([Other readings](#other-readings)), not counted |
 
 Each message's counts are `seanchai.errors`, `seanchai.warnings` and
 `seanchai.notes`, the notes counting interpreted ones: `seanchai.errors > 0`,
@@ -239,8 +240,10 @@ answer for it, such as RFC 6733's STR, ASR and RAR. A relayed message
 `Acct-Application-Id` or `Vendor-Specific-Application-Id` names.
 
 Where several documents define one command under one id (TS 32.299, RFC 8506
-and OMA's charging document all print CCR in application 4), each is a
-candidate. The message is reported against the one it breaks least, chosen by:
+and OMA's charging document all print CCR in application 4), or one document
+prints it for several procedures (TS 29.273's S6b AA-Request, for PMIPv6,
+GTPv2 and DSMIPv6 and for MIPv4 FACoA), each is a candidate. The message is
+reported against the one it breaks least, chosen by:
 
 1. fewest errors;
 2. fewest warnings;
@@ -251,6 +254,51 @@ candidate. The message is reported against the one it breaks least, chosen by:
 The other candidates follow with their counts. A document another candidate's
 header obsoletes is none (`; Obsoletes:`): RFC 4005 and RFC 4006, which RFC
 7155 and RFC 8506 obsolete.
+
+### Other readings
+
+The plugin cannot tell which procedure a message belongs to, so a breach of
+one print's interpreted rules would vanish whenever another print, which
+holds no such rule, reads the message cleanly. A candidate with as many
+errors and warnings as the chosen one, which lost on interpreted rules or
+tied with it, is another reading of the message, and its interpreted
+findings follow the chosen print's, in an item of their own:
+
+```text
+Seanchaí Diameter validation: AAR, 0 errors, 0 warnings, 1 note
+    Command: AA-Request (AAR) in TS29.273 section 9.2.2.5.1
+    …
+    Note: AAR: missing Visited-Network-Identifier, required with MIP6-Agent-Info and not MIP6-Agent-Info/MIP-Home-Agent-Host [TS 29.273 9.1.2.6.1, interpreted]
+    …
+    Also read as AA-Request (AAR) in TS29.273 section 9.2.2.2.1: 1 note
+        [Reference: TS 29.273 clause 9.2.2.2.1, page 183]
+        …
+        Note: MIP6-Agent-Info: none of MIP-Home-Agent-Address, MIP-Home-Agent-Host, one must be held [TS 29.273 9.1.2.2.1, interpreted]
+            Rule of another reading: constraint-members
+            [Path in another reading: MIP6-Agent-Info]
+            [Reference: TS 29.273 clause 9.1.2.2.1, table 9.1.2.2.1/1, page 163]
+            …
+    Other definition: AA-Request (AAR) in TS29.273 section 9.2.2.2.1: 0 errors, 0 warnings, 3 notes
+```
+
+- Each finding is as the chosen print's are ([Findings](#findings)): on the
+  AVP's octets, its path numbered, with its reference and links.
+- A finding saying of an AVP instance or body what one of the chosen print's
+  says of it, by whatever rule, is left out: the problem is the message up to
+  its first comma, so a predicate's `missing Result-Code, required with not
+  Experimental-Result` says what an `avp-missing` `missing Result-Code` does.
+  Above, the PMIPv6 print's own two rules wanting Visited-Network-Identifier
+  are left out. A candidate left with none is no other reading.
+- They are told, not counted: `seanchai.errors`, `warnings` and `notes`, the
+  `seanchai.finding`, `rule` and `path` fields and the Info column are the
+  chosen print's alone. Each finding has expert info of its own,
+  `seanchai.other_interpreted`, at Chat, so that Expert Information lists it
+  apart from the notes, and `-z expert,note` leaves it out.
+- At most three readings are shown, the closest by the ranking first;
+  `seanchai.other_more` says how many more there are.
+
+`seanchai.other_reading` filters for messages with one, and
+`!seanchai.other_reading` for the rest.
 
 Three preferences, under Protocols, Seanchaí in Wireshark, or with `-o` in
 tshark (`-o seanchai.pin:TS32.299`):
@@ -359,6 +407,9 @@ the two lines.
 | `seanchai.path`      | the AVP or body it is about, from the message's top   |
 | `seanchai.element`   | an element's finding: the element, where it was read  |
 | `seanchai.candidate` | another definition, with its counts                   |
+| `seanchai.other_reading` | another definition the message is read as besides ([Other readings](#other-readings)) |
+| `seanchai.other_finding` | a finding of that reading; `other_rule`, `other_path` as `rule` and `path` |
+| `seanchai.other_more` | how many more other readings there are than are shown |
 | `seanchai.corpus`    | the seanchai and corpus versions the rules came from  |
 | `seanchai.reference` | where a finding's rule, or the command, is written    |
 | `seanchai.cited`     | that document, as `TS29.061`                          |
@@ -385,4 +436,10 @@ Lua and from the application's own (`--application`) under one, an
 interpreted rule's as `seanchai.interpreted` under tshark, and a synthetic
 document's request and answer pairs, each answer read against its request
 in the core and paired by the plugin in a capture, and left unchecked
-without it. Both skip what is not installed.
+without it. A negative `seanchai vectors` lists in `skipped` because another
+print of the command holds no such rule is built all the same and read with
+no document pinned: it draws the interpreted finding it expects from the
+print it is held to or as another reading, S6b's, NASREQ's and Gq's among
+the latter. The validator's tests hold an S6b AA-Request's other reading,
+its findings, their octets and fields, and its Chat expert info, under each
+Lua and tshark. Both skip what is not installed.

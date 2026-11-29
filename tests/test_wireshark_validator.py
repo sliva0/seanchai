@@ -1510,3 +1510,227 @@ def test_the_e_bit_is_held_to_the_result_codes_class(lua, s6a_rules, tmp_path):
     ]
     (transient,) = _cited(results[3], "e-bit-transient")
     assert transient["clause"] == "7.1.4"
+
+
+S6B = 16777272
+
+
+@pytest.fixture(scope="module")
+def s6b_rules(tmp_path_factory) -> Path:
+    out = tmp_path_factory.mktemp("rules") / "rules.lua"
+    return _rules(out, "--application", str(S6B), "--rules-only")
+
+
+def s6b_aar(*extra: bytes) -> bytes:
+    """An S6b AA-Request, which TS 29.273 prints for PMIPv6, GTPv2 and
+    DSMIPv6 (clause 9.2.2.2.1, read in clause 9.1.2.2.1) and for MIPv4 FACoA
+    (clause 9.2.2.5.1, read in clause 9.1.2.6.1), their own rules apart."""
+    return message(
+        265,
+        R | P,
+        S6B,
+        avp(263, b"aaa.example.com;1;2"),
+        avp(258, u32(S6B)),
+        avp(264, b"pgw.example.com"),
+        avp(296, b"example.com"),
+        avp(283, b"example.com"),
+        avp(274, u32(2)),
+        *extra,
+    )
+
+
+# MIP6-Agent-Info holding neither a home agent's address nor its host, which
+# clause 9.1.2.2.1 wants one of and clause 9.1.2.6.1 does not. Both clauses
+# want Visited-Network-Identifier with it.
+_EMPTY_AGENT = avp(486, b"")
+
+_READINGS_RUNNER = """
+local core = dofile(arg[1])
+local rules = dofile(arg[2])
+local copies = tonumber(arg[3])
+local function unhex(text)
+  return (text:gsub("..", function(pair) return string.char(tonumber(pair, 16)) end))
+end
+-- Each candidate printed `copies` more times, as further clauses.
+for key, list in pairs(rules.commands) do
+  local more = {}
+  for _, each in ipairs(list) do
+    more[#more + 1] = each
+    for copy = 1, copies do
+      local again = {}
+      for name, value in pairs(each) do
+        again[name] = value
+      end
+      again.section = each.section .. "." .. copy
+      more[#more + 1] = again
+    end
+  end
+  rules.commands[key] = more
+end
+for index = 4, #arg do
+  local result = core.validate(rules, unhex(arg[index]), {})
+  io.write("message ", result.command.section, " ", result.more_readings, "\\n")
+  for _, each in ipairs(result.findings) do
+    io.write("finding ", each.severity, " ", each.rule, " ", each.line, "\\n")
+  end
+  for _, reading in ipairs(result.other_readings) do
+    io.write("reading ", reading.candidate.section, " ",
+      reading.reference and reading.reference.text or "-", "\\n")
+    for _, each in ipairs(reading.findings) do
+      io.write("other ", each.severity, " ", each.rule, " ", each.offset, " ",
+        each.length, " ", each.reference and each.reference.explorer or "-", " ",
+        each.line, "\\n")
+    end
+  end
+end
+"""
+
+
+def _readings(
+    lua: str, rules: Path, tmp_path: Path, *messages: bytes, copies: int = 0
+) -> list[dict]:
+    """Each message's chosen print, its findings and its other readings, each
+    candidate printed `copies` more times."""
+    runner = tmp_path / "readings.lua"
+    runner.write_text(_READINGS_RUNNER, "utf-8")
+    done = subprocess.run(
+        [lua, str(runner), str(CORE), str(rules), str(copies)]
+        + [each.hex() for each in messages],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    results: list[dict] = []
+    for line in done.stdout.splitlines():
+        kind, _, rest = line.partition(" ")
+        if kind == "message":
+            section, more = rest.split(" ")
+            results.append(
+                {"section": section, "more": int(more), "findings": [], "readings": []}
+            )
+        elif kind == "finding":
+            severity, rule, text = rest.split(" ", 2)
+            results[-1]["findings"].append((severity, rule, text))
+        elif kind == "reading":
+            section, reference = rest.split(" ", 1)
+            results[-1]["readings"].append(
+                {"section": section, "reference": reference, "findings": []}
+            )
+        else:
+            severity, rule, offset, length, explorer, text = rest.split(" ", 5)
+            results[-1]["readings"][-1]["findings"].append(
+                (severity, rule, int(offset), int(length), explorer, text)
+            )
+    return results
+
+
+@pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", LUAS)
+def test_another_prints_interpreted_findings_are_kept_as_its_reading(
+    lua, s6b_rules, tmp_path
+):
+    """The message breaks fewer interpreted rules of clause 9.2.2.5.1's print,
+    which it is held to; clause 9.2.2.2.1's, which it fits as well but for
+    them, is another reading, holding what the choice would hide: its
+    members rule on MIP6-Agent-Info, on that AVP's octets, and not its
+    Visited-Network-Identifier rules, which say what the chosen print's
+    does. A message both prints read alike has none."""
+    pdu = s6b_aar(_EMPTY_AGENT)
+    plain, empty = _readings(lua, s6b_rules, tmp_path, s6b_aar(), pdu)
+
+    assert plain["readings"] == [] and plain["more"] == 0
+    assert plain["findings"] == []
+    assert empty["section"] == "9.2.2.5.1"
+    # The chosen print's findings, so the message's counts, are as before.
+    assert [(s, r) for s, r, _ in empty["findings"]] == [
+        ("note", "constraint-present-if")
+    ]
+    assert "missing Visited-Network-Identifier" in empty["findings"][0][2]
+    (reading,) = empty["readings"]
+    assert reading["section"] == "9.2.2.2.1"
+    assert reading["reference"].startswith("TS 29.273 clause 9.2.2.2.1,")
+    ((severity, rule, offset, length, explorer, text),) = reading["findings"]
+    assert (severity, rule) == ("note", "constraint-members")
+    assert (offset, length) == (len(s6b_aar()), len(_EMPTY_AGENT))
+    assert text.startswith("MIP6-Agent-Info: none of MIP-Home-Agent-Address,")
+    assert text.endswith("[TS 29.273 9.1.2.2.1, interpreted]")
+    assert explorer.endswith("/9.1.2.2.1?name=MIP6-Agent-Info")
+
+
+@pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
+def test_at_most_three_other_readings_are_kept(s6b_rules, tmp_path):
+    """Of five prints reading the message alike but for interpreted rules,
+    the three closest are kept and the rest counted."""
+    (result,) = _readings(
+        LUAS[-1], s6b_rules, tmp_path, s6b_aar(_EMPTY_AGENT), copies=2
+    )
+
+    assert result["section"] == "9.2.2.5.1"
+    assert [each["section"] for each in result["readings"]] == [
+        "9.2.2.2.1",
+        "9.2.2.2.1.1",
+        "9.2.2.2.1.2",
+    ]
+    assert result["more"] == 0
+    (more,) = _readings(LUAS[-1], s6b_rules, tmp_path, s6b_aar(_EMPTY_AGENT), copies=4)
+    assert len(more["readings"]) == 3
+    assert more["more"] == 2
+
+
+_FRAME_NUMBERS = ("-T", "fields", "-e", "frame.number")
+
+
+@pytest.mark.skipif(shutil.which("tshark") is None, reason="no tshark on PATH")
+def test_tshark_shows_another_reading_apart_from_the_findings(tmp_path):
+    """The other reading is its own item, its findings under their own
+    fields, with Chat expert info: the counts, `seanchai.finding`,
+    `seanchai.rule` and the notes Expert Information lists are the chosen
+    print's alone."""
+    plugin = _rules(tmp_path / "s6b.lua", "--application", str(S6B))
+    capture = tmp_path / "s6b.pcap"
+    capture.write_bytes(_pcap([s6b_aar(), s6b_aar(_EMPTY_AGENT)]))
+    command = ["tshark", "-n", "-r", str(capture), "-X", f"lua_script:{plugin}"]
+    names = (
+        "frame.number",
+        "seanchai.notes",
+        "seanchai.rule",
+        "seanchai.path",
+        "seanchai.other_reading",
+        "seanchai.other_finding",
+        "seanchai.other_rule",
+        "seanchai.other_path",
+    )
+    done = subprocess.run(
+        [*command, "-T", "json", *(arg for name in names for arg in ("-e", name))],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert "Lua" not in done.stderr, done.stderr
+    plain, empty = (each["_source"]["layers"] for each in json.loads(done.stdout))
+
+    assert "seanchai.other_reading" not in plain
+    assert empty["seanchai.notes"] == ["1"]
+    assert empty["seanchai.rule"] == ["constraint-present-if"]
+    assert empty["seanchai.path"] == ["AAR"]
+    assert empty["seanchai.other_reading"] == [
+        "AA-Request (AAR) in TS29.273 section 9.2.2.2.1"
+    ]
+    assert empty["seanchai.other_rule"] == ["constraint-members"]
+    assert empty["seanchai.other_path"] == ["MIP6-Agent-Info"]
+    (line,) = empty["seanchai.other_finding"]
+    assert line.startswith("Note: MIP6-Agent-Info: none of")
+    told = subprocess.run(
+        [*command, "-q", "-z", "expert"], check=True, capture_output=True, text=True
+    ).stdout
+    notes, _, chats = told.partition("Chats (1)")
+    assert "Notes (1)" in notes and "none of" not in notes
+    assert "MIP6-Agent-Info: none of" in chats
+    assert "(read as AA-Request (AAR) in TS29.273 section 9.2.2.2.1)" in chats
+    filtered = subprocess.run(
+        [*command, "-Y", "seanchai.other_interpreted", *_FRAME_NUMBERS],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    assert filtered.split() == ["2"]

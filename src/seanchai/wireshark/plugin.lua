@@ -16,6 +16,11 @@
 --                                unchecked, the request not in the capture
 --   seanchai.request_frame       the request an answer's findings were read
 --                                against
+--   seanchai.other_reading       messages another print of the command reads
+--                                as well, but for interpreted rules it
+--                                breaks; seanchai.other_finding,
+--                                seanchai.other_rule and seanchai.other_path
+--                                its findings
 --
 -- A post-dissector cannot add to the items Wireshark's Diameter dissector
 -- drew, so the findings are listed in the subtree, each, with its expert
@@ -59,13 +64,20 @@ local fields = {
     "Rules on the request unchecked"),
   request_frame = ProtoField.framenum("seanchai.request_frame", "Request",
     base.NONE, frametype and frametype.REQUEST or nil),
+  other_reading = ProtoField.string("seanchai.other_reading", "Also read as"),
+  other_finding = ProtoField.string("seanchai.other_finding",
+    "Finding of another reading"),
+  other_rule = ProtoField.string("seanchai.other_rule", "Rule of another reading"),
+  other_path = ProtoField.string("seanchai.other_path", "Path in another reading"),
+  other_more = ProtoField.uint32("seanchai.other_more", "Other readings not shown"),
 }
 proto.fields = {
   fields.command, fields.document, fields.section, fields.form, fields.errors,
   fields.warnings, fields.notes, fields.finding, fields.rule, fields.path,
   fields.element, fields.candidate,
   fields.corpus, fields.reference, fields.cited, fields.url, fields.explorer,
-  fields.request_missing, fields.request_frame,
+  fields.request_missing, fields.request_frame, fields.other_reading,
+  fields.other_finding, fields.other_rule, fields.other_path, fields.other_more,
 }
 
 local experts = {
@@ -79,8 +91,16 @@ local experts = {
   -- specification words it, since the reading is ours.
   interpreted = ProtoExpert.new("seanchai.interpreted", "Breaks an interpreted rule",
     expert.group.PROTOCOL, expert.severity.NOTE),
+  -- An interpreted rule of another print of the command the message fits as
+  -- well, which the choice of print would hide: the message may belong to
+  -- either procedure, so it is told, as Chat, and not counted.
+  other = ProtoExpert.new("seanchai.other_interpreted",
+    "Breaks an interpreted rule of another reading",
+    expert.group.PROTOCOL, expert.severity.CHAT),
 }
-proto.experts = { experts.error, experts.warn, experts.note, experts.interpreted }
+proto.experts = {
+  experts.error, experts.warn, experts.note, experts.interpreted, experts.other,
+}
 
 proto.prefs.pin = Pref.string("Pinned documents", "",
   "Comma-separated references (TS29.229, RFC8506) to check a command against"
@@ -214,6 +234,33 @@ local function tally(errors, warnings, notes)
     .. counted(notes, "note")
 end
 
+-- The fields of a finding's line, rule and path: the chosen reading's, and
+-- another reading's, which a display filter tells apart.
+local CHOSEN = { finding = fields.finding, rule = fields.rule, path = fields.path }
+local OTHER = {
+  finding = fields.other_finding, rule = fields.other_rule, path = fields.other_path,
+}
+
+-- A finding's line beneath `parent`, on the octets it is about, with its
+-- rule, path, element, request and reference, in the fields `as` names.
+local function show(parent, range, each, request, as)
+  local at = clamp(range, each.offset, each.length)
+  -- The line alone, without the field's name before it.
+  local line = LABELS[each.severity] .. ": " .. each.line
+  local item = parent:add(as.finding, at, line, line)
+  item:add(as.rule, at, each.rule)
+  item:add(as.path, at, each.path):set_generated()
+  if each.element then
+    -- The element another document defines, and where it was read.
+    item:add(fields.element, at, each.element):set_generated()
+  end
+  if each.request and request then
+    item:add(fields.request_frame, at, request.frame):set_generated()
+  end
+  cite(item, at, each.reference)
+  return item
+end
+
 function proto.dissector(tvb, pinfo, tree)
   local pdus = { diameter() }
   if #pdus == 0 then
@@ -274,22 +321,30 @@ function proto.dissector(tvb, pinfo, tree)
     subtree:add(fields.warnings, clamp(range, 0, 0), counts.warn)
     subtree:add(fields.notes, clamp(range, 0, 0), counts.note)
     for _, each in ipairs(result.findings) do
-      local at = clamp(range, each.offset, each.length)
-      -- The line alone, without the field's name before it.
-      local line = LABELS[each.severity] .. ": " .. each.line
-      local item = subtree:add(fields.finding, at, line, line)
-      item:add(fields.rule, at, each.rule)
-      item:add(fields.path, at, each.path):set_generated()
-      if each.element then
-        -- The element another document defines, and where it was read.
-        item:add(fields.element, at, each.element):set_generated()
-      end
-      if each.request and request then
-        item:add(fields.request_frame, at, request.frame):set_generated()
-      end
-      cite(item, at, each.reference)
+      local item = show(subtree, range, each, request, CHOSEN)
       item:add_proto_expert_info(
         each.interpreted and experts.interpreted or experts[each.severity], each.full)
+    end
+    -- What another print of the command, which the message fits as well, reads
+    -- in it besides: told, not counted.
+    for _, reading in ipairs(result.other_readings) do
+      local as = describe(reading.candidate)
+      if reading.form == "answer-message" then
+        as = as .. ", " .. reading.where
+      end
+      local text = string.format("Also read as %s: %s", as,
+        counted(#reading.findings, "note"))
+      local head = subtree:add(fields.other_reading, clamp(range, 0, 0), as, text)
+      cite(head, clamp(range, 0, 0), reading.reference)
+      for _, each in ipairs(reading.findings) do
+        local item = show(head, range, each, request, OTHER)
+        item:add_proto_expert_info(experts.other,
+          each.full .. " (read as " .. as .. ")")
+      end
+    end
+    if result.more_readings > 0 then
+      subtree:add(fields.other_more, clamp(range, 0, 0), result.more_readings,
+        counted(result.more_readings, "more reading") .. " not shown")
     end
     for _, other in ipairs(result.others) do
       subtree:add(fields.candidate, clamp(range, 0, 0),
