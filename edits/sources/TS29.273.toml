@@ -153,3 +153,13 @@ reason = """
     """
 first_version = "18.6.0"
 last_version = "18.6.0"
+
+[[quirk]]
+name = "flag-mask-values"
+reason = """
+    Clause 5.2.3.3 lists MIP6-Feature-Vector's flags each with its mask in
+    hexadecimal, "MIP4_SUPPORTED (0x0000100000000000)", the bits 3GPP adds
+    to RFC 5447's and RFC 5779's: a bits table, each mask the bit it sets.
+    """
+first_version = "18.6.0"
+last_version = "19.2.0"

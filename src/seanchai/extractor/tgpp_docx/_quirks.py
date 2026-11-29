@@ -153,6 +153,11 @@ QUIRKS: dict[str, str] = {
         "read '- NAME (n)' enumerated values, a list dash printed as text"
         " (TS 29.272 clause 7.3.128)"
     ),
+    "flag-mask-values": (
+        "read an integer AVP's flags each listed with its mask in hexadecimal,"
+        " '- MIP4_SUPPORTED (0x0000100000000000) ...', as a bits table, each"
+        " mask the bit it sets (TS 29.273 clause 5.2.3.3)"
+    ),
     "hex-enum-values": (
         "read 'NAME (0xFFFFFFFF)' enumerated values (TS 29.214 clause 5.3.19)"
     ),

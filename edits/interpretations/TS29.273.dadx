@@ -1053,8 +1053,9 @@
 
 ;; Re-authorization over AA-Request and -Answer, and re-authentication
 ;; over the Diameter-EAP-Request and -Answer the first exchange uses.
-;; Clause 5.2.3.3 lists the flags in prose, which the file holds as no
-;; bit table: a bits rule names only bits a table holds.
+;; Clause 5.2.3.3's flags, each listed with its mask, are its bit table:
+;; PMIP_SUPPORTED is its PMIP6_SUPPORTED, bit 40, and
+;; OPTIMIZED_IDLE_MODE_MOBILITY bit 45.
 ; Type: Interpreted Constraints
 ; Id: sta-aar-mip6-feature-vector
 ; AVP: MIP6-Feature-Vector
@@ -1066,7 +1067,7 @@
 "This AVP shall be included only if optimized idle mode mobility from E-UTRAN to HRPD access is executed."
     text-only
 "When included, the PMIP_SUPPORTED and the OPTIMIZED_IDLE_MODE_MOBILITY flags shall be set."
-    text-only
+    bits set 40 45
 
 
 ; Type: Interpreted Constraints
@@ -1142,9 +1143,8 @@
 
 
 ;; The command's body admits MIP6-Feature-Vector only through * [ AVP ],
-;; which makes it a member there. Clause 5.2.3.3 lists the flags in prose,
-;; which the file holds as no bit table: a bits rule names only bits a
-;; table holds.
+;; which makes it a member there. The flags are clause 5.2.3.3's bits 40
+;; and 45, as the AA-Request's.
 ; Type: Interpreted Constraints
 ; Id: sta-aaa-mip6-feature-vector
 ; AVP: MIP6-Feature-Vector
@@ -1157,7 +1157,7 @@
 "This information element shall only be sent if it has been received in the corresponding authorization request and the Result-Code AVP is set to DIAMETER_SUCCESS."
     requires request/MIP6-Feature-Vector and Result-Code = DIAMETER_SUCCESS
 "When included, the PMIP_SUPPORTED and the OPTIMIZED_IDLE_MODE_MOBILITY flags shall be set."
-    text-only
+    bits set 40 45
 
 
 ; Type: Interpreted Constraints

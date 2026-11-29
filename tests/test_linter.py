@@ -234,7 +234,7 @@ _NOTE_COUNTS = {
     # Trace-Info, a misprint accepted, and raw, table 9.2.3.2.1/1's
     # Emergency-Services, a misprint corrected; corrected, MIP6-Agent-Info,
     # whose second block a correction deletes.
-    "TS29.273": 7,
+    "TS29.273": 10,
     "TS29.283": 1,
     "TS29.336": 5,
     "TS29.337": 2,
@@ -433,6 +433,13 @@ _STANDING_CORPUS_NOTES = {
         "registry-avp-document": ["3GPP-AAA-Server-Name"],
         "reused-reprint": ["MIP6-Agent-Info", "Subscription-Id"],
         "table-row-mismatch": ["AN-Trusted", "Mobile-Node-Identifier"],
+        # S6b's tables cite clauses 9.2.3.2.3 and 9.2.3.6.3, which print no
+        # bit table, where clauses 5.2.3.3 and 8.2.3.28 do.
+        "section-mismatch": [
+            "MIP6-Feature-Vector",
+            "MIP6-Feature-Vector",
+            "MIP6-Feature-Vector",
+        ],
     },
     "TS29.283": {
         "registry-result-code-name": [

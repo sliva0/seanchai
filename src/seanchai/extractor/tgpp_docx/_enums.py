@@ -391,21 +391,46 @@ def _value_first(match: re.Match, section: str) -> ast.EnumValue:
 # A clause saying its integer's values are bits, as TS 29.172 clause 7.4.12
 # says of Supported-GAD-Shapes: "shall contain a bitmask".
 _BITMASK_RE = re.compile(r"\bbit ?mask\b", re.IGNORECASE)
+# A flag and its mask in hexadecimal, a list dash before it and its gloss
+# after it, as TS 29.273 clause 5.2.3.3 prints MIP6-Feature-Vector's.
+_FLAG_MASK_RE = re.compile(
+    rf"(?:- )?(?P<name>{_ENUM_NAME})\s*\(0x(?P<hex>[0-9A-Fa-f]{{1,16}})\)(?:\s.*)?"
+)
 
 
 def _listed_values(
-    section: _Section, name: str, quirks: sources.Quirks
+    section: _Section, name: str, quirks: sources.Quirks, *, flags_only: bool = False
 ) -> ast.ValueTable | None:
     """The values an integer AVP's clause lists line by line, `NAME (n)` as an
     enumerated clause prints them, and in the shapes the document's quirks
     declare for one (`_loose_enum_value`), as a `values` table, or a `bits`
     table where the clause calls the AVP a bit mask; None for a clause listing
     none. A value's description, a reserved note and the prose are not read:
-    a value table holds names and numbers."""
+    a value table holds names and numbers. Under `flag-mask-values` a flag
+    printed with its mask in hexadecimal is the bit the mask sets, and the
+    table a `bits` one; `flags_only`, for an AVP another document defines,
+    reads those flags alone."""
     rows: list[ast.ValueRow] = []
+    flags = False
     for paragraph in section.paragraphs:
         text = paragraph.text
         if not text:
+            continue
+        if quirks.enabled("flag-mask-values") and (
+            mask := _FLAG_MASK_RE.fullmatch(text)
+        ):
+            # TS 29.273 clause 5.2.3.3: "- MIP4_SUPPORTED (0x0000100000000000)
+            # This flag is set by ...", bit 44, numbered from 0 as a bit
+            # table is; a mask setting more than one bit is no flag's.
+            value = int(mask["hex"], 16)
+            if value and not value & (value - 1):
+                quirks.fire("flag-mask-values")
+                flags = True
+                rows.append(
+                    ast.ValueRow(name=mask["name"], value=value.bit_length() - 1)
+                )
+                continue
+        if flags_only:
             continue
         if match := _ENUM_VALUE_RE.fullmatch(text):
             found = ast.EnumValue(name=match["name"], value=int(match["value"]))
@@ -414,7 +439,7 @@ def _listed_values(
         rows.append(ast.ValueRow(name=found.name, value=found.value))
     if not rows:
         return None
-    bitmask = any(
+    bitmask = flags or any(
         _BITMASK_RE.search(paragraph.text) for paragraph in section.paragraphs
     )
     return ast.ValueTable(

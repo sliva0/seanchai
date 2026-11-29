@@ -1018,3 +1018,44 @@ def test_a_patch_inside_an_excluded_clause_applies_nowhere(
 def test_an_exclusion_of_no_such_clause_fails(tmp_path, synthetic_spec_docx):
     with pytest.raises(ExtractionError, match="left nothing out"):
         _extract(tmp_path, synthetic_spec_docx, lambda document: None, _EXCLUSION)
+
+
+def test_a_flag_listed_with_its_mask_is_the_bit_it_sets():
+    """TS 29.273 clause 5.2.3.3 lists RFC 5447's MIP6-Feature-Vector's
+    flags each with its mask: under `flag-mask-values` a bits table, a
+    re-used AVP's flags alone, its other value lines its origin's."""
+    from seanchai.extractor import sources
+    from seanchai.extractor.tgpp_docx import _base, _enums
+
+    def para(text: str) -> _base._Para:
+        return _base._Para(text=text, style="Normal", lines=[])
+
+    section = _base._Section(
+        number="5.2.3.3",
+        title="MIP6-Feature-Vector",
+        paragraphs=[
+            para("The MIP6-Feature-Vector AVP contains a 64 bit flags field."),
+            para("- MIP6_INTEGRATED (0x0000000000000001) This flag is set."),
+            para("- MIP4_SUPPORTED (0x0000100000000000) This flag is set."),
+            para("- BOTH (0x0000000000000003) Two bits, no flag's."),
+            para("OTHER (7)"),
+        ],
+    )
+    quirks = sources.Quirks([sources.Quirk("flag-mask-values", reason="x")], None)
+    table = _enums._listed_values(
+        section, "MIP6-Feature-Vector", quirks, flags_only=True
+    )
+    assert table is not None
+    assert table.kind is ast.ValueKind.BITS
+    assert [(row.name, row.value) for row in table.rows] == [
+        ("MIP6_INTEGRATED", 0),
+        ("MIP4_SUPPORTED", 44),
+    ]
+    quirks.finish()
+    # Undeclared, the lines are no values of a re-used AVP.
+    assert (
+        _enums._listed_values(
+            section, "MIP6-Feature-Vector", sources.Quirks([], None), flags_only=True
+        )
+        is None
+    )

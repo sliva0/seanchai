@@ -208,6 +208,7 @@ quotes such a name.
 | `comma-enum-labels` | a worded label with a comma, kept quoted | TS 29.140 |
 | `dashed-enum-values` | `- AUDIO (0)` | TS 29.272 |
 | `hex-enum-values` | `OTHER (0xFFFFFFFF)` | TS 29.214 |
+| `flag-mask-values` | an integer AVP's flags each listed with its mask, `- MIP4_SUPPORTED (0x0000100000000000) This flag ...`, as a `bits` table, each mask the bit it sets, a re-used AVP's too | TS 29.273 |
 | `punctuated-enum-values` | a comma or full stop after the value | TS 29.338 |
 | `described-enum-values` | `NO (0) The sending node …` | TS 29.109 |
 | `label-after-enum-value` | `- (0) Private user identity.` | TS 29.109 |
@@ -350,7 +351,11 @@ one, takes them as a `values` table with no `; Table:` (TS 29.336 clause
 8.4.7's Monitoring-Type, TS 29.128 clause 6.4.18's Connection-Action), or a
 `bits` table where the clause calls the AVP a bitmask (TS 29.172 clause
 7.4.12's Supported-GAD-Shapes). The descriptions under the values are not
-read. A table its clause prints wins.
+read. A table its clause prints wins. Under `flag-mask-values` a flag listed
+with its mask in hexadecimal is the bit the mask sets, a mask setting more
+than one being no flag's, and the clause's table a `bits` one, of an AVP
+another document defines too, whose other values the clause leaves to it:
+TS 29.273 clause 5.2.3.3's MIP6-Feature-Vector bits 0, 40 and 43 to 46.
 
 Columns are read by label. A full-width row is a note. A row naming no number
 (`1-31 None`) is a `;;` comment. A table with no rows left warns and makes no

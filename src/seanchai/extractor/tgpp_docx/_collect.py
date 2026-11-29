@@ -511,11 +511,16 @@ def _resolve(
         for row in entry.table.rows
         if row.data_type is not None and row.data_type.value in _INTEGER_TYPES
     }
+    # A re-used AVP's values are its origin's, but for the flags a clause
+    # adds to it under `flag-mask-values`: TS 29.273 clause 5.2.3.3's bits of
+    # RFC 5447's MIP6-Feature-Vector.
     listed = [
         found
         for section, name in collected.pending_values
-        if name in integer and name not in external
-        if (found := _listed_values(section, name, quirks)) is not None
+        if name in integer
+        and (name not in external or quirks.enabled("flag-mask-values"))
+        if (found := _listed_values(section, name, quirks, flags_only=name in external))
+        is not None
     ]
 
     return _Resolved(

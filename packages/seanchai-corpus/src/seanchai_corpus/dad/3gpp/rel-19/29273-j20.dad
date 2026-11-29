@@ -2847,7 +2847,7 @@ MSISDN                          Subscription-Id                            C ;; 
 "This AVP shall be included only if optimized idle mode mobility from E-UTRAN to HRPD access is executed."
     text-only
 "When included, the PMIP_SUPPORTED and the OPTIMIZED_IDLE_MODE_MOBILITY flags shall be set."
-    text-only
+    bits set 40 45
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.273.dadx#sta-aar-high-priority-access-info)
@@ -2932,7 +2932,7 @@ MSISDN                          Subscription-Id                            C ;; 
 "This information element shall only be sent if it has been received in the corresponding authorization request and the Result-Code AVP is set to DIAMETER_SUCCESS."
     requires request/MIP6-Feature-Vector and Result-Code = DIAMETER_SUCCESS
 "When included, the PMIP_SUPPORTED and the OPTIMIZED_IDLE_MODE_MOBILITY flags shall be set."
-    text-only
+    bits set 40 45
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.273.dadx#sta-aaa-trace-info)
@@ -3242,6 +3242,19 @@ EAP-Finish                      "EAP payload"                              O
 ; Versions: 18.6.0..19.2.0
 "This IE shall be present if the ERP re-authentication is successful."
     present-if Result-Code = DIAMETER_SUCCESS and request/DER-Flags bit ERP-Re-Authentication
+
+
+; Type: Value Table
+; AVP: MIP6-Feature-Vector
+; Kind: bits
+; Section: 5.2.3.3
+; Page: 74
+MIP6_INTEGRATED              = 0
+PMIP6_SUPPORTED              = 40
+ASSIGN_LOCAL_IP              = 43
+MIP4_SUPPORTED               = 44
+OPTIMIZED_IDLE_MODE_MOBILITY = 45
+GTPv2_SUPPORTED              = 46
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.273.dadx#service-selection-labels)
@@ -5604,6 +5617,17 @@ NSWO-Access-Authorization = 1
 ; Page: 155
 ERP_NOT_AUTHORIZED = 0
 ERP_AUTHORIZED     = 1
+
+
+; Type: Value Table
+; AVP: MIP6-Feature-Vector
+; Kind: bits
+; Section: 8.2.3.28
+; Page: 155
+MIP6_INTEGRATED = 0
+PMIP6_SUPPORTED = 40
+MIP4_SUPPORTED  = 44
+GTPv2_SUPPORTED = 46
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.273.dadx#swx-mar-auth-session-state)

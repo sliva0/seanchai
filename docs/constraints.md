@@ -926,10 +926,10 @@ from the value.
 | `absent` | 58: Auth-Session-State in every SWa, STa, SWd, SWm and S6b command but the ASR, whose Auth-Session-State a 3GPP AAA Proxy may set (clauses 5.1.2.2.3, 7.1.2.4.3, 9.1.2.4.4), Authorization-Lifetime and Session-Timeout in SWx's 8 commands, MIP6-Home-Link-Prefix in S6b's MIP6-Agent-Info |
 | reading the request | 17: SAA's Non-3GPP-User-Data as the SAR's Server-Assignment-Type asks, and its UE-Usage-Type as its Supported-Features do, S6b answers' QoS-Resources only after a QoS-Capability, MIP-Session-Key after an MIP-MN-HA-SPI, MIP6-Feature-Vector after a PMIPv6 or GTPv2 request's, no APN-Configuration for an emergency, no success for an RAR asking AUTHORIZE_AUTHENTICATE, STa's AA-Answer's MIP6-Feature-Vector only after the request's, the ERP answer's Key and the first exchange's EAP-Master-Session-Key by the request's DER-Flags (in STa's and SWd's prints), SWa's Mobile-Node-Identifier after a BBF Transport-Access-Type, SWm's subscription data not after an emergency request |
 | `default` | 1: Access-Authorization-Flags in TWAN-Access-Info |
-| `bits` | 20: `only` 14 (a flags AVP's NOTE that undefined bits are cleared, and the selected TWAN-Connection-Mode SCM or MCM in STa's and SWd's answer), `at-most-one` 3 and `at-least-one` 2 (the selected mode one of the two, RAR-Flags' P-CSCF restoration alone), `set` (SWx SAR's Emergency-Indication) |
+| `bits` | 22: `only` 14 (a flags AVP's NOTE that undefined bits are cleared, and the selected TWAN-Connection-Mode SCM or MCM in STa's and SWd's answer), `at-most-one` 3 and `at-least-one` 2 (the selected mode one of the two, RAR-Flags' P-CSCF restoration alone), `set` 3 (SWx SAR's Emergency-Indication, STa's AA-Request's and AA-Answer's MIP6-Feature-Vector PMIP6_SUPPORTED and OPTIMIZED_IDLE_MODE_MOBILITY) |
 | `members` | 18: `only` 7 (Trace-Info in an answer), `at-least-one` 11 (Trace-Info, Access-Network-Info's SSID, IMEI in STa's and SWd's Terminal-Information, the requested connectivity's Connectivity-Flags and PDN-Type, a PGW identity's address or host name) |
 | `unique` | 1: WLAN-Identifier in TWAN-Access-Info, octet for octet |
-| `text-only` | 122 |
+| `text-only` | 120 |
 
 Clause 5.2.3.24's Location-Information, Location-Data and Operator-Name
 are RFC 5580's, its entries of the element registry wherever the document
@@ -964,11 +964,14 @@ TWAN-Access-Info without a WLAN-Identifier), a length a scope cannot tell
 apart (SIP-Authorization's XRES in the answer and RAND and AUTS in the
 synchronization failure's request), an address family's bits (an IPv6
 interface identifier's upper 64 bits zero), the QoS-Profile-Id deep in
-QoS-Resources, and the flags of MIP6-Feature-Vector, whose clause 5.2.3.3
-gives their masks in prose (PMIP6_SUPPORTED bit 40, ASSIGN_LOCAL_IP 43,
-MIP4_SUPPORTED 44, OPTIMIZED_IDLE_MODE_MOBILITY 45, GTPv2_SUPPORTED 46)
-where the corpus holds a bit table of RFC 5447's two and RFC 5779's three
-only: a `bits` rule naming 43 to 46 names a bit no table holds. Five rows'
+QoS-Resources. MIP6-Feature-Vector's flags clause 5.2.3.3 lists each with
+its mask (MIP6_INTEGRATED bit 0, PMIP6_SUPPORTED 40, ASSIGN_LOCAL_IP 43,
+MIP4_SUPPORTED 44, OPTIMIZED_IDLE_MODE_MOBILITY 45, GTPv2_SUPPORTED 46),
+and clause 8.2.3.28 four of them for SWx, are the document's bit tables
+([extractor.md](extractor.md#docx-enumerated-values)), which in its reading
+of the AVP set aside RFC 5447's and RFC 5779's: STa's AA-Request and
+AA-Answer set bits 40 and 45, "the PMIP_SUPPORTED and the
+OPTIMIZED_IDLE_MODE_MOBILITY flags", the clause's PMIP6_SUPPORTED. Five rows'
 AVP the command's ABNF leaves to its `* [ AVP ]` and whose condition is the
 node's (Transport-Access-Type in STa's and SWd's request,
 IMEI-Check-In-VPLMN-Result, AMBR in STa's AA-Answer, AN-Trusted in S6b's

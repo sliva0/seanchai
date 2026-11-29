@@ -1856,6 +1856,19 @@ EAP-Finish                      "EAP payload"                              O
 "ERP Keying Material"           Key                                        C
 
 
+; Type: Value Table
+; AVP: MIP6-Feature-Vector
+; Kind: bits
+; Section: 5.2.3.3
+; Page: 74
+MIP6_INTEGRATED              = 0
+PMIP6_SUPPORTED              = 40
+ASSIGN_LOCAL_IP              = 43
+MIP4_SUPPORTED               = 44
+OPTIMIZED_IDLE_MODE_MOBILITY = 45
+GTPv2_SUPPORTED              = 46
+
+
 ; Type: Enumerated AVP
 ; Name: AN-Trusted
 ; Section: 5.2.3.9
@@ -2554,6 +2567,17 @@ NSWO-Access-Authorization = 1
 ; Page: 155
 ERP_NOT_AUTHORIZED = 0
 ERP_AUTHORIZED     = 1
+
+
+; Type: Value Table
+; AVP: MIP6-Feature-Vector
+; Kind: bits
+; Section: 8.2.3.28
+; Page: 155
+MIP6_INTEGRATED = 0
+PMIP6_SUPPORTED = 40
+MIP4_SUPPORTED  = 44
+GTPv2_SUPPORTED = 46
 
 
 ; Type: Information Elements

@@ -292,6 +292,6 @@ Accepted findings, each cited by `edits/corrections/<SpecRef>.py#<id>`:
 | `reused-body-differs` | clauses printing a format for their interface (TS 29.128, 29.272, 29.273, 29.388); clauses listing allowed member combinations (TS 29.336, 29.337, 29.338); TS 32.299's charging bodies; TS 183 033's `SIP-Auth-Data-Item`; ES 283 026's `Specific-Action` |
 | `reused-extension` | TS 32.299's `OC-OLR`; TS 183 017's `Media-Component-Description` |
 | `reused-row-mismatch` | TS 32.299's `Supported-Features` |
-| `section-mismatch` | misprinted clauses kept as printed (TS 29.214's `PC-Session-Recovery-Status`, TS 29.273's `Trace-Info`); TS 29.273's `MIP6-Agent-Info`; RFC 5778's `MIP6-Auth-Mode` |
+| `section-mismatch` | misprinted clauses kept as printed (TS 29.214's `PC-Session-Recovery-Status`, TS 29.273's `Trace-Info`); TS 29.273's `MIP6-Agent-Info`, and its `MIP6-Feature-Vector`, whose S6b rows cite clauses printing no bit table; RFC 5778's `MIP6-Auth-Mode` |
 | `section-unknown` | RFC 6942's scope over prose clauses 5.2 and 6; oneM2M TS-0004's clause 6.6.3 |
 | `elements-unattached` | TS 29.234's 45 element tables and its result codes table 6.3.3.3, an old copy held for citations; TS 29.328 table 7.1.1, User-Identity's content, which four commands carry |
