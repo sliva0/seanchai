@@ -609,6 +609,15 @@ _ASKED = """\
     occurs 0..2
 
 
+; Type: Interpreted Constraints
+; AVP: Ex-Set
+; Command: Example-Request
+; Section: 6.1.1
+; Versions: 19.0.0
+"Beside an identity, the set holds flags."
+    members at-least-one Example-Flags if Example-Id
+
+
 ; Type: Grouped AVP
 ; Name: Ex-One
 ; Section: 6.3.14
@@ -720,6 +729,8 @@ Ex-Pair ::= < AVP header: 11 10415 >
 ; Versions: 19.0.0
 "It is not sent with mode 2."
     excludes Ex-Pair/Example-Mode = 2
+"Mode 3 holds its tags alone."
+    members only Example-Mode Example-Tag if Ex-Pair/Example-Mode = 3
 
 
 ; Type: AVP Table
@@ -828,6 +839,19 @@ def test_an_answer_reading_its_request_is_sent_with_it(asked):
             for node in vector.tree:
                 if node.name == "Ex-One":
                     assert len(node.children) == 1, vector.id
+    # A members rule under conditions: on the command's siblings, and on a
+    # path from the grouped AVP itself.
+    (flags,) = [v for v in found.vectors if "/constraint-members/Ex-Set/" in v.id]
+    assert flags.id == "16777999/EXR/negative/constraint-members/Ex-Set/6.1.1"
+    assert any(node.name == "Example-Id" for node in flags.tree)
+    (bare,) = [node for node in flags.tree if node.name == "Ex-Set"]
+    assert not bare.children
+    (alone,) = [v for v in found.vectors if "/constraint-members/Ex-Pair/" in v.id]
+    (pair,) = [node for node in alone.tree if node.name == "Ex-Pair"]
+    assert {node.name: node.data for node in pair.children}["Example-Mode"] == (
+        "00000003"
+    )
+    assert any(node.name == "Example-Count" for node in pair.children)
     # A pair shares its identifiers, which no other vector's are.
     identifiers = [bytes.fromhex(v.octets)[12:20] for v in found.vectors]
     assert len(set(identifiers)) == len(identifiers)

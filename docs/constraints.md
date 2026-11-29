@@ -90,7 +90,7 @@ TS 29.272's file prints it:
 | `excludes` | `excludes Other-AVP` | no condition holds when the AVP is present |
 | `default` | `default FALSE`, `default 0` | (what an absent AVP is read as) |
 | `bits` | `bits at-most-one 3 6`, `bits at-least-one 0 1`, `bits set 1`, `bits clear 4 5 6 7`, `bits only 9` | of these bits of the AVP's own value, at most one is set, at least one, each is set, each is clear, or none but these is set |
-| `members` | `members at-least-one SCEF-Reference-ID SCEF-Reference-ID-Ext`, `members only IMEI Software-Version`, `members at-most-one Redirect-Address-IPAddress Redirect-Address-URL`, `members exactly-one Auth-Application-Id Acct-Application-Id` | of the grouped AVP's members, at least one of these is present (one name: it is), none but these, one instance of these at most, or exactly one, every instance counted |
+| `members` | `members at-least-one SCEF-Reference-ID SCEF-Reference-ID-Ext`, `members only IMEI Software-Version`, `members at-most-one Redirect-Address-IPAddress Redirect-Address-URL`, `members exactly-one Auth-Application-Id Acct-Application-Id`, `members only Final-Unit-Action if QoS-Final-Unit-Indication/Final-Unit-Action = TERMINATE` | of the grouped AVP's members, at least one of these is present (one name: it is), none but these, one instance of these at most, or exactly one, every instance counted; after `if`, where one of the conditions holds |
 | `occurs` | `occurs 0..2`, `occurs 1 if Content-Version` | the block's scope, which it needs, holds the AVP so many times, where one of its conditions holds or with none always |
 | `unique` | `unique` | no two of the `; Within:` grouped AVPs beside each other hold the AVP with the same value |
 | `values` | `values 1 if Monitoring-Type = 1` | the integer value is one of these when a condition holds |
@@ -1293,12 +1293,12 @@ contradicts. Rf's commands print once under 3 and Ro's once under 4.
 | `length` | 1: SM-Status, 1 octet |
 | `range` | 7: Acct-Application-Id 3 in ACR and ACA, Auth-Application-Id 4 in CCR, CCA and RAR, Vendor-Specific-Application-Id's Vendor-Id 10415, PDP-Address-Prefix-Length 0 to 128 |
 | `exclude` | 1: a Multiple-Services-Credit-Control's Reporting-Reason, none of the values one quota type's Used-Service-Unit carries |
-| `requires`, `present-if`, `absent-if`, `excludes` | 7, 7, 2, 11 |
+| `requires`, `present-if`, `absent-if`, `excludes` | 7, 7, 2, 10 |
 | `absent` | 6: Reporting-Reason at the level of each command |
 | `values` | 11: an ACA's Accounting-Record-Type and a CCA's CC-Request-Type the request's, in clauses 6.1.1, 6.1.2 and 6.3.3 to 6.3.5's flows |
 | reading the request | 13: the 11 `values` rules, and the initial ACA's and CCA's Supported-Features with DIAMETER_ERROR_FEATURE_UNSUPPORTED |
 | `default` | 14 |
-| `members` | 4, each `at-least-one`: Address-Domain, Basic-Service-Code, Offline-Charging's Multiple-Services-Credit-Control's Rating-Group, 3GPP-OC-Specific-Reduction's rating group or request type |
+| `members` | 5: `at-least-one` 4, Address-Domain, Basic-Service-Code, Offline-Charging's Multiple-Services-Credit-Control's Rating-Group, 3GPP-OC-Specific-Reduction's rating group or request type, and `only` under a condition, RFC 4006's Final-Unit-Indication's Final-Unit-Action with TERMINATE (clause 6.5.3) |
 | `text-only` | 45, one of them the Supported-Features Vendor-Id |
 
 Most checked rules are defaults ("If this AVP is not present, this means
@@ -1311,7 +1311,8 @@ holding no Quota-Holding-Time, which "may only occur in a CCA command"
 REPORTING_AREA carrying the area's identifier and status in its
 PS-Information (clause 7.2.236) are read on the CCR through paths into the
 AVPs holding them, and RFC 4006's Final-Unit-Indication with TERMINATE
-holding nothing else (clause 6.5.3) through paths from the AVP itself. The
+holding nothing else (clause 6.5.3) as a `members only` under a condition
+on a path from the AVP itself. The
 flows of clauses 6.1.1, 6.1.2 and 6.3.3 to 6.3.5 give an answer the record
 or request type of its request, held to a success's answer where the step
 says nothing of an error's; the refund's answer carries "the related result
@@ -1872,7 +1873,8 @@ prints do.
 | `default` | 1: MBMS-User-Data-Mode-Indication Unicast |
 | `values` | 1: the heartbeat RAA's MBMS-StartStop-Indication HEARTBEAT |
 | `bits` | 2, each `only`: MBMS-Flags, Diagnostic-Info |
-| `text-only` | 30, 2 of them SGmb's Supported-Features Vendor-Id |
+| `members` | 1: `only` under a condition, a session start's QoS-Information, its four members applicable to the MBMS bearer service, in SGmb's RAR with MBMS-StartStop-Indication START (clause 20.4.1) |
+| `text-only` | 29, 2 of them SGmb's Supported-Features Vendor-Id |
 
 The sub-attributes' blocks with no scope hold wherever a document reads
 the AVP, TS 29.212's, 29.214's and 32.299's among them, but where a
@@ -1939,8 +1941,7 @@ first octet, MBMS-Required-QoS's octets in a UTF8String, TMGI's MCC and MNC
 in an element whose header octets the AVP may or may not carry, a session
 update's MBMS-Time-To-Data-Transfer "with the value set to 0", an
 OctetString's octet no rule holds under a condition, and MBMS-Service-Area's
-codes each present once. A session start's QoS-Information members (20.4.1)
-would need a `members only` of one procedure's RAR. An update's RAR holding
+codes each present once. An update's RAR holding
 an MBMS-Cell-List is not held to its MBMS-Service-Area: the clause has "the
 other bold marked AVPs", the cell list among them, included as the session
 start gave them, so an update may repeat an unchanged list.
@@ -2289,7 +2290,8 @@ CCR or CCA binds RFC 4006's print alone, and one in every answer
 | `present-if` | 10: Failed-AVP with DIAMETER_RATING_FAILED in every answer (sections 4.1.3, 8.43, 9.2), the CCR's Service-Identifier for a PRICE_ENQUIRY, its Subscription-Id for a CHECK_BALANCE and its Requested-Action for an EVENT_REQUEST, the CCA's Cost-Information and Check-Balance-Result in a successful answer to a PRICE_ENQUIRY and a CHECK_BALANCE (6.1, 6.2), Final-Unit-Indication's Redirect-Server for REDIRECT (8.34, 8.37) |
 | `requires` | 1: the CCA's Check-Balance-Result answering a CHECK_BALANCE, "applicable only" there (8.6) |
 | `absent-if` | 3: the CCR's Multiple-Services-Credit-Control without a Requested-Service-Unit in an INITIAL_REQUEST (5.2, 8.16), or holding a Tariff-Change-Usage |
-| `excludes` | 2: Final-Unit-Indication with TERMINATE holding nothing else, a G-S-U-Pool-Reference's unit type absent from its Granted-Service-Unit |
+| `excludes` | 1: a G-S-U-Pool-Reference's unit type absent from its Granted-Service-Unit |
+| `members` | 1: `only` under a condition, Final-Unit-Indication's Final-Unit-Action with TERMINATE (8.34) |
 | `values` | 4: the CCR's CC-Request-Type EVENT_REQUEST for a PRICE_ENQUIRY, a CHECK_BALANCE, a DIRECT_DEBITING and a REFUND_ACCOUNT |
 | `default` | 4: CC-Session-Failover, Credit-Control-Failure-Handling, Direct-Debiting-Failure-Handling, Exponent within Unit-Value |
 | `absent` | 26: table 10.1's "0" cells |
@@ -2392,8 +2394,8 @@ names `; Versions:`.
 | `present-if` | 12: RFC 4006's ten, the CCR's Subscription-Id for a CHECK_BALANCE only where it holds no Subscription-Id-Extension, and QoS-Final-Unit-Indication's Redirect-Server-Extension for REDIRECT (8.64, 8.68) |
 | `requires` | 1: as RFC 4006's, the CCA's Check-Balance-Result (8.6) |
 | `absent-if` | 2: the CCR's Multiple-Services-Credit-Control without a Requested-Service-Unit in an INITIAL_REQUEST (5.2, 8.16) |
-| `excludes` | 7: Final-Unit-Indication and QoS-Final-Unit-Indication with TERMINATE holding nothing else, a G-S-U-Pool-Reference's unit type absent from its Granted-Service-Unit, and the members of User-Equipment-Info-Extension two at a time (4) |
-| `members` | 2: `at-most-one`, Subscription-Id-Extension's and Redirect-Server-Extension's members (8.58, 8.64) |
+| `excludes` | 5: a G-S-U-Pool-Reference's unit type absent from its Granted-Service-Unit, and the members of User-Equipment-Info-Extension two at a time (4) |
+| `members` | 4: `at-most-one`, Subscription-Id-Extension's and Redirect-Server-Extension's members (8.58, 8.64), and `only` under a condition, Final-Unit-Indication's and QoS-Final-Unit-Indication's Final-Unit-Action with TERMINATE (8.34, 8.68), the latter's `* [ AVP ]` members too |
 | `values` | 4: as RFC 4006's |
 | `default` | 4: as RFC 4006's |
 | `absent` | 29: table 10.1's "0" cells |
@@ -2412,11 +2414,11 @@ defined later, nor that no named member stands beside the one the `[ AVP ]`
 carries, which no rule counts. User-Equipment-Info-Extension's is read member by
 member against those after it, `excludes` within it: TS 29.212 and TS 29.214
 read the grouped AVP in blocks of their own, which set aside a rule of this
-document's on it, and keep its members'. Nor does any rule keep out of a
-QoS-Final-Unit-Indication with TERMINATE the AVPs its `* [ AVP ]` admits
-(section 8.68), which a `members only` would hold whatever the
-Final-Unit-Action: its exclusions name the members its body
-prints. The MAC and the modified EUI-64 of
+document's on it, and keep its members'. A Final-Unit-Indication or
+QoS-Final-Unit-Indication with TERMINATE holds its Final-Unit-Action alone
+(sections 8.34, 8.68), a `members only` under a condition on a path from
+the AVP itself, which keeps out what the latter's `* [ AVP ]` admits too.
+The MAC and the modified EUI-64 of
 User-Equipment-Info-Extension are RFC 5777's and RFC 4291's elements, its
 EUI-64 the clause's own 64 bits, and its IMEI and IMEISV TS 23.003's,
 whose digits neither document says how an OctetString carries.

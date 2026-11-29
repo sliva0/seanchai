@@ -675,7 +675,7 @@ Final-Unit-Indication ::= < AVP header: 430 >
 ; Section: 8.34
 ; Page: 71
 "If the Final-Unit-Action AVP is set to TERMINATE, no other AVPs MUST be present."
-    excludes Final-Unit-Action = TERMINATE and Restriction-Filter-Rule or Final-Unit-Action = TERMINATE and Filter-Id or Final-Unit-Action = TERMINATE and Redirect-Server
+    members only Final-Unit-Action if Final-Unit-Indication/Final-Unit-Action = TERMINATE
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4006.dadx#final-unit-indication-restrict-access-filters)

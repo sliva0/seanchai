@@ -1055,9 +1055,8 @@
     text-only
 
 
-;; A session start's QoS-Information: which members apply for the MBMS
-;; bearer service no `members only` holds of one procedure's RAR, and one
-;; for every RAR would bind TS 29.212's AVP elsewhere.
+;; A session start's QoS-Information, its RAR's MBMS-StartStop-Indication
+;; START: the members applicable for the MBMS bearer service alone.
 ; Type: Interpreted Constraints
 ; Id: sgmb-rar-qos-information-members
 ; AVP: QoS-Information
@@ -1066,7 +1065,7 @@
 ; Section: 20.4.1
 ; Versions: 18.1.0..19.1.0
 "For the MBMS Session Start procedure, the Qos-Information AVP indicates the QoS that is required for the MBMS bearer service for the actual MBMS session. Only the QoS-Class-Identifier AVP, Max-Requested-Bandwidth-DL AVP, Guaranteed-Bitrate-DL AVP and Allocation-Retention-Priority AVP within the QoS-Information AVP are applicable for the MBMS bearer service."
-    text-only
+    members only QoS-Class-Identifier Max-Requested-Bandwidth-DL Guaranteed-Bitrate-DL Allocation-Retention-Priority if MBMS-StartStop-Indication = START
 
 
 ; Type: Interpreted Constraints

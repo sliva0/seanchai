@@ -208,7 +208,8 @@ class Rule(_Model):
     `bits`: `relation` (`at-most-one`, `at-least-one`, `set`, `clear`,
     `only`) of the AVP's own `bits`, by number. `members`: `relation`
     (`at-least-one`, `only`, `at-most-one`, `exactly-one`, the last two
-    counting instances) of the grouped AVP's `members`, by name. `occurs`:
+    counting instances) of the grouped AVP's `members`, by name, and
+    `conditions`, empty or alternatives as a predicate's. `occurs`:
     `low` and `high`, the instances of the AVP each instance of the scope
     holds, and `conditions`, empty or alternatives as a predicate's, one of
     which holds where the rule does.
@@ -1029,6 +1030,9 @@ def _rule(rule: ast.ConstraintRule) -> Rule:
             fields |= {"relation": rule.relation, "bits": rule.bits}
         case ast.MembersRule():
             fields |= {"relation": rule.relation, "members": rule.members}
+            fields["conditions"] = tuple(
+                tuple(map(_condition, conjunction)) for conjunction in rule.conditions
+            )
         case ast.OccursRule():
             fields |= {"low": rule.low, "high": rule.high}
             fields["conditions"] = tuple(

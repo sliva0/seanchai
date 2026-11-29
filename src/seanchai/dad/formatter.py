@@ -755,7 +755,10 @@ def constraint_rule(rule: ast.ConstraintRule, separator: str = ", ") -> str:
         case ast.BitsRule():
             return f"bits {rule.relation} {' '.join(map(str, rule.bits))}"
         case ast.MembersRule():
-            return f"members {rule.relation} {' '.join(rule.members)}"
+            text = f"members {rule.relation} {' '.join(rule.members)}"
+            if rule.conditions:
+                text += f" if {conditions(rule.conditions, separator)}"
+            return text
         case ast.UniqueRule():
             return "unique"
         case ast.OccursRule():

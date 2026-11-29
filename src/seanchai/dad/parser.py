@@ -1121,7 +1121,8 @@ _DEFAULT_RE = re.compile(rf"^default (?P<value>{_NAME_OR_NUMBER})$")
 _BITS_RE = re.compile(r"^bits (?P<relation>[a-z-]+) (?P<bits>[0-9]+(?: [0-9]+)*)$")
 _MEMBERS_RE = re.compile(
     r"^members (?P<relation>[a-z-]+)"
-    r" (?P<members>[A-Za-z0-9][A-Za-z0-9_-]*(?: [A-Za-z0-9][A-Za-z0-9_-]*)*)$"
+    r" (?P<members>[A-Za-z0-9][A-Za-z0-9_-]*(?: (?!if )[A-Za-z0-9][A-Za-z0-9_-]*)*)"
+    r"(?: if (?P<conditions>.+))?$"
 )
 _VALUES_RE = re.compile(
     r"^values (?P<values>-?[0-9]+(?:, -?[0-9]+)*) if (?P<conditions>.+)$"
@@ -1375,6 +1376,9 @@ def _constraint_rule(text: str, lineno: int) -> ast.ConstraintRule:
             return ast.MembersRule(
                 relation=relations[match["relation"]],
                 members=tuple(match["members"].split()),
+                conditions=()
+                if match["conditions"] is None
+                else _conditions(match["conditions"], lineno),
             )
         if match := _OCCURS_RE.match(text):
             low, high = _bounds(match)

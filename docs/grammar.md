@@ -873,7 +873,10 @@ them (TS 29.272 clauses 7.3.35 and 5.2.2.2.1):
 - `members` is a rule on the members a grouped AVP holds: at least one of
   them present (one name: it is present), none but them (`only`), one
   instance of them at most (`at-most-one`), or exactly one
-  (`exactly-one`), every instance counted.
+  (`exactly-one`), every instance counted; after `if`, conditions as a
+  predicate's, reading no request, one of which holds where the rule does:
+  `members only Final-Unit-Action if
+  Final-Unit-Indication/Final-Unit-Action = TERMINATE`.
 - `occurs` bounds how many instances of the AVP each instance of the scope
   holds, as `range` bounds a value, a single number for both bounds and
   `*` for no high one: `occurs 0..2`; after `if`, conditions as a

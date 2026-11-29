@@ -1920,7 +1920,7 @@ DIAMETER_ERROR_UNKNOWN_MBMS_BEARER_SERVICE = 5122 ; 19.5.2
 ; Page: 168
 ; Versions: 18.1.0..19.1.0
 "For the MBMS Session Start procedure, the Qos-Information AVP indicates the QoS that is required for the MBMS bearer service for the actual MBMS session. Only the QoS-Class-Identifier AVP, Max-Requested-Bandwidth-DL AVP, Guaranteed-Bitrate-DL AVP and Allocation-Retention-Priority AVP within the QoS-Information AVP are applicable for the MBMS bearer service."
-    text-only
+    members only QoS-Class-Identifier Max-Requested-Bandwidth-DL Guaranteed-Bitrate-DL Allocation-Retention-Priority if MBMS-StartStop-Indication = START
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.061.dadx#sgmb-rar-update-session-duration)

@@ -100,7 +100,8 @@ Wireshark's own dictionary and decoding play no part. Section numbers are RFC
   or characters, a range, an excluded value, an encoding, another document's
   element as far as the element registry reads it
   ([constraints.md](constraints.md#elements)), a rule on the AVP's own bits, the
-  members a grouped AVP holds (`constraint-length`, `-range`, `-exclude`,
+  members a grouped AVP holds, counted where the rule counts and where its
+  condition holds (`constraint-length`, `-range`, `-exclude`,
   `-encoding`, `-element`, `-bits`, `-members`), for the AVP wherever its
   reading's document reads it and as a member of the command or grouped AVP
   holding it, a grouped AVP's rules read for one application

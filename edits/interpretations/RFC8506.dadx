@@ -423,7 +423,7 @@
 ; AVP: Final-Unit-Indication
 ; Section: 8.34
 "If the Final-Unit-Action AVP is set to TERMINATE, the Final-Unit-Indication group AVP MUST NOT contain any other AVPs."
-    excludes Final-Unit-Action = TERMINATE and Restriction-Filter-Rule or Final-Unit-Action = TERMINATE and Filter-Id or Final-Unit-Action = TERMINATE and Redirect-Server
+    members only Final-Unit-Action if Final-Unit-Indication/Final-Unit-Action = TERMINATE
 
 
 ;; Section 5.6.3 has the server configurable to send the filters, or none
@@ -722,14 +722,14 @@
     text-only
 
 
-;; The AVPs the body's * [ AVP ] admits beside a TERMINATE no rule names:
-;; a members only rule holds whatever the Final-Unit-Action.
+;; Of a TERMINATE, the members its body prints and those its * [ AVP ]
+;; admits alike.
 ; Type: Interpreted Constraints
 ; Id: qos-final-unit-indication-terminate
 ; AVP: QoS-Final-Unit-Indication
 ; Section: 8.68
 "If the Final-Unit-Action AVP is set to TERMINATE, the QoS-Final-Unit-Indication group AVP MUST NOT contain any other AVPs."
-    excludes Final-Unit-Action = TERMINATE and Filter-Rule or Final-Unit-Action = TERMINATE and Filter-Id or Final-Unit-Action = TERMINATE and Redirect-Server-Extension
+    members only Final-Unit-Action if QoS-Final-Unit-Indication/Final-Unit-Action = TERMINATE
 
 
 ; Type: Interpreted Constraints

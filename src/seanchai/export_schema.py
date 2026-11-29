@@ -435,7 +435,8 @@ class ConstraintRule(_Model):
     `absent-if`, `requires` and `excludes` their `conditions`, alternatives,
     each conditions joined by `and`;
     `default` its `value`; `bits` its `relation` and `bits`; `members` its
-    `relation` and `members`; `values` its `values` and `conditions`;
+    `relation`, `members` and `conditions`, none where it always holds;
+    `values` its `values` and `conditions`;
     `equals` its `reference`; `occurs` its `low`, `high` and `conditions`,
     none where it always holds; `unique`, `absent`, `present` and
     `text-only` nothing."""

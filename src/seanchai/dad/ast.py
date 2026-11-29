@@ -1885,16 +1885,26 @@ class MembersRule(Node):
     contain exactly one", where the body's `* [ AVP ]` may hold the one);
     `exactly-one`: one instance of them, neither none nor two ("MUST contain
     exactly one of either Auth-Application-Id or Acct-Application-Id", RFC
-    6733 section 6.11)."""
+    6733 section 6.11). With `conditions`, only where one of them holds, a
+    predicate's, reading no request: "If the Final-Unit-Action AVP is set
+    to TERMINATE, the QoS-Final-Unit-Indication group AVP MUST NOT contain
+    any other AVPs" (RFC 8506 section 8.68)."""
 
     kind: Literal["members"] = "members"
     relation: MembersRelation
     members: Annotated[tuple[AvpName, ...], Field(min_length=1)]
+    conditions: tuple[Conjunction, ...] = ()
 
     @pydantic.model_validator(mode="after")
     def _distinct(self) -> MembersRule:
         if len(set(self.members)) != len(self.members):
             raise ValueError(f"members {list(self.members)} names a member twice")
+        if any(
+            each.root is not None or isinstance(each.value, Reference)
+            for conjunction in self.conditions
+            for each in conjunction
+        ):
+            raise ValueError("a members rule's conditions read no request")
         return self
 
 
@@ -2014,8 +2024,9 @@ ConstraintRule = Annotated[
 
 def conditions_of(rule: ConstraintRule) -> tuple[Condition, ...]:
     """Every condition a rule tests, of each of its alternatives: a
-    predicate's, a `values` or an `occurs` rule's, none for another kind."""
-    if isinstance(rule, PredicateRule | ValuesRule | OccursRule):
+    predicate's, a `values`, `occurs` or `members` rule's, none for another
+    kind."""
+    if isinstance(rule, PredicateRule | ValuesRule | OccursRule | MembersRule):
         return tuple(each for conjunction in rule.conditions for each in conjunction)
     return ()
 

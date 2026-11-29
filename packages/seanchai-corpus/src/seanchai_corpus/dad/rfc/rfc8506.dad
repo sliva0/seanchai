@@ -697,7 +697,7 @@ Final-Unit-Indication ::= < AVP header: 430 >
 ; Section: 8.34
 ; Page: 76
 "If the Final-Unit-Action AVP is set to TERMINATE, the Final-Unit-Indication group AVP MUST NOT contain any other AVPs."
-    excludes Final-Unit-Action = TERMINATE and Restriction-Filter-Rule or Final-Unit-Action = TERMINATE and Filter-Id or Final-Unit-Action = TERMINATE and Redirect-Server
+    members only Final-Unit-Action if Final-Unit-Indication/Final-Unit-Action = TERMINATE
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#final-unit-indication-restrict-access-filters)
@@ -1111,7 +1111,7 @@ QoS-Final-Unit-Indication ::= < AVP header: 669 >
 ; Section: 8.68
 ; Page: 89
 "If the Final-Unit-Action AVP is set to TERMINATE, the QoS-Final-Unit-Indication group AVP MUST NOT contain any other AVPs."
-    excludes Final-Unit-Action = TERMINATE and Filter-Rule or Final-Unit-Action = TERMINATE and Filter-Id or Final-Unit-Action = TERMINATE and Redirect-Server-Extension
+    members only Final-Unit-Action if QoS-Final-Unit-Indication/Final-Unit-Action = TERMINATE
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#qos-final-unit-indication-redirect)

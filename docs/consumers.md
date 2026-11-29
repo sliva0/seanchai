@@ -314,14 +314,14 @@ conflicts[]        vendor_id, code, defining, fields, obsolete,
   [constraints.md](constraints.md#codecs)), a predicate's
   `conditions`, alternatives each a list of conditions that must all hold,
   a default's `value`, a bits rule's `relation` and `bits`, a members rule's
-  `relation` (`at-least-one`, `only`, `at-most-one`, `exactly-one`) and
-  `members`, a values rule's `values` and `conditions`, an occurs rule's `low`,
-  `high` (null for no bound) and `conditions`, empty where it always holds, and
-  an equals rule's `reference`; `unique`, `absent` and `present` have none. A
-  condition names its AVP by `root` and `path`: `path` the names from the
-  constraint's scope down to it, through the grouped AVPs it names, `root` null
-  for a sibling or `request` for a member of the request the answer answers,
-  printed at the constraint's
+  `relation` (`at-least-one`, `only`, `at-most-one`, `exactly-one`), `members`
+  and `conditions`, empty where it always holds, a values rule's `values` and
+  `conditions`, an occurs rule's `low`, `high` (null for no bound) and
+  `conditions`, empty where it always holds, and an equals rule's `reference`;
+  `unique`, `absent` and `present` have none. A condition names its AVP by
+  `root` and `path`: `path` the names from the constraint's scope down to it,
+  through the grouped AVPs it names, `root` null for a sibling or `request` for
+  a member of the request the answer answers, printed at the constraint's
   `request_section`; it has `value` (a number, a name, or a reference,
   `root` and `path`, to the AVP whose value it tests against), `values`
   (an `in` list, one of whose values it holds: each a number, a name, or a

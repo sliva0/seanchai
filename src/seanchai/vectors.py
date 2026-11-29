@@ -756,7 +756,9 @@ class _Builder:
             inner = self.scope_of(avp)
             node.children = self.body(inner, maximal, (*path, avp.id))
             rules = self.rules_for(avp, scope, member.name if member else avp.name)
-            self.hold_members(inner, node.children, rules, (*path, avp.id))
+            self.hold_members(
+                inner, node.children, rules, (*path, avp.id), node, maximal
+            )
             return node
         payload = _payload(
             avp,
@@ -775,12 +777,23 @@ class _Builder:
         children: list[_Avp],
         rules: Sequence[dictionary.Rule],
         path: tuple[str, ...],
+        node: _Avp | None = None,
+        maximal: bool = False,
     ) -> None:
         """Mend what the `members` rules among `rules` say of a grouped AVP's
         `children`: add a member one of which must be there, drop one that
-        may not."""
+        may not. A rule under conditions on `node`'s own members is mended
+        where they hold, and one under its siblings' always, which they
+        cannot be read of here. A maximal message's node rather has the
+        value its own members' conditions test changed, so that they fail
+        and it keeps every member."""
         for rule in rules:
             if rule.kind != "members":
+                continue
+            if node is not None and (
+                not self.members_apply(rule, node, None)
+                or (maximal and self.fail_own(node, rule))
+            ):
                 continue
             if rule.relation is ast.BitsRelation.ONLY:
                 for child in children:
@@ -838,6 +851,71 @@ class _Builder:
                     break
                 else:
                     raise _Unbuildable(f"none of {', '.join(rule.members)} is built")
+
+    def members_apply(
+        self, rule: dictionary.Rule, node: _Avp, run: Sequence[_Avp] | None
+    ) -> bool:
+        """Whether a `members` rule holds of grouped `node` in `run`, its
+        siblings: one with no conditions always; with `run` unknown, one
+        whose conditions read only paths from the node is read of it, and
+        another taken to hold."""
+        if not rule.conditions:
+            return True
+        own = node.member.name if node.member else node.avp.name
+        if run is None:
+            if any(c.path[0] != own for c in _terms(rule)):
+                return True
+            run = [node]
+        return self.alternatives(
+            [n for n in run if n.avp.name != node.avp.name or n is node],
+            rule.conditions,
+        )
+
+    def fail_own(self, node: _Avp, rule: dictionary.Rule) -> bool:
+        """Make each alternative of a `members` rule's conditions fail of
+        grouped `node`, where it tests the value of one of the node's own
+        members through a path from it, by giving that member another value
+        its rules and the node's predicates keep. Whether it could."""
+        own = node.member.name if node.member else node.avp.name
+        inner = self.scope_of(node.avp)
+        if not rule.conditions or any(
+            c.path[0] != own or len(c.path) != 2 for c in _terms(rule)
+        ):
+            return False
+        for conjunction in rule.conditions:
+            if not all(self.condition([node], c) != c.negated for c in conjunction):
+                continue
+            for c in conjunction:
+                child = next(
+                    (n for n in node.children if n.avp.name == c.path[1]), None
+                )
+                if (
+                    c.negated
+                    or child is None
+                    or child.payload is None
+                    or (c.value is None and c.bit is None and not c.values)
+                ):
+                    continue
+                name = child.member.name if child.member else child.avp.name
+                rules = _value_rules(self.rules_for(child.avp, inner, name))
+                codec = _codec_of(rules)
+                good = child.payload
+                for payload in _variants(child.avp, good):
+                    if not all(
+                        _holds(r, payload, child.avp.data_type, codec) for r in rules
+                    ):
+                        continue
+                    child.payload = payload
+                    if not self.condition([node], c) and not self.broken(
+                        inner, node.children
+                    ):
+                        break
+                    child.payload = good
+                if child.payload != good:
+                    break
+            else:
+                return False
+        return True
 
     def vary(self, nodes: list[_Avp]) -> None:
         """Give each repeated grouped AVP of `nodes` its own value of a member
@@ -2516,6 +2594,16 @@ class _Negatives:
                             continue
                         trial = message.copy()
                         target, outer, run = list(self.each_grouped(trial))[index]
+                        # A rule under conditions, made to hold: on the
+                        # siblings, or on a path from the AVP itself.
+                        if rule.conditions and not (
+                            all(
+                                self.make_hold(run, c, outer)
+                                for c in rule.conditions[0]
+                            )
+                            and self.builder.members_apply(rule, target, run)
+                        ):
+                            continue
                         # Breaking the rule must keep the predicates of the
                         # run holding the AVP whose paths reach into it: TS
                         # 29.336's CIR requires its User-Identifier to hold
@@ -2551,7 +2639,7 @@ class _Negatives:
                             # a member breaks a `members only` of TS 29.214's
                             # Media-Component-Description in
                             # Acceptable-Service-Info.
-                            if broke and self.members_hold(target, held):
+                            if broke and self.members_hold(target, held, run):
                                 done.add(key)
                                 self.emit(
                                     trial,
@@ -2566,39 +2654,44 @@ class _Negatives:
     def all_members_hold(self, message: _Message) -> bool:
         """Whether each grouped AVP of `message` keeps the `members` rules on
         it, its own and its scope's."""
-        for node, scope, _ in self.each_grouped(message):
+        for node, scope, run in self.each_grouped(message):
             name = node.member.name if node.member else node.avp.name
             held = [*self.builder.own.get(node.avp.id, ()), *scope.rules.get(name, ())]
-            if not self.members_hold(node, held):
+            if not self.members_hold(node, held, run):
                 return False
         return True
 
-    def members_hold(self, node: _Avp, held: Sequence[dictionary.Constraint]) -> bool:
+    def members_hold(
+        self,
+        node: _Avp,
+        held: Sequence[dictionary.Constraint],
+        run: Sequence[_Avp] | None = None,
+    ) -> bool:
         """Whether grouped `node`'s members keep the `members` rules of
-        `held`, the constraints on the node itself."""
+        `held`, the constraints on the node itself, those under conditions
+        where they hold of `run`, the node's siblings."""
+        return all(
+            self.members_kept(node, rule)
+            for each in held
+            for reading in each.readings
+            for rule in reading.rules
+            if rule.kind == "members" and self.builder.members_apply(rule, node, run)
+        )
+
+    def members_kept(self, node: _Avp, rule: dictionary.Rule) -> bool:
+        """Whether grouped `node`'s members keep a `members` rule, whatever
+        its conditions."""
         names = {c.member.name for c in node.children if c.member}
-        for each in held:
-            for reading in each.readings:
-                for rule in reading.rules:
-                    if rule.kind != "members":
-                        continue
-                    count = sum(
-                        1
-                        for c in node.children
-                        if c.member and c.member.name in rule.members
-                    )
-                    if rule.relation is ast.BitsRelation.ONLY:
-                        if not names <= set(rule.members):
-                            return False
-                    elif rule.relation is ast.BitsRelation.AT_MOST_ONE:
-                        if count > 1:
-                            return False
-                    elif rule.relation is ast.BitsRelation.EXACTLY_ONE:
-                        if count != 1:
-                            return False
-                    elif not count:
-                        return False
-        return True
+        count = sum(
+            1 for c in node.children if c.member and c.member.name in rule.members
+        )
+        if rule.relation is ast.BitsRelation.ONLY:
+            return names <= set(rule.members)
+        if rule.relation is ast.BitsRelation.AT_MOST_ONE:
+            return count <= 1
+        if rule.relation is ast.BitsRelation.EXACTLY_ONE:
+            return count == 1
+        return count > 0
 
     def inner_holds(self, scope: _Scope, children: Sequence[_Avp]) -> bool:
         """Whether `children` keep their body's counts and predicates."""
@@ -2615,8 +2708,11 @@ class _Negatives:
         return not self.builder.broken(scope, children)
 
     def break_members(self, node: _Avp, inner: _Scope, rule: dictionary.Rule) -> bool:
-        """Break a members rule in grouped `node`, and nothing else."""
+        """Break a members rule in grouped `node`, and nothing else: its
+        conditions made to hold may have broken it already."""
         children = node.children
+        if not self.members_kept(node, rule):
+            return self.inner_holds(inner, children)
         if rule.relation in (
             ast.BitsRelation.AT_MOST_ONE,
             ast.BitsRelation.EXACTLY_ONE,
@@ -3694,16 +3790,18 @@ def _rule_text(rule: dictionary.Rule) -> str:
         return f"encoding {rule.codec}"
     if rule.kind == "bits":
         return f"bits {rule.relation} {' '.join(map(str, rule.bits))}"
-    if rule.kind == "members":
-        return f"members {rule.relation} {' '.join(rule.members)}"
-    if rule.kind in ("unique", "absent", "present"):
-        return rule.kind
-    if rule.kind == "occurs":
-        text = f"occurs {_span(rule.low, rule.high)}"
+    if rule.kind in ("members", "occurs"):
+        text = (
+            f"members {rule.relation} {' '.join(rule.members)}"
+            if rule.kind == "members"
+            else f"occurs {_span(rule.low, rule.high)}"
+        )
         if not rule.conditions:
             return text
         rule = rule.model_copy(update={"kind": "present-if"})
         return f"{text} if {_rule_text(rule).removeprefix('present-if ')}"
+    if rule.kind in ("unique", "absent", "present"):
+        return rule.kind
     if rule.kind == "equals" and rule.reference is not None:
         return f"equals {_path(rule.reference)}"
     conditions = " or ".join(

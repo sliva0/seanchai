@@ -514,7 +514,8 @@ end
 -- restrictions `f` (`ip_filter_problem`), an element's `e`, its
 -- entry's number in the rules' `elements` (`element_problem`), a bits rule's
 -- relation `r` and bits `b`, a members rule's `r` and member identities `m`,
--- a unique rule's member identity `i`, an occurs rule's `lo`, `hi` and,
+-- a members rule's conditions `c` where it holds under some, a unique
+-- rule's member identity `i`, an occurs rule's `lo`, `hi` and,
 -- where it has any, its conditions `c`, a predicate's `c`, conditions on
 -- siblings {avp=identity, t=text, v=value or b=bit or r=another AVP, n=true
 -- where negated}, alternatives of conditions `and` joins, and a
@@ -1354,13 +1355,22 @@ local function check_constraints(ctx, avp, reading, path, scoped)
         elseif rule.k == "absent" and list == lists[1] then
           -- Wherever the document reads it; a scope's own, the predicates'.
           problem = "not allowed"
+        elseif rule.k == "members" and reading.type == "Grouped" then
+          -- Under conditions, a block with no scope's on paths from the AVP
+          -- itself; a scope's, on its siblings, the predicates'.
+          local holds = not rule.c
+          if rule.c and list == lists[1] then
+            local identity = avp.vendor .. ":" .. avp.code
+            holds = alternatives_hold(ctx, { [identity] = { avp } }, rule.c)
+          end
+          if holds then
+            problem, detail = members_problem(ctx, avp, reading, rule, path)
+          end
         elseif (rule.c or rule.k == "equals") and list == lists[1] then
           -- A block with no scope: its paths start at the AVP itself.
           local identity = avp.vendor .. ":" .. avp.code
           problem = predicate_problem(ctx, rule, { [identity] = { avp } }, avp,
             reading.name, identity)
-        elseif rule.k == "members" and reading.type == "Grouped" then
-          problem, detail = members_problem(ctx, avp, reading, rule, path)
         end
         if problem then
           local found = interpreted(ctx, cons, rule.k, problem, avp.offset,
@@ -1420,6 +1430,29 @@ local function check_predicates(ctx, scoped, identities, avps, path, here, ancho
           if not subjects[1] then
             interpreted(ctx, cons, rule.k, "missing " .. name, anchor[1],
               anchor[2], here, name)
+          end
+        elseif rule.k == "members" then
+          -- A conditional one, its conditions on the instance's siblings or
+          -- on paths from it: each instance its own (`binds`).
+          local reading = identity and ctx.rules.avps[identity]
+          if rule.c and reading and reading.type == "Grouped" then
+            for index, subject in ipairs(subjects) do
+              local bound = {}
+              for key, avps_of in pairs(held) do
+                bound[key] = avps_of
+              end
+              bound[identity] = { subject }
+              if alternatives_hold(ctx, bound, rule.c) then
+                local at = join(path, instance(name, index, #subjects))
+                local problem, detail = members_problem(ctx, subject, reading,
+                  rule, at)
+                if problem then
+                  local found = interpreted(ctx, cons, rule.k, problem,
+                    subject.offset, subject.span, at, name)
+                  found.detail = detail
+                end
+              end
+            end
           end
         elseif rule.k == "occurs" then
           -- Where its condition holds, or with none: a count beyond the

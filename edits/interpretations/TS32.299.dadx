@@ -121,16 +121,16 @@
     text-only
 
 
-;; RFC 4006's grouped AVP, its own members read through paths from it:
-;; Restriction-Filter-Rule, Filter-Id and Redirect-Server beside
-;; Final-Unit-Action.
+;; RFC 4006's grouped AVP, its Final-Unit-Action read through a path from
+;; it: Restriction-Filter-Rule, Filter-Id and Redirect-Server beside a
+;; TERMINATE are the other information.
 ; Type: Interpreted Constraints
 ; Id: final-unit-indication-terminate
 ; AVP: Final-Unit-Indication
 ; Section: 6.5.3
 ; Versions: 18.0.0..19.0.0
 "The Final-Unit-Indication AVP with Final-Unit-Action TERMINATE does not include any other information."
-    excludes Final-Unit-Action = TERMINATE and Restriction-Filter-Rule or Final-Unit-Action = TERMINATE and Filter-Id or Final-Unit-Action = TERMINATE and Redirect-Server
+    members only Final-Unit-Action if Final-Unit-Indication/Final-Unit-Action = TERMINATE
 
 
 ;; After an earlier CCA's final units are consumed.

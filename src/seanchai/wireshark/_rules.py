@@ -668,9 +668,16 @@ def _constraint(
                 if any(name not in held for name in rule.members):
                     continue
                 identities = ",".join(lua_string(held[name]) for name in rule.members)
+                # Where it holds under conditions, those as a predicate's.
+                conditions = _alternatives(
+                    rule, constraint, siblings, request, needed, names
+                )
+                if conditions is None:
+                    continue
+                tested = f",c={{{','.join(conditions)}}}" if conditions else ""
                 rules.append(
                     f"{{k='members',r={lua_string(rule.relation.value)},"
-                    f"m={{{identities}}}}}"
+                    f"m={{{identities}}}{tested}}}"
                 )
             elif kind == "unique":
                 # Checked by the body holding the grouped AVPs the scope names.
@@ -696,25 +703,10 @@ def _constraint(
                         f"{',q=true' if rule.reference.root else ''}}}"
                     )
             elif kind != "text-only":
-                conditions = []
-                for conjunction in rule.conditions:
-                    terms = [
-                        _condition(
-                            each,
-                            siblings,
-                            request,
-                            needed,
-                            names,
-                            dictionary.feature_bit(
-                                names.built, constraint, conjunction, each
-                            ),
-                        )
-                        for each in conjunction
-                    ]
-                    if None in terms:
-                        break
-                    conditions.append("{" + ",".join(map(str, terms)) + "}")
-                else:
+                conditions = _alternatives(
+                    rule, constraint, siblings, request, needed, names
+                )
+                if conditions is not None:
                     values = (
                         ",v={" + ",".join(str(each) for each in rule.values) + "}"
                         if kind == "values"
@@ -805,6 +797,35 @@ def _resolved(
             return None
         readings.append(member)
     return readings
+
+
+def _alternatives(
+    rule: dictionary.Rule,
+    constraint: dictionary.Constraint,
+    siblings: dict[str, str],
+    request: dict[str, str] | None,
+    needed: set[str] | None,
+    names: _Names,
+) -> list[str] | None:
+    """A rule's conditions as `_condition` writes them, each alternative the
+    conditions an `and` joins; None where one does not resolve."""
+    alternatives = []
+    for conjunction in rule.conditions:
+        terms = [
+            _condition(
+                each,
+                siblings,
+                request,
+                needed,
+                names,
+                dictionary.feature_bit(names.built, constraint, conjunction, each),
+            )
+            for each in conjunction
+        ]
+        if None in terms:
+            return None
+        alternatives.append("{" + ",".join(map(str, terms)) + "}")
+    return alternatives
 
 
 def _term(

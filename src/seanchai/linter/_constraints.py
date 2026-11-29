@@ -633,9 +633,10 @@ def _constraints(
                 body is None
                 and block.command is None
                 and block.within is None
-                and len(reference.path) > 1
+                and block.messages is None
                 and first != block.avp
             ):
+                # A bare name too: with no scope there is no sibling to read.
                 found(
                     "constraint-not-member",
                     block,

@@ -1663,7 +1663,7 @@ AVP                       OC
 ; Page: 87
 ; Versions: 18.0.0..19.0.0
 "The Final-Unit-Indication AVP with Final-Unit-Action TERMINATE does not include any other information."
-    excludes Final-Unit-Action = TERMINATE and Restriction-Filter-Rule or Final-Unit-Action = TERMINATE and Filter-Id or Final-Unit-Action = TERMINATE and Redirect-Server
+    members only Final-Unit-Action if Final-Unit-Indication/Final-Unit-Action = TERMINATE
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS32.299.dadx#terminate-action-used-service-unit)

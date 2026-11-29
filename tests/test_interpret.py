@@ -1852,6 +1852,8 @@ def test_counting_rules_read_and_write_back():
         '"Exactly one."',
         "    members exactly-one Auth-Application-Id Acct-Application-Id",
         "    members at-most-one Auth-Application-Id",
+        "    members only Auth-Application-Id if"
+        " Vendor-Specific-Application-Id/Vendor-Id = 10415",
     )
     spec, comments = parser.parse_with_comments(text)
     counted, members = spec.sections
@@ -1862,7 +1864,11 @@ def test_counting_rules_read_and_write_back():
     assert isinstance(conditional, ast.OccursRule)
     assert (conditional.low, conditional.high) == (1, None)
     assert [c.avp for (c, _) in conditional.conditions] == ["Media-Type"]
-    exactly, most = members.readings[0].rules
+    exactly, most, conditional_only = members.readings[0].rules
+    assert isinstance(conditional_only, ast.MembersRule)
+    assert conditional_only.members == ("Auth-Application-Id",)
+    (((condition,),),) = (conditional_only.conditions,)
+    assert condition.path == ("Vendor-Specific-Application-Id", "Vendor-Id")
     assert exactly == ast.MembersRule(
         relation=ast.BitsRelation.EXACTLY_ONE,
         members=("Auth-Application-Id", "Acct-Application-Id"),
@@ -1878,6 +1884,7 @@ def test_counting_rules_read_and_write_back():
         ("occurs 0", "occurs 0 is absent"),
         ("occurs *..2", "low bound is a number"),
         ("occurs 0..1 if request/User-Name", "read no request"),
+        ("members only Codec-Data if request/User-Name", "read no request"),
     ],
 )
 def test_a_counting_rule_that_cannot_be_is_refused(rule, fact):
@@ -1969,6 +1976,14 @@ def test_the_linter_follows_a_path_through_the_grouped_avps_it_names():
         "Example-Group: a rule reads Example-Number/Example-Flags: with no"
         " scope, a path starts at Example-Group"
     ]
+    # A bare name too, which no sibling answers.
+    assert found("    requires Example-Flags", "") == [
+        "Example-Group: a rule reads Example-Flags: with no scope, a path"
+        " starts at Example-Group"
+    ]
+    assert (
+        found("    members only Example-Flags if Example-Group/Example-Flags", "") == []
+    )
 
 
 def _features(*blocks: str) -> str:
