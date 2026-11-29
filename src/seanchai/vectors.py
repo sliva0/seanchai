@@ -3532,10 +3532,42 @@ class _Negatives:
         something else too."""
         top = nodes is message.nodes
         member = next((m for m in scope.members if m.name == name), None)
-        if rule.conditions and not all(
-            self.make_hold(nodes, c, scope) for c in rule.conditions[0]
-        ):
-            return "its conditions cannot be made to hold"
+        # A condition on a value of the AVP counted is met by an instance of
+        # its own, each such condition another: TS 29.209's RAR, its
+        # INDICATION_OF_LOSS_OF_BEARER beside INDICATION_OF_RECOVERY_OF_BEARER
+        # in a Specific-Action each (clause 6.3.3).
+        claimed: list[_Avp] = []
+        for condition in rule.conditions[0] if rule.conditions else ():
+            if not (
+                condition.root is None
+                and condition.path == (name,)
+                and not condition.negated
+                and (condition.value is not None or condition.values)
+            ):
+                if not self.make_hold(nodes, condition, scope):
+                    return "its conditions cannot be made to hold"
+                continue
+            free = [
+                n
+                for n in nodes
+                if n.avp.name == name and not any(n is m for m in claimed)
+            ]
+            if free:
+                target = free[0]
+            else:
+                identifier = self.builder.admitted(scope, member, each)
+                if identifier is None:
+                    return "the corpus cannot complete the AVP"
+                try:
+                    target = self.builder.avp(
+                        self.builder.avps[identifier], scope, member, False, ()
+                    )
+                except _Unbuildable:
+                    return "the corpus cannot complete the AVP"
+                nodes.append(target)
+            if not self.make_hold([target], condition, scope):
+                return "its conditions cannot be made to hold"
+            claimed.append(target)
         held = [n for n in nodes if n.avp.name == name]
         assert rule.low is not None
         if rule.high is not None and (

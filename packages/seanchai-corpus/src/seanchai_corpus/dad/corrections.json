@@ -3227,7 +3227,11 @@
     },
     "TS29.209.dadx#aar-final-response-sip-forking": {
      "kind": "interpret",
-     "reason": "interpreted from clause A.1.2: 'When receiving the first final SIP response, the P-CSCF shall send an AA request without the SIP-Forking-Indication AVP and include the service information derived from the SDP corresponding to the dialogue of the final response.'"
+     "reason": "interpreted from clause A.1.2: 'When receiving the first final SIP response, the P-CSCF shall send an AA request without the SIP-Forking-Indication AVP and include the service information derived from the SDP corresponding to the dialogue of the final response.'; 'The P-CSCF shall provision the full service information including the applicable Flow-Description AVP(s) and Flow-Status AVP(s).'"
+    },
+    "TS29.209.dadx#aar-flow-grouping-empty-alone": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.5.9: 'A Flow-Grouping AVP containing no Flows AVP shall not be supplied together with other Flow-Grouping AVP(s).'"
     },
     "TS29.209.dadx#aar-media-component-description": {
      "kind": "interpret",
@@ -3235,19 +3239,27 @@
     },
     "TS29.209.dadx#aar-several-dialogues": {
      "kind": "interpret",
-     "reason": "interpreted from clause A.1.1: 'For this, and any subsequent provisional response, the P-CSCF shall use an AA request within the existing Diameter session containing the SIP-Forking-Indication AVP with value SEVERAL_DIALOGUES and include the service information derived from the latest provisional response.'"
+     "reason": "interpreted from clause A.1.1: 'For this, and any subsequent provisional response, the P-CSCF shall use an AA request within the existing Diameter session containing the SIP-Forking-Indication AVP with value SEVERAL_DIALOGUES and include the service information derived from the latest provisional response.'; 'The P-CSCF shall also provision the service information derived from any subsequent SDP offer-answer exchange within an early dialogue (e.g. in PRACK and OK(PRACK), or UPDATE and OK(UPDATE) ) using an AA request within the existing Diameter session containing the SIP-Forking-Indication AVP with value SEVERAL_DIALOGUES and the derived service information.'"
     },
     "TS29.209.dadx#aar-specific-action-establishment": {
      "kind": "interpret",
      "reason": "interpreted from clause 6.5.14: 'This value is not used by the Gq Protocol.'"
     },
+    "TS29.209.dadx#access-network-charging-address-ip": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.5.2: 'The Access-Network-Charging-Address AVP (AVP code 501) is of type Address, and it indicates the IP Address of the network entity within the access network performing charging (e.g. the GGSN IP address).'"
+    },
     "TS29.209.dadx#asr-auth-application-id": {
      "kind": "interpret",
      "reason": "interpreted from clause 6.1: 'The Gq application is defined as an IETF vendor specific Diameter application with application ID 16777222, where the vendor is 3GPP.'; 'Therefore the Gq application identifier shall be included in the Auth-Application-Id AVP.'"
     },
+    "TS29.209.dadx#authorization-token-rfc3520": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.5.7: 'The Authorization-Token AVP (AVP code 506) is of type OctetString, and contains the Authorization Token defined in the RFC 3520 [9].'"
+    },
     "TS29.209.dadx#flow-description-restrictions": {
      "kind": "interpret",
-     "reason": "interpreted from clause 6.5.8: 'Only the Action \"permit\" shall be used.'; 'No \"options\" shall be used.'; 'The invert modifier \"!\" for addresses shall not be used.'; 'The keyword \"assigned\" shall not be used.'; 'The destination port(s) shall be supplied for the Rx and Gq interfaces. Similarly, for the Rx and Gq interfaces source ports shall be supplied if available. For the Gq interface, lists or ranges shall not be used for source and destination ports.'; 'For the Gq interface, the Flow description AVP shall be used to describe a single IP flow.'"
+     "reason": "interpreted from clause 6.5.8: 'Only the Action \"permit\" shall be used.'; 'No \"options\" shall be used.'; 'The invert modifier \"!\" for addresses shall not be used.'; 'The keyword \"assigned\" shall not be used.'; 'The destination port(s) shall be supplied for the Rx and Gq interfaces. Similarly, for the Rx and Gq interfaces source ports shall be supplied if available. For the Gq interface, lists or ranges shall not be used for source and destination ports.'; 'For the Gq interface, the Flow description AVP shall be used to describe a single IP flow.'; 'If any of these restrictions is not observed by the AF, the server shall send an error response to the AF containing the Experimental-Result-Code AVP with value FILTER_RESTRICTIONS.'"
     },
     "TS29.209.dadx#flow-grouping-empty-alone": {
      "kind": "interpret",
@@ -3260,6 +3272,10 @@
     "TS29.209.dadx#media-component-single-flow": {
      "kind": "interpret",
      "reason": "interpreted from clause 6.5.18: 'Within one Diameter message, a single IP flow shall not be described by more than one Media-Component-Description AVP.'"
+    },
+    "TS29.209.dadx#raa-flow-grouping-empty-alone": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.5.9: 'A Flow-Grouping AVP containing no Flows AVP shall not be supplied together with other Flow-Grouping AVP(s).'"
     },
     "TS29.209.dadx#raa-media-component-description": {
      "kind": "interpret",

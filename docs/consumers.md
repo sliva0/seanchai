@@ -562,7 +562,10 @@ that keeps the message's other rules, each optional AVP an `absent-if`,
 Data-Reference beside an MSISDN IMSUserState, its Identity-Set left out,
 where RepositoryData would ask for a Service-Indication. A broken `values`
 rule beside a negative's own has one of its conditions made to fail, as a
-predicate's has. A bit no
+predicate's has. An `occurs` rule whose conditions name values of the AVP
+it counts has each such condition met by an instance of its own: TS
+29.209's RAR, a Specific-Action INDICATION_OF_LOSS_OF_BEARER beside one
+INDICATION_OF_RECOVERY_OF_BEARER (clause 6.3.3). A bit no
 document names is set where a `bits only` rule leaves it out, as the table
 does, only where no other flags AVP of the command takes it, the negative
 expecting that rule's note too: the UAR-Flags of Cx's UAR, the one flags AVP

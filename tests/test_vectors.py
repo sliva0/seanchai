@@ -2030,3 +2030,27 @@ def test_a_member_only_the_wildcard_admits_is_broken_within_its_grouped_avp(s6a)
     olr = next(node for node in negative.tree if node.name == "OC-OLR")
     names = {child.name for child in olr.children or ()}
     assert {"OC-Maximum-Rate", "OC-Reduction-Percentage"} <= names
+
+
+def test_an_occurs_rule_naming_two_values_of_its_avp_is_broken_by_two_instances(
+    built,
+):
+    """TS 29.209 has no two of a RAR's loss, recovery and release of a bearer
+    combined (clause 6.3.3), read as one Specific-Action at most where two
+    of them stand: the negative holds a Specific-Action for each of a pair's
+    conditions, INDICATION_OF_LOSS_OF_BEARER (2) and
+    INDICATION_OF_RECOVERY_OF_BEARER (3), and expects the one note."""
+    gq = _vectors(built, 16777222)
+    vector = next(
+        v
+        for v in gq.vectors
+        if v.id.endswith("/RAR/negative/constraint-occurs/Specific-Action/6.3.3")
+    )
+    assert [
+        int(node.data or "", 16)
+        for node in vector.tree
+        if node.name == "Specific-Action"
+    ] == [2, 3]
+    assert vector.expected == (
+        vectors.Expected(rule="constraint-occurs", severity="note"),
+    )

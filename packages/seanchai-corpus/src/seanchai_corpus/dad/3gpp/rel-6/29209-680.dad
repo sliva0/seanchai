@@ -49,7 +49,7 @@
 ; Page: 11
 ; Versions: 6.8.0
 "If the AF has requested a notification at the release of a bearer, and the PDF receives a notification that a PDP context is released via the Go interface, but not all IP flows within the corresponding AF session are affected by the PDP context release, the PDF shall send a Re-Auth_Request with the value for the Specific-Action AVP set to INDICATION_OF_RELEASE_OF_BEARER and shall indicate the affected IP flows with the Flows AVP(s) and the appropriate Abort-Cause AVP value."
-    present-if Specific-Action = INDICATION_OF_RELEASE_OF_BEARER
+    text-only
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.209.dadx#rar-abort-cause-release)
@@ -59,7 +59,7 @@
 ; Page: 11
 ; Versions: 6.8.0
 "If the AF has requested a notification at the release of a bearer, and the PDF receives a notification that a PDP context is released via the Go interface, but not all IP flows within the corresponding AF session are affected by the PDP context release, the PDF shall send a Re-Auth_Request with the value for the Specific-Action AVP set to INDICATION_OF_RELEASE_OF_BEARER and shall indicate the affected IP flows with the Flows AVP(s) and the appropriate Abort-Cause AVP value."
-    present-if Specific-Action = INDICATION_OF_RELEASE_OF_BEARER
+    text-only
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.209.dadx#aar-media-component-description)
@@ -78,7 +78,8 @@
 ; Page: 11
 ; Versions: 6.8.0
 "The PDF may contact the AF at the UE resource reservation by sending the Re-Auth-Request message with a request for the service information. The AF shall respond with the Re-Auth-Answer message containing the Media-Component-Description AVP(s)."
-    present-if Result-Code = DIAMETER_SUCCESS and request/Specific-Action = SERVICE_INFORMATION_REQUEST
+    present-if Result-Code in DIAMETER_SUCCESS,
+        DIAMETER_LIMITED_SUCCESS and request/Specific-Action = SERVICE_INFORMATION_REQUEST
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.209.dadx#sdp-flow-description-source-port)
@@ -223,7 +224,7 @@
 ; Page: 15
 ; Versions: 6.8.0
 "The values INDICATION_OF_LOSS_OF_BEARER, INDICATION_OF_RECOVERY_OF_BEARER and INDICATION_OF_RELEASE_OF_BEARER of the Specific-Action AVP shall not be combined with each other in an Re-Auth-Request."
-    excludes Specific-Action = INDICATION_OF_LOSS_OF_BEARER and Specific-Action in INDICATION_OF_RECOVERY_OF_BEARER,
+    occurs 0..1 if Specific-Action = INDICATION_OF_LOSS_OF_BEARER and Specific-Action in INDICATION_OF_RECOVERY_OF_BEARER,
         INDICATION_OF_RELEASE_OF_BEARER or Specific-Action = INDICATION_OF_RECOVERY_OF_BEARER and Specific-Action = INDICATION_OF_RELEASE_OF_BEARER
 
 
@@ -375,6 +376,15 @@ Abort-Cause ::= < Enumerated AVP header: 500 10415 >
         INSUFFICIENT_BEARER_RESOURCES = 2
 
 
+; Type: Interpreted Constraints ;; interpreted: (TS29.209.dadx#access-network-charging-address-ip)
+; AVP: Access-Network-Charging-Address
+; Section: 6.5.2
+; Page: 18
+; Versions: 6.8.0
+"The Access-Network-Charging-Address AVP (AVP code 501) is of type Address, and it indicates the IP Address of the network entity within the access network performing charging (e.g. the GGSN IP address)."
+    encoding ip-address
+
+
 ; Type: Grouped AVP
 ; Name: Access-Network-Charging-Identifier
 ; Section: 6.5.3
@@ -382,6 +392,15 @@ Abort-Cause ::= < Enumerated AVP header: 500 10415 >
 Access-Network-Charging-Identifier ::= < AVP header: 502 10415 > ;; corrected: (TS29.209.py#vendor-id-access-network-charging-identifier)
         { Access-Network-Charging-Identifier-Value }
       * [ Flows ]
+
+
+; Type: Interpreted Constraints ;; interpreted: (TS29.209.dadx#authorization-token-rfc3520)
+; AVP: Authorization-Token
+; Section: 6.5.7
+; Page: 19
+; Versions: 6.8.0
+"The Authorization-Token AVP (AVP code 506) is of type OctetString, and contains the Authorization Token defined in the RFC 3520 [9]."
+    text-only
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.209.dadx#flow-description-restrictions)
@@ -397,6 +416,8 @@ Access-Network-Charging-Identifier ::= < AVP header: 502 10415 > ;; corrected: (
 "The destination port(s) shall be supplied for the Rx and Gq interfaces. Similarly, for the Rx and Gq interfaces source ports shall be supplied if available. For the Gq interface, lists or ranges shall not be used for source and destination ports."
     text-only
 "For the Gq interface, the Flow description AVP shall be used to describe a single IP flow."
+    text-only
+"If any of these restrictions is not observed by the AF, the server shall send an error response to the AF containing the Experimental-Result-Code AVP with value FILTER_RESTRICTIONS."
     text-only
 
 
@@ -417,6 +438,26 @@ Flow-Grouping ::= < AVP header: 508 10415 > ;; corrected: (TS29.209.py#vendor-id
     text-only
 "If earlier service information has already been provided, flow grouping information in subsequent service information shall not restrict the flow grouping further for IP flows already described in the previous service information."
     text-only
+
+
+; Type: Interpreted Constraints ;; interpreted: (TS29.209.dadx#aar-flow-grouping-empty-alone)
+; AVP: Flow-Grouping
+; Command: AA-Request
+; Section: 6.5.9
+; Page: 19
+; Versions: 6.8.0
+"A Flow-Grouping AVP containing no Flows AVP shall not be supplied together with other Flow-Grouping AVP(s)."
+    occurs 0..1 if not Flow-Grouping/Flows
+
+
+; Type: Interpreted Constraints ;; interpreted: (TS29.209.dadx#raa-flow-grouping-empty-alone)
+; AVP: Flow-Grouping
+; Command: RA-Answer
+; Section: 6.5.9
+; Page: 19
+; Versions: 6.8.0
+"A Flow-Grouping AVP containing no Flows AVP shall not be supplied together with other Flow-Grouping AVP(s)."
+    occurs 0..1 if not Flow-Grouping/Flows
 
 
 ; Type: Grouped AVP
@@ -479,6 +520,7 @@ Specific-Action ::= < Enumerated AVP header: 513 10415 >
 ; Versions: 6.8.0
 "Within a RAR, this value shall be used when the server reports the access network charging identifier to the AF. The Access-Network-Charging-Identifier AVP shall be included within the request."
     present-if Specific-Action = CHARGING_CORRELATION_EXCHANGE
+    requires Specific-Action = CHARGING_CORRELATION_EXCHANGE
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.209.dadx#aar-specific-action-establishment)
@@ -577,6 +619,8 @@ SIP-Forking-Indication ::= < Enumerated AVP header: 523 10415 >
 ; Versions: 6.8.0
 "For this, and any subsequent provisional response, the P-CSCF shall use an AA request within the existing Diameter session containing the SIP-Forking-Indication AVP with value SEVERAL_DIALOGUES and include the service information derived from the latest provisional response."
     text-only
+"The P-CSCF shall also provision the service information derived from any subsequent SDP offer-answer exchange within an early dialogue (e.g. in PRACK and OK(PRACK), or UPDATE and OK(UPDATE) ) using an AA request within the existing Diameter session containing the SIP-Forking-Indication AVP with value SEVERAL_DIALOGUES and the derived service information."
+    text-only
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.209.dadx#aar-final-response-sip-forking)
@@ -584,4 +628,6 @@ SIP-Forking-Indication ::= < Enumerated AVP header: 523 10415 >
 ; Section: A.1.2
 ; Versions: 6.8.0
 "When receiving the first final SIP response, the P-CSCF shall send an AA request without the SIP-Forking-Indication AVP and include the service information derived from the SDP corresponding to the dialogue of the final response."
+    text-only
+"The P-CSCF shall provision the full service information including the applicable Flow-Description AVP(s) and Flow-Status AVP(s)."
     text-only
