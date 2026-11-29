@@ -794,6 +794,13 @@ them (TS 29.272 clauses 7.3.35 and 5.2.2.2.1):
   SWd, as an Information Elements block chooses), or `; Within:`, a grouped AVP,
   scopes them to the AVP as a member there; a predicate's conditions are its
   siblings. With neither, the rules hold wherever the document reads the AVP.
+  `; Command:` may name a command the file does not print where one of its
+  Information Elements blocks names it, another document's command its
+  tables describe (TS 29.228's on TS 29.229's Cx commands, `; From:
+  TS29.229`): the rules hold on the print the model finds for the table, as
+  if that document had written them, its `; Application-ID:`,
+  `; Command-Section:` and `; Request-Section:` naming that print's
+  application and clauses ([constraints.md](constraints.md#precedence)).
   After `; Within:`, `; Application-ID:` holds the rules where a message of that
   application, its header's id, carries the grouped AVP: TS 29.273's
   Feature-List-ID within Supported-Features, set to 1 "for the SWm application"

@@ -506,7 +506,9 @@ something:
   ([consumers.md](consumers.md#the-dictionary)).
 - The export: an Interpreted Constraints block has `interpreted`, the
   `avp_target` its `; AVP:` line links to, and `readings`, each quote and
-  rule at its line ([website.md](website.md#blocks)).
+  rule at its line, and one on another document's command its
+  `command_target`, which that command's Message block lists in
+  `constrained_by` ([website.md](website.md#blocks)).
 - The linter's `constraint-*` rules report a block naming what the file does
   not hold, a rule the AVP's type cannot meet, a value or bit no table names,
   and rules that cannot all hold
@@ -553,6 +555,25 @@ answer with the E bit set holds the rules that read no request, since its
 `<answer-message>` answers any. A block on a command never reaches another
 document's print of it: RFC 6733's rules on its STR bind no application's own
 Session-Termination-Request.
+
+A document printing no command of a name, whose information-element tables
+describe another document's (TS 29.228's procedures, whose tables map TS
+29.229's Cx commands, `; From: TS29.229`), is its companion: a block of its
+own naming the command (`; Command:`) holds on the print the model finds for
+its tables, the release's copy the corpus pairs it with as it resolves the
+table's citation (TS 29.228 V18.0.0's on TS 29.229 V18.1.0's), as if the
+protocol document had written it, and cites the companion's clause, table,
+page and quotes. The two documents are one specification in two parts: their
+blocks on an AVP in the command both hold, the companion's beside the protocol
+document's whatever their clauses, and the companion's counts as the protocol
+document's own against a base's `; Messages:` rule, setting it aside on that
+AVP in that command as an own block does. A companion's block saying exactly
+what a protocol document's block on the AVP in the command says is reported
+by the linter (`constraint-duplicate`), and rules of the two that cannot all
+hold, beside the protocol document's on the AVP wherever read, are a
+contradiction. Another document printing the command (3GPP2 X.S0013-006's Cx)
+takes none of them: its tables describe its own. A companion's block with no
+scope reaches no message, the companion reading its AVPs in none of its own.
 
 ## The interpretations file
 
@@ -644,7 +665,11 @@ the document's corrections:
 - Merging expects the corrected file to hold every AVP a block names, one
   command of its scope's name, application and clause, the AVP in the
   command's or the grouped AVP's printed body, and no other block for the
-  same AVP, scope and clause.
+  same AVP, scope and clause. A command the file does not print may be one
+  its information-element tables name, another document's
+  ([Precedence](#precedence)): there the file holds the AVP, and the
+  linter, which reads that document with the corpus, holds the rest to its
+  print.
 - A block applies only to copies of the releases its range spans, since
   whether a clause prints a sentence is a fact of each copy. Every block
   whose range does not span a copy's release is offered to it, whatever the
@@ -2197,7 +2222,9 @@ base protocol (5.3's sessions, 5.5's routing, 5.6's capabilities exchange),
 clause 6's commands, clause 6.2's result codes, every AVP clause of clause
 6.3, and clause 7's features and their discovery. The commands'
 information-element tables and the procedures are TS 29.228's, read in its
-own file ([below](#ts-29228)). Release 18's copy, V18.1.0, prints every
+own file ([below](#ts-29228)), whose blocks on the commands hold on this
+document's prints beside its own ([Precedence](#precedence)); none says
+exactly what one of these says. Release 18's copy, V18.1.0, prints every
 sentence read and holds all 88 blocks; it lacks only Release 19's
 OC-Reg-Timer-Ext (clause 6.3.77, whose heading V19.1.0 prints as a
 paragraph of clause 6.3.76) and its member of OC-OLR, no block reading
@@ -2338,53 +2365,77 @@ clause 6's procedures (6.1.1, 6.1.2, 6.1.3, 6.1.4, 6.2.2, 6.3), every row
 stating a condition or a value, C, O or M, with the procedure clauses
 (6.1.1.1, 6.1.2.1, 6.1.3.1, 6.1.4.1, 6.2.2.1, 6.3.1) for what they state of
 one message, and clause 7's descriptions of the elements. Release 18's copy,
-V18.0.0, prints every sentence read and holds all 57 blocks.
+V18.0.0, prints every sentence read and holds all 62 blocks.
 
 The document prints no command: its tables describe TS 29.229's, as each
 procedure's "mapped to the commands ... in the Diameter application specified
 in TS 29.229" says (`; From: TS29.229`), and the model attaches them to TS
-29.229's prints. A block on a command reaches only its own document's print
-of it ([Precedence](#precedence)), and merging holds a block's `; Command:`
-to a command its own file prints, so no block here can be scoped to the
-command its row describes; nor would a block with no scope reach a message,
-the document reading its AVPs in no message of its own. Every reading is
-therefore `text-only`, on the AVP at its table's clause, the rows of one AVP
-in one clause in one block (an SAR's and an SAA's User-Name together), and a
-comment above each block names the command and the rule a scope reaching TS
-29.229's print would let it be read as, about half of the 74 readings.
+29.229's prints. It is TS 29.229's companion ([Precedence](#precedence)): a
+block's `; Command:` names TS 29.229's command, and holds on its print as if
+TS 29.229 had written it, its siblings and `request/` TS 29.229's, citing TS
+29.228's clause. A block with no scope reaches no message, the document
+reading its AVPs in none of its own, so what one message cannot show is
+`text-only` there, on the AVP at its table's clause, the rows of one AVP in
+one clause in one block (an SAA's User-Name apart from the SAR's).
 
 | | |
 |---|---|
 | information-element rows | 90 in 15 tables (6.1.1.1 to 6.3.7; 6.3.3, 6.3.6, 6.3.8 and 6.3.9 Void) |
-| rows read | 51 blocks: the C rows stating a condition, the M and O rows stating one (each answer's Result, the RTR's Destination-Host, which TS 29.229 clause 6.1.9's ABNF does not print, the SAR's Failed-PCSCF, the SAA's Associated-Identities and Priviledged-Sender-Indication, table 6.3.7's Digest-Algorithm and Digest-QoP) |
-| procedure clauses (6.1.1.1, 6.1.3.1, 6.1.4.1, 6.3.1) | in 6 blocks: what an answer holds beside its result |
-| blocks | 57, each on an AVP wherever read |
-| readings | 74, all `text-only` |
+| rows read | the C rows stating a condition, the M and O rows stating one (each answer's Result, the RTR's Destination-Host, which TS 29.229 clause 6.1.9's ABNF does not print, the SAR's Failed-PCSCF, the SAA's Associated-Identities and Priviledged-Sender-Indication, table 6.3.7's Digest-Algorithm and Digest-QoP) |
+| procedure clauses (6.1.1.1, 6.1.2.1, 6.1.3.1, 6.1.4.1, 6.3.1) | what an answer holds beside its result |
+| blocks | 62: 23 on a TS 29.229 command, 39 with no scope |
+| readings | 80: 32 rules, 48 `text-only` (3 of them in a command's block) |
 
-The rows a command scope would check are those of TS 29.338's and TS
-29.336's kind: each answer's Result a Result-Code where it holds no
-Experimental-Result and an Experimental-Result under the 3GPP Vendor-Id, the
-MAA's Public-Identity, User-Name and SIP-Number-Auth-Items in a success's
-answer, as TS 29.273 reads SWx's MAA, and its SIP-Auth-Data-Item only beside
-a non-zero SIP-Number-Auth-Items; the SAR's single Public-Identity for the
-Server-Assignment-Types the row names, a Public-Identity or a User-Name with
-a deregistration, Multiple-Registration-Indication with REGISTRATION and
-SCSCF-Restoration-Info with REGISTRATION or RE_REGISTRATION, Failed-PCSCF
-beside SAR-Flags' P-CSCF Restoration Indication; the SAA's User-Data with
-the Server-Assignment-Types that download a profile, Charging-Information
-and Allowed-WAF-WWSF-Identities beside it, the charging functions' primary
-names, no Associated-Registered-Identities but after a REGISTRATION or
-RE_REGISTRATION; the RTR's Public-Identity with NEW_SERVER_ASSIGNED and
-Destination-Host present; the PPR's one of its four contents; the UAA's and
-LIA's Server-Name and Server-Capabilities by the answer's result (clauses
-6.1.1.1 and 6.1.4.1), never both in an LIA, and no authentication data in an
-MAA with DIAMETER_UNABLE_TO_COMPLY (clause 6.3.1). The rest are text-only
-whatever the scope: conditions on the node (whether it knows the HSS, an
-S-CSCF it cannot contact, the Expires of the REGISTER it received, whether
-the IMS subscription holds more than one Private Identity, what the HSS
-stores or has changed), and texts no kind reads (the authentication scheme
-by which table 6.3.5 has each member of the MAA's SIP-Auth-Data-Item present,
-"MD5" and "auth" in SIP-Digest-Authenticate).
+On TS 29.229's commands:
+
+| Command | AVP | Clause | Rules |
+|---|---|---|---|
+| UAA, SAA, LIA | Experimental-Result | 6.1.1, 6.1.2, 6.1.4 (Result rows) | `requires Experimental-Result/Vendor-Id = 10415` |
+| UAA | Server-Name | 6.1.1.1 | absent with DIAMETER_FIRST_REGISTRATION, with DIAMETER_UNABLE_TO_COMPLY, and with DIAMETER_SUCCESS answering REGISTRATION_AND_CAPABILITIES (`request/`); present with DIAMETER_SUBSEQUENT_REGISTRATION |
+| UAA | Server-Capabilities | 6.1.1.1 | absent with DIAMETER_SUBSEQUENT_REGISTRATION or DIAMETER_UNABLE_TO_COMPLY |
+| SAR | Public-Identity | 6.1.2 | `occurs 1` with a Server-Assignment-Type other than the six deregistrations; present with one of them and no User-Name |
+| SAR | User-Name | 6.1.2 | present with TIMEOUT_DEREGISTRATION, ADMINISTRATIVE_DEREGISTRATION, DEREGISTRATION_TOO_MUCH_DATA or TIMEOUT_DEREGISTRATION_STORE_SERVER_NAME and no Public-Identity; the "may be absent" sentence `text-only` |
+| SAR | Failed-PCSCF | 6.1.2 | `requires SAR-Flags bit "P-CSCF Restoration Indication"` |
+| SAA | Charging-Information | 6.1.2 | present with User-Data; `members at-least-one` of the two primary names |
+| SAA | Associated-Registered-Identities | 6.1.2 | absent unless the request's Server-Assignment-Type is REGISTRATION or RE_REGISTRATION |
+| SAA | Priviledged-Sender-Indication | 6.1.2 | `default NOT_PRIVILEDGED_SENDER` |
+| SAA | Allowed-WAF-WWSF-Identities | 6.1.2 | `requires User-Data` |
+| SAA | User-Data | 6.1.2.1 | present with DIAMETER_SUCCESS answering NO_ASSIGNMENT, REGISTRATION, RE_REGISTRATION or UNREGISTERED_USER with User-Data-Already-Available USER_DATA_NOT_AVAILABLE and no P-CSCF Restoration Indication; absent with DIAMETER_UNABLE_TO_COMPLY |
+| RTR | Public-Identity | 6.1.3 | present with Deregistration-Reason's Reason-Code NEW_SERVER_ASSIGNED |
+| LIA | Server-Name | 6.1.4.1 | absent with DIAMETER_UNREGISTERED_SERVICE or DIAMETER_UNABLE_TO_COMPLY |
+| LIA | Server-Capabilities | 6.1.4.1 | `excludes Server-Name`; absent with DIAMETER_UNABLE_TO_COMPLY |
+| PPR | User-Data | 6.2.2 | present with none of SIP-Auth-Data-Item, Charging-Information, Allowed-WAF-WWSF-Identities |
+| PPR | Charging-Information | 6.2.2 | `members at-least-one` of the two primary names; its presence `text-only` |
+| MAA | Public-Identity, User-Name, SIP-Number-Auth-Items | 6.3 | present with DIAMETER_SUCCESS, as TS 29.273 reads SWx's MAA; SIP-Number-Auth-Items' 1 for some schemes `text-only` |
+| MAA | SIP-Auth-Data-Item | 6.3, 6.3.1 | absent with no SIP-Number-Auth-Items or one of 0, and with DIAMETER_UNABLE_TO_COMPLY |
+
+A Result row's Result-Code is read with no scope: which codes are the base
+protocol's no rule tells, and a block on Result-Code in the answer would set
+aside RFC 6733's reading of it in every answer (present-if not
+Experimental-Result), which TS 29.229's clause 6.2 blocks keep by reading
+Experimental-Result instead; so the row's Experimental-Result is read in the
+answer, beside TS 29.229's, and no block here reads an AVP a base's
+`; Messages:` rule reads. The MAA's, RTA's and PPA's Result rows name no
+Vendor-Id and stay `text-only`. Clause 6.6, which the SAA's User-Data and
+Charging-Information rows defer to, downloads the profile with
+USER_DATA_NOT_AVAILABLE and "should not" with USER_DATA_ALREADY_AVAILABLE; a
+REGISTRATION answered DIAMETER_ERROR_IN_ASSIGNMENT_TYPE may carry the profile
+(clause 6.1.2.1), which no rule forbids.
+
+Left `text-only`, as one message cannot show them: conditions on the node
+(whether it knows the HSS, an S-CSCF it cannot contact, the Expires of the
+REGISTER it received, whether the IMS subscription holds more than one
+Private Identity, what the HSS stores or has changed, a Private Identity's
+being available), sentences saying when a node sends an AVP and not that it
+sends it only then (the SAR's Multiple-Registration-Indication with
+REGISTRATION and SCSCF-Restoration-Info with REGISTRATION or
+RE_REGISTRATION, the RTA's Identity-with-Emergency-Registration with
+DIAMETER_LIMITED_SUCCESS), the RTR's Destination-Host, whose description says
+what it holds and whose M TS 29.229's file already reads as `present`, the
+"may" rows and sentences (the SAR's Wildcarded-Public-Identity), and texts no
+kind reads (the authentication scheme by which table 6.3.5 has each member
+of the MAA's SIP-Auth-Data-Item present, "MD5" and "auth" in
+SIP-Digest-Authenticate).
 
 The document disagrees with itself where the corpus reads around it: table
 6.1.3.1 makes the RTR's Destination-Host mandatory, as TS 29.229 clause 5.5

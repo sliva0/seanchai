@@ -628,6 +628,38 @@ def test_a_message_block_lists_the_tables_describing_it(exported):
     assert impi and impi[0]["identity"]["category"] == "M"
 
 
+def test_a_companions_constraint_block_names_the_command_it_holds_on(exported):
+    """TS 29.228's block on the UAA's Server-Name holds on TS 29.229's
+    print, reading TS 29.229's UAR, and the UAA's Message block lists it;
+    TS 29.229's own blocks name no `command_target`."""
+    procedures = exported.docs["29228-j20"]
+    (block,) = [
+        each
+        for each in procedures["blocks"]
+        if each["type"] == "Interpreted Constraints"
+        and each["name"] == "Server-Name"
+        and each["section"] == "6.1.1.1"
+    ]
+    assert block["command_target"] == {"document": "29229-j10", "section": "6.1.2"}
+    assert block["request_target"] == {"document": "29229-j10", "section": "6.1.1"}
+    uaa = _block(
+        exported.docs["29229-j10"], "Message", "6.1.2", "User-Authorization-Answer"
+    )
+    held = [each for each in uaa["constrained_by"] if each["name"] == "Server-Name"]
+    assert held == [
+        {
+            "document": "29228-j20",
+            "section": "6.1.1.1",
+            "name": "Server-Name",
+            "line": block["line"],
+        }
+    ]
+    assert all(
+        "command_target" not in each or each["command_target"] is None
+        for each in exported.docs["29229-j10"]["blocks"]
+    )
+
+
 def test_a_message_block_names_its_application_as_the_search_entry_does(exported):
     # The header's id is part of the key: TS 29.272 clause 7.2.9 prints
     # Insert-Subscriber-Data-Request once per application.

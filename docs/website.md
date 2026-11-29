@@ -150,12 +150,18 @@ and in its raw mirror alike, each describing its own file's lines. Every
   else the one naming the application. Both are left out where no scope names
   it. `described_by` lists the Information Elements blocks describing the
   command, in any document (TS 29.228's for TS 29.229's commands), each its
-  `document`, `section` and `table`: the reverse of their `described`. An
-  Answer Message has no `name`, as its `<answer-message>` names no command:
-  its rule's `name`, `answer-message`, is what labels it. A Grouped AVP has
-  `avp`, its header's `code` and `vendor_id`; one reprinting another
-  document's rule has `Reprints` in `fields`, its token targeting that
-  document.
+  `document`, `section` and `table`: the reverse of their `described`.
+  `constrained_by` lists the Interpreted Constraints blocks of other
+  documents holding on the command, a procedures document's on its
+  protocol document's (TS 29.228's on TS 29.229's Cx commands), each its
+  `document`, `section`, `name` (the AVP) and `line` in that document's
+  `lines`: the reverse of their `command_target`, empty for the rest; they
+  hold on the command as its own document's blocks do, their source their
+  own document. An Answer Message has no `name`, as its `<answer-message>`
+  names no command: its rule's `name`, `answer-message`, is what labels it.
+  A Grouped AVP has `avp`, its header's `code` and `vendor_id`; one
+  reprinting another document's rule has `Reprints` in `fields`, its token
+  targeting that document.
 - Enumerated AVP: `avp` and `values`, each a `value` with its `name` or a
   `reserved`, `void` or `vendor-specific` range `first` to `last`.
 - AVP Table, Reused AVPs: `columns` and `rows`. A row has `name`, `cells` as
@@ -200,7 +206,13 @@ and in its raw mirror alike, each describing its own file's lines. Every
   `ip-filter` rule's `filter` where it has no further restrictions; and
   `request_target`, where the request its rules read is printed, for a
   block scoped to an answer whose rules read one (`root` `request` on a
-  condition or reference). A condition carries `value`, `bit`, or
+  condition or reference); and `command_target`, for a block whose
+  `Command` names another document's command, one the file's Information
+  Elements blocks describe, where that command is printed: the block
+  holds there as that document's own would
+  ([constraints.md](constraints.md#precedence)), and its `request_target`
+  is that document's request, null where the tables reach no one print.
+  Both are null in the raw view. A condition carries `value`, `bit`, or
   `values`, an `in` list's numbers, names and ranges `{"low", "high"}`, as
   the dictionary's does ([consumers.md](consumers.md#the-dictionary)).
   A clause nothing printed stands in, as a simple-typed AVP's, reads

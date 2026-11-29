@@ -700,10 +700,10 @@ class Model(_Resolver):
     def _command_constraints(
         self, view: _View, message: ast.Message
     ) -> tuple[Constraint, ...]:
-        """The constraints on a command's members: its document's on it, and
-        those holding in every answer or request of the documents it is
-        built on (`; Messages:`) on an AVP its document reads in none of its
-        blocks on the command (Precedence)."""
+        """The constraints on a command's members: its document's on it, a
+        companion's (`_companion_constraints`), and those holding in every
+        answer or request of the documents it is built on (`; Messages:`) on
+        an AVP neither reads in a block on the command (Precedence)."""
         # A block names its print's application as the merge holds it to: the
         # header's id, or where the header prints none, the one its
         # application scope gives it (TS 29.061's Gmb commands, TS 29.212's
@@ -716,21 +716,24 @@ class Model(_Resolver):
             and each.application_id in (None, application)
             and each.command_section in (None, message.source.section)
         )
+        companion = self._companion_constraints(view, message, application)
         requesting = ast.CommandFlag.REQUEST in message.flags
+        read = {mine.avp for mine in (*own, *companion)}
         wide = [
             each
             for each in self._message_wide(view, ())
             if each.messages == ("requests" if requesting else "answers")
-            and each.avp not in {mine.avp for mine in own}
+            and each.avp not in read
         ]
-        if not wide:
-            return own
+        if not wide and not any(each.reads_request for each in companion):
+            return own + companion
         # The request a rule reads is the command's own: its one print under
         # the answer's application, as an answer's own block reads it, or
         # where the document prints it under the application more than once,
         # the one print of the answer's interface clause, the application
         # entry the two make: TS 29.273 prints Diameter-EAP-Request for SWa,
-        # STa and SWd under 16777250, in clauses 4, 5 and 6.
+        # STa and SWd under 16777250, in clauses 4, 5 and 6. A companion's
+        # block reads it so too, its document printing none.
         asked = [
             each
             for each in view.messages
@@ -746,10 +749,51 @@ class Model(_Resolver):
         ]
         chosen = near if len(near) == 1 else asked
         section = chosen[0].source.section if len(chosen) == 1 else None
-        return own + tuple(
-            replace(each, request_section=section) if each.reads_request else each
-            for each in wide
+        return (
+            own
+            + tuple(
+                replace(each, request_section=section)
+                if each.reads_request and each.request_section is None
+                else each
+                for each in companion
+            )
+            + tuple(
+                replace(each, request_section=section) if each.reads_request else each
+                for each in wide
+            )
         )
+
+    def _companion_constraints(
+        self, view: _View, message: ast.Message, application: int | None
+    ) -> tuple[Constraint, ...]:
+        """The blocks another document holds on `message`'s command, as if
+        `view`'s document had written them: a document whose information
+        element tables describe the command (`_described`), each copy
+        paired with the print its tables reach as the corpus resolves the
+        citation, its blocks naming the command (`; Command:`) where it
+        prints none of the name. TS 29.228's on TS 29.229's Cx commands,
+        whose information elements its procedures' tables map."""
+        found: list[Constraint] = []
+        copies = {
+            id(printing): printing
+            for printing, _ in self._described.get(id(message), ())
+            if printing.entry.reference != view.entry.reference
+        }
+        for printing in copies.values():
+            if any(
+                each.name.casefold() == message.name.casefold()
+                for each in printing.messages
+            ):
+                continue
+            found.extend(
+                each
+                for each in printing.constraints
+                if each.command is not None
+                and each.command.casefold() == message.name.casefold()
+                and each.application_id in (None, application)
+                and each.command_section in (None, message.source.section)
+            )
+        return tuple(found)
 
     def _message_wide(
         self, view: _View, seen: tuple[Path, ...]

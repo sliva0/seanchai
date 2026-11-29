@@ -1393,6 +1393,13 @@ class _Builder:
                     other := self.lesser(scope, nodes, name, rule, request, keep)
                 ):
                     nodes[:] = [n for n in nodes if n.avp.name != other]
+                elif (
+                    maximal
+                    and name in optional
+                    and kind in ("absent-if", "excludes")
+                    and self.renumber(scope, nodes, name, kind, rule, request)
+                ):
+                    continue
                 elif name in optional:
                     if kind != "requires" or not (
                         self.mend_inside(nodes, name, kind, rule, request)
@@ -1403,6 +1410,84 @@ class _Builder:
                     raise _Unbuildable(f"{name} is required and a predicate forbids it")
         if self.broken(scope, nodes, request):
             raise _Unbuildable("the predicates cannot all hold")
+
+    def renumber(
+        self,
+        scope: _Scope,
+        nodes: list[_Avp],
+        name: str,
+        kind: str,
+        rule: dictionary.Rule,
+        request: Sequence[_Avp] | None,
+    ) -> bool:
+        """Keep the optional AVP `name` of a maximal message that an
+        `absent-if` or `excludes` keeps out through a sibling's number:
+        give the sibling another its own rules keep, breaking no other
+        predicate of `scope`, so that the alternative no longer holds (TS
+        29.228's MAA, its SIP-Auth-Data-Item absent with SIP-Number-Auth-Items
+        0). Whether it gave one."""
+        before = {
+            (each, which) for each, which, _ in self.broken(scope, nodes, request)
+        }
+        for conjunction in rule.conditions:
+            if not all(
+                self.condition(nodes, c, request) != c.negated for c in conjunction
+            ):
+                continue
+            for c in conjunction:
+                if (
+                    c.root is not None
+                    or len(c.path) != 1
+                    or c.path[0] == name
+                    or c.negated
+                    or c.bit is not None
+                    or isinstance(c.value, dictionary.Reference)
+                    or (c.value is None and not c.values)
+                ):
+                    continue
+                sibling = next((n for n in nodes if n.avp.name == c.path[0]), None)
+                if sibling is None or sibling.avp.data_type not in _FIXED:
+                    continue
+                listed = c.values or ((c.value,) if c.value is not None else ())
+                if any(isinstance(each, dictionary.ValueRange) for each in listed):
+                    continue
+                forbidden = {
+                    self.values.number(sibling.avp, each)
+                    for each in listed
+                    if isinstance(each, int | str)
+                }
+                candidates = [
+                    v.value
+                    for v in sibling.avp.values
+                    if v.kind == "value" and v.value is not None
+                ] or [0, 1, 2]
+                good = sibling.payload
+                rules = _value_rules(
+                    self.rules_for(
+                        sibling.avp,
+                        scope,
+                        sibling.member.name if sibling.member else sibling.avp.name,
+                    )
+                )
+                codec = _codec_of(rules)
+                for value in candidates:
+                    if value in forbidden:
+                        continue
+                    payload = _integer(sibling.avp.data_type, value)
+                    if not all(
+                        _holds(each, payload, sibling.avp.data_type, codec)
+                        for each in rules
+                    ):
+                        continue
+                    sibling.payload = payload
+                    after = {
+                        (each, which)
+                        for each, which, _ in self.broken(scope, nodes, request)
+                    }
+                    if after <= before - {(name, kind)}:
+                        return True
+                    sibling.payload = good
+        return False
 
     def recount(
         self,

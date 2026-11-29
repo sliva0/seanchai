@@ -4,14 +4,13 @@
 ;; clause order: the information-element tables of clause 6's procedures,
 ;; which describe TS 29.229's commands, and the procedures' sentences on
 ;; what one message holds. The document prints no command: its tables name
-;; TS 29.229's (`; From: TS29.229`), and a block on a command reaches only
-;; its own document's print of it (docs/constraints.md, Precedence), so no
-;; block here can be scoped to the command its row describes, nor reach a
-;; message unscoped, the document reading the AVPs in no message of its
-;; own. Every reading is `text-only`, on the AVP at its table's clause, the
-;; rows of one AVP in one clause in one block; where a command scope
-;; reaching TS 29.229's print would make the row checkable, a comment above
-;; the block gives the scope and the rule.
+;; TS 29.229's (`; From: TS29.229`), so a block's `; Command:` names TS
+;; 29.229's command, which it holds on as if TS 29.229 had written it
+;; (docs/constraints.md, Precedence). A block with no scope reaches no
+;; message, the document reading its AVPs in none of its own, so what one
+;; message cannot show is `text-only` there, on the AVP at its table's
+;; clause, the rows of one AVP in one clause in one block; a comment above
+;; one says why where the reason is not the quote's.
 
 
 ;; Clause 6.1.1, the UAR (table 6.1.1.1) and UAA (table 6.1.1.2). The
@@ -41,91 +40,113 @@
     text-only
 
 
-;; In UAA, as TS 29.338's Result rows are read: present-if not
-;; Experimental-Result; and Experimental-Result requires
-;; Experimental-Result/Vendor-Id = 10415.
+;; Each answer's Result row. Which codes are the base protocol's no rule
+;; reads but a code's own table; on the command, a block on Result-Code
+;; would set aside RFC 6733's reading of it in every answer (present-if not
+;; Experimental-Result), which TS 29.229's clause 6.2 blocks keep, so the
+;; row's Result-Code is read with no scope, and its Experimental-Result in
+;; the answer.
 ; Type: Interpreted Constraints
 ; Id: uaa-result
 ; AVP: Result-Code
 ; Section: 6.1.1
 ; Table: 6.1.1.2
 ; Versions: 18.0.0..19.2.0
-"Result of the operation. Result-Code AVP shall be used for errors defined in the Diameter base protocol (see IETF RFC 6733 [31]). Experimental-Result AVP shall be used for Cx/Dx errors. This is a grouped AVP which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in the Experimental-Result-Code AVP."
+"Result of the operation. Result-Code AVP shall be used for errors defined in the Diameter base protocol (see IETF RFC 6733 [31])."
     text-only
 
 
-;; Clause 6.1.1.1's answers. In UAA: Server-Name absent-if
-;; Experimental-Result/Experimental-Result-Code = DIAMETER_FIRST_REGISTRATION
-;; or Result-Code = DIAMETER_UNABLE_TO_COMPLY, and present-if
-;; Experimental-Result/Experimental-Result-Code =
-;; DIAMETER_SUBSEQUENT_REGISTRATION; a success answering
-;; REGISTRATION_AND_CAPABILITIES holds none (absent-if Result-Code =
-;; DIAMETER_SUCCESS and request/User-Authorization-Type =
-;; REGISTRATION_AND_CAPABILITIES).
+; Type: Interpreted Constraints
+; Id: uaa-experimental-result-vendor
+; AVP: Experimental-Result
+; Command: User-Authorization-Answer
+; Section: 6.1.1
+; Table: 6.1.1.2
+; Versions: 18.0.0..19.2.0
+"Experimental-Result AVP shall be used for Cx/Dx errors. This is a grouped AVP which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in the Experimental-Result-Code AVP."
+    requires Experimental-Result/Vendor-Id = 10415
+
+
+;; Clause 6.1.1.1's answers. Every DIAMETER_SUBSEQUENT_REGISTRATION of
+;; step 6 returns a stored S-CSCF name and no capabilities; a success
+;; answering REGISTRATION_AND_CAPABILITIES (step 5, its emergency
+;; registration too) returns no name, where a DE_REGISTRATION's success
+;; returns one, so the request's User-Authorization-Type tells them apart.
 ; Type: Interpreted Constraints
 ; Id: uaa-server-name
 ; AVP: Server-Name
+; Command: User-Authorization-Answer
 ; Section: 6.1.1.1
 ; Versions: 18.0.0..19.2.0
 "Experimental-Result-Code shall be set to DIAMETER_FIRST_REGISTRATION. The HSS shall not return any S-CSCF name."
-    text-only
+    absent-if Experimental-Result/Experimental-Result-Code = DIAMETER_FIRST_REGISTRATION
 "If the User-Authorization-Type is equal to REGISTRATION or is absent, then the HSS shall return the stored S-CSCF name and the Experimental-Result-Code set to DIAMETER_SUBSEQUENT_REGISTRATION."
-    text-only
+    present-if Experimental-Result/Experimental-Result-Code = DIAMETER_SUBSEQUENT_REGISTRATION
+"If it is REGISTRATION_AND_CAPABILITIES, the HSS shall check whether the UAR Flags indicate that this is an IMS Emergency Registration:"
 "Result-Code shall be set to DIAMETER_SUCCESS. The HSS shall not return any S-CSCF name. Stop processing."
-    text-only
+    absent-if Result-Code = DIAMETER_SUCCESS and request/User-Authorization-Type = REGISTRATION_AND_CAPABILITIES
 "If the HSS cannot fulfil received request, e.g. due to database error, it shall set Result-Code to DIAMETER_UNABLE_TO_COMPLY. No S-CSCF name or S-CSCF capabilities shall be present in the response."
-    text-only
+    absent-if Result-Code = DIAMETER_UNABLE_TO_COMPLY
 
 
-;; In UAA: Server-Capabilities absent-if
-;; Experimental-Result/Experimental-Result-Code =
-;; DIAMETER_SUBSEQUENT_REGISTRATION or Result-Code =
-;; DIAMETER_UNABLE_TO_COMPLY.
 ; Type: Interpreted Constraints
 ; Id: uaa-server-capabilities
 ; AVP: Server-Capabilities
+; Command: User-Authorization-Answer
 ; Section: 6.1.1.1
 ; Versions: 18.0.0..19.2.0
 "If there is at least one Public User Identity within the IMS Subscription that is registered, the HSS shall return the S-CSCF name assigned for that Public User Identity and Experimental-Result-Code set to DIAMETER_SUBSEQUENT_REGISTRATION. The HSS shall not return any S-CSCF capabilities."
-    text-only
+    absent-if Experimental-Result/Experimental-Result-Code = DIAMETER_SUBSEQUENT_REGISTRATION
 "If the HSS cannot fulfil received request, e.g. due to database error, it shall set Result-Code to DIAMETER_UNABLE_TO_COMPLY. No S-CSCF name or S-CSCF capabilities shall be present in the response."
-    text-only
+    absent-if Result-Code = DIAMETER_UNABLE_TO_COMPLY
 
 
-;; Clause 6.1.2, the SAR (table 6.1.2.1) and SAA (table 6.1.2.2). In SAR:
-;; Public-Identity occurs 1 if Server-Assignment-Type in NO_ASSIGNMENT,
-;; REGISTRATION, RE_REGISTRATION, UNREGISTERED_USER, AUTHENTICATION_FAILURE,
-;; AUTHENTICATION_TIMEOUT, and present-if not User-Name and
-;; Server-Assignment-Type in TIMEOUT_DEREGISTRATION, USER_DEREGISTRATION,
-;; DEREGISTRATION_TOO_MUCH_DATA, TIMEOUT_DEREGISTRATION_STORE_SERVER_NAME,
-;; USER_DEREGISTRATION_STORE_SERVER_NAME, ADMINISTRATIVE_DEREGISTRATION.
+;; Clause 6.1.2, the SAR (table 6.1.2.1) and SAA (table 6.1.2.2). The
+;; six deregistrations the first sentence names are those the second's
+;; "deregistration of some type" means.
 ; Type: Interpreted Constraints
 ; Id: sar-public-identity
 ; AVP: Public-Identity
+; Command: Server-Assignment-Request
 ; Section: 6.1.2
 ; Table: 6.1.2.1
 ; Versions: 18.0.0..19.2.0
 "One and only one Public Identity shall be present if the Server-Assignment-Type is any value other than TIMEOUT_DEREGISTRATION, USER_DEREGISTRATION, DEREGISTRATION_TOO_MUCH_DATA, TIMEOUT_DEREGISTRATION_STORE_SERVER_NAME, USER_DEREGISTRATION_STORE_SERVER_NAME or ADMINISTRATIVE_DEREGISTRATION."
-    text-only
+    occurs 1 if not Server-Assignment-Type in TIMEOUT_DEREGISTRATION,
+        USER_DEREGISTRATION, DEREGISTRATION_TOO_MUCH_DATA,
+        TIMEOUT_DEREGISTRATION_STORE_SERVER_NAME,
+        USER_DEREGISTRATION_STORE_SERVER_NAME, ADMINISTRATIVE_DEREGISTRATION
 "If Server-Assignment-Type indicates deregistration of some type and Private Identity is not present in the request, at least one Public Identity shall be present."
-    text-only
+    present-if not User-Name and Server-Assignment-Type in TIMEOUT_DEREGISTRATION,
+        USER_DEREGISTRATION, DEREGISTRATION_TOO_MUCH_DATA,
+        TIMEOUT_DEREGISTRATION_STORE_SERVER_NAME,
+        USER_DEREGISTRATION_STORE_SERVER_NAME, ADMINISTRATIVE_DEREGISTRATION
 
 
-;; In SAR: User-Name present-if not Public-Identity and
-;; Server-Assignment-Type in TIMEOUT_DEREGISTRATION,
-;; ADMINISTRATIVE_DEREGISTRATION, DEREGISTRATION_TOO_MUCH_DATA,
-;; TIMEOUT_DEREGISTRATION_STORE_SERVER_NAME, and absent only with
-;; UNREGISTERED_USER or NO_ASSIGNMENT; whether it is available is the
-;; S-CSCF's. In SAA, whether the HSS has it is its own.
+;; Whether the Private Identity is available is the S-CSCF's, and the row's
+;; "may be absent" says when, not that it is present otherwise.
 ; Type: Interpreted Constraints
-; Id: sar-saa-user-name
+; Id: sar-user-name
 ; AVP: User-Name
+; Command: Server-Assignment-Request
 ; Section: 6.1.2
+; Table: 6.1.2.1
 ; Versions: 18.0.0..19.2.0
 "It may be absent during the initiation of a session to an unregistered Public Identity (Server-Assignment-Type shall contain the value UNREGISTERED_USER) or after S-CSCF recovery upon originating request different than REGISTER (Server-Assignment-Type shall contain the value NO_ASSIGNMENT)."
     text-only
 "In case of de-registration, Server-Assignment-Type equal to TIMEOUT_DEREGISTRATION, ADMINISTRATIVE_DEREGISTRATION, DEREGISTRATION_TOO_MUCH_DATA or TIMEOUT_DEREGISTRATION_STORE_SERVER_NAME if no Public-Identity AVPs are present then User-Name AVP shall be present."
-    text-only
+    present-if not Public-Identity and Server-Assignment-Type in TIMEOUT_DEREGISTRATION,
+        ADMINISTRATIVE_DEREGISTRATION, DEREGISTRATION_TOO_MUCH_DATA,
+        TIMEOUT_DEREGISTRATION_STORE_SERVER_NAME
+
+
+;; Whether the HSS has the Private Identity is its own.
+; Type: Interpreted Constraints
+; Id: saa-user-name
+; AVP: User-Name
+; Section: 6.1.2
+; Table: 6.1.2.2
+; Versions: 18.0.0..19.2.0
 "Private Identity. It shall be present if it is available when the HSS sends the response. It may be absent in the following error case: when the Server-Assignment-Type of the request is UNREGISTERED_USER and the received Public Identity is not known by the HSS."
     text-only
 
@@ -156,9 +177,9 @@
     text-only
 
 
-;; In SAR: SCSCF-Restoration-Info requires Server-Assignment-Type in
-;; REGISTRATION, RE_REGISTRATION; whether the information changed is the
-;; S-CSCF's. In SAA: what the S-CSCF stored is the HSS's.
+;; In SAR, when the S-CSCF sends it, not that it sends it only then, and
+;; whether the information changed is the S-CSCF's. In SAA, what the
+;; S-CSCF stored is the HSS's.
 ; Type: Interpreted Constraints
 ; Id: sar-saa-scscf-restoration-info
 ; AVP: SCSCF-Restoration-Info
@@ -170,8 +191,8 @@
     text-only
 
 
-;; In SAR: Multiple-Registration-Indication requires Server-Assignment-Type
-;; = REGISTRATION.
+;; When the S-CSCF sends it, not that it sends it only then; the
+;; registration's being multiple and what the S-CSCF stores are its own.
 ; Type: Interpreted Constraints
 ; Id: sar-multiple-registration-indication
 ; AVP: Multiple-Registration-Indication
@@ -182,34 +203,42 @@
     text-only
 
 
-;; In SAR: Failed-PCSCF requires SAR-Flags bit "P-CSCF Restoration
-;; Indication".
 ; Type: Interpreted Constraints
 ; Id: sar-failed-pcscf
 ; AVP: Failed-PCSCF
+; Command: Server-Assignment-Request
 ; Section: 6.1.2
 ; Table: 6.1.2.1
 ; Versions: 18.0.0..19.2.0
 "If present, this Information Element shall contain the address (FQDN and/or IP addresses) of a failed P-CSCF; it shall only be included if the SAR Flags IE contains the \"P-CSCF Restoration Indication\" (see clause 7.28)."
-    text-only
+    requires SAR-Flags bit "P-CSCF Restoration Indication"
 
 
-;; In SAA: as the UAA's.
+;; As the UAA's.
 ; Type: Interpreted Constraints
 ; Id: saa-result
 ; AVP: Result-Code
 ; Section: 6.1.2
 ; Table: 6.1.2.2
 ; Versions: 18.0.0..19.2.0
-"Result of registration. Result-Code AVP shall be used for errors defined in the Diameter base protocol (see IETF RFC 6733 [31]). Experimental-Result AVP shall be used for Cx/Dx errors. This is a grouped AVP which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in the Experimental-Result-Code AVP."
+"Result of registration. Result-Code AVP shall be used for errors defined in the Diameter base protocol (see IETF RFC 6733 [31])."
     text-only
 
 
-;; In SAA: User-Data present-if Result-Code = DIAMETER_SUCCESS and
-;; request/Server-Assignment-Type in NO_ASSIGNMENT, REGISTRATION,
-;; RE_REGISTRATION, UNREGISTERED_USER, short of clause 6.6's rules: with
-;; User-Data-Already-Available the profile is not sent, and clause
-;; 6.1.2.1's P-CSCF restoration downloads none.
+; Type: Interpreted Constraints
+; Id: saa-experimental-result-vendor
+; AVP: Experimental-Result
+; Command: Server-Assignment-Answer
+; Section: 6.1.2
+; Table: 6.1.2.2
+; Versions: 18.0.0..19.2.0
+"Experimental-Result AVP shall be used for Cx/Dx errors. This is a grouped AVP which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in the Experimental-Result-Code AVP."
+    requires Experimental-Result/Vendor-Id = 10415
+
+
+;; "According to the rules defined in clause 6.6", which this clause cannot
+;; quote: read on the SAA in clause 6.1.2.1, whose steps say when the HSS
+;; downloads the profile.
 ; Type: Interpreted Constraints
 ; Id: saa-user-data
 ; AVP: User-Data
@@ -220,20 +249,18 @@
     text-only
 
 
-;; In SAA: Charging-Information present-if User-Data, short of clause
-;; 6.6's rules; within it, members at-least-one
-;; Primary-Charging-Collection-Function-Name
-;; Primary-Event-Charging-Function-Name.
+;; Clause 6.6 downloads the profile and the charging information together.
 ; Type: Interpreted Constraints
 ; Id: saa-charging-information
 ; AVP: Charging-Information
+; Command: Server-Assignment-Answer
 ; Section: 6.1.2
 ; Table: 6.1.2.2
 ; Versions: 18.0.0..19.2.0
 "Addresses of the charging functions. It shall be present when the User-Data AVP is sent to the S-CSCF according to the rules defined in clause 6.6."
-    text-only
+    present-if User-Data
 "When this parameter is included, either the Primary-Charging-Collection-Function-Name AVP or the Primary-Event-Charging-Function-Name AVP shall be included."
-    text-only
+    members at-least-one Primary-Charging-Collection-Function-Name Primary-Event-Charging-Function-Name
 
 
 ; Type: Interpreted Constraints
@@ -257,16 +284,18 @@
     text-only
 
 
-;; In SAA: Associated-Registered-Identities absent-if not
-;; request/Server-Assignment-Type in REGISTRATION, RE_REGISTRATION.
+;; Whether restoration is supported and which identities are registered
+;; is the HSS's; "Otherwise" takes in another Server-Assignment-Type.
 ; Type: Interpreted Constraints
 ; Id: saa-associated-registered-identities
 ; AVP: Associated-Registered-Identities
+; Command: Server-Assignment-Answer
 ; Section: 6.1.2
 ; Table: 6.1.2.2
 ; Versions: 18.0.0..19.2.0
 "The HSS shall send this information element if the IMS Restoration Procedures are supported and the value of Server-Assignment-Type in the request is REGISTRATION or RE_REGISTRATION and there are other Private Identities different from the Private Identity received in the SAR command being registered with the Public Identity received in the SAR command. Otherwise, this AVP shall not be present."
-    text-only
+    absent-if not request/Server-Assignment-Type in REGISTRATION,
+        RE_REGISTRATION
 
 
 ; Type: Interpreted Constraints
@@ -279,44 +308,68 @@
     text-only
 
 
-;; In SAA: default NOT_PRIVILEDGED_SENDER.
 ; Type: Interpreted Constraints
 ; Id: saa-priviledged-sender-indication
 ; AVP: Priviledged-Sender-Indication
+; Command: Server-Assignment-Answer
 ; Section: 6.1.2
 ; Table: 6.1.2.2
 ; Versions: 18.0.0..19.2.0
 "If not present, it means that the Private User Identity is not considered a priviledged sender."
-    text-only
+    default NOT_PRIVILEDGED_SENDER
 
 
-;; In SAA: Allowed-WAF-WWSF-Identities requires User-Data.
+;; Whether it applies to the subscription is the HSS's.
 ; Type: Interpreted Constraints
 ; Id: saa-allowed-waf-wwsf-identities
 ; AVP: Allowed-WAF-WWSF-Identities
+; Command: Server-Assignment-Answer
 ; Section: 6.1.2
 ; Table: 6.1.2.2
 ; Versions: 18.0.0..19.2.0
 "This AVP shall be present if both a) it is applicable for the subscription and b) the User-Data AVP is present."
-    text-only
+    requires User-Data
 
 
-;; Clause 6.1.3, the RTR (table 6.1.3.1) and RTA (table 6.1.3.2). In RTR:
-;; Public-Identity present-if Deregistration-Reason/Reason-Code =
-;; NEW_SERVER_ASSIGNED; with all of a Private Identity's, none, which no
-;; message tells apart.
+;; Clause 6.1.2.1's steps: a REGISTRATION or RE_REGISTRATION from the
+;; assigned S-CSCF, an UNREGISTERED_USER and a NO_ASSIGNMENT download the
+;; profile with DIAMETER_SUCCESS, by clause 6.6 where
+;; User-Data-Already-Available is USER_DATA_NOT_AVAILABLE ("If
+;; User-Data-Already-Available is set to USER_DATA_NOT_AVAILABLE the HSS
+;; shall download the requested user profile"), and with USER_DATA_ALREADY
+;; _AVAILABLE "should not" but may; a P-CSCF restoration's UNREGISTERED_USER
+;; downloads none. A REGISTRATION answered DIAMETER_ERROR_IN_ASSIGNMENT_TYPE
+;; may carry the profile, which no rule here forbids.
+; Type: Interpreted Constraints
+; Id: saa-user-data-download
+; AVP: User-Data
+; Command: Server-Assignment-Answer
+; Section: 6.1.2.1
+; Versions: 18.0.0..19.2.0
+"Relevant user profile. It shall be present when Server-Assignment-Type in the request is equal to NO_ASSIGNMENT, REGISTRATION, RE_REGISTRATION or UNREGISTERED_USER according to the rules defined in clause 6.6."
+"If there is no S-CSCF assigned to the user or the requesting S-CSCF is the same as the previously assigned S-CSCF stored in the HSS, the HSS shall download the relevant user information taking into consideration the value set in the User-Data-Already-Available AVP (see clause 6.6)."
+"If the registration state of the Public Identity is not registered or unregistered, the HSS shall set or keep the registration state of the Public Identity as unregistered, i.e. registered as a consequence of an originating or terminating request and if a P-CSCF-Restoration-Indication is not included in SAR-Flags AVP download the relevant user information."
+    present-if Result-Code = DIAMETER_SUCCESS and request/User-Data-Already-Available = USER_DATA_NOT_AVAILABLE and not request/SAR-Flags bit "P-CSCF Restoration Indication" and request/Server-Assignment-Type in NO_ASSIGNMENT,
+        REGISTRATION, RE_REGISTRATION, UNREGISTERED_USER
+"If the HSS cannot fulfil the received request, e.g. due to database error, it shall set the Result-Code to DIAMETER_UNABLE_TO_COMPLY. The HSS shall not modify any registration state nor download any Public Identity information to the S-CSCF."
+    absent-if Result-Code = DIAMETER_UNABLE_TO_COMPLY
+
+
+;; Clause 6.1.3, the RTR (table 6.1.3.1) and RTA (table 6.1.3.2).
 ; Type: Interpreted Constraints
 ; Id: rtr-public-identity
 ; AVP: Public-Identity
+; Command: Registration-Termination-Request
 ; Section: 6.1.3
 ; Table: 6.1.3.1
 ; Versions: 18.0.0..19.2.0
 "Public-Identity AVP shall be present if the de-registration reason code is NEW_SERVER_ASSIGNED. It may be present with the other reason codes."
-    text-only
+    present-if Deregistration-Reason/Reason-Code = NEW_SERVER_ASSIGNED
 
 
-;; In RTR: present, which TS 29.229's file reads (clause 5.5): the RTR's
-;; ABNF prints no Destination-Host.
+;; The row's M is TS 29.229 clause 5.5's, which TS 29.229's file reads on
+;; the RTR as `present`, its ABNF printing no Destination-Host; the
+;; description says what it holds, not that it is present.
 ; Type: Interpreted Constraints
 ; Id: rtr-destination-host
 ; AVP: Destination-Host
@@ -383,14 +436,26 @@
     text-only
 
 
+;; As the UAA's.
 ; Type: Interpreted Constraints
 ; Id: lia-result
 ; AVP: Result-Code
 ; Section: 6.1.4
 ; Table: 6.1.4.2
 ; Versions: 18.0.0..19.2.0
-"Result of the operation. Result-Code AVP shall be used for errors defined in the Diameter base protocol (see IETF RFC 6733 [31]). Experimental-Result AVP shall be used for Cx/Dx errors. This is a grouped AVP which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in the Experimental-Result-Code AVP."
+"Result of the operation. Result-Code AVP shall be used for errors defined in the Diameter base protocol (see IETF RFC 6733 [31])."
     text-only
+
+
+; Type: Interpreted Constraints
+; Id: lia-experimental-result-vendor
+; AVP: Experimental-Result
+; Command: Location-Info-Answer
+; Section: 6.1.4
+; Table: 6.1.4.2
+; Versions: 18.0.0..19.2.0
+"Experimental-Result AVP shall be used for Cx/Dx errors. This is a grouped AVP which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in the Experimental-Result-Code AVP."
+    requires Experimental-Result/Vendor-Id = 10415
 
 
 ; Type: Interpreted Constraints
@@ -403,46 +468,44 @@
     text-only
 
 
-;; Clause 6.1.4.1's answers. In LIA: Server-Name absent-if
-;; Experimental-Result/Experimental-Result-Code =
-;; DIAMETER_UNREGISTERED_SERVICE or Result-Code = DIAMETER_UNABLE_TO_COMPLY.
+;; Clause 6.1.4.1's answers.
 ; Type: Interpreted Constraints
 ; Id: lia-server-name
 ; AVP: Server-Name
+; Command: Location-Info-Answer
 ; Section: 6.1.4.1
 ; Versions: 18.0.0..19.2.0
 "The Server-Name AVP shall not be present. The Experimental-Result-Code shall be set to DIAMETER_UNREGISTERED_SERVICE."
-    text-only
+    absent-if Experimental-Result/Experimental-Result-Code = DIAMETER_UNREGISTERED_SERVICE
 "If the HSS cannot fulfil the received request, e.g. due to database error, it shall set Result-Code to DIAMETER_UNABLE_TO_COMPLY. No S-CSCF name or S-CSCF capabilities shall be present in the response."
-    text-only
+    absent-if Result-Code = DIAMETER_UNABLE_TO_COMPLY
 
 
-;; In LIA: Server-Capabilities excludes Server-Name, every branch returning
-;; a name returning no capabilities, and absent-if Result-Code =
-;; DIAMETER_UNABLE_TO_COMPLY.
+;; Every step 3 branch returning an S-CSCF name says so; step 2a's
+;; capabilities come with no name, and the PSI's AS name with none.
 ; Type: Interpreted Constraints
 ; Id: lia-server-capabilities
 ; AVP: Server-Capabilities
+; Command: Location-Info-Answer
 ; Section: 6.1.4.1
 ; Versions: 18.0.0..19.2.0
 "The Server-Name AVP shall contain the SIP URI of the server. The Server-Capabilities AVP shall not be present."
-    text-only
+    excludes Server-Name
 "If the HSS cannot fulfil the received request, e.g. due to database error, it shall set Result-Code to DIAMETER_UNABLE_TO_COMPLY. No S-CSCF name or S-CSCF capabilities shall be present in the response."
-    text-only
+    absent-if Result-Code = DIAMETER_UNABLE_TO_COMPLY
 
 
-;; Clause 6.2.2, the PPR (table 6.2.2.1) and PPA (table 6.2.2.2). In PPR:
-;; User-Data present-if not SIP-Auth-Data-Item and not Charging-Information
-;; and not Allowed-WAF-WWSF-Identities; whether the profile changed is the
-;; HSS's.
+;; Clause 6.2.2, the PPR (table 6.2.2.1) and PPA (table 6.2.2.2). Whether
+;; the profile changed is the HSS's.
 ; Type: Interpreted Constraints
 ; Id: ppr-user-data
 ; AVP: User-Data
+; Command: Push-Profile-Request
 ; Section: 6.2.2
 ; Table: 6.2.2.1
 ; Versions: 18.0.0..19.2.0
 "It shall be present if the user profile is changed in the HSS. If the User-Data AVP is not present, the SIP-Auth-Data-Item or Charging-Information AVP or Allowed-WAF-WWSF-Identities AVP shall be present."
-    text-only
+    present-if not SIP-Auth-Data-Item and not Charging-Information and not Allowed-WAF-WWSF-Identities
 
 
 ;; In PPR: SIP-Auth-Data-Item, within it SIP-Digest-Authenticate (the
@@ -457,19 +520,18 @@
     text-only
 
 
-;; In PPR, as the SAA's: within Charging-Information, members at-least-one
-;; Primary-Charging-Collection-Function-Name
-;; Primary-Event-Charging-Function-Name.
+;; Whether the addresses changed is the HSS's.
 ; Type: Interpreted Constraints
 ; Id: ppr-charging-information
 ; AVP: Charging-Information
+; Command: Push-Profile-Request
 ; Section: 6.2.2
 ; Table: 6.2.2.1
 ; Versions: 18.0.0..19.2.0
 "It shall be present if the charging addresses are changed in the HSS."
     text-only
 "When this parameter is included, either the Primary-Charging-Collection-Function-Name AVP or the Primary-Event-Charging-Function-Name AVP shall be included."
-    text-only
+    members at-least-one Primary-Charging-Collection-Function-Name Primary-Event-Charging-Function-Name
 
 
 ; Type: Interpreted Constraints
@@ -528,48 +590,53 @@
     text-only
 
 
-;; In MAA: Public-Identity, User-Name and SIP-Number-Auth-Items present-if
-;; Result-Code = DIAMETER_SUCCESS, as TS 29.273 reads SWx's MAA.
+;; As TS 29.273 reads SWx's MAA.
 ; Type: Interpreted Constraints
 ; Id: maa-public-identity
 ; AVP: Public-Identity
+; Command: Multimedia-Auth-Answer
 ; Section: 6.3
 ; Table: 6.3.4
 ; Versions: 18.0.0..19.2.0
 "Public User Identity. It shall be present when the result is DIAMETER_SUCCESS."
-    text-only
+    present-if Result-Code = DIAMETER_SUCCESS
 
 
 ; Type: Interpreted Constraints
 ; Id: maa-user-name
 ; AVP: User-Name
+; Command: Multimedia-Auth-Answer
 ; Section: 6.3
 ; Table: 6.3.4
 ; Versions: 18.0.0..19.2.0
 "Private User Identity. It shall be present when the result is DIAMETER_SUCCESS."
-    text-only
+    present-if Result-Code = DIAMETER_SUCCESS
 
 
+;; The scheme is a text value, SIP-Authentication-Scheme's, which no
+;; condition tests.
 ; Type: Interpreted Constraints
 ; Id: maa-sip-number-auth-items
 ; AVP: SIP-Number-Auth-Items
+; Command: Multimedia-Auth-Answer
 ; Section: 6.3
 ; Table: 6.3.4
 ; Versions: 18.0.0..19.2.0
-"It shall be present when the result is DIAMETER_SUCCESS. For SIP Digest, NASS Bundled authentication and GIBA this AVP shall be set to a value of 1."
+"It shall be present when the result is DIAMETER_SUCCESS."
+    present-if Result-Code = DIAMETER_SUCCESS
+"For SIP Digest, NASS Bundled authentication and GIBA this AVP shall be set to a value of 1."
     text-only
 
 
-;; In MAA: SIP-Auth-Data-Item absent-if not SIP-Number-Auth-Items or
-;; SIP-Number-Auth-Items = 0.
 ; Type: Interpreted Constraints
 ; Id: maa-sip-auth-data-item
 ; AVP: SIP-Auth-Data-Item
+; Command: Multimedia-Auth-Answer
 ; Section: 6.3
 ; Table: 6.3.4
 ; Versions: 18.0.0..19.2.0
 "If the SIP-Number-Auth-Items AVP is equal to zero or it is not present, then this information element shall not be present."
-    text-only
+    absent-if not SIP-Number-Auth-Items or SIP-Number-Auth-Items = 0
 
 
 ; Type: Interpreted Constraints
@@ -700,12 +767,12 @@
     text-only
 
 
-;; Clause 6.3.1's answers. In MAA: SIP-Auth-Data-Item absent-if
-;; Result-Code = DIAMETER_UNABLE_TO_COMPLY.
+;; Clause 6.3.1's answers.
 ; Type: Interpreted Constraints
 ; Id: maa-unable-to-comply
 ; AVP: SIP-Auth-Data-Item
+; Command: Multimedia-Auth-Answer
 ; Section: 6.3.1
 ; Versions: 18.0.0..19.2.0
 "Exceptions to the cases specified here shall be treated by HSS as error situations, the Result-Code shall be set to DIAMETER_UNABLE_TO_COMPLY. No authentication information shall be returned."
-    text-only
+    absent-if Result-Code = DIAMETER_UNABLE_TO_COMPLY

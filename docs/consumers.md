@@ -1233,10 +1233,14 @@ for message in s6a.messages:
   origin does, the origin's own print holding the blocks within the AVP that
   the documents it is built on and its extensions write
   ([constraints.md](constraints.md#precedence)), `Message.constraints` of the
-  command's, then those holding in every answer or request (`messages`, RFC
-  6733's) on an AVP the command's own leave unread, each naming the command's
-  request at `request_section`; `AnswerMessage.constraints` those of every
-  answer that read no request.
+  command's, then its companion's, a document whose information-element
+  tables describe the command and which writes blocks on it (TS 29.228's on
+  TS 29.229's Cx commands, their `reference` TS29.228 and `request_section`
+  TS 29.229's request), then those holding in every answer or request
+  (`messages`, RFC 6733's) on an AVP both leave unread, each naming the
+  command's request at `request_section`; `AnswerMessage.constraints` those
+  of every answer that read no request. The dictionary's command carries
+  them alike in its `constraints`.
 - A `model.Constraint` has the `avp`, its scope (`command`, `application_id` and
   `command_section`, or `within` and the `application_id` whose messages it
   holds in, or `messages`, `answers` or `requests`, every one of any document

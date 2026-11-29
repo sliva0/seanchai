@@ -126,6 +126,12 @@ Wireshark's own dictionary and decoding play no part. Section numbers are RFC
 - An answer's rules on the request it answers
   ([constraints.md](constraints.md#the-block)), against that request where
   the capture holds it ([Requests](#requests)).
+- A command's rules include its companion document's, one whose
+  information-element tables describe it and which writes blocks on it
+  ([constraints.md](constraints.md#precedence)): TS 29.228's on TS 29.229's
+  Cx commands, each finding citing TS 29.228's clause, as
+  `[TS 29.228 6.1.1.1, interpreted]`, though the message is held to TS
+  29.229's print.
 
 It cannot check what the documents say only in prose and no one has read as
 a constraint, what depends on negotiated features, or anything across more

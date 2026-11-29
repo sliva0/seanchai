@@ -134,6 +134,7 @@ __all__ = [
     "VersionsText",
     "VoidValues",
     "application_id_of",
+    "companion_tables",
     "conditions_of",
     "defines",
     "in_document_order",
@@ -2291,6 +2292,39 @@ def request_prints(
         and block.request_section in (None, message.source.section)
     ]
     return answers, requests
+
+
+def companion_tables(
+    sections: Iterable[Any], block: InterpretedConstraints
+) -> list[InformationElements]:
+    """The information-element tables among `sections` naming the command
+    `block` is scoped to, where `sections` print no command of the name:
+    the command is another document's, whose print the tables describe and
+    `block` holds on as if that document had written it (TS 29.228's
+    procedures, whose tables map TS 29.229's Cx commands, `; From:
+    TS29.229`). Names compare without regard to case, as the model reads a
+    table's command. Empty for a block naming no command or one the file
+    prints."""
+    if block.command is None:
+        return []
+    sections = list(sections)
+    folded = block.command.casefold()
+    if any(
+        isinstance(section, Message) and section.name.casefold() == folded
+        for section in sections
+    ):
+        return []
+    return [
+        section
+        for section in sections
+        if isinstance(section, InformationElements)
+        and section.command is not None
+        and section.command.casefold() == folded
+        and (
+            section.application_id is None
+            or block.application_id in (None, section.application_id)
+        )
+    ]
 
 
 def request_section(

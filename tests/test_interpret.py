@@ -2139,3 +2139,157 @@ def test_a_codec_another_implies_is_no_contradiction(codecs, contradiction):
         if finding.rule == "constraint-contradiction"
     ]
     assert bool(found) is contradiction, found
+
+
+# A procedures document printing no command, its information-element table
+# describing the protocol document's Example-Answer, as TS 29.228's tables
+# describe TS 29.229's Cx commands.
+_PROCEDURES = "\n".join(
+    (
+        "; Specification: 3GPP TS 29.998",
+        "; Version: 19.0.0",
+        "; Vendor-ID: 10415",
+        "",
+        "",
+        "; Type: Information Elements",
+        "; Command: Example-Answer",
+        "; From: TS29.999",
+        "; Section: 6.1",
+        "; Table: 6.1.2",
+        "; Columns: Name AVP Cat",
+        '"Number" Example-Number C',
+        '"Flags" Example-Flags O',
+        "",
+    )
+)
+
+
+def _companion(*rules: str, avp: str = "Example-Number") -> str:
+    return _PROCEDURES + "\n".join(
+        (
+            "",
+            "; Type: Interpreted Constraints",
+            f"; AVP: {avp}",
+            "; Command: Example-Answer",
+            "; Section: 6.1",
+            "; Versions: 19.0.0",
+            '"Q."',
+            *rules,
+            "",
+        )
+    )
+
+
+def test_a_companions_block_holds_on_the_protocol_documents_command(tmp_path):
+    """A block naming a command its file prints none of, which its table
+    describes, holds on the print the table finds in the document it cites,
+    as that document's own, its request that document's; the dictionary's
+    command carries it, citing the companion."""
+    from seanchai import dictionary
+    from seanchai.corpus import Corpus
+    from seanchai.model import HolePolicy, Model
+
+    (tmp_path / "29999-j00.dad").write_text(_ASKED, "utf-8")
+    (tmp_path / "29998-j00.dad").write_text(
+        _companion("    present-if request/Example-Flags bit 0"), "utf-8"
+    )
+    built = Model.build(Corpus.load(tmp_path), holes=HolePolicy.ANY)
+    (answer,) = [m for m in built.messages("TS29.999") if not m.flags]
+    (constraint,) = answer.constraints
+    assert (constraint.reference, constraint.command, constraint.section) == (
+        "TS29.998",
+        "Example-Answer",
+        "6.1",
+    )
+    assert constraint.request_section == "6.1.1"
+    output = dictionary.build(built, documents=["TS29.999"], application_ids=[99])
+    command = next(c for c in output.applications[0].commands if not c.is_request)
+    (scoped,) = command.constraints
+    assert (scoped.reference, scoped.request_section) == ("TS29.998", "6.1.1")
+
+
+def test_merging_takes_a_command_the_files_tables_describe():
+    """The merge holds a companion's block to the AVPs its file holds, the
+    rest to the protocol document, which the linter reads; a command no
+    table names is still refused."""
+    spec = parser.parse(_PROCEDURES)
+    merged, _ = corrections.apply(
+        spec,
+        [
+            _interpret(
+                '"Q."',
+                "    requires Example-Other",
+                scope=("; Command: Example-Answer",),
+            )
+        ],
+    )
+    (block,) = [s for s in merged.sections if isinstance(s, ast.InterpretedConstraints)]
+    assert ast.companion_tables(merged.sections, block)
+    with pytest.raises(CorrectionError, match="0 commands 'Example-Request' match"):
+        corrections.apply(spec, [_interpret(scope=("; Command: Example-Request",))])
+
+
+def test_the_linter_reads_a_companions_block_in_the_protocol_documents_print(
+    tmp_path,
+):
+    """With the corpus, a companion's block is held to the protocol
+    document's print, its AVPs and its blocks there: a member its body
+    lacks, a contradiction beside its blocks, a duplicate of one. Alone,
+    only its AVP is judged."""
+    from seanchai import linter
+    from seanchai.corpus import Corpus
+
+    protocol = _ASKED + "\n".join(
+        (
+            "",
+            "",
+            "; Type: Interpreted Constraints",
+            "; AVP: Example-Number",
+            "; Command: Example-Answer",
+            "; Section: 6.3.2",
+            "; Versions: 19.0.0",
+            '"Q."',
+            "    length 3 octets",
+            "",
+        )
+    )
+    (tmp_path / "29999-j00.dad").write_text(protocol, "utf-8")
+
+    def found(*rules: str, avp: str = "Example-Number") -> list[tuple[str, str]]:
+        text = _companion(*rules, avp=avp)
+        (tmp_path / "29998-j00.dad").write_text(text, "utf-8")
+        books = Corpus.load(tmp_path)
+        entry = next(e for e in books if e.reference == "TS29.998")
+        return sorted(
+            (finding.rule, finding.message)
+            for finding in linter.lint_with_corpus(entry.spec, books)
+            if finding.rule.startswith("constraint-")
+        )
+
+    assert found("    requires Example-Flags bit 0") == []
+    assert found("    length 3 octets") == [
+        (
+            "constraint-duplicate",
+            "Example-Number in Example-Answer: 3GPP TS 29.999 clause 6.3.2 holds"
+            " the same rules on Example-Number in Example-Answer",
+        )
+    ]
+    assert found("    length 4 octets") == [
+        (
+            "constraint-contradiction",
+            "Example-Number in Example-Answer: the lengths in octets leave none",
+        )
+    ]
+    assert found("    requires Example-Text") == [
+        (
+            "constraint-not-member",
+            "Example-Number in Example-Answer: a rule reads Example-Text, which"
+            " the body of Example-Answer does not hold",
+        )
+    ]
+    alone = [
+        finding.rule
+        for finding in linter.lint(parser.parse(_companion("    requires Nothing")))
+        if finding.rule.startswith("constraint-")
+    ]
+    assert alone == []

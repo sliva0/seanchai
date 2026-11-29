@@ -54,6 +54,7 @@ from .export_schema import (
     ConstraintCondition,
     ConstraintQuote,
     ConstraintReading,
+    ConstraintRef,
     ConstraintReference,
     ConstraintRule,
     ConstraintValueRange,
@@ -575,13 +576,19 @@ def _blocks(
     described: dict[int, tuple[Target, ...]] | None = None,
     described_by: dict[int, tuple[ElementTableRef, ...]] | None = None,
     codes: dict[tuple[int, int], model.ResultCode] | None = None,
+    companions: dict[int, tuple[Target, Target | None]] | None = None,
+    constrained_by: dict[int, tuple[ConstraintRef, ...]] | None = None,
 ) -> tuple[Block, ...]:
     """`spec`'s sections as blocks of `text`'s lines, which `layout` places.
     `described` gives where each Information Elements or Command Result
     Codes block, by position, finds its command, `described_by` each
-    Message block's tables, and `codes` each listed code as the model reads
-    it."""
+    Message block's tables, `codes` each listed code as the model reads
+    it, `companions` where each Interpreted Constraints block on another
+    document's command holds and reads its request (`_companions`), and
+    `constrained_by` each Message block's such blocks of other documents."""
     codes = codes or {}
+    companions = companions or {}
+    constrained_by = constrained_by or {}
     described = described or {}
     described_by = described_by or {}
     placed = _Placed.of(text, spec, layout, links)
@@ -628,6 +635,8 @@ def _blocks(
                 fields["request_target"] = Target(
                     document=document_id(links.entry), section=requested
                 )
+            if index in companions:
+                fields["command_target"], fields["request_target"] = companions[index]
         elif not isinstance(section, ast.AvpTable | ast.ReusedAvps | ast.Registry):
             fields["name"] = getattr(section, "name", None)
         if isinstance(section, _RULED):
@@ -640,6 +649,7 @@ def _blocks(
             fields["abbreviation"] = section.abbreviation
             fields["command"] = commands[index]
             fields["described_by"] = described_by.get(index, ())
+            fields["constrained_by"] = constrained_by.get(index, ())
             spans += _message_spans(placed, index, placement, section, commands[index])
         if isinstance(section, ast.AvpTable | ast.ReusedAvps | ast.Registry):
             fields["columns"] = tuple(str(column) for column in section.columns)
@@ -1204,6 +1214,7 @@ class _Lookups:
         self._described_by: (
             dict[tuple[str, str, str, int | None], list[ElementTableRef]] | None
         ) = None
+        self._constrained_by: dict[tuple[str, str], list[ConstraintRef]] | None = None
 
     def model_for(self, entry: Entry) -> model.Model:
         """The model reading `entry` as its document's copy in view: its
@@ -1211,6 +1222,37 @@ class _Lookups:
         corpus's newest."""
         found = self.models.get(_full_release(self.books, entry))
         return self.models[None] if found is None else found
+
+    def constrained_by(
+        self, entry: Entry, message: ast.Message
+    ) -> tuple[ConstraintRef, ...]:
+        """The Interpreted Constraints blocks of other documents holding on
+        `entry`'s `message` (`_companions`), in document order."""
+        if self._constrained_by is None:
+            found: dict[tuple[str, str], list[ConstraintRef]] = {}
+            for each in self.entries:
+                held = _companions(self, each)
+                if not held:
+                    continue
+                _, layout = parser.parse_with_layout(
+                    each.path.read_text(encoding="utf-8")
+                )
+                for index, (target, _) in held.items():
+                    section = each.spec.sections[index]
+                    assert isinstance(section, ast.InterpretedConstraints)
+                    assert target.section is not None
+                    found.setdefault((target.document, target.section), []).append(
+                        ConstraintRef(
+                            document=document_id(each),
+                            section=section.source.section,
+                            name=section.avp,
+                            line=layout.sections[index].first - 1,
+                        )
+                    )
+            self._constrained_by = found
+        return tuple(
+            self._constrained_by.get((document_id(entry), message.source.section), ())
+        )
 
     def described_by(
         self, entry: Entry, message: ast.Message
@@ -1530,6 +1572,65 @@ def _clause_names(entry: Entry) -> dict[str, Target]:
         if len(places) == 1
         for clause in places
     }
+
+
+def _companions(
+    corpus: _Lookups, entry: Entry
+) -> dict[int, tuple[Target, Target | None]]:
+    """For each Interpreted Constraints block of `entry` on another
+    document's command, one its Information Elements blocks describe
+    (`ast.companion_tables`), by section index: where that command is
+    printed, the print the block holds on as the model reads it, and where
+    the request its rules read is printed, None where they read none. A
+    block whose tables reach no one print is left out."""
+    sections = entry.spec.sections
+    blocks = {
+        index: section
+        for index, section in enumerate(sections)
+        if isinstance(section, ast.InterpretedConstraints)
+        and ast.companion_tables(sections, section)
+    }
+    if not blocks:
+        return {}
+    built = corpus.model_for(entry)
+    tables = built.element_tables(entry.reference, version=entry.spec.version)
+    found: dict[int, tuple[Target, Target | None]] = {}
+    for index, block in blocks.items():
+        assert block.command is not None
+        messages = {
+            (message.defined_in, message.version, message.section): message
+            for table in tables
+            if table.command is not None
+            and table.command.casefold() == block.command.casefold()
+            for message in table.commands
+            if block.command_section in (None, message.section)
+        }
+        if len(messages) != 1:
+            continue
+        (message,) = messages.values()
+        version = message.version or built.version(message.defined_in)
+        target = Target(
+            document=document_id(corpus.by_copy[message.defined_in, version]),
+            section=message.section,
+        )
+        requested = next(
+            (
+                each.request_section
+                for each in message.constraints
+                if each.reference == entry.reference
+                and each.command is not None
+                and each.avp == block.avp
+                and each.section == block.source.section
+            ),
+            None,
+        )
+        found[index] = (
+            target,
+            None
+            if requested is None
+            else Target(document=target.document, section=requested),
+        )
+    return found
 
 
 def _described(
@@ -2011,6 +2112,12 @@ def _write_document(
                 if isinstance(section, ast.Message)
             },
             codes,
+            _companions(corpus, entry),
+            {
+                index: corpus.constrained_by(entry, section)
+                for index, section in enumerate(spec.sections)
+                if isinstance(section, ast.Message)
+            },
         ),
         corrections={
             cited: export_schema.Correction(kind=edit.kind, reason=edit.reason)

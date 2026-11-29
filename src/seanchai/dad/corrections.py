@@ -1367,7 +1367,10 @@ def _held(spec: ast.Specification) -> set[str]:
 def _check_interpreted(spec: ast.Specification, interpret: Interpretation) -> None:
     """Check an `Interpretation` against the corrected file: it holds every AVP
     the block names, the command scoping it once, and the AVP in the
-    command's or the grouped AVP's body where the file prints that body."""
+    command's or the grouped AVP's body where the file prints that body. A
+    command the file prints none of may be one its information-element
+    tables describe, another document's (`ast.companion_tables`), whose
+    body the file does not hold: there the file holds the AVP."""
     described = f"{interpret.at()}: {interpret.scope()}"
     held = _held(spec)
     node = interpret.node
@@ -1383,7 +1386,14 @@ def _check_interpreted(spec: ast.Specification, interpret: Interpretation) -> No
     # A members rule's member may be another document's grouped AVP's,
     # which the linter reads with the corpus.
     body: tuple[ast.AvpRule, ...] | None = None
-    if node.command is not None:
+    # A command another document prints, which the file's information
+    # element tables describe (TS 29.228's on TS 29.229's Cx commands): its
+    # body is that document's, which the linter reads with the corpus, and
+    # so are the names its rules read beside the AVP.
+    companion = bool(ast.companion_tables(spec.sections, node))
+    if companion:
+        names = names[:1]
+    elif node.command is not None:
         messages = [
             section
             for section in spec.sections

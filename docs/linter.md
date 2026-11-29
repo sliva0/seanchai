@@ -145,16 +145,26 @@ result-code name is judged only where every base is read.
 | Rule | Severity | Reports |
 |---|---|---|
 | `constraint-avp-unknown` | error | a name the block constrains, scopes or conditions on that the file does not hold, but an AVP a command's `* [ AVP ]` admits that its bases define, a sibling the body of the `; Within:` grouped AVP holds as its defining document prints it, and, linted alone, a member of a grouped AVP the file re-uses |
-| `constraint-command-unknown` | error | a `; Command:` the file does not print, or prints for several applications with no `; Application-ID:`, or more than once for one with no `; Command-Section:`, or not at the clause it names; a `; Within:` block's `; Application-ID:` under which the file prints no command |
+| `constraint-command-unknown` | error | a `; Command:` the file neither prints nor names in an information-element table, or prints for several applications with no `; Application-ID:`, or more than once for one with no `; Command-Section:`, or not at the clause it names; a `; Within:` block's `; Application-ID:` under which the file prints no command |
 | `constraint-not-member` | error | an AVP, or one a rule reads, that the printed body of its command or grouped AVP neither holds nor admits through `* [ AVP ]`, or a `request/` name the request's body does not, or a path's member the body of the grouped AVP before it does not, or a path, a bare name among them, of a block with no scope that does not start at its AVP; a member a `members` rule names that the grouped AVP's body does not hold |
 | `constraint-type-mismatch` | error | a rule the AVP's type cannot meet: a range or `values` on an OctetString, a codec or a registered element for another type, an octet length on an integer, `bits` on neither an unsigned integer nor an OctetString, `members` on no grouped AVP; a condition testing a value or a bit of an AVP holding none, or a bit past its width; `equals`, or a condition's value read from another AVP, comparing AVPs of two types |
 | `constraint-request-unknown` | error | a rule reading the request (`request/`) in a block scoped to a request, or to an answer whose request the file does not print under its application, prints more than once there with no `; Request-Section:`, or does not print at the clause that names |
 | `constraint-value-unknown` | error | a condition naming a value or bit the AVP's values, result codes or bit table do not name, or a feature the feature lists of the block's application (a table in the interface clause of one of its commands, failing which any) and of the Feature-List-ID beside it name for no bit or for several |
 | `constraint-contradiction` | error | rules on one AVP in one place that cannot all hold: two codecs, an `ip-filter` both `in` and `out`, lengths or ranges leaving nothing, a length beyond its codec's, an exclude covering its range, a bit both set and clear or set beside `only` others, `absent` on a member the body requires, `present` beside `absent`, an `occurs` with no condition its body's occurrences leave no count for |
+| `constraint-duplicate` | note | a block on another document's command, one the file's information-element tables describe, holding exactly the rules a block of that document holds on the AVP in the command ([constraints.md](constraints.md#precedence)) |
 | `constraint-element-unknown` | note | an `encoding element` rule naming an element the element registry has no entry for, which nothing checks ([constraints.md](constraints.md#elements)) |
 
 Rules in one place are a block's with those of every block for the same AVP,
 scope and those holding wherever the document reads it.
+
+A block whose `; Command:` names a command the file does not print, but one
+of its information-element tables names, is on that table's command in the
+document printing it: the one its `; From:` cites, else the first of its
+bases printing it, as the model finds it. With a corpus every rule above
+reads that document's print, its AVPs, values and bits, and the rules in
+one place are the block's with that document's blocks on the AVP in the
+command and wherever it reads it. Linted alone, or where the corpus lacks
+the document, only the block's AVP is judged.
 
 `seanchai lint FILE.dadx` checks a document's interpretations file
 ([constraints.md](constraints.md#the-interpretations-file)), and a directory

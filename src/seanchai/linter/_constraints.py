@@ -28,6 +28,7 @@ CONSTRAINT_RULES = frozenset(
         "constraint-contradiction",
         "constraint-element-unknown",
         "constraint-request-unknown",
+        "constraint-duplicate",
     }
 )
 
@@ -235,6 +236,48 @@ def _based(spec: ast.Specification, name: str, cited: _Cited | None) -> bool:
         for reference in spec.bases
         if (document := cited(reference)) is not None
     )
+
+
+def _companion(
+    spec: ast.Specification, block: ast.InterpretedConstraints, cited: _Cited | None
+) -> ast.Specification | None:
+    """The document printing the command `block` is scoped to where `spec`'s
+    information-element tables describe another document's
+    (`ast.companion_tables`): the one a table says specifies it (`; From:`),
+    else the first of `spec`'s bases printing it, as `cited` reads them, as
+    the model finds the command a table describes. None where `cited` reads
+    none, or `block` is no such block."""
+    tables = ast.companion_tables(spec.sections, block)
+    if cited is None or not tables or block.command is None:
+        return None
+    folded = block.command.casefold()
+    origins = [table.origin for table in tables if table.origin is not None]
+    for reference in dict.fromkeys((*origins, *spec.bases)):
+        document = cited(reference)
+        if document is not None and any(
+            isinstance(section, ast.Message) and section.name.casefold() == folded
+            for section in document.sections
+        ):
+            return document
+    return None
+
+
+def _named(
+    spec: ast.Specification, block: ast.InterpretedConstraints
+) -> ast.InterpretedConstraints:
+    """`block` naming its command as `spec` prints it, its case."""
+    if block.command is None:
+        return block
+    folded = block.command.casefold()
+    name = next(
+        (
+            section.name
+            for section in spec.sections
+            if isinstance(section, ast.Message) and section.name.casefold() == folded
+        ),
+        block.command,
+    )
+    return block.model_copy(update={"command": name})
 
 
 def _request_body(
@@ -500,9 +543,21 @@ def _constraints(
     element` rule naming an element the element registry
     (`seanchai.elements`) has no entry for, which nothing checks; another
     document's interpretations may name elements the registry has yet to
-    learn. A type, value or bit no document read states is not judged."""
+    learn. `constraint-duplicate` (note): a block on another document's
+    command (`ast.companion_tables`) holding exactly the rules a block of
+    that document holds on the AVP in the command. Such a block is read in
+    that document's print, as `cited` finds it (`_companion`), its rules in
+    one place with that document's on the AVP there; alone, only its AVP is
+    judged. A type, value or bit no document read states is not judged."""
     findings: list[Finding] = []
-    held = _held(spec)
+    own_held = _held(spec)
+    held = own_held
+    doc = spec
+    # Each block on another document's command, as it names it there, with
+    # that document.
+    homes: list[
+        tuple[ast.InterpretedConstraints, ast.InterpretedConstraints, ast.Specification]
+    ] = []
     blocks = [
         section
         for section in spec.sections
@@ -538,14 +593,26 @@ def _constraints(
                     )
                 )
 
-    facts: dict[str, _Facts] = {}
+    facts: dict[tuple[int, str], _Facts] = {}
 
     def fact(name: str) -> _Facts:
-        if name not in facts:
-            facts[name] = _facts(spec, name, cited)
-        return facts[name]
+        if (id(doc), name) not in facts:
+            facts[id(doc), name] = _facts(doc, name, cited)
+        return facts[id(doc), name]
 
     for block in blocks:
+        # A block on another document's command, which the file's tables
+        # describe, is read in that document's print, as the model holds it,
+        # the names its rules read held there too; linted alone, or where
+        # the corpus lacks that document, only its AVP is judged.
+        companion = bool(ast.companion_tables(spec.sections, block))
+        home = _companion(spec, block, cited) if companion else None
+        doc = spec if home is None else home
+        scoped = block if home is None else _named(home, block)
+        lenient = companion and home is None
+        held = own_held if home is None else own_held | _held(home)
+        if home is not None:
+            homes.append((block, scoped, home))
         rules = [rule for rule in block.body if not isinstance(rule, ast.Quote)]
         conditions = [
             condition for rule in rules for condition in ast.conditions_of(rule)
@@ -563,19 +630,21 @@ def _constraints(
         # document prints it (IMEI in TS 29.272's Terminal-Information, which
         # TS 29.273 re-uses): held, or the body read holds it.
         owner = (
-            _grouped(_documents(spec, block.avp, cited), block.avp)
+            _grouped(_documents(doc, block.avp, cited), block.avp)
             if listed and block.avp in held
             else None
         )
         owned = set() if owner is None else {rule.name for rule in owner.avps}
         # Alone, a file cannot say what a grouped AVP it re-uses holds.
-        unread = owner is None and cited is None and block.avp in _reused(spec)
+        unread = owner is None and cited is None and block.avp in _reused(doc)
         names = dict.fromkeys(
             [block.avp, *([block.within] if block.within else [])]
             + [reference.path[0] for reference in references]
             + [name for name in listed if name not in owned and not unread]
         )
-        body, unknown = _body(spec, block, cited)
+        if lenient:
+            names = {block.avp: None}
+        body, unknown = (None, None) if lenient else _body(doc, scoped, cited)
         for name in names:
             # The AVP a command's `* [ AVP ]` admits may be one only a base
             # document defines: RFC 6733's Authorization-Lifetime in TS
@@ -584,7 +653,7 @@ def _constraints(
                 name == block.avp
                 and body is not None
                 and any(rule.name == "AVP" for rule in body)
-                and (cited is None or _based(spec, name, cited))
+                and (cited is None or _based(doc, name, cited))
             )
             # A sibling within a grouped AVP is a member of its body, as the
             # document defining it prints it: RFC 6733's Vendor-Id within TS
@@ -595,7 +664,7 @@ def _constraints(
                 and (
                     any(rule.name == name for rule in body)
                     if body is not None
-                    else cited is None and block.within in _reused(spec)
+                    else cited is None and block.within in _reused(doc)
                 )
             )
             if name not in held and not admitted and not member:
@@ -604,14 +673,16 @@ def _constraints(
             found("constraint-command-unknown", block, unknown)
         request: tuple[ast.AvpRule, ...] | None = None
         if any(each.root is ast.Root.REQUEST for each in references):
-            if _is_request(spec, block):
+            if _is_request(doc, scoped):
                 found(
                     "constraint-request-unknown",
                     block,
                     f"reads the request, but {block.command} is a request",
                 )
             elif unknown is None:
-                request, problem = _request_body(spec, block)
+                request, problem = (
+                    (None, None) if lenient else _request_body(doc, scoped)
+                )
                 if problem is not None:
                     found("constraint-request-unknown", block, problem)
         if body is not None and block.avp in held:
@@ -660,7 +731,7 @@ def _constraints(
             # On through the grouped AVPs the path names, as the documents
             # read print their bodies.
             for parent, name in itertools.pairwise(reference.path):
-                grouped = _grouped(_documents(spec, parent, cited), parent)
+                grouped = _grouped(_documents(doc, parent, cited), parent)
                 if grouped is None:
                     break
                 if not {name, "AVP"} & {rule.name for rule in grouped.avps}:
@@ -768,7 +839,7 @@ def _constraints(
                 elif (
                     known.bits is not None
                     and condition.bit not in known.bits
-                    and not _feature_lists(spec, block, condition.avp)
+                    and not _feature_lists(doc, scoped, condition.avp)
                 ):
                     found(
                         "constraint-value-unknown",
@@ -787,7 +858,7 @@ def _constraints(
                     known = fact(condition.avp)
                     if known.bits is not None and condition.bit in known.bits:
                         continue
-                    lists = _feature_lists(spec, block, condition.avp)
+                    lists = _feature_lists(doc, scoped, condition.avp)
                     if not lists:
                         continue
                     where = (
@@ -918,6 +989,55 @@ def _constraints(
             ]
         for problem in dict.fromkeys(_contradictions(rules)):
             found("constraint-contradiction", here[0], problem)
+    # A block on another document's command holds there beside that
+    # document's own on the AVP in the command, and those holding wherever it
+    # reads the AVP: the two are one specification in two parts, so their
+    # rules must all hold, and a block saying exactly what one of its own
+    # says adds nothing.
+    for block, scoped, home in homes:
+        theirs = [
+            section
+            for section in home.sections
+            if isinstance(section, ast.InterpretedConstraints)
+            and section.avp == block.avp
+            and section.within is None
+            and section.messages is None
+            and (
+                section.command is None
+                or (
+                    section.command == scoped.command
+                    and section.application_id in (None, block.application_id)
+                    and section.command_section in (None, block.command_section)
+                )
+            )
+        ]
+        mine = [rule for rule in block.body if not isinstance(rule, ast.Quote)]
+        said = sorted(map(formatter.constraint_rule, mine))
+        for other in theirs:
+            if other.command is not None and said == sorted(
+                formatter.constraint_rule(rule)
+                for rule in other.body
+                if not isinstance(rule, ast.Quote)
+            ):
+                findings.append(
+                    Finding(
+                        Severity.NOTE,
+                        "constraint-duplicate",
+                        f"{_scope(block)}: {home.specification} clause"
+                        f" {other.source.section} holds the same rules on"
+                        f" {block.avp} in {other.command}",
+                        block.source.section,
+                        paths=(index.path(block),),
+                    )
+                )
+        rules = mine + [
+            rule
+            for other in theirs
+            for rule in other.body
+            if not isinstance(rule, ast.Quote)
+        ]
+        for problem in dict.fromkeys(_contradictions(rules)):
+            found("constraint-contradiction", block, problem)
     return findings
 
 

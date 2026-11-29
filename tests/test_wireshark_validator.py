@@ -295,6 +295,50 @@ def test_the_core_judges_each_message_by_its_command_and_form(lua, rules, tmp_pa
     assert _rules_of(empty) == {"avp-missing"}
 
 
+def registered_uaa(*extra: bytes) -> bytes:
+    """A UAA answering DIAMETER_FIRST_REGISTRATION (TS 29.229 clause 6.2.1.1,
+    2001 under the 3GPP vendor id)."""
+    return message(
+        300,
+        P,
+        CX,
+        *_base(),
+        avp(297, avp(266, u32(10415)) + avp(298, u32(2001))),
+        *extra,
+    )
+
+
+@pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", LUAS)
+def test_a_companion_documents_rule_holds_on_the_command_it_describes(
+    lua, rules, tmp_path
+):
+    """TS 29.228 clause 6.1.1.1's rule on the UAA, which TS 29.229 prints:
+    no S-CSCF name with DIAMETER_FIRST_REGISTRATION. The message is held to
+    TS 29.229's print, the note citing TS 29.228's clause."""
+    clean, named = _validate(
+        lua,
+        rules,
+        tmp_path,
+        registered_uaa(),
+        registered_uaa(avp(602, b"sip:scscf.example.com", vendor=10415)),
+    )
+
+    assert clean["document"] == named["document"] == "TS29.229"
+    assert [f for f in clean["findings"] if f[0] == "note"] == []
+    ((severity, rule, line),) = [f for f in named["findings"] if f[0] == "note"]
+    assert (severity, rule) == ("note", "constraint-absent-if")
+    assert line.startswith("Server-Name: not allowed with Experimental-Result/")
+    assert line.endswith("[TS 29.228 6.1.1.1, interpreted]")
+    (cited,) = [
+        each
+        for each, finding in zip(named["cited"], named["findings"], strict=True)
+        if finding[1] == "constraint-absent-if"
+    ]
+    assert cited["document"] == "TS29.228"
+    assert cited["clause"] == "6.1.1.1"
+
+
 def _pcap(messages: list[bytes]) -> bytes:
     """Ethernet, IPv4 and TCP to port 3868, one message per segment."""
     out = struct.pack("!IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 1)
