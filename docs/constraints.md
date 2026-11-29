@@ -2196,8 +2196,8 @@ TS 29.229 V19.1.0 is read completely for Cx and Dx: clause 5's use of the
 base protocol (5.3's sessions, 5.5's routing, 5.6's capabilities exchange),
 clause 6's commands, clause 6.2's result codes, every AVP clause of clause
 6.3, and clause 7's features and their discovery. The commands'
-information-element tables and the procedures are TS 29.228's, whose
-clauses are not read here. Release 18's copy, V18.1.0, prints every
+information-element tables and the procedures are TS 29.228's, read in its
+own file ([below](#ts-29228)). Release 18's copy, V18.1.0, prints every
 sentence read and holds all 88 blocks; it lacks only Release 19's
 OC-Reg-Timer-Ext (clause 6.3.77, whose heading V19.1.0 prints as a
 paragraph of clause 6.3.76) and its member of OC-OLR, no block reading
@@ -2330,6 +2330,81 @@ rules for future versions of the document; clause 7.2.1's
 DIAMETER_AVP_UNSUPPORTED answer from a node not supporting the AVP, which
 "will" return it; and clause 7.3's versions of the interface and its
 `<answer-message>`'s Supported-Applications, which an agent "may" return.
+
+## TS 29.228
+
+TS 29.228 V19.2.0 is read for Cx and Dx: the information-element tables of
+clause 6's procedures (6.1.1, 6.1.2, 6.1.3, 6.1.4, 6.2.2, 6.3), every row
+stating a condition or a value, C, O or M, with the procedure clauses
+(6.1.1.1, 6.1.2.1, 6.1.3.1, 6.1.4.1, 6.2.2.1, 6.3.1) for what they state of
+one message, and clause 7's descriptions of the elements. Release 18's copy,
+V18.0.0, prints every sentence read and holds all 57 blocks.
+
+The document prints no command: its tables describe TS 29.229's, as each
+procedure's "mapped to the commands ... in the Diameter application specified
+in TS 29.229" says (`; From: TS29.229`), and the model attaches them to TS
+29.229's prints. A block on a command reaches only its own document's print
+of it ([Precedence](#precedence)), and merging holds a block's `; Command:`
+to a command its own file prints, so no block here can be scoped to the
+command its row describes; nor would a block with no scope reach a message,
+the document reading its AVPs in no message of its own. Every reading is
+therefore `text-only`, on the AVP at its table's clause, the rows of one AVP
+in one clause in one block (an SAR's and an SAA's User-Name together), and a
+comment above each block names the command and the rule a scope reaching TS
+29.229's print would let it be read as, about half of the 74 readings.
+
+| | |
+|---|---|
+| information-element rows | 90 in 15 tables (6.1.1.1 to 6.3.7; 6.3.3, 6.3.6, 6.3.8 and 6.3.9 Void) |
+| rows read | 51 blocks: the C rows stating a condition, the M and O rows stating one (each answer's Result, the RTR's Destination-Host, which TS 29.229 clause 6.1.9's ABNF does not print, the SAR's Failed-PCSCF, the SAA's Associated-Identities and Priviledged-Sender-Indication, table 6.3.7's Digest-Algorithm and Digest-QoP) |
+| procedure clauses (6.1.1.1, 6.1.3.1, 6.1.4.1, 6.3.1) | in 6 blocks: what an answer holds beside its result |
+| blocks | 57, each on an AVP wherever read |
+| readings | 74, all `text-only` |
+
+The rows a command scope would check are those of TS 29.338's and TS
+29.336's kind: each answer's Result a Result-Code where it holds no
+Experimental-Result and an Experimental-Result under the 3GPP Vendor-Id, the
+MAA's Public-Identity, User-Name and SIP-Number-Auth-Items in a success's
+answer, as TS 29.273 reads SWx's MAA, and its SIP-Auth-Data-Item only beside
+a non-zero SIP-Number-Auth-Items; the SAR's single Public-Identity for the
+Server-Assignment-Types the row names, a Public-Identity or a User-Name with
+a deregistration, Multiple-Registration-Indication with REGISTRATION and
+SCSCF-Restoration-Info with REGISTRATION or RE_REGISTRATION, Failed-PCSCF
+beside SAR-Flags' P-CSCF Restoration Indication; the SAA's User-Data with
+the Server-Assignment-Types that download a profile, Charging-Information
+and Allowed-WAF-WWSF-Identities beside it, the charging functions' primary
+names, no Associated-Registered-Identities but after a REGISTRATION or
+RE_REGISTRATION; the RTR's Public-Identity with NEW_SERVER_ASSIGNED and
+Destination-Host present; the PPR's one of its four contents; the UAA's and
+LIA's Server-Name and Server-Capabilities by the answer's result (clauses
+6.1.1.1 and 6.1.4.1), never both in an LIA, and no authentication data in an
+MAA with DIAMETER_UNABLE_TO_COMPLY (clause 6.3.1). The rest are text-only
+whatever the scope: conditions on the node (whether it knows the HSS, an
+S-CSCF it cannot contact, the Expires of the REGISTER it received, whether
+the IMS subscription holds more than one Private Identity, what the HSS
+stores or has changed), and texts no kind reads (the authentication scheme
+by which table 6.3.5 has each member of the MAA's SIP-Auth-Data-Item present,
+"MD5" and "auth" in SIP-Digest-Authenticate).
+
+The document disagrees with itself where the corpus reads around it: table
+6.1.3.1 makes the RTR's Destination-Host mandatory, as TS 29.229 clause 5.5
+does, where TS 29.229 clause 6.1.9's ABNF prints none, which TS 29.229's
+file reads as `present`; table 6.2.2.1's SIP-Auth-Data-Item points at "Table
+6.3.6 for the contents of this information element", which is Void, table
+6.3.7 holding the digest's contents; table 6.1.2.1 spells
+Server-Assignment-Type "Server-Asignment-Type"; and table 6.1.1.1 names
+User-Authorization-Type's DE_REGISTRATION "DE-REGISTRATION". Left unread:
+clause 6's rules for the receiver of a message breaking a category, which
+are the base protocol's errors; the procedures' result codes, what the HSS
+or S-CSCF answers with after its earlier steps, but where a clause has an
+answer of a result carry or leave out an AVP; the "may" rows and sentences
+(the SAR's Wildcarded-Public-Identity, which a "may" row allows with six
+Server-Assignment-Types and forbids with none, the RTR's Public-Identity
+with the other reason codes); clause 6.4 to 6.7's user profile, its
+download and the S-CSCF's capabilities, which shape the User-Data's XML and
+Server-Capabilities' numbers; clause 8's error handling; and Annexes G to
+K's emergency registrations, overload and load control and DRMP, which
+state what a node does.
 
 ## RFC 6733
 

@@ -7206,6 +7206,234 @@
   },
   "29228-i00": {
    "edits": {
+    "TS29.228.dadx#lia-result": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.4.2: 'Result of the operation. Result-Code AVP shall be used for errors defined in the Diameter base protocol (see IETF RFC 6733 [31]). Experimental-Result AVP shall be used for Cx/Dx errors. This is a grouped AVP which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in the Experimental-Result-Code AVP.'"
+    },
+    "TS29.228.dadx#lia-server-capabilities": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.1.4.1: 'The Server-Name AVP shall contain the SIP URI of the server. The Server-Capabilities AVP shall not be present.'; 'If the HSS cannot fulfil the received request, e.g. due to database error, it shall set Result-Code to DIAMETER_UNABLE_TO_COMPLY. No S-CSCF name or S-CSCF capabilities shall be present in the response.'"
+    },
+    "TS29.228.dadx#lia-server-name": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.1.4.1: 'The Server-Name AVP shall not be present. The Experimental-Result-Code shall be set to DIAMETER_UNREGISTERED_SERVICE.'; 'If the HSS cannot fulfil the received request, e.g. due to database error, it shall set Result-Code to DIAMETER_UNABLE_TO_COMPLY. No S-CSCF name or S-CSCF capabilities shall be present in the response.'"
+    },
+    "TS29.228.dadx#lia-wildcarded-public-identity": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.4.2: 'If the requests refers to a Wildcarded PSI or Wildcarded Public User Identity (the Public Identity in the request matches a Wildcarded PSI or Wildcarded Public User Identity in the HSS), the HSS shall include the corresponding Wildcarded Public Identity in this information element.'"
+    },
+    "TS29.228.dadx#lir-destination-host": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.4.1: 'If the I-CSCF knows HSS name Destination-Host AVP shall be present in the command. Otherwise, only Destination-Realm AVP shall be present and the command shall be routed to the next Diameter node, e.g. SLF, based on the Diameter routing table in the I-CSCF.'"
+    },
+    "TS29.228.dadx#lir-user-authorization-type": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.4.1: 'This information element shall be present and set to REGISTRATION_AND_CAPABILITIES by the I-CSCF if IMS Restoration Procedures are supported and the S-CSCF currently assigned to the Public User Identity in the HSS cannot be contacted.'"
+    },
+    "TS29.228.dadx#maa-confidentiality-key": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.5: 'This information element shall be present for IMS AKA authentication schemes. It shall contain the confidentiality key.'"
+    },
+    "TS29.228.dadx#maa-digest-algorithm": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.7: 'If this information element is present, it shall contain \"MD5\". If neither the Digest Algorithm information element nor the Alternate Digest Algorithm information element are present, then the value \"MD5\" is assumed.'"
+    },
+    "TS29.228.dadx#maa-digest-qop": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.7: 'This information element shall be set to a value of \"auth\" by the HSS.'"
+    },
+    "TS29.228.dadx#maa-framed-interface-id": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.5: 'This information element shall only be present for GPRS-IMS-Bundled authentication scheme. If and only if the IP Address of the User is an IPv6 address and the Framed-IPv6-Prefix AVP alone is not unique for the user this AVP shall be included.'"
+    },
+    "TS29.228.dadx#maa-framed-ip-address": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.5: 'This information element shall only be present for GPRS-IMS-Bundled authentication scheme. If the IP Address of the User is an IPv4 address, this AVP shall be included.'"
+    },
+    "TS29.228.dadx#maa-framed-ipv6-prefix": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.5: 'This information element shall only be present for GPRS-IMS-Bundled authentication scheme. If the IP Address of the User is an IPv6 address, this AVP shall be included.'"
+    },
+    "TS29.228.dadx#maa-integrity-key": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.5: 'This information element shall only be present for IMS-AKA authentication schemes. This information element shall contain the integrity key.'"
+    },
+    "TS29.228.dadx#maa-line-identifier": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.5: 'This information element shall only be present for NASS Bundled authentication scheme.'"
+    },
+    "TS29.228.dadx#maa-public-identity": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.4: 'Public User Identity. It shall be present when the result is DIAMETER_SUCCESS.'"
+    },
+    "TS29.228.dadx#maa-result": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.4: 'It shall be mapped to Result-Code AVP for errors defined in the Diameter base protocol (see IETF RFC 6733 [31]). It shall be mapped to Experimental-Result AVP for Cx/Dx errors.'"
+    },
+    "TS29.228.dadx#maa-sip-auth-data-item": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.4: 'If the SIP-Number-Auth-Items AVP is equal to zero or it is not present, then this information element shall not be present.'"
+    },
+    "TS29.228.dadx#maa-sip-authenticate": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.5: 'This information element shall only be present for IMS-AKA authentication schemes.'"
+    },
+    "TS29.228.dadx#maa-sip-digest-authenticate": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.5: 'This information element shall only be present for SIP Digest authentication scheme.'"
+    },
+    "TS29.228.dadx#maa-sip-item-number": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.5: 'This information element shall only be present for IMS-AKA authentication schemes. This information element shall be present when there are multiple occurrences of the Authentication Data information element in the Authentication Request Response, and the order in which they should be processed is significant.'"
+    },
+    "TS29.228.dadx#maa-sip-number-auth-items": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.4: 'It shall be present when the result is DIAMETER_SUCCESS. For SIP Digest, NASS Bundled authentication and GIBA this AVP shall be set to a value of 1.'"
+    },
+    "TS29.228.dadx#maa-unable-to-comply": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.3.1: 'Exceptions to the cases specified here shall be treated by HSS as error situations, the Result-Code shall be set to DIAMETER_UNABLE_TO_COMPLY. No authentication information shall be returned.'"
+    },
+    "TS29.228.dadx#maa-user-name": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.4: 'Private User Identity. It shall be present when the result is DIAMETER_SUCCESS.'"
+    },
+    "TS29.228.dadx#mar-destination-host": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.1: 'If the S-CSCF knows the HSS name this AVP shall be present.'"
+    },
+    "TS29.228.dadx#mar-maa-sip-authorization": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.3: 'This information element shall only be present for a request due to an IMS-AKA synchronization failure. If present, only IMS-AKA authentication schemes are allowed.'; 'This information element shall only be present for IMS-AKA authentication schemes.'"
+    },
+    "TS29.228.dadx#mar-sip-authentication-context": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.2: 'It shall be absent for IMS-AKA authentication schemes.'"
+    },
+    "TS29.228.dadx#ppa-result": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.2.2.2: 'This information element indicates the result of the update of User Profile in the S-CSCF. Result-Code AVP shall be used for errors defined in the Diameter base protocol (see IETF RFC 6733 [31]). Experimental-Result AVP shall be used for Cx/Dx errors.'"
+    },
+    "TS29.228.dadx#ppr-allowed-waf-wwsf-identities": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.2.2.1: 'It shall be present if the allowed WAF and/or WWSF identities are changed in the HSS.'"
+    },
+    "TS29.228.dadx#ppr-charging-information": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.2.2.1: 'It shall be present if the charging addresses are changed in the HSS.'; 'When this parameter is included, either the Primary-Charging-Collection-Function-Name AVP or the Primary-Event-Charging-Function-Name AVP shall be included.'"
+    },
+    "TS29.228.dadx#ppr-sip-auth-data-item": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.2.2.1: 'SIP Digest authentication information. It shall be present if the used authentication scheme is SIP Digest and when password change has occurred in the HSS.'"
+    },
+    "TS29.228.dadx#ppr-user-data": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.2.2.1: 'It shall be present if the user profile is changed in the HSS. If the User-Data AVP is not present, the SIP-Auth-Data-Item or Charging-Information AVP or Allowed-WAF-WWSF-Identities AVP shall be present.'"
+    },
+    "TS29.228.dadx#rta-identity-with-emergency-registration": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.1.3.1: 'if all to be de-registered identities are emergency registered, a Result-Code set to DIAMETER_UNABLE_TO_COMPLY and a list of Private / Public Identity pairs which are emergency registered shall be returned to the HSS'; 'if a proper subset of the to be de-registered identities are emergency registered, a Result-Code of DIAMETER_LIMITED_SUCCESS and a list of Private Identity / Public Identity pairs which are emergency registered shall be returned to the HSS.'"
+    },
+    "TS29.228.dadx#rta-result": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.3.2: 'This information element indicates the result of de-registration. Result-Code AVP shall be used for errors defined in the Diameter base protocol (see IETF RFC 6733 [31]). Experimental-Result AVP shall be used for Cx/Dx errors.'"
+    },
+    "TS29.228.dadx#rtr-destination-host": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.3.1: 'It contains the name of the S-CSCF which originated the last update of the name of the multimedia server stored in the HSS for a given IMS Subscription. The address of the S-CSCF is the same as the Origin-Host AVP in the message sent from the S-CSCF.'"
+    },
+    "TS29.228.dadx#rtr-public-identity": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.3.1: 'Public-Identity AVP shall be present if the de-registration reason code is NEW_SERVER_ASSIGNED. It may be present with the other reason codes.'"
+    },
+    "TS29.228.dadx#rtr-rta-associated-identities": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.1.3: 'If the IMS subscription contains only a single Private Identity, this AVP shall not be present.'; 'This AVP shall be present if the S-CSCF de-registered more than one Private Identity with the request.'"
+    },
+    "TS29.228.dadx#saa-allowed-waf-wwsf-identities": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.2.2: 'This AVP shall be present if both a) it is applicable for the subscription and b) the User-Data AVP is present.'"
+    },
+    "TS29.228.dadx#saa-associated-identities": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.2.2: 'If the IMS subscription contains only single Private Identity this AVP shall not be present.'"
+    },
+    "TS29.228.dadx#saa-associated-registered-identities": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.2.2: 'The HSS shall send this information element if the IMS Restoration Procedures are supported and the value of Server-Assignment-Type in the request is REGISTRATION or RE_REGISTRATION and there are other Private Identities different from the Private Identity received in the SAR command being registered with the Public Identity received in the SAR command. Otherwise, this AVP shall not be present.'"
+    },
+    "TS29.228.dadx#saa-charging-information": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.2.2: 'Addresses of the charging functions. It shall be present when the User-Data AVP is sent to the S-CSCF according to the rules defined in clause 6.6.'; 'When this parameter is included, either the Primary-Charging-Collection-Function-Name AVP or the Primary-Event-Charging-Function-Name AVP shall be included.'"
+    },
+    "TS29.228.dadx#saa-loose-route-indication": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.2.2: 'If the loose-route mechanism is required, this AVP shall be present and set to LOOSE_ROUTE_REQUIRED. If the Loose-Route mechanism is not required, this AVP may be either absent or present. If present, it shall be set to LOOSE_ROUTE_NOT_REQUIRED.'"
+    },
+    "TS29.228.dadx#saa-priviledged-sender-indication": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.2.2: 'If not present, it means that the Private User Identity is not considered a priviledged sender.'"
+    },
+    "TS29.228.dadx#saa-result": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.2.2: 'Result of registration. Result-Code AVP shall be used for errors defined in the Diameter base protocol (see IETF RFC 6733 [31]). Experimental-Result AVP shall be used for Cx/Dx errors. This is a grouped AVP which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in the Experimental-Result-Code AVP.'"
+    },
+    "TS29.228.dadx#saa-server-name": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.2.2: 'Name of the assigned S-CSCF. This AVP shall be present, if the requesting S-CSCF name is different from the previously assigned S-CSCF name stored in the HSS.'"
+    },
+    "TS29.228.dadx#saa-user-data": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.2.2: 'Relevant user profile. It shall be present when Server-Assignment-Type in the request is equal to NO_ASSIGNMENT, REGISTRATION, RE_REGISTRATION or UNREGISTERED_USER according to the rules defined in clause 6.6.'"
+    },
+    "TS29.228.dadx#sar-destination-host": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.2.1: 'If the S-CSCF knows the HSS name, the Destination-Host AVP shall be present in the command.'"
+    },
+    "TS29.228.dadx#sar-failed-pcscf": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.2.1: 'If present, this Information Element shall contain the address (FQDN and/or IP addresses) of a failed P-CSCF; it shall only be included if the SAR Flags IE contains the \"P-CSCF Restoration Indication\" (see clause 7.28).'"
+    },
+    "TS29.228.dadx#sar-multiple-registration-indication": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.2.1: 'When the S-CSCF supports IMS Restoration Procedures, if Server-Assignment-Type is REGISTRATION and the registration is a multiple registration and the Public User Identity is not stored as registered with the Private User Identity as in the request in the S-CSCF, the S-CSCF shall send this information element to the HSS.'"
+    },
+    "TS29.228.dadx#sar-public-identity": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.2.1: 'One and only one Public Identity shall be present if the Server-Assignment-Type is any value other than TIMEOUT_DEREGISTRATION, USER_DEREGISTRATION, DEREGISTRATION_TOO_MUCH_DATA, TIMEOUT_DEREGISTRATION_STORE_SERVER_NAME, USER_DEREGISTRATION_STORE_SERVER_NAME or ADMINISTRATIVE_DEREGISTRATION.'; 'If Server-Assignment-Type indicates deregistration of some type and Private Identity is not present in the request, at least one Public Identity shall be present.'"
+    },
+    "TS29.228.dadx#sar-saa-scscf-restoration-info": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.1.2: 'When the S-CSCF supports IMS Restoration Procedures, if Server-Assignment-Type is REGISTRATION or RE_REGISTRATION, and any of the related restoration information changed compared to the previous one, the S-CSCF shall send this information element to the HSS.'; 'This information shall be present if it was stored by the S-CSCF in the HSS and Server-Assignment-Type is either UNREGISTERED_USER or NO_ASSIGNMENT.'"
+    },
+    "TS29.228.dadx#sar-saa-user-name": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.1.2: 'It may be absent during the initiation of a session to an unregistered Public Identity (Server-Assignment-Type shall contain the value UNREGISTERED_USER) or after S-CSCF recovery upon originating request different than REGISTER (Server-Assignment-Type shall contain the value NO_ASSIGNMENT).'; 'In case of de-registration, Server-Assignment-Type equal to TIMEOUT_DEREGISTRATION, ADMINISTRATIVE_DEREGISTRATION, DEREGISTRATION_TOO_MUCH_DATA or TIMEOUT_DEREGISTRATION_STORE_SERVER_NAME if no Public-Identity AVPs are present then User-Name AVP shall be present.'; 'Private Identity. It shall be present if it is available when the HSS sends the response. It may be absent in the following error case: when the Server-Assignment-Type of the request is UNREGISTERED_USER and the received Public Identity is not known by the HSS.'"
+    },
+    "TS29.228.dadx#sar-saa-wildcarded-public-identity": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.1.2: 'If the request refers to a Wildcarded PSI or Wildcarded Public User Identity, and the Server-Asignment-Type is set to UNREGISTERED_USER, NO_ASSIGNMENT, TIMEOUT_DEREGISTRATION_STORE_SERVER_NAME, ADMINISTRATIVE_DEREGISTRATION, DEREGISTRATION_TOO_MUCH_DATA or TIMEOUT_DEREGISTRATION, the S-CSCF may include the corresponding Wildcarded PSI or Wildcarded Public User Identity in this information element.'; 'This AVP shall be present if: - the value of Server-Assignment-Type in the request was UNREGISTERED_USER or NO_ASSIGNMENT and - the Wildcarded-Public-Identity AVP in the request was not present and - the Public Identity in the request fell within the range of a Wildcarded Public User Identity in the HSS whose state is registered/unregistered.'"
+    },
+    "TS29.228.dadx#uaa-result": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.1.2: 'Result of the operation. Result-Code AVP shall be used for errors defined in the Diameter base protocol (see IETF RFC 6733 [31]). Experimental-Result AVP shall be used for Cx/Dx errors. This is a grouped AVP which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in the Experimental-Result-Code AVP.'"
+    },
+    "TS29.228.dadx#uaa-server-capabilities": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.1.1.1: 'If there is at least one Public User Identity within the IMS Subscription that is registered, the HSS shall return the S-CSCF name assigned for that Public User Identity and Experimental-Result-Code set to DIAMETER_SUBSEQUENT_REGISTRATION. The HSS shall not return any S-CSCF capabilities.'; 'If the HSS cannot fulfil received request, e.g. due to database error, it shall set Result-Code to DIAMETER_UNABLE_TO_COMPLY. No S-CSCF name or S-CSCF capabilities shall be present in the response.'"
+    },
+    "TS29.228.dadx#uaa-server-name": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.1.1.1: 'Experimental-Result-Code shall be set to DIAMETER_FIRST_REGISTRATION. The HSS shall not return any S-CSCF name.'; 'If the User-Authorization-Type is equal to REGISTRATION or is absent, then the HSS shall return the stored S-CSCF name and the Experimental-Result-Code set to DIAMETER_SUBSEQUENT_REGISTRATION.'; 'Result-Code shall be set to DIAMETER_SUCCESS. The HSS shall not return any S-CSCF name. Stop processing.'; 'If the HSS cannot fulfil received request, e.g. due to database error, it shall set Result-Code to DIAMETER_UNABLE_TO_COMPLY. No S-CSCF name or S-CSCF capabilities shall be present in the response.'"
+    },
+    "TS29.228.dadx#uar-destination-host": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.1.1: 'If the I-CSCF knows HSS name Destination-Host AVP shall be present in the command. Otherwise, only Destination-Realm AVP shall be present and the command shall be routed to the next Diameter node, e.g. SLF, based on the Diameter routing table in the I-CSCF.'"
+    },
+    "TS29.228.dadx#uar-user-authorization-type": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.1.1: 'If the request corresponds to a de-registration, i.e. Expires field or expires parameter in Contact field in the REGISTER method is equal to zero, this AVP shall be present in the command and the value shall be set to DE-REGISTRATION.'; 'If the request corresponds to an initial registration or a re-registration or a de-registration and the I-CSCF explicitly queries the S-CSCF capabilities, then this AVP shall be present in the command and the value shall be set to REGISTRATION_AND_CAPABILITIES.'"
+    },
     "TS29.228.py#elements-avp-6-3-2": {
      "kind": "correction",
      "reason": "clause 6.3 maps its procedure to Multimedia-Auth-Request/Answer 'in the Diameter application specified in TS 29.229 [5]', and table 6.3.2 is captioned 'Authentication Data content in Authentication Request', the element table 6.3.1 maps to SIP-Auth-Data-Item"
@@ -7265,6 +7493,234 @@
   },
   "29228-j20": {
    "edits": {
+    "TS29.228.dadx#lia-result": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.4.2: 'Result of the operation. Result-Code AVP shall be used for errors defined in the Diameter base protocol (see IETF RFC 6733 [31]). Experimental-Result AVP shall be used for Cx/Dx errors. This is a grouped AVP which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in the Experimental-Result-Code AVP.'"
+    },
+    "TS29.228.dadx#lia-server-capabilities": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.1.4.1: 'The Server-Name AVP shall contain the SIP URI of the server. The Server-Capabilities AVP shall not be present.'; 'If the HSS cannot fulfil the received request, e.g. due to database error, it shall set Result-Code to DIAMETER_UNABLE_TO_COMPLY. No S-CSCF name or S-CSCF capabilities shall be present in the response.'"
+    },
+    "TS29.228.dadx#lia-server-name": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.1.4.1: 'The Server-Name AVP shall not be present. The Experimental-Result-Code shall be set to DIAMETER_UNREGISTERED_SERVICE.'; 'If the HSS cannot fulfil the received request, e.g. due to database error, it shall set Result-Code to DIAMETER_UNABLE_TO_COMPLY. No S-CSCF name or S-CSCF capabilities shall be present in the response.'"
+    },
+    "TS29.228.dadx#lia-wildcarded-public-identity": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.4.2: 'If the requests refers to a Wildcarded PSI or Wildcarded Public User Identity (the Public Identity in the request matches a Wildcarded PSI or Wildcarded Public User Identity in the HSS), the HSS shall include the corresponding Wildcarded Public Identity in this information element.'"
+    },
+    "TS29.228.dadx#lir-destination-host": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.4.1: 'If the I-CSCF knows HSS name Destination-Host AVP shall be present in the command. Otherwise, only Destination-Realm AVP shall be present and the command shall be routed to the next Diameter node, e.g. SLF, based on the Diameter routing table in the I-CSCF.'"
+    },
+    "TS29.228.dadx#lir-user-authorization-type": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.4.1: 'This information element shall be present and set to REGISTRATION_AND_CAPABILITIES by the I-CSCF if IMS Restoration Procedures are supported and the S-CSCF currently assigned to the Public User Identity in the HSS cannot be contacted.'"
+    },
+    "TS29.228.dadx#maa-confidentiality-key": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.5: 'This information element shall be present for IMS AKA authentication schemes. It shall contain the confidentiality key.'"
+    },
+    "TS29.228.dadx#maa-digest-algorithm": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.7: 'If this information element is present, it shall contain \"MD5\". If neither the Digest Algorithm information element nor the Alternate Digest Algorithm information element are present, then the value \"MD5\" is assumed.'"
+    },
+    "TS29.228.dadx#maa-digest-qop": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.7: 'This information element shall be set to a value of \"auth\" by the HSS.'"
+    },
+    "TS29.228.dadx#maa-framed-interface-id": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.5: 'This information element shall only be present for GPRS-IMS-Bundled authentication scheme. If and only if the IP Address of the User is an IPv6 address and the Framed-IPv6-Prefix AVP alone is not unique for the user this AVP shall be included.'"
+    },
+    "TS29.228.dadx#maa-framed-ip-address": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.5: 'This information element shall only be present for GPRS-IMS-Bundled authentication scheme. If the IP Address of the User is an IPv4 address, this AVP shall be included.'"
+    },
+    "TS29.228.dadx#maa-framed-ipv6-prefix": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.5: 'This information element shall only be present for GPRS-IMS-Bundled authentication scheme. If the IP Address of the User is an IPv6 address, this AVP shall be included.'"
+    },
+    "TS29.228.dadx#maa-integrity-key": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.5: 'This information element shall only be present for IMS-AKA authentication schemes. This information element shall contain the integrity key.'"
+    },
+    "TS29.228.dadx#maa-line-identifier": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.5: 'This information element shall only be present for NASS Bundled authentication scheme.'"
+    },
+    "TS29.228.dadx#maa-public-identity": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.4: 'Public User Identity. It shall be present when the result is DIAMETER_SUCCESS.'"
+    },
+    "TS29.228.dadx#maa-result": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.4: 'It shall be mapped to Result-Code AVP for errors defined in the Diameter base protocol (see IETF RFC 6733 [31]). It shall be mapped to Experimental-Result AVP for Cx/Dx errors.'"
+    },
+    "TS29.228.dadx#maa-sip-auth-data-item": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.4: 'If the SIP-Number-Auth-Items AVP is equal to zero or it is not present, then this information element shall not be present.'"
+    },
+    "TS29.228.dadx#maa-sip-authenticate": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.5: 'This information element shall only be present for IMS-AKA authentication schemes.'"
+    },
+    "TS29.228.dadx#maa-sip-digest-authenticate": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.5: 'This information element shall only be present for SIP Digest authentication scheme.'"
+    },
+    "TS29.228.dadx#maa-sip-item-number": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.5: 'This information element shall only be present for IMS-AKA authentication schemes. This information element shall be present when there are multiple occurrences of the Authentication Data information element in the Authentication Request Response, and the order in which they should be processed is significant.'"
+    },
+    "TS29.228.dadx#maa-sip-number-auth-items": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.4: 'It shall be present when the result is DIAMETER_SUCCESS. For SIP Digest, NASS Bundled authentication and GIBA this AVP shall be set to a value of 1.'"
+    },
+    "TS29.228.dadx#maa-unable-to-comply": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.3.1: 'Exceptions to the cases specified here shall be treated by HSS as error situations, the Result-Code shall be set to DIAMETER_UNABLE_TO_COMPLY. No authentication information shall be returned.'"
+    },
+    "TS29.228.dadx#maa-user-name": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.4: 'Private User Identity. It shall be present when the result is DIAMETER_SUCCESS.'"
+    },
+    "TS29.228.dadx#mar-destination-host": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.1: 'If the S-CSCF knows the HSS name this AVP shall be present.'"
+    },
+    "TS29.228.dadx#mar-maa-sip-authorization": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.3: 'This information element shall only be present for a request due to an IMS-AKA synchronization failure. If present, only IMS-AKA authentication schemes are allowed.'; 'This information element shall only be present for IMS-AKA authentication schemes.'"
+    },
+    "TS29.228.dadx#mar-sip-authentication-context": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.2: 'It shall be absent for IMS-AKA authentication schemes.'"
+    },
+    "TS29.228.dadx#ppa-result": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.2.2.2: 'This information element indicates the result of the update of User Profile in the S-CSCF. Result-Code AVP shall be used for errors defined in the Diameter base protocol (see IETF RFC 6733 [31]). Experimental-Result AVP shall be used for Cx/Dx errors.'"
+    },
+    "TS29.228.dadx#ppr-allowed-waf-wwsf-identities": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.2.2.1: 'It shall be present if the allowed WAF and/or WWSF identities are changed in the HSS.'"
+    },
+    "TS29.228.dadx#ppr-charging-information": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.2.2.1: 'It shall be present if the charging addresses are changed in the HSS.'; 'When this parameter is included, either the Primary-Charging-Collection-Function-Name AVP or the Primary-Event-Charging-Function-Name AVP shall be included.'"
+    },
+    "TS29.228.dadx#ppr-sip-auth-data-item": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.2.2.1: 'SIP Digest authentication information. It shall be present if the used authentication scheme is SIP Digest and when password change has occurred in the HSS.'"
+    },
+    "TS29.228.dadx#ppr-user-data": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.2.2.1: 'It shall be present if the user profile is changed in the HSS. If the User-Data AVP is not present, the SIP-Auth-Data-Item or Charging-Information AVP or Allowed-WAF-WWSF-Identities AVP shall be present.'"
+    },
+    "TS29.228.dadx#rta-identity-with-emergency-registration": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.1.3.1: 'if all to be de-registered identities are emergency registered, a Result-Code set to DIAMETER_UNABLE_TO_COMPLY and a list of Private / Public Identity pairs which are emergency registered shall be returned to the HSS'; 'if a proper subset of the to be de-registered identities are emergency registered, a Result-Code of DIAMETER_LIMITED_SUCCESS and a list of Private Identity / Public Identity pairs which are emergency registered shall be returned to the HSS.'"
+    },
+    "TS29.228.dadx#rta-result": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.3.2: 'This information element indicates the result of de-registration. Result-Code AVP shall be used for errors defined in the Diameter base protocol (see IETF RFC 6733 [31]). Experimental-Result AVP shall be used for Cx/Dx errors.'"
+    },
+    "TS29.228.dadx#rtr-destination-host": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.3.1: 'It contains the name of the S-CSCF which originated the last update of the name of the multimedia server stored in the HSS for a given IMS Subscription. The address of the S-CSCF is the same as the Origin-Host AVP in the message sent from the S-CSCF.'"
+    },
+    "TS29.228.dadx#rtr-public-identity": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.3.1: 'Public-Identity AVP shall be present if the de-registration reason code is NEW_SERVER_ASSIGNED. It may be present with the other reason codes.'"
+    },
+    "TS29.228.dadx#rtr-rta-associated-identities": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.1.3: 'If the IMS subscription contains only a single Private Identity, this AVP shall not be present.'; 'This AVP shall be present if the S-CSCF de-registered more than one Private Identity with the request.'"
+    },
+    "TS29.228.dadx#saa-allowed-waf-wwsf-identities": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.2.2: 'This AVP shall be present if both a) it is applicable for the subscription and b) the User-Data AVP is present.'"
+    },
+    "TS29.228.dadx#saa-associated-identities": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.2.2: 'If the IMS subscription contains only single Private Identity this AVP shall not be present.'"
+    },
+    "TS29.228.dadx#saa-associated-registered-identities": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.2.2: 'The HSS shall send this information element if the IMS Restoration Procedures are supported and the value of Server-Assignment-Type in the request is REGISTRATION or RE_REGISTRATION and there are other Private Identities different from the Private Identity received in the SAR command being registered with the Public Identity received in the SAR command. Otherwise, this AVP shall not be present.'"
+    },
+    "TS29.228.dadx#saa-charging-information": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.2.2: 'Addresses of the charging functions. It shall be present when the User-Data AVP is sent to the S-CSCF according to the rules defined in clause 6.6.'; 'When this parameter is included, either the Primary-Charging-Collection-Function-Name AVP or the Primary-Event-Charging-Function-Name AVP shall be included.'"
+    },
+    "TS29.228.dadx#saa-loose-route-indication": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.2.2: 'If the loose-route mechanism is required, this AVP shall be present and set to LOOSE_ROUTE_REQUIRED. If the Loose-Route mechanism is not required, this AVP may be either absent or present. If present, it shall be set to LOOSE_ROUTE_NOT_REQUIRED.'"
+    },
+    "TS29.228.dadx#saa-priviledged-sender-indication": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.2.2: 'If not present, it means that the Private User Identity is not considered a priviledged sender.'"
+    },
+    "TS29.228.dadx#saa-result": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.2.2: 'Result of registration. Result-Code AVP shall be used for errors defined in the Diameter base protocol (see IETF RFC 6733 [31]). Experimental-Result AVP shall be used for Cx/Dx errors. This is a grouped AVP which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in the Experimental-Result-Code AVP.'"
+    },
+    "TS29.228.dadx#saa-server-name": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.2.2: 'Name of the assigned S-CSCF. This AVP shall be present, if the requesting S-CSCF name is different from the previously assigned S-CSCF name stored in the HSS.'"
+    },
+    "TS29.228.dadx#saa-user-data": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.2.2: 'Relevant user profile. It shall be present when Server-Assignment-Type in the request is equal to NO_ASSIGNMENT, REGISTRATION, RE_REGISTRATION or UNREGISTERED_USER according to the rules defined in clause 6.6.'"
+    },
+    "TS29.228.dadx#sar-destination-host": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.2.1: 'If the S-CSCF knows the HSS name, the Destination-Host AVP shall be present in the command.'"
+    },
+    "TS29.228.dadx#sar-failed-pcscf": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.2.1: 'If present, this Information Element shall contain the address (FQDN and/or IP addresses) of a failed P-CSCF; it shall only be included if the SAR Flags IE contains the \"P-CSCF Restoration Indication\" (see clause 7.28).'"
+    },
+    "TS29.228.dadx#sar-multiple-registration-indication": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.2.1: 'When the S-CSCF supports IMS Restoration Procedures, if Server-Assignment-Type is REGISTRATION and the registration is a multiple registration and the Public User Identity is not stored as registered with the Private User Identity as in the request in the S-CSCF, the S-CSCF shall send this information element to the HSS.'"
+    },
+    "TS29.228.dadx#sar-public-identity": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.2.1: 'One and only one Public Identity shall be present if the Server-Assignment-Type is any value other than TIMEOUT_DEREGISTRATION, USER_DEREGISTRATION, DEREGISTRATION_TOO_MUCH_DATA, TIMEOUT_DEREGISTRATION_STORE_SERVER_NAME, USER_DEREGISTRATION_STORE_SERVER_NAME or ADMINISTRATIVE_DEREGISTRATION.'; 'If Server-Assignment-Type indicates deregistration of some type and Private Identity is not present in the request, at least one Public Identity shall be present.'"
+    },
+    "TS29.228.dadx#sar-saa-scscf-restoration-info": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.1.2: 'When the S-CSCF supports IMS Restoration Procedures, if Server-Assignment-Type is REGISTRATION or RE_REGISTRATION, and any of the related restoration information changed compared to the previous one, the S-CSCF shall send this information element to the HSS.'; 'This information shall be present if it was stored by the S-CSCF in the HSS and Server-Assignment-Type is either UNREGISTERED_USER or NO_ASSIGNMENT.'"
+    },
+    "TS29.228.dadx#sar-saa-user-name": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.1.2: 'It may be absent during the initiation of a session to an unregistered Public Identity (Server-Assignment-Type shall contain the value UNREGISTERED_USER) or after S-CSCF recovery upon originating request different than REGISTER (Server-Assignment-Type shall contain the value NO_ASSIGNMENT).'; 'In case of de-registration, Server-Assignment-Type equal to TIMEOUT_DEREGISTRATION, ADMINISTRATIVE_DEREGISTRATION, DEREGISTRATION_TOO_MUCH_DATA or TIMEOUT_DEREGISTRATION_STORE_SERVER_NAME if no Public-Identity AVPs are present then User-Name AVP shall be present.'; 'Private Identity. It shall be present if it is available when the HSS sends the response. It may be absent in the following error case: when the Server-Assignment-Type of the request is UNREGISTERED_USER and the received Public Identity is not known by the HSS.'"
+    },
+    "TS29.228.dadx#sar-saa-wildcarded-public-identity": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.1.2: 'If the request refers to a Wildcarded PSI or Wildcarded Public User Identity, and the Server-Asignment-Type is set to UNREGISTERED_USER, NO_ASSIGNMENT, TIMEOUT_DEREGISTRATION_STORE_SERVER_NAME, ADMINISTRATIVE_DEREGISTRATION, DEREGISTRATION_TOO_MUCH_DATA or TIMEOUT_DEREGISTRATION, the S-CSCF may include the corresponding Wildcarded PSI or Wildcarded Public User Identity in this information element.'; 'This AVP shall be present if: - the value of Server-Assignment-Type in the request was UNREGISTERED_USER or NO_ASSIGNMENT and - the Wildcarded-Public-Identity AVP in the request was not present and - the Public Identity in the request fell within the range of a Wildcarded Public User Identity in the HSS whose state is registered/unregistered.'"
+    },
+    "TS29.228.dadx#uaa-result": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.1.2: 'Result of the operation. Result-Code AVP shall be used for errors defined in the Diameter base protocol (see IETF RFC 6733 [31]). Experimental-Result AVP shall be used for Cx/Dx errors. This is a grouped AVP which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in the Experimental-Result-Code AVP.'"
+    },
+    "TS29.228.dadx#uaa-server-capabilities": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.1.1.1: 'If there is at least one Public User Identity within the IMS Subscription that is registered, the HSS shall return the S-CSCF name assigned for that Public User Identity and Experimental-Result-Code set to DIAMETER_SUBSEQUENT_REGISTRATION. The HSS shall not return any S-CSCF capabilities.'; 'If the HSS cannot fulfil received request, e.g. due to database error, it shall set Result-Code to DIAMETER_UNABLE_TO_COMPLY. No S-CSCF name or S-CSCF capabilities shall be present in the response.'"
+    },
+    "TS29.228.dadx#uaa-server-name": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.1.1.1: 'Experimental-Result-Code shall be set to DIAMETER_FIRST_REGISTRATION. The HSS shall not return any S-CSCF name.'; 'If the User-Authorization-Type is equal to REGISTRATION or is absent, then the HSS shall return the stored S-CSCF name and the Experimental-Result-Code set to DIAMETER_SUBSEQUENT_REGISTRATION.'; 'Result-Code shall be set to DIAMETER_SUCCESS. The HSS shall not return any S-CSCF name. Stop processing.'; 'If the HSS cannot fulfil received request, e.g. due to database error, it shall set Result-Code to DIAMETER_UNABLE_TO_COMPLY. No S-CSCF name or S-CSCF capabilities shall be present in the response.'"
+    },
+    "TS29.228.dadx#uar-destination-host": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.1.1: 'If the I-CSCF knows HSS name Destination-Host AVP shall be present in the command. Otherwise, only Destination-Realm AVP shall be present and the command shall be routed to the next Diameter node, e.g. SLF, based on the Diameter routing table in the I-CSCF.'"
+    },
+    "TS29.228.dadx#uar-user-authorization-type": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.1.1: 'If the request corresponds to a de-registration, i.e. Expires field or expires parameter in Contact field in the REGISTER method is equal to zero, this AVP shall be present in the command and the value shall be set to DE-REGISTRATION.'; 'If the request corresponds to an initial registration or a re-registration or a de-registration and the I-CSCF explicitly queries the S-CSCF capabilities, then this AVP shall be present in the command and the value shall be set to REGISTRATION_AND_CAPABILITIES.'"
+    },
     "TS29.228.py#elements-avp-6-3-2": {
      "kind": "correction",
      "reason": "clause 6.3 maps its procedure to Multimedia-Auth-Request/Answer 'in the Diameter application specified in TS 29.229 [5]', and table 6.3.2 is captioned 'Authentication Data content in Authentication Request', the element table 6.3.1 maps to SIP-Auth-Data-Item"
