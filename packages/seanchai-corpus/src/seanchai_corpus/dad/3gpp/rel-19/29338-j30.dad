@@ -1191,7 +1191,7 @@ Result                            Result-Code/Experimental-Result   M
 ; Page: 20
 ; Versions: 18.2.0..19.3.0
 "At least one cause shall be present."
-    requires SM-Delivery-Outcome/MSC-SM-Delivery-Outcome or SM-Delivery-Outcome/MME-SM-Delivery-Outcome or SM-Delivery-Outcome/SGSN-SM-Delivery-Outcome or SM-Delivery-Outcome/IP-SM-GW-SM-Delivery-Outcome or SM-Delivery-Outcome/SMSF-3GPP-SM-Delivery-Outcome or SM-Delivery-Outcome/SMSF-Non-3GPP-SM-Delivery-Outcome
+    requires SM-Delivery-Outcome/MSC-SM-Delivery-Outcome/SM-Delivery-Cause or SM-Delivery-Outcome/MME-SM-Delivery-Outcome/SM-Delivery-Cause or SM-Delivery-Outcome/SGSN-SM-Delivery-Outcome/SM-Delivery-Cause or SM-Delivery-Outcome/IP-SM-GW-SM-Delivery-Outcome/SM-Delivery-Cause or SM-Delivery-Outcome/SMSF-3GPP-SM-Delivery-Outcome/SM-Delivery-Cause or SM-Delivery-Outcome/SMSF-Non-3GPP-SM-Delivery-Outcome/SM-Delivery-Cause
 "When the cause is Absent User, the Absent User Diagnostic, if available, shall be associated to the cause."
     text-only
 

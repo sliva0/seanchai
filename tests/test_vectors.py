@@ -1244,3 +1244,112 @@ def test_a_copy_beside_a_broken_instance_keeps_a_unique_member_apart(built):
                 if grand.name == "Context-Identifier"
             ]
             assert len(contexts) == len(set(contexts))
+
+
+# A request whose required grouped AVP holds a member two grouped AVPs down
+# that its command's rule wants, and one it forbids, as TS 29.338's RDR
+# holds a cause within one node's outcome within its SM-Delivery-Outcome.
+_DEEP = """\
+; Specification: 3GPP TS 29.996
+; Version: 19.0.0
+; Vendor-ID: 10415
+; Bases: RFC6733
+
+
+; Type: Message
+; Name: Deep-Request, DPR
+; Section: 6.1.1
+<Deep-Request> ::= < Diameter Header: 9, REQ, PXY, 16777996 >
+        < Session-Id >
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        { Destination-Realm }
+        { De-Outer }
+        *[ AVP ]
+
+
+; Type: Grouped AVP
+; Name: De-Outer
+; Section: 6.2.1
+De-Outer ::= < AVP header: 1 10415 >
+        [ De-Middle ]
+        [ De-Other ]
+
+
+; Type: Grouped AVP
+; Name: De-Middle
+; Section: 6.2.2
+De-Middle ::= < AVP header: 2 10415 >
+        [ De-Leaf ]
+        [ De-Note ]
+
+
+; Type: Interpreted Constraints
+; AVP: De-Outer
+; Command: Deep-Request
+; Section: 6.1.1
+; Versions: 19.0.0
+"It holds a leaf of 7 within its middle, and no note."
+    requires De-Outer/De-Middle/De-Leaf = 7
+    excludes De-Outer/De-Middle/De-Note
+
+
+; Type: AVP Table
+; Section: 6.2
+; Columns: Name   Code   Section   Type         Must
+De-Outer          1      6.2.1     Grouped      M,V
+De-Middle         2      6.2.2     Grouped      M,V
+De-Leaf           3      6.2.3     Unsigned32   M,V
+De-Note           4      6.2.4     UTF8String   M,V
+De-Other          5      6.2.5     UTF8String   M,V
+"""
+
+
+def test_a_path_of_any_depth_is_mended_and_broken(tmp_path):
+    shutil.copy(CORPUS_DIR / "rfc" / "rfc6733.dad", tmp_path / "rfc6733.dad")
+    (tmp_path / "29996-j00.dad").write_text(_DEEP, "utf-8")
+    options = ["--corpus", str(tmp_path), "--application", "16777996"]
+    for command in (
+        ["vectors", *options, "-o", str(tmp_path / "v.json")],
+        ["wireshark-plugin", *options, "--rules-only", "-o", str(tmp_path / "r.lua")],
+    ):
+        done = CliRunner().invoke(main, command)
+        assert done.exit_code == 0, done.output
+    found = vectors.Vectors.model_validate_json(
+        (tmp_path / "v.json").read_text("utf-8")
+    )
+    built = {v.kind: v for v in found.vectors if v.kind != "negative"}
+
+    def middle(vector: vectors.Vector) -> dict[str, str | None]:
+        (outer,) = (node for node in vector.tree if node.name == "De-Outer")
+        (held,) = (node for node in outer.children if node.name == "De-Middle")
+        return {child.name: child.data for child in held.children}
+
+    # Each grouped AVP on the way is built; the maximal message drops the
+    # member the rule forbids, two AVPs down.
+    assert set(built) == {"minimal", "maximal"}
+    assert middle(built["minimal"]) == {"De-Leaf": f"{7:08x}"}
+    assert middle(built["maximal"]) == {"De-Leaf": f"{7:08x}"}
+    negative = {v.id: v for v in found.vectors if v.kind == "negative"}
+    requires = negative["16777996/DPR/negative/constraint-requires/De-Outer/6.1.1"]
+    assert middle(requires)["De-Leaf"] != f"{7:08x}"
+    excludes = negative["16777996/DPR/negative/constraint-excludes/De-Outer/6.1.1"]
+    assert "De-Note" in middle(excludes)
+    if not LUAS:
+        return
+    lines = tmp_path / "lines.txt"
+    lines.write_text("".join(f"{v.document}\t{v.octets}\t\n" for v in found.vectors))
+    runner = tmp_path / "runner.lua"
+    runner.write_text(_RUNNER, "utf-8")
+    done = subprocess.run(
+        [LUAS[-1], str(runner), str(CORE), str(tmp_path / "r.lua"), str(lines)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    for vector, line in zip(found.vectors, done.stdout.splitlines(), strict=True):
+        _, *reported = line.split("\t")
+        assert sorted(reported) == sorted(
+            f"{e.severity} {e.rule}" for e in vector.expected
+        ), vector.id

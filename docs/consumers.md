@@ -481,9 +481,11 @@ Values are valid for their type and for every constraint read of the AVP: a
 codec's layout (a PLMN identity is MCC 123, MNC 45), an element's, a length, a
 range, bits, a predicate's siblings, the members a grouped AVP must or may not
 hold, a grouped AVP's own members a predicate of its command names through a
-path, present, holding the number or name it asks or another than it forbids
-(TS 29.336's CIR, its User-Identifier holding an External-Identifier or an
-MSISDN and not both, TS 29.154's BTR, its Vendor-Specific-Application-Id
+path of any depth, each grouped AVP on the way built, present, holding the
+number or name it asks or another than it forbids (TS 29.338's RDR, a cause
+within one node's outcome within its SM-Delivery-Outcome, TS 29.336's CIR,
+its User-Identifier holding an External-Identifier or an MSISDN and not
+both, TS 29.154's BTR, its Vendor-Specific-Application-Id
 holding Nt's Auth-Application-Id and so no Acct-Application-Id, TS 29.272's
 ULA, its Subscription-Data's Subscriber-Status OPERATOR_DETERMINED_BARRING
 beside its Operator-Determined-Barring and its AMBR's two bandwidths not

@@ -1302,8 +1302,10 @@ class _Builder:
         request: Sequence[_Avp] | None,
     ) -> bool:
         """Mend a required grouped AVP `name` of `nodes` that a predicate's
-        paths into its own members break: add the members an alternative of
-        a `requires` wants present, or give one the number it wants (TS
+        paths into its own members, at any depth, break: add the members an
+        alternative of a `requires` wants present, each grouped AVP on the
+        way too (TS 29.338's RDR, a cause within one node's outcome within
+        its SM-Delivery-Outcome), or give one the number it wants (TS
         29.154's BTR, its Vendor-Specific-Application-Id holding Nt's
         Auth-Application-Id), or drop an optional member making an
         alternative of an `excludes` or `absent-if` hold (TS 29.336's SIR,
@@ -1330,46 +1332,35 @@ class _Builder:
         `nodes`."""
         if held.avp.kind != "grouped":
             return False
-        inner = self.scope_of(held.avp)
 
-        def own(condition: dictionary.Condition) -> bool:
-            # The presence of a member of the AVP itself, by a path from it.
+        def into(condition: dictionary.Condition) -> bool:
+            # A path from the AVP itself into its members, at any depth.
             return (
                 condition.root is None
-                and len(condition.path) == 2
+                and len(condition.path) >= 2
                 and condition.path[0] == name
-                and condition.value is None
                 and condition.bit is None
                 and not condition.values
                 and not condition.negated
+                and not isinstance(condition.value, dictionary.Reference)
             )
+
+        def own(condition: dictionary.Condition) -> bool:
+            # The presence of a member of the AVP itself, by a path from it.
+            return into(condition) and condition.value is None
 
         def number(condition: dictionary.Condition) -> int | None:
             # The number a member of the AVP itself is to hold, by a path from
             # it: a number, or a name its values give it.
-            if (
-                condition.root is not None
-                or len(condition.path) != 2
-                or condition.path[0] != name
-                or condition.value is None
-                or isinstance(condition.value, dictionary.Reference)
-                or condition.bit is not None
-                or condition.values
-                or condition.negated
-            ):
+            if not into(condition) or condition.value is None:
                 return None
+            assert not isinstance(condition.value, dictionary.Reference)
             if isinstance(condition.value, int):
                 return condition.value
-            member = next(
-                (m for m in inner.members if m.name == condition.path[1]), None
-            )
-            if member is None or member.avp is None:
+            chain = self.chain(held.avp, condition.path[1:])
+            if chain is None:
                 return None
-            return self.values.number(self.avps[member.avp], condition.value)
-
-        def numbered(condition: dictionary.Condition) -> bool:
-            # A member of the AVP itself holding a number, by a path from it.
-            return number(condition) is not None
+            return self.values.number(self.avps[chain[-1].avp or ""], condition.value)
 
         if kind == "requires":
             for conjunction in rule.conditions:
@@ -1378,63 +1369,119 @@ class _Builder:
                     for c in conjunction
                     if self.condition(nodes, c, request) == c.negated
                 ]
-                if not wanted or not all(own(c) or numbered(c) for c in wanted):
-                    continue
-                members = [
-                    next((m for m in inner.members if m.name == c.path[1]), None)
-                    for c in wanted
-                ]
-                found = [m.avp for m in members if m is not None and m.avp is not None]
-                if len(found) != len(members) or any(
-                    numbered(c) and self.avps[avp].data_type not in _FIXED
-                    for c, avp in zip(wanted, found, strict=True)
+                if not wanted or not all(
+                    own(c) or number(c) is not None for c in wanted
                 ):
                     continue
-                for c, member in zip(wanted, members, strict=True):
-                    assert member is not None and member.avp is not None
-                    child = next(
-                        (n for n in held.children if n.avp.name == member.name),
-                        None,
+                chains = [self.chain(held.avp, c.path[1:]) for c in wanted]
+                if any(
+                    chain is None
+                    or (
+                        number(c) is not None
+                        and self.avps[chain[-1].avp or ""].data_type not in _FIXED
                     )
-                    if child is None:
-                        definition = self.avps[member.avp]
-                        child = self.avp(definition, inner, member, False, ())
-                        held.children.append(child)
-                    if (wanted_number := number(c)) is not None:
-                        child.payload = _integer(child.avp.data_type, wanted_number)
-                wanted_names = frozenset(c.path[1] for c in wanted)
-                self.satisfy(inner, held.children, False, keep=wanted_names)
+                    for c, chain in zip(wanted, chains, strict=True)
+                ):
+                    continue
+                # Each grouped AVP the paths pass through, with the members
+                # wanted in it, mended deepest first.
+                touched: dict[int, tuple[_Avp, set[str]]] = {}
+                for c, chain in zip(wanted, chains, strict=True):
+                    assert chain is not None
+                    node = held
+                    for depth, member in enumerate(chain):
+                        assert member.avp is not None
+                        touched.setdefault(id(node), (node, set()))[1].add(member.name)
+                        child = next(
+                            (n for n in node.children if n.avp.name == member.name),
+                            None,
+                        )
+                        if child is None:
+                            definition = self.avps[member.avp]
+                            child = self.avp(
+                                definition, self.scope_of(node.avp), member, False, ()
+                            )
+                            node.children.append(child)
+                        if depth < len(chain) - 1:
+                            node = child
+                        elif (wanted_number := number(c)) is not None:
+                            child.payload = _integer(child.avp.data_type, wanted_number)
+                for node, names in reversed(touched.values()):
+                    self.satisfy(
+                        self.scope_of(node.avp),
+                        node.children,
+                        False,
+                        keep=frozenset(names),
+                    )
                 return True
             return False
         if kind in ("excludes", "absent-if"):
-            optional = {m.name for m in inner.members if m.min_occurs == 0}
             for conjunction in rule.conditions:
                 if not all(
                     self.condition(nodes, c, request) != c.negated for c in conjunction
                 ):
                     continue
                 for c in reversed(conjunction):
-                    if own(c) and c.path[1] in optional:
-                        held.children[:] = [
-                            child
-                            for child in held.children
-                            if child.avp.name != c.path[1]
-                        ]
+                    if own(c) and self.drop_along(held, c.path[1:]):
                         return True
                     # A member holding the number the alternative wants takes
                     # the next one: an AMBR's two bandwidths, not both 0 (TS
                     # 29.272 clause 7.3.2).
                     if (wanted_number := number(c)) is not None:
-                        child = next(
-                            (n for n in held.children if n.avp.name == c.path[1]),
-                            None,
-                        )
-                        if child is not None and child.avp.data_type in _FIXED:
+                        found = [
+                            n
+                            for n in self.reached([held], c, None)
+                            if n.avp.data_type in _FIXED
+                        ]
+                        for child in found:
                             child.payload = _integer(
                                 child.avp.data_type, wanted_number + 1
                             )
+                        if found:
                             return True
             return False
+        return False
+
+    def chain(
+        self, avp: dictionary.Avp, names: Sequence[str]
+    ) -> list[dictionary.Member] | None:
+        """The members a path of `names` passes through from grouped `avp`,
+        each one's body holding the next; None where one is no member the
+        corpus completes, or one before the last is not grouped."""
+        found: list[dictionary.Member] = []
+        for depth, name in enumerate(names):
+            member = next(
+                (m for m in avp.members if m.name == name and m.avp is not None), None
+            )
+            if member is None or member.avp not in self.avps:
+                return None
+            found.append(member)
+            avp = self.avps[member.avp]
+            if depth < len(names) - 1 and avp.kind != "grouped":
+                return None
+        return found
+
+    def drop_along(self, held: _Avp, names: Sequence[str]) -> bool:
+        """Drop from grouped `held` the AVPs a path of `names` from it reaches,
+        so that it reaches none: the last of the path where optional in every
+        body holding it, or else the nearest optional one before it (TS
+        29.336's SIR, its User-Identifier holding exactly one identifier).
+        Whether it dropped any."""
+        for depth in range(len(names) - 1, -1, -1):
+            parents = [held]
+            for name in names[:depth]:
+                parents = [c for p in parents for c in p.children if c.avp.name == name]
+            dropped = [
+                c for p in parents for c in p.children if c.avp.name == names[depth]
+            ]
+            if not dropped:
+                continue
+            if all(c.member is not None and c.member.min_occurs == 0 for c in dropped):
+                for parent in parents:
+                    parent.children[:] = [
+                        c for c in parent.children if c.avp.name != names[depth]
+                    ]
+                return True
         return False
 
 

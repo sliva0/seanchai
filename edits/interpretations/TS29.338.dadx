@@ -745,9 +745,9 @@
 
 
 ;; The grouped AVP's members, read through paths from the command: at least
-;; one node's outcome; that it holds its SM-Delivery-Cause, not a diagnostic
-;; alone, no rule here says, a path three AVPs deep giving the test messages
-;; no valid RDR. The diagnostic is the SMS-GMSC's when it has one.
+;; one node's outcome holding its SM-Delivery-Cause, the cause the table
+;; names, not a diagnostic alone. The diagnostic is the SMS-GMSC's when it
+;; has one.
 ; Type: Interpreted Constraints
 ; Id: rdr-sm-delivery-outcome
 ; AVP: SM-Delivery-Outcome
@@ -756,7 +756,7 @@
 ; Table: 5.2.3.1-1
 ; Versions: 18.2.0..19.3.0
 "At least one cause shall be present."
-    requires SM-Delivery-Outcome/MSC-SM-Delivery-Outcome or SM-Delivery-Outcome/MME-SM-Delivery-Outcome or SM-Delivery-Outcome/SGSN-SM-Delivery-Outcome or SM-Delivery-Outcome/IP-SM-GW-SM-Delivery-Outcome or SM-Delivery-Outcome/SMSF-3GPP-SM-Delivery-Outcome or SM-Delivery-Outcome/SMSF-Non-3GPP-SM-Delivery-Outcome
+    requires SM-Delivery-Outcome/MSC-SM-Delivery-Outcome/SM-Delivery-Cause or SM-Delivery-Outcome/MME-SM-Delivery-Outcome/SM-Delivery-Cause or SM-Delivery-Outcome/SGSN-SM-Delivery-Outcome/SM-Delivery-Cause or SM-Delivery-Outcome/IP-SM-GW-SM-Delivery-Outcome/SM-Delivery-Cause or SM-Delivery-Outcome/SMSF-3GPP-SM-Delivery-Outcome/SM-Delivery-Cause or SM-Delivery-Outcome/SMSF-Non-3GPP-SM-Delivery-Outcome/SM-Delivery-Cause
 "When the cause is Absent User, the Absent User Diagnostic, if available, shall be associated to the cause."
     text-only
 

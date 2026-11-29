@@ -1484,15 +1484,15 @@ DIAMETER_ERROR_SM_DELIVERY_FAILURE holds one of the causes its table names,
 clause 6.3.3.6's values, read under that code alone, which the row's list
 is conditioned on; the TFA's "UE error" is EQUIPMENT_PROTOCOL_ERROR, MAP's
 equipmentProtocolError, which clause 6.3.3.6's NOTE says the values follow.
-An RDR holds at least one node's SM-Delivery-Outcome and no MSC's cause
-beside an MME's, read on the causes within SM-Delivery-Outcome; that the
-outcome present holds its cause, not a diagnostic alone, no rule says, a
-path three AVPs deep from the command leaving the test messages no valid
-RDR. An OFR's outcome is the IP-SM-GW's with its cause. HSS-ID and the
-SRR's and TFR's User-Name, an IMSI or an HSS-ID, are digits, 6 to 15 (TS
-23.003 clauses 2.2 and 5.3). An SGd ALR, which its SMS-GMSC-Alert-Event
-tells from S6c's, names one of the two events, and its new serving node
-holds the MME's number for MT SMS or the SGSN's number (table 6.2.3.1-1).
+An RDR holds at least one node's SM-Delivery-Outcome with its
+SM-Delivery-Cause, not a diagnostic alone, a path three AVPs deep from the
+command, and no MSC's cause beside an MME's, read on the causes within
+SM-Delivery-Outcome. An OFR's outcome is the IP-SM-GW's with its cause.
+HSS-ID and the SRR's and TFR's User-Name, an IMSI or an HSS-ID, are digits,
+6 to 15 (TS 23.003 clauses 2.2 and 5.3). An SGd ALR, which its
+SMS-GMSC-Alert-Event tells from S6c's, names one of the two events, and its
+new serving node holds the MME's number for MT SMS or the SGSN's number
+(table 6.2.3.1-1).
 
 The text-only rules are mostly conditions on the node, a feature, the
 subscription, what the HSS stores or an earlier message ("shall be present
