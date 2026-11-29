@@ -6,6 +6,31 @@
 ; Transcribed: by hand from https://www.openmobilealliance.org/release/Charging_Data/V1_0-20110201-A/OMA-DDS-Charging_Data-V1_0-20110201-A.pdf
 
 
+; Type: Interpreted Constraints ;; interpreted: (OMA-DDS-Charging_Data.dadx#acr-service-context-id), quoted from the PDF
+; AVP: Service-Context-Id
+; Command: Accounting-Request
+; Section: 6.1.1
+; Versions: 1.0
+"Service Context Id Mandatory This data element contains a value to identify the service/enabler specification in the context of which the charging events must be interpreted."
+    text-only
+
+
+; Type: Interpreted Constraints ;; interpreted: (OMA-DDS-Charging_Data.dadx#inter-operator-id-both), quoted from the PDF
+; AVP: Inter-Operator-Identifier
+; Section: 6.1.1
+; Versions: 1.0
+"Inter-Operator Id Optional The IOI identifies both originating and terminating networks involved in a session/transaction. 2 Originating IOI Mandatory Identifies the originating network. 2 Terminating IOI Mandatory Identifies the terminating network."
+    text-only
+
+
+; Type: Interpreted Constraints ;; interpreted: (OMA-DDS-Charging_Data.dadx#aoc-currency-code-monetary), quoted from the PDF
+; AVP: Currency-Code
+; Section: 6.1.4
+; Versions: 1.0
+"3 Currency Code Optional Ommited if the amount is in non-monetary units units"
+    text-only
+
+
 ;; The cover prints "Charging Data, Approved Version 1.0 - 01 Feb 2011" and
 ;; "OMA-DDS-Charging_Data-V1_0-20110201-A". The page is the number its header
 ;; prints, "Page 36 (46)". Clause 6 lists OMA Charging Data Elements, which
@@ -37,6 +62,23 @@ Application-Service-Type ::= < Enumerated AVP header: 2102 10415 >
         JOINING   = 105
 
 
+; Type: Interpreted Constraints ;; interpreted: (OMA-DDS-Charging_Data.dadx#cca-check-balance-result), quoted from the PDF
+; AVP: Check-Balance-Result
+; Command: Credit-Control-Answer
+; Section: 6.2.10
+; Versions: 1.0
+"It is applicable only when the Requested Action element indicates BALANCE_CHECK in the corresponding request message."
+    requires request/Requested-Action = CHECK_BALANCE
+
+
+; Type: Interpreted Constraints ;; interpreted: (OMA-DDS-Charging_Data.dadx#money-currency-code), quoted from the PDF
+; AVP: CC-Money
+; Section: 6.2.29
+; Versions: 1.0
+"The Currency Code data element should be included when this data element is included."
+    text-only
+
+
 ;; Table 6, service context SIMPLE_IM, for the data element Role of Node, which
 ;; table 10 maps to PoC-Server-Role; table 11 gives the code and vendor.
 ; Type: Enumerated AVP
@@ -46,6 +88,14 @@ Application-Service-Type ::= < Enumerated AVP header: 2102 10415 >
 PoC-Server-Role ::= < Enumerated AVP header: 883 10415 >
         PARTICIPATING_FUNCTION = 0
         CONTROLING_FUNCTION    = 1
+
+
+; Type: Interpreted Constraints ;; interpreted: (OMA-DDS-Charging_Data.dadx#service-identifier-context), quoted from the PDF
+; AVP: Service-Identifier
+; Section: 6.2.46
+; Versions: 1.0
+"The specific service the request relates to is uniquely identified by the combination of Service-Context-Id and Service-Identifier."
+    text-only
 
 
 ;; For the data element AoC Request Type, which table 10 maps to AoC-Request-Type;
@@ -59,6 +109,24 @@ AoC-Request-Type ::= < Enumerated AVP header: 2055 10415 >
         AoC_FULL          = 1
         AoC_COST_ONLY     = 2
         AoC_TARIFF_ONLY   = 3
+
+
+; Type: Interpreted Constraints ;; interpreted: (OMA-DDS-Charging_Data.dadx#acr-aoc-cost-information), quoted from the PDF
+; AVP: Service-Information
+; Command: Accounting-Request
+; Section: 6.2.77
+; Versions: 1.0
+"AoC-Cost-Information is used only in the Credit Control Answer."
+    text-only
+
+
+; Type: Interpreted Constraints ;; interpreted: (OMA-DDS-Charging_Data.dadx#ccr-aoc-cost-information), quoted from the PDF
+; AVP: Service-Information
+; Command: Credit-Control-Request
+; Section: 6.2.77
+; Versions: 1.0
+"AoC-Cost-Information is used only in the Credit Control Answer."
+    text-only
 
 
 ; Type: Application Scope
@@ -129,6 +197,16 @@ AoC-Request-Type ::= < Enumerated AVP header: 2055 10415 >
         [ Event-Timestamp ]
       * [ Proxy-Info ]
       * [ AVP ]
+
+
+; Type: Interpreted Constraints ;; interpreted: (OMA-DDS-Charging_Data.dadx#aca-accounting-record-type), quoted from the PDF
+; AVP: Accounting-Record-Type
+; Command: Accounting-Answer
+; Section: 8.1.2
+; Page: 36
+; Versions: 1.0
+"The value of this AVP will be the same one contained in the same AVP of the corresponding request."
+    equals request/Accounting-Record-Type
 
 
 ; Type: Message
@@ -204,6 +282,16 @@ AoC-Request-Type ::= < Enumerated AVP header: 2055 10415 >
       * [ Failed-AVP ]
         [ Service-Information ]
       * [ AVP ]
+
+
+; Type: Interpreted Constraints ;; interpreted: (OMA-DDS-Charging_Data.dadx#cca-cc-request-type), quoted from the PDF
+; AVP: CC-Request-Type
+; Command: Credit-Control-Answer
+; Section: 8.2.2
+; Page: 37
+; Versions: 1.0
+"The value of this AVP will be the same one contained in the same AVP of the corresponding request."
+    equals request/CC-Request-Type
 
 
 ;; Table 11 prints "Should not" and "Must not" blank for Time-Stamps, each a
@@ -489,6 +577,26 @@ Validity-Time                              RFC4006
 Volume-Quota-Threshold                     TS32.299
 
 
+; Type: Interpreted Constraints ;; interpreted: (OMA-DDS-Charging_Data.dadx#acr-acct-application-id), quoted from the PDF
+; AVP: Acct-Application-Id
+; Command: Accounting-Request
+; Section: 8.5.1
+; Page: 43
+; Versions: 1.0
+"Since the protocol used on CH-1 is Diameter Accounting, this AVP shall contain the value of 3 as defined in [RFC3588]."
+    range 3
+
+
+; Type: Interpreted Constraints ;; interpreted: (OMA-DDS-Charging_Data.dadx#aca-acct-application-id), quoted from the PDF
+; AVP: Acct-Application-Id
+; Command: Accounting-Answer
+; Section: 8.5.1
+; Page: 43
+; Versions: 1.0
+"Since the protocol used on CH-1 is Diameter Accounting, this AVP shall contain the value of 3 as defined in [RFC3588]."
+    range 3
+
+
 ; Type: Enumerated AVP
 ; Name: Accounting-Record-Type
 ; Section: 8.5.2
@@ -498,6 +606,26 @@ Accounting-Record-Type ::= < Enumerated AVP header: 480 >
         START_RECORD   = 2
         INTERIM_RECORD = 3
         STOP_RECORD    = 4
+
+
+; Type: Interpreted Constraints ;; interpreted: (OMA-DDS-Charging_Data.dadx#ccr-auth-application-id), quoted from the PDF
+; AVP: Auth-Application-Id
+; Command: Credit-Control-Request
+; Section: 8.5.3
+; Page: 44
+; Versions: 1.0
+"Since the protocol used on CH-2 is Diameter Credit Control, this AVP shall contain the value of 4 as defined in [RFC4006]."
+    range 4
+
+
+; Type: Interpreted Constraints ;; interpreted: (OMA-DDS-Charging_Data.dadx#cca-auth-application-id), quoted from the PDF
+; AVP: Auth-Application-Id
+; Command: Credit-Control-Answer
+; Section: 8.5.3
+; Page: 44
+; Versions: 1.0
+"Since the protocol used on CH-2 is Diameter Credit Control, this AVP shall contain the value of 4 as defined in [RFC4006]."
+    range 4
 
 
 ; Type: Enumerated AVP
@@ -564,6 +692,26 @@ Requested-Action ::= < Enumerated AVP header: 436 >
         REFUND_ACCOUNT  = 1
         CHECK_BALANCE   = 2
         PRICE_ENQUIRY   = 3
+
+
+; Type: Interpreted Constraints ;; interpreted: (OMA-DDS-Charging_Data.dadx#ccr-requested-action-event-request), quoted from the PDF
+; AVP: Requested-Action
+; Command: Credit-Control-Request
+; Section: 8.5.8
+; Page: 45
+; Versions: 1.0
+"The Requested-Action AVP (AVP Code 436) is of type Enumerated and contains the requested action being sent by Credit-Control-Request command where the CC-Request-Type is set to EVENT_REQUEST."
+    text-only
+
+
+; Type: Interpreted Constraints ;; interpreted: (OMA-DDS-Charging_Data.dadx#service-context-id-oma-domain), quoted from the PDF
+; AVP: Service-Context-Id
+; Section: 8.5.9
+; Versions: 1.0
+"The OMA specific value for “domain” is “openmobilealliance.org”. The OMA specific values for the “service-context” SHALL be derived from the service enabler names."
+    text-only
+"For valid values see section 6.2.45."
+    text-only
 
 
 ; Type: Grouped AVP

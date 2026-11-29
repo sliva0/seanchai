@@ -565,7 +565,11 @@ rule beside a negative's own has one of its conditions made to fail, as a
 predicate's has. An `occurs` rule whose conditions name values of the AVP
 it counts has each such condition met by an instance of its own: TS
 29.209's RAR, a Specific-Action INDICATION_OF_LOSS_OF_BEARER beside one
-INDICATION_OF_RECOVERY_OF_BEARER (clause 6.3.3). A bit no
+INDICATION_OF_RECOVERY_OF_BEARER (clause 6.3.3). A body printing a member
+twice admits the two prints' occurrences together, so that a message
+holding the member twice keeps it: OMA-DDS-Charging_Data's CCR, its two
+`[ AoC-Request-Type ]` (clause 8.2.1), and TS 29.234's DEA and AAA, their
+User-Name and Framed-IP-Address. A bit no
 document names is set where a `bits only` rule leaves it out, as the table
 does, only where no other flags AVP of the command takes it, the negative
 expecting that rule's note too: the UAR-Flags of Cx's UAR, the one flags AVP

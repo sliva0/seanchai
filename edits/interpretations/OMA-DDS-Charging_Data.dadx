@@ -1,0 +1,208 @@
+; Interprets: OMA-DDS-Charging_Data
+;; What OMA-DDS-Charging_Data's clauses state in prose about an AVP's value
+;; or presence, read by hand and pinned to the sentences read
+;; (docs/constraints.md), in clause order: clause 6's charging data
+;; elements, in the tables of clause 6.1 and the descriptions of clause
+;; 6.2, and clause 8's binding to Diameter, its commands, its mapping and
+;; summary tables and clause 8.5's AVP usage. The document is a hand
+;; transcription, so each quote is held to the text of the Version 1.0 PDF
+;; it was copied from. It prints ACR and ACA for application 3 and CCR and
+;; CCA for application 4, after RFC 6733's, RFC 8506's and TS 32.299's in
+;; `Model.precedence`, and re-uses every AVP but a few of its own from RFC
+;; 6733, RFC 4006, TS 32.299 and others: a block with no scope holds where
+;; this document reads the AVP, its four commands, and a block within a
+;; grouped AVP another document defines would reach that document's print,
+;; and so its own applications' messages, the same 3 and 4, so a sentence
+;; about a member of one is read on a command through a path, or left
+;; `text-only`. No block here reads Session-Id, Result-Code or Failed-AVP in
+;; a command, which would set aside RFC 6733's readings of them in every
+;; answer. A rule depending on the session, the node or an earlier message
+;; is `text-only`.
+
+
+;; Clause 6.1.1's table 1 has the offline request's Service Context Id
+;; mandatory, where clause 8.1.1's ACR prints [ Service-Context-Id ] and
+;; table 11 marks it O in the ACR: the document says both, and the rule is
+;; not read.
+; Type: Interpreted Constraints
+; Id: acr-service-context-id
+; AVP: Service-Context-Id
+; Command: Accounting-Request
+; Section: 6.1.1
+; Versions: 1.0
+"Service Context Id Mandatory This data element contains a value to identify the service/enabler specification in the context of which the charging events must be interpreted."
+    text-only
+
+
+;; A block within TS 32.299's Inter-Operator-Identifier, whose body prints
+;; both optional, would hold in TS 32.299's messages of the same
+;; applications.
+; Type: Interpreted Constraints
+; Id: inter-operator-id-both
+; AVP: Inter-Operator-Identifier
+; Section: 6.1.1
+; Versions: 1.0
+"Inter-Operator Id Optional The IOI identifies both originating and terminating networks involved in a session/transaction. 2 Originating IOI Mandatory Identifies the originating network. 2 Terminating IOI Mandatory Identifies the terminating network."
+    text-only
+
+
+;; Clause 6.1.4's table 4: which units an amount is in no AVP of the
+;; AoC-Cost-Information says.
+; Type: Interpreted Constraints
+; Id: aoc-currency-code-monetary
+; AVP: Currency-Code
+; Section: 6.1.4
+; Versions: 1.0
+"3 Currency Code Optional Ommited if the amount is in non-monetary units units"
+    text-only
+
+
+;; Clause 6.2.10, as RFC 4006 section 8.6 reads it: the request's
+;; Requested-Action, the data element's BALANCE_CHECK being RFC 4006's
+;; CHECK_BALANCE (clause 8.5.8).
+; Type: Interpreted Constraints
+; Id: cca-check-balance-result
+; AVP: Check-Balance-Result
+; Command: Credit-Control-Answer
+; Section: 6.2.10
+; Versions: 1.0
+"It is applicable only when the Requested Action element indicates BALANCE_CHECK in the corresponding request message."
+    requires request/Requested-Action = CHECK_BALANCE
+
+
+;; "Should".
+; Type: Interpreted Constraints
+; Id: money-currency-code
+; AVP: CC-Money
+; Section: 6.2.29
+; Versions: 1.0
+"The Currency Code data element should be included when this data element is included."
+    text-only
+
+
+;; Which value a service context gives each service no condition on a
+;; text's value reads.
+; Type: Interpreted Constraints
+; Id: service-identifier-context
+; AVP: Service-Identifier
+; Section: 6.2.46
+; Versions: 1.0
+"The specific service the request relates to is uniquely identified by the combination of Service-Context-Id and Service-Identifier."
+    text-only
+
+
+;; Clause 6.2.77, of the Service-Information the requests carry, TS
+;; 32.299's AoC-Information holding it: the corpus reads this document's
+;; Service-Information from table 11's row, the document's own with no
+;; body, which clause 8.5.11 leaves to TS 32.299, so no path from it
+;; reaches the AoC-Information, and a rule through one would be checked by
+;; no reader.
+; Type: Interpreted Constraints
+; Id: acr-aoc-cost-information
+; AVP: Service-Information
+; Command: Accounting-Request
+; Section: 6.2.77
+; Versions: 1.0
+"AoC-Cost-Information is used only in the Credit Control Answer."
+    text-only
+
+
+; Type: Interpreted Constraints
+; Id: ccr-aoc-cost-information
+; AVP: Service-Information
+; Command: Credit-Control-Request
+; Section: 6.2.77
+; Versions: 1.0
+"AoC-Cost-Information is used only in the Credit Control Answer."
+    text-only
+
+
+;; Clause 8.1.2: the ACA's record type the ACR's.
+; Type: Interpreted Constraints
+; Id: aca-accounting-record-type
+; AVP: Accounting-Record-Type
+; Command: Accounting-Answer
+; Section: 8.1.2
+; Versions: 1.0
+"The value of this AVP will be the same one contained in the same AVP of the corresponding request."
+    equals request/Accounting-Record-Type
+
+
+;; Clause 8.2.2: the CCA's request type the CCR's.
+; Type: Interpreted Constraints
+; Id: cca-cc-request-type
+; AVP: CC-Request-Type
+; Command: Credit-Control-Answer
+; Section: 8.2.2
+; Versions: 1.0
+"The value of this AVP will be the same one contained in the same AVP of the corresponding request."
+    equals request/CC-Request-Type
+
+
+;; Clause 8.5.1, the command's own Acct-Application-Id.
+; Type: Interpreted Constraints
+; Id: acr-acct-application-id
+; AVP: Acct-Application-Id
+; Command: Accounting-Request
+; Section: 8.5.1
+; Versions: 1.0
+"Since the protocol used on CH-1 is Diameter Accounting, this AVP shall contain the value of 3 as defined in [RFC3588]."
+    range 3
+
+
+; Type: Interpreted Constraints
+; Id: aca-acct-application-id
+; AVP: Acct-Application-Id
+; Command: Accounting-Answer
+; Section: 8.5.1
+; Versions: 1.0
+"Since the protocol used on CH-1 is Diameter Accounting, this AVP shall contain the value of 3 as defined in [RFC3588]."
+    range 3
+
+
+; Type: Interpreted Constraints
+; Id: ccr-auth-application-id
+; AVP: Auth-Application-Id
+; Command: Credit-Control-Request
+; Section: 8.5.3
+; Versions: 1.0
+"Since the protocol used on CH-2 is Diameter Credit Control, this AVP shall contain the value of 4 as defined in [RFC4006]."
+    range 4
+
+
+; Type: Interpreted Constraints
+; Id: cca-auth-application-id
+; AVP: Auth-Application-Id
+; Command: Credit-Control-Answer
+; Section: 8.5.3
+; Versions: 1.0
+"Since the protocol used on CH-2 is Diameter Credit Control, this AVP shall contain the value of 4 as defined in [RFC4006]."
+    range 4
+
+
+;; Clause 8.5.8, RFC 4006 section 8.41's words, which say where the AVP
+;; is sent and not that it is sent nowhere else, and which RFC 4006's and
+;; RFC 8506's files leave unread; their section 8.3's MUST, the AVP in
+;; every EVENT_REQUEST, this document does not state.
+; Type: Interpreted Constraints
+; Id: ccr-requested-action-event-request
+; AVP: Requested-Action
+; Command: Credit-Control-Request
+; Section: 8.5.8
+; Versions: 1.0
+"The Requested-Action AVP (AVP Code 436) is of type Enumerated and contains the requested action being sent by Credit-Control-Request command where the CC-Request-Type is set to EVENT_REQUEST."
+    text-only
+
+
+;; Clause 8.5.9: no codec reads the identifier's form, nor a text's
+;; suffix; which enabler names a "service-context" derives from, and the
+;; values clause 6.2.45 lists, are the enablers'.
+; Type: Interpreted Constraints
+; Id: service-context-id-oma-domain
+; AVP: Service-Context-Id
+; Section: 8.5.9
+; Versions: 1.0
+"The OMA specific value for “domain” is “openmobilealliance.org”. The OMA specific values for the “service-context” SHALL be derived from the service enabler names."
+    text-only
+"For valid values see section 6.2.45."
+    text-only

@@ -3942,3 +3942,98 @@ alone does not tell, as ETSI TS 183 017's section reads its own; clauses
 7.3.4 and 7.3.5's absent AVPs meaning no limitation, no value a `default`
 gives; and the CLF's and A-RACF's result codes (clauses 5.2.1.3, 5.2.2.3,
 5.2.3.3), what a node answers with.
+
+## OMA-DDS-Charging_Data
+
+OMA-DDS-Charging_Data Version 1.0, OMA's Charging Data, is read completely:
+clause 6's charging data elements, the tables of clause 6.1's offline and
+online requests and responses and the descriptions of clause 6.2, and
+clause 8's binding to Diameter, its ACR and ACA (clause 8.1), CCR and CCA
+(clause 8.2), table 10's mapping, table 11's summary and clause 8.5's AVP
+usage. The document is a hand transcription, so its quotes are held to the
+text of the PDF it was copied from ([above](#the-interpretations-file)),
+and every block is `quoted_from_pdf`. It prints the ACR and ACA for
+application 3 and the CCR and CCA for application 4, which
+`Model.precedence` puts after RFC 6733's and RFC 8506's, and after TS
+32.299's, so that a message fitting their prints alike is held to theirs; a
+block on one of its commands holds on its own print alone. Its AVPs but
+the few its tables print are RFC 6733's, RFC 4005's, RFC 4006's, TS
+32.299's, TS 29.140's and TS 29.214's: a block with no scope holds where
+this document reads the AVP, its four commands, and a block within a
+grouped AVP another document defines would reach that document's print of
+it ([Precedence](#precedence)), which its own messages of the same
+applications 3 and 4 carry, so a sentence about a member is read on a
+command through a path, or `text-only`; and no block reads Session-Id,
+Result-Code or Failed-AVP on a command, which would set aside RFC 6733's
+readings of them in every answer.
+
+| | |
+|---|---|
+| clause 6.1's tables (1 to 4) | their Mandatory and Optional, the sub-elements' among them, and the descriptions stating a condition |
+| clause 6.2's descriptions (6.2.1 to 6.2.81) | 81: with something to declare 4 (6.2.10, 6.2.29, 6.2.46, 6.2.77), in 5 blocks |
+| clause 8's commands, tables 10 and 11, clause 8.5's usage (8.5.1 to 8.5.11) | the answers' request types, the application ids, the Requested-Action, the Service-Context-Id |
+| blocks | 16: 11 within a command, 5 on an AVP wherever read |
+| readings | 17 |
+
+| Rules | |
+|---|---|
+| `range` | 4: Acct-Application-Id 3 in the ACR and ACA, Auth-Application-Id 4 in the CCR and CCA (clauses 8.5.1, 8.5.3) |
+| `equals` | 2: the ACA's Accounting-Record-Type and the CCA's CC-Request-Type the request's (clauses 8.1.2, 8.2.2) |
+| `requires` | 1: the CCA's Check-Balance-Result answering a CHECK_BALANCE (clause 6.2.10) |
+| reading the request | 3 rules, in the ACA and CCA |
+| `text-only` | 10 |
+
+Clause 6.2.10's Check-Balance-Result is "applicable only" to the answer to
+a balance check, as RFC 4006 section 8.6 reads it, the element's
+BALANCE_CHECK being RFC 4006's CHECK_BALANCE (clause 8.5.8). The answers'
+Accounting-Record-Type and CC-Request-Type "will be the same one contained
+in the same AVP of the corresponding request", read as `equals`, of every
+answer, where TS 32.299's file reads its own
+clauses' successful answers' values. The application ids are read on the
+command-level AVP, as RFC 4006 and TS 32.299 read theirs.
+
+The text-only rules are clause 6.2.77's AoC-Cost-Information, "used only
+in the Credit Control Answer", which a path from the requests'
+Service-Information through TS 32.299's AoC-Information would read, but the
+corpus reads this document's Service-Information from table 11's row, its
+own with no body, which clause 8.5.11 leaves to TS 32.299, so that no path
+from it resolves and a rule through one would be checked by no reader (a
+corpus question, the reused row and the table's row both standing); what
+the document says twice, table 1's offline
+request with a Service Context Id "Mandatory" where clause 8.1.1's ACR
+prints `[ Service-Context-Id ]` and table 11 marks it O; a "should",
+Money's Currency Code; sub-elements of another document's grouped AVP, the
+Inter-Operator Id's Originating and Terminating IOI "Mandatory" where TS
+32.299 prints both optional, and the AoC Currency Code "Ommited if the
+amount is in non-monetary units", whose units no AVP of the
+AoC-Cost-Information says; clause 8.5.8's Requested-Action "being sent by
+Credit-Control-Request command where the CC-Request-Type is set to
+EVENT_REQUEST", RFC 4006 section 8.41's words, which say where it is sent
+and not that it is sent nowhere else, and which RFC 4006's and RFC 8506's
+files leave unread; and texts no kind reads, the Service-Context-Id's
+`"extensions"."Release"."service-context" "@" "domain"` with the
+`openmobilealliance.org` domain and the values of clause 6.2.45's table 8,
+and the Service Identifier values each service context gives (clause
+6.2.46, table 9), which would need a condition on a text's value (a
+language change).
+
+The document disagrees with itself where the corpus reads around it:
+clause 6.2.10 names the request's Requested Action BALANCE_CHECK and
+clause 6.2.40 DIRECT_DEBTING for RFC 4006's CHECK_BALANCE and
+DIRECT_DEBITING, which clause 8.5.8 prints; clause 8.2.1's CCR prints `[
+AoC-Request-Type ]` twice; table 11 cites clause 8.5.11 for
+Accounting-Record-Type, Acct-Application-Id and Auth-Application-Id, whose
+clauses are 8.5.2, 8.5.1 and 8.5.3; its "Used in" columns mark
+Currency-Code and Unit-Value M within the Multiple-Services-Credit-Control,
+where table 3's Money has its Currency Code optional and RFC 4006's
+CC-Money prints `[ Currency-Code ]`; clause 8.5.10 heads its ABNF
+"Services-Generic-Information". Left unread: clause 6.2.50's Session Id,
+"All messages pertaining to a specific session must use the same value",
+the session's, and a block on Session-Id would set aside RFC 6733's
+readings of it; clause 8.5.4's CC-Request-Type "MUST be present in all
+Credit-Control-Request messages", which the CCR's ABNF prints required;
+clause 6's "can be used" descriptions and the tables' Optional; table 11's
+"Used in" columns' cells, whose M of a command's own members repeats the
+ABNF and whose "–", not used, is no "MUST NOT"; clause 8.5.11's
+Service-Information, whose fields the enablers' documents specify; and
+clauses 4, 5 and 7, which describe the document.

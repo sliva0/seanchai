@@ -2054,3 +2054,15 @@ def test_an_occurs_rule_naming_two_values_of_its_avp_is_broken_by_two_instances(
     assert vector.expected == (
         vectors.Expected(rule="constraint-occurs", severity="note"),
     )
+
+
+def test_a_member_a_body_prints_twice_holds_the_two_prints_occurrences(built):
+    """OMA-DDS-Charging_Data's CCR prints [ AoC-Request-Type ] twice
+    (clause 8.2.1), so its maximal CCR, holding two, keeps the body: the
+    CCA's rules reading it, its CC-Request-Type the CCR's (clause 8.2.2),
+    get a valid pair."""
+    oma = _vectors(built, 4)
+    found = {v.id: v for v in oma.vectors}
+    pair = found["CH-2/CCA/maximal/request/equals/CC-Request-Type/8.2.2"]
+    assert pair.request is not None
+    assert [node.name for node in pair.request.tree].count("AoC-Request-Type") == 2

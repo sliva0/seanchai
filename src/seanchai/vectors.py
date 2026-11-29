@@ -4115,13 +4115,23 @@ class _Negatives:
         return None
 
     def counts_hold(self, nodes: Sequence[_Avp], scope: _Scope | None = None) -> bool:
+        # A body printing a member twice admits the two prints' occurrences
+        # together: OMA-DDS-Charging_Data's CCR, its two [ AoC-Request-Type ]
+        # (clause 8.2.1).
+        bounds: dict[str, tuple[int, int | None]] = {}
         for member in (scope or self.scope).members:
             if member.avp is None:
                 continue
-            count = sum(1 for n in nodes if n.avp.name == member.name)
-            if count < member.min_occurs or (
-                member.max_occurs is not None and count > member.max_occurs
-            ):
+            low, high = bounds.get(member.name, (0, 0))
+            bounds[member.name] = (
+                low + member.min_occurs,
+                None
+                if high is None or member.max_occurs is None
+                else high + member.max_occurs,
+            )
+        for name, (low, high) in bounds.items():
+            count = sum(1 for n in nodes if n.avp.name == name)
+            if count < low or (high is not None and count > high):
                 return False
         return True
 
