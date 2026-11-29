@@ -3341,9 +3341,9 @@ class _Negatives:
             if each.request_section is None:
                 # The rule reads no print of the request the command's other
                 # rules read, so a checker reading the answer against that
-                # request leaves it unchecked: STa's Diameter-EAP-Answer,
-                # whose application prints no Diameter-EAP-Request, and
-                # RFC 6733's Session-Id echo.
+                # request leaves it unchecked: an answer whose document
+                # prints its request more than once in the answer's own
+                # interface clause under its application, or not at all.
                 why = "the rule reads no print of the request the answer is sent with"
             elif rule.kind == "present-if" and member is not None and member.min_occurs:
                 why = "the AVP is required, so never absent"

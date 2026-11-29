@@ -158,7 +158,9 @@ In a block scoped to an answer, a name after `request/` is a member of the
 request the answer answers: the same command code with the R bit under the
 same application, printed at the block's `; Request-Section:` where the
 document prints that request more than once there, as TS 29.273 prints
-Diameter-EAP-Request for STa and SWd under one application. A condition may
+Diameter-EAP-Request for STa and SWd under one application; a `; Messages:
+answers` block, which names none, reads the one print of the answer's
+interface clause there, STa's DEA its clause 5's DER. A condition may
 test it as it tests a sibling (`absent-if request/Emergency-Services bit
 Emergency-Indication`), or compare a sibling's value with it
 (`Result-Code = request/Result-Code`), and `equals` holds the AVP to it. Of

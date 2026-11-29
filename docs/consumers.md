@@ -486,9 +486,14 @@ break, its Re-Auth-Request-Type beside a positive Authorization-Lifetime
 command of an application breaks is listed in `skipped` once, at the first
 command tried, with why: Redirect-Host's DIAMETER_REDIRECT_INDICATION is a
 protocol error, sent with the E bit (sections 6.12, 7.1.3), and a
-`< Session-Id >` is never absent. One reading a request that no print of the
-answer's application prints (STa's Diameter-EAP-Answer) is not broken there,
-a checker having no request to read it against.
+`< Session-Id >` is never absent. One reading a request is read against the
+request's print under the answer's application, and where the document
+prints it more than once there, the one of the answer's interface clause, as
+`Model.applications` pairs them: TS 29.273's Diameter-EAP-Answer of SWa, STa
+and SWd under 16777250, clauses 4, 5 and 6, each its own clause's
+Diameter-EAP-Request. One whose request no print, or more than one, of the
+answer's clause gives is not broken there, a checker having no request to
+read it against.
 
 An answer whose rules read the request it answers is sent with that request,
 `request` in the vector, the pair sharing Hop-by-Hop and End-to-End

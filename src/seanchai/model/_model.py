@@ -631,7 +631,11 @@ class Model(_Resolver):
         if not wide:
             return own
         # The request a rule reads is the command's own: its one print under
-        # the answer's application, as an answer's own block reads it.
+        # the answer's application, as an answer's own block reads it, or
+        # where the document prints it under the application more than once,
+        # the one print of the answer's interface clause, the application
+        # entry the two make: TS 29.273 prints Diameter-EAP-Request for SWa,
+        # STa and SWd under 16777250, in clauses 4, 5 and 6.
         asked = [
             each
             for each in view.messages
@@ -639,7 +643,14 @@ class Model(_Resolver):
             and each.command_code == message.command_code
             and _effective_id(each, _scope(view, each)) == application
         ]
-        section = asked[0].source.section if len(asked) == 1 else None
+        clause = ast.interface_clause(message.source.section)
+        near = [
+            each
+            for each in asked
+            if ast.interface_clause(each.source.section) == clause
+        ]
+        chosen = near if len(near) == 1 else asked
+        section = chosen[0].source.section if len(chosen) == 1 else None
         return own + tuple(
             replace(each, request_section=section) if each.reads_request else each
             for each in wide

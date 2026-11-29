@@ -1283,3 +1283,29 @@ def test_an_answer_carries_the_result_codes_its_tables_list(built):
     assert [command.name for command in sh.commands] == ["Push-Notification-Answer"]
     (unknown,) = [c for c in sh.codes if c.name == "DIAMETER_ERROR_USER_UNKNOWN"]
     assert (unknown.value, unknown.vendor_id) == (5001, 10415)
+
+
+def test_an_answers_rules_on_every_answer_read_the_request_of_its_clause(built):
+    """RFC 6733's rules holding in every answer that read the request it
+    answers name the request's print: where the document prints the
+    command more than once under the answer's application, the one of the
+    answer's interface clause, as `applications` pairs them (TS 29.273's
+    Diameter-EAP-Request for SWa, STa and SWd under 16777250)."""
+    answers = [
+        each
+        for each in built.messages("TS29.273")
+        if each.name == "Diameter-EAP-Answer" and each.application_id == 16777250
+    ]
+    found = {
+        each.section: {
+            constraint.request_section
+            for constraint in each.constraints
+            if constraint.messages is not None and constraint.reads_request
+        }
+        for each in answers
+    }
+    assert found == {
+        "4.2.2.1.2": {"4.2.2.1.1"},
+        "5.2.2.1.2": {"5.2.2.1.1"},
+        "6.2.2.1.1.2": {"6.2.2.1.1.1"},
+    }
