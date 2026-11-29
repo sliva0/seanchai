@@ -1248,7 +1248,9 @@ as `model.Allocation`s naming the registry document, table and clause. No
 site and other consumers without Python. It needs no checkout or downloads.
 From Python, call `seanchai.export.export_corpus(corpus, output)`;
 `seanchai.export_schema` holds the shape. The layout and fields are in
-[website.md](website.md#data-boundary).
+[website.md](website.md#data-boundary): a document's `bases`, for one, are
+the ids of the documents its `; Bases:` line names, the ones the line links
+to.
 
 ## The Wireshark plugin
 

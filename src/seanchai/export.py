@@ -1992,6 +1992,11 @@ def _write_document(
         pinned=pinned.get((entry.reference, spec.version)) if spec.version else None,
         interfaces=corpus.books.interfaces.of(entry),
         source=sources.source(entry),
+        bases=tuple(
+            links.references[base].document
+            for base in spec.bases
+            if base in links.references
+        ),
         sections=_sections(spec, corpus.citations[identifier]),
         lines=lines,
         blocks=_blocks(

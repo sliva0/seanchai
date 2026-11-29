@@ -255,6 +255,27 @@ def test_every_link_resolves_and_every_cited_correction_has_its_reason(exported)
 # --- one file kind at a time ---------------------------------------------------------
 
 
+def test_a_document_names_its_bases_by_id(exported):
+    """`bases` are the ids the `; Bases:` line's links go to, in its order."""
+    assert exported.docs["rfc8581"]["bases"] == ["rfc6733", "rfc7683"]
+    assert exported.docs["rfc6733"]["bases"] == []
+    for document in exported.docs.values():
+        header = next(
+            (
+                line
+                for line in document["lines"]
+                if _text([line]).startswith("; Bases:")
+            ),
+            None,
+        )
+        targets = [
+            token["target"]["document"]
+            for token in (header or {"tokens": ()})["tokens"]
+            if token.get("target")
+        ]
+        assert document["bases"] == targets, document["id"]
+
+
 def test_index_json_summarises_each_document(exported):
     index = exported.index
     assert index["generator"] == "seanchai"

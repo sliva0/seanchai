@@ -584,9 +584,13 @@ class Document(DocumentSummary):
     """`documents/<id>.json`: one corrected file, with what the page shows of
     it. `corrections` is keyed by citation, `TS29.272.py#area-scope-code`
     or an interpretation's `TS29.272.dadx#imei-digits`.
-    `blocks` are its `; Type:` blocks in file order, by index into `lines`."""
+    `blocks` are its `; Type:` blocks in file order, by index into `lines`.
+    `bases` are the documents its header's `; Bases:` line names, by `id`,
+    in the line's order, each the copy the line's link goes to; a base the
+    export holds no copy of is left out."""
 
     schema_version: _Version
+    bases: tuple[str, ...]
     sections: tuple[Section, ...]
     lines: tuple[Line, ...]
     blocks: tuple[Block, ...]

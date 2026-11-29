@@ -84,6 +84,9 @@ A document holds:
 
 - the file's text as tokens;
 - `blocks`, its `; Type:` blocks as structure (below);
+- `bases`, the documents its header's `; Bases:` line names, by `id`, in the
+  line's order, each the copy the line's link goes to, a base the export
+  holds no copy of left out (`["rfc6733", "rfc7683"]` for RFC 8581);
 - `sections`, for a table of contents;
 - its holes with their recorded reasons;
 - the linter's findings and accepted notes;
