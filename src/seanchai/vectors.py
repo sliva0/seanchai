@@ -159,6 +159,16 @@ class Vectors(_Model):
 # --- values ---------------------------------------------------------------
 
 _FAILED_AVP = 279
+# The AVPs a result code is held in, whose numbers the application's tables
+# name.
+_RESULT_CODES = frozenset({"Result-Code", "Experimental-Result-Code"})
+# Why no negative is built whose conditions give the Result-Code a number
+# the application's own tables do not name: the plugin of that application
+# alone warns of it, the corpus's does not (TS 29.273's S6b DEA, its
+# DIAMETER_SUCCESS_RELOCATE_HA, RFC 5778's 2009, clause 9.1.2.1.3).
+_UNNAMED_CODE = (
+    "its conditions give the Result-Code a code the application's tables do not name"
+)
 _HEADER_FLAGS = {"R": 0x80, "P": 0x40, "E": 0x20, "T": 0x10}
 _M, _V, _P = 0x40, 0x80, 0x20
 _FIXED = {
@@ -3337,6 +3347,10 @@ class _Negatives:
                 # RFC 6733 section 7.1.3: such an answer sets the E bit and
                 # is the <answer-message>, which no negative is built of.
                 return "its conditions make a protocol error, sent with the E bit"
+            if top:
+                self.mend_others(message, name, rule)
+                if any(self.unnamed_code(n) for n in nodes):
+                    return _UNNAMED_CODE
             broken = self.builder.broken_rules(
                 scope, nodes, message.asked if top else None
             )
@@ -3386,6 +3400,86 @@ class _Negatives:
             [Expected(rule=f"constraint-{rule.kind}", severity="note")] * twins,
         )
         return None
+
+    def mend_others(self, message: _Message, name: str, rule: dictionary.Rule) -> None:
+        """Keep, in `message` and its request, the command's other
+        predicates that breaking `rule` on `name` breaks beside it: drop an
+        optional AVP an `absent-if`, `excludes` or `requires` then refuses,
+        place one a `present-if` asks for, or else make fail a condition of
+        the other rule's that `rule` does not share, where `rule` stays
+        broken and nothing new breaks. TS 29.228's LIA, its LIA-Flags' PSI
+        Direct Routing bit without a Server-Name, a success's (clause
+        6.1.4.1); its MAA, SIP-Number-Auth-Items 2 without the items, where
+        1 asks for one (table 6.3.4); its SAA, a Charging-Information
+        without the User-Data a success not already holding it asks for."""
+        shared = _terms(rule)
+        named = {c.path[0] for c in shared if c.root is None}
+        optional = {m.name for m in self.scope.members if m.min_occurs == 0}
+        optional -= named | {name}
+
+        def found() -> list[tuple[str, str, dictionary.Rule]]:
+            return [
+                (n, k, r)
+                for n, k, _, r in self.builder.broken_rules(
+                    self.scope, message.nodes, message.asked
+                )
+                if r != rule
+            ]
+
+        def mine() -> bool:
+            return any(
+                (n, k) == (name, rule.kind) and r == rule
+                for n, k, _, r in self.builder.broken_rules(
+                    self.scope, message.nodes, message.asked
+                )
+            )
+
+        for _ in range(len(self.scope.members)):
+            others = found()
+            if not others:
+                return
+            mended = False
+            for other, kind, broken in others:
+                if other in optional and kind in ("absent-if", "excludes", "requires"):
+                    message.nodes[:] = [n for n in message.nodes if n.avp.name != other]
+                    mended = True
+                    break
+                if (
+                    other in optional
+                    and kind == "present-if"
+                    and self.sibling(message.nodes, other) is not None
+                ):
+                    mended = True
+                    break
+                if kind not in ("present-if", "absent-if", "excludes"):
+                    continue
+                before = {(n, k) for n, k, _ in others}
+                for condition in (c for each in broken.conditions for c in each):
+                    if condition in shared or (
+                        # Another result code than one named may be no code
+                        # the application's tables give, which the checker
+                        # warns of: S6b's DEA (TS 29.273 clause 9.1.2.1.3).
+                        not condition.negated
+                        and (condition.value is not None or condition.values)
+                        and condition.path[-1] in _RESULT_CODES
+                    ):
+                        continue
+                    saved = message.copy()
+                    run = self.run_of(message, condition)
+                    if (
+                        run is not None
+                        and self.make_fail(run[0], condition, run[1])
+                        and mine()
+                        and {(n, k) for n, k, _ in found()} < before
+                    ):
+                        mended = True
+                        break
+                    message.nodes[:] = saved.nodes
+                    message.request = saved.request
+                if mended:
+                    break
+            if not mended:
+                return
 
     def miscount(
         self,
@@ -3702,9 +3796,12 @@ class _Negatives:
             message.nodes.append(node)
             return node
 
+        removed: list[_Avp] = []
+
         def absent(message: _Message) -> bool:
             if member is not None and member.min_occurs:
                 return False
+            removed[:] = [n for n in message.nodes if n.avp.name == name]
             message.nodes[:] = [n for n in message.nodes if n.avp.name != name]
             return True
 
@@ -3741,6 +3838,11 @@ class _Negatives:
                     found[0], condition, found[1], reach(valid)
                 ):
                     return "its conditions cannot be made to hold"
+            # The optional AVPs an `absent-if` or `excludes` keeps out once
+            # the conditions hold: TS 29.228's UAA, its Server-Name present
+            # with a success answering DE_REGISTRATION, which keeps its
+            # Server-Capabilities out (clause 6.1.1.1).
+            self.drop_kept_out(valid.nodes, self.scope, name, rule, valid)
             if rule.kind == "values":
                 # The value the rule names, and another in the negative (TS
                 # 32.299's ACA, its Accounting-Record-Type the ACR's).
@@ -3762,6 +3864,7 @@ class _Negatives:
                         return "the AVP is required, so never absent"
                 else:
                     return unmet
+                self.settle(valid, name, rule)
                 negative = valid.copy()
                 if rule.kind == "present-if":
                     if not absent(negative):
@@ -3778,14 +3881,76 @@ class _Negatives:
                             # RFC 5778's MIA, whose User-Name needs the
                             # MIR's, which the MIR's body requires.
                             return "its conditions cannot be made to fail"
-                elif present(negative) is None:
-                    return unmet
+                else:
+                    # The instance the conditions made: TS 29.228's LIA, its
+                    # LIA-Flags absent with its own PSI Direct Routing bit
+                    # set after an Originating-Request (clause 6.1.4.1).
+                    if removed:
+                        negative.nodes.extend(n.copy() for n in removed)
+                    elif present(negative) is None:
+                        return unmet
+                    self.keep_beside(negative, name, rule)
+                self.settle(negative, name, rule)
+        if any(self.unnamed_code(n) for n in negative.nodes):
+            return _UNNAMED_CODE
         twins = 0 if self.printed_again() else self.twins(negative, name, rule)
         if not self.holds_but(valid, []) or not self.holds_but(
             negative, [(name, rule.kind)] * (1 + twins)
         ):
             return unmet
         return valid, negative, twins
+
+    def settle(self, message: _Message, name: str, rule: dictionary.Rule) -> None:
+        """Make the answer of `message` keep its other predicates once
+        `rule`'s conditions hold and its AVP `name` is placed or left out:
+        drop each optional AVP but `name` an `absent-if`, `excludes` or
+        `requires` then breaks, and place each a `present-if` then asks
+        for. TS 29.228's UAA, its Server-Capabilities absent with a success
+        answering DE_REGISTRATION, where the maximal answer's Server-Name,
+        left out beside its DIAMETER_FIRST_REGISTRATION, is then present
+        (clause 6.1.1.1); its SAA, its User-Data absent answering a
+        deregistration, and so the Charging-Information requiring it. An AVP
+        the conditions name stays."""
+        named = {c.path[0] for c in _terms(rule) if c.root is None}
+        optional = {m.name for m in self.scope.members if m.min_occurs == 0} - named
+        optional.discard(name)
+        for _ in range(len(self.scope.members)):
+            found = self.builder.broken_rules(self.scope, message.nodes, message.asked)
+            drop = {
+                other
+                for other, kind, _, _ in found
+                if other in optional and kind in ("absent-if", "excludes", "requires")
+            }
+            place = {
+                other
+                for other, kind, _, _ in found
+                if other in optional and kind == "present-if"
+            } - drop
+            # An AVP the conditions name, kept out beside an optional one it
+            # names in turn: TS 29.229's SAA, its Experimental-Result
+            # excluding a Result-Code beside one of its clause 6.2 codes.
+            drop |= {
+                condition.path[0]
+                for other, kind, _, broken in found
+                if other in named | {name}
+                and other != name
+                and kind in ("absent-if", "excludes")
+                for conjunction in broken.conditions
+                for condition in conjunction
+                if condition.root is None
+                and not condition.negated
+                and condition.value is None
+                and condition.bit is None
+                and not condition.values
+                and len(condition.path) == 1
+                and condition.path[0] in optional
+            }
+            if not drop and not place:
+                return
+            message.nodes[:] = [n for n in message.nodes if n.avp.name not in drop]
+            for other in sorted(place):
+                if self.sibling(message.nodes, other) is None:
+                    return
 
     def unmeet_others(
         self,

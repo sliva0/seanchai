@@ -3105,8 +3105,9 @@ REGISTRY: tuple[Element, ...] = (
             _source(
                 _CX,
                 "Annex E",
-                "the XML schema for the Cx interface user profile,"
-                " CxDataType_Rel11.xsd, its root IMSSubscription",
+                "the XML schema for the Cx interface user profile, which the"
+                " annex names CxDataType_Rel11.xsd and V19.2.0's archive"
+                " attaches as CxData_Type_Rel19.xsd, its root IMSSubscription",
             ),
         ),
         (),

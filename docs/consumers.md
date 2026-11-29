@@ -554,7 +554,29 @@ it holds, and likewise its SAR's, LIA's and RTR's. An answer's
 it has that rule's own condition made to fail, and a sibling's rule the value
 breaks mended: TS 32.299's refund CCA, its EVENT_REQUEST not a success's
 too, and its direct debiting CCA holding no Multiple-Services-Credit-Control
-with a G-S-U-Pool-Reference.
+with a G-S-U-Pool-Reference. A pair reading the request, once its
+conditions hold and its AVP is placed or left out, drops from the answer,
+and from its negative, each optional AVP an `absent-if`, `excludes` or
+`requires` then refuses and places each a `present-if` asks for, and drops
+an optional AVP an `excludes` on an AVP the conditions name refuses beside
+it: TS 29.228's UAA answering DE_REGISTRATION with DIAMETER_SUCCESS, its
+Server-Name placed and its Server-Capabilities left out (clause 6.1.1.1),
+and its SAA answering a deregistration, no User-Data and so no
+Charging-Information. An `absent-if` whose conditions set the AVP's own
+bit is broken by the instance they set: TS 29.228's LIA, its LIA-Flags'
+PSI Direct Routing bit after an Originating-Request. A negative breaking
+another rule beside its own, whose conditions it does not share, has that
+rule kept: the AVP it refuses or asks for dropped or placed, or one of its
+conditions made to fail where the negative's own rule stays broken and
+nothing new breaks, but never by giving a result code another number than
+one named: TS 29.228's LIA, its PSI Direct Routing bit without a
+Server-Name a success's, and each Cx answer's Supported-Features beside
+DIAMETER_ERROR_FEATURE_UNSUPPORTED (TS 29.229 clause 7.2.1). No negative is
+built whose conditions give the Result-Code a number the application's own
+tables do not name, which the plugin of that application alone would warn
+of and the corpus's not: S6b's DEA, its MIP6-Agent-Info with
+DIAMETER_SUCCESS_RELOCATE_HA, RFC 5778's 2009 (TS 29.273 clause
+9.1.2.1.3).
 
 Values are valid for their type and for every constraint read of the AVP: a
 codec's layout (a PLMN identity is MCC 123, MNC 45), an element's, a length, a

@@ -2531,8 +2531,10 @@ TS 29.228 V19.2.0 is read for Cx and Dx: the information-element tables of
 clause 6's procedures (6.1.1, 6.1.2, 6.1.3, 6.1.4, 6.2.2, 6.3), every row
 stating a condition or a value, C, O or M, with the procedure clauses
 (6.1.1.1, 6.1.2.1, 6.1.3.1, 6.1.4.1, 6.2.2.1, 6.3.1) for what they state of
-one message, and clause 7's descriptions of the elements. Release 18's copy,
-V18.0.0, prints every sentence read and holds all 62 blocks.
+one message, clause 6.6's download and clause 7's descriptions of the
+elements. Release 18's copy, V18.0.0, prints every sentence read but the
+MPS for Messaging sentence Release 19 adds to clauses 6.1.2.1 and 6.2.2.1:
+of the 76 blocks it holds 74.
 
 The document prints no command: its tables describe TS 29.229's, as each
 procedure's "mapped to the commands ... in the Diameter application specified
@@ -2548,33 +2550,41 @@ one clause in one block (an SAA's User-Name apart from the SAR's).
 | | |
 |---|---|
 | information-element rows | 90 in 15 tables (6.1.1.1 to 6.3.7; 6.3.3, 6.3.6, 6.3.8 and 6.3.9 Void) |
-| rows read | the C rows stating a condition, the M and O rows stating one (each answer's Result, the RTR's Destination-Host, which TS 29.229 clause 6.1.9's ABNF does not print, the SAR's Failed-PCSCF, the SAA's Associated-Identities and Priviledged-Sender-Indication, table 6.3.7's Digest-Algorithm and Digest-QoP) |
-| procedure clauses (6.1.1.1, 6.1.2.1, 6.1.3.1, 6.1.4.1, 6.3.1) | what an answer holds beside its result |
-| blocks | 62: 23 on a TS 29.229 command, 39 with no scope |
-| readings | 80: 32 rules, 48 `text-only` (3 of them in a command's block) |
+| rows read | the C rows stating a condition, the M and O rows stating one (each answer's Result, the RTR's Destination-Host, which TS 29.229 clause 6.1.9's ABNF does not print, the SAR's Failed-PCSCF, the SAA's Associated-Identities and Priviledged-Sender-Indication, the Authentication Scheme of the MAR's and MAA's SIP-Auth-Data-Item, table 6.3.7's Digest-Algorithm, Digest-QoP and notes) |
+| procedure clauses (6.1.1.1, 6.1.2.1, 6.1.3.1, 6.1.4.1, 6.2.2.1, 6.3.1), clause 6.6, clause 7.7 | what an answer holds beside its result, the identities a SAR and SAA hold, the profile's download and schema |
+| blocks | 76: 35 on a TS 29.229 command, 41 with no scope |
+| readings | 113: 54 rules, 59 `text-only` (13 of them in a command's block) |
 
 On TS 29.229's commands:
 
 | Command | AVP | Clause | Rules |
 |---|---|---|---|
-| UAA, SAA, LIA | Experimental-Result | 6.1.1, 6.1.2, 6.1.4 (Result rows) | `requires Experimental-Result/Vendor-Id = 10415` |
-| UAA | Server-Name | 6.1.1.1 | absent with DIAMETER_FIRST_REGISTRATION, with DIAMETER_UNABLE_TO_COMPLY, and with DIAMETER_SUCCESS answering REGISTRATION_AND_CAPABILITIES (`request/`); present with DIAMETER_SUBSEQUENT_REGISTRATION |
-| UAA | Server-Capabilities | 6.1.1.1 | absent with DIAMETER_SUBSEQUENT_REGISTRATION or DIAMETER_UNABLE_TO_COMPLY |
+| UAA, SAA, LIA, RTA, PPA, MAA | Experimental-Result | 6.1.1, 6.1.2, 6.1.4, 6.1.3, 6.2.2, 6.3 (Result rows) | `requires Experimental-Result/Vendor-Id = 10415` |
+| UAA | Server-Name | 6.1.1.1 | absent with DIAMETER_FIRST_REGISTRATION, DIAMETER_ERROR_IDENTITY_NOT_REGISTERED, DIAMETER_UNABLE_TO_COMPLY, and DIAMETER_SUCCESS answering REGISTRATION_AND_CAPABILITIES (`request/`); present with DIAMETER_SUBSEQUENT_REGISTRATION and with DIAMETER_SUCCESS answering DE_REGISTRATION |
+| UAA | Server-Capabilities | 6.1.1.1 | absent with DIAMETER_SUBSEQUENT_REGISTRATION, DIAMETER_ERROR_IDENTITY_NOT_REGISTERED, DIAMETER_UNABLE_TO_COMPLY, and DIAMETER_SUCCESS answering DE_REGISTRATION |
 | SAR | Public-Identity | 6.1.2 | `occurs 1` with a Server-Assignment-Type other than the six deregistrations; present with one of them and no User-Name |
 | SAR | User-Name | 6.1.2 | present with TIMEOUT_DEREGISTRATION, ADMINISTRATIVE_DEREGISTRATION, DEREGISTRATION_TOO_MUCH_DATA or TIMEOUT_DEREGISTRATION_STORE_SERVER_NAME and no Public-Identity; the "may be absent" sentence `text-only` |
+| SAR | SCSCF-Restoration-Info, Multiple-Registration-Indication | 6.1.2 | with REGISTRATION or RE_REGISTRATION, and REGISTRATION, alone (clause 6); when the S-CSCF sends them `text-only` |
 | SAR | Failed-PCSCF | 6.1.2 | `requires SAR-Flags bit "P-CSCF Restoration Indication"` |
-| SAA | Charging-Information | 6.1.2 | present with User-Data; `members at-least-one` of the two primary names |
+| SAA | Charging-Information | 6.1.2 | present with User-Data and not without it (clause 6); `members at-least-one` of the two primary names |
+| SAA | SCSCF-Restoration-Info | 6.1.2 | absent unless the request's Server-Assignment-Type is UNREGISTERED_USER, NO_ASSIGNMENT, REGISTRATION or RE_REGISTRATION (clause 6); what the S-CSCF stored `text-only` |
 | SAA | Associated-Registered-Identities | 6.1.2 | absent unless the request's Server-Assignment-Type is REGISTRATION or RE_REGISTRATION |
+| SAA | Wildcarded-Public-Identity | 6.1.2 | only answering an UNREGISTERED_USER or NO_ASSIGNMENT holding none (clause 6); the wildcarded range the HSS holds `text-only` |
 | SAA | Priviledged-Sender-Indication | 6.1.2 | `default NOT_PRIVILEDGED_SENDER` |
-| SAA | Allowed-WAF-WWSF-Identities | 6.1.2 | `requires User-Data` |
-| SAA | User-Data | 6.1.2.1 | present with DIAMETER_SUCCESS answering NO_ASSIGNMENT, REGISTRATION, RE_REGISTRATION or UNREGISTERED_USER with User-Data-Already-Available USER_DATA_NOT_AVAILABLE and no P-CSCF Restoration Indication; absent with DIAMETER_UNABLE_TO_COMPLY |
+| SAA | Allowed-WAF-WWSF-Identities | 6.1.2 | `requires User-Data` (clause 6); its presence where it applies `text-only` |
+| SAA | User-Data | 6.1.2.1 | present with DIAMETER_SUCCESS answering NO_ASSIGNMENT, REGISTRATION, RE_REGISTRATION or UNREGISTERED_USER with User-Data-Already-Available USER_DATA_NOT_AVAILABLE and no P-CSCF Restoration Indication; absent answering any other Server-Assignment-Type (clause 6), and with DIAMETER_UNABLE_TO_COMPLY |
+| SAA | Server-Name | 6.1.2.1 | present with DIAMETER_ERROR_IDENTITY_ALREADY_REGISTERED answering REGISTRATION, RE_REGISTRATION, or UNREGISTERED_USER with no P-CSCF Restoration Indication |
 | RTR | Public-Identity | 6.1.3 | present with Deregistration-Reason's Reason-Code NEW_SERVER_ASSIGNED |
-| LIA | Server-Name | 6.1.4.1 | absent with DIAMETER_UNREGISTERED_SERVICE or DIAMETER_UNABLE_TO_COMPLY |
-| LIA | Server-Capabilities | 6.1.4.1 | `excludes Server-Name`; absent with DIAMETER_UNABLE_TO_COMPLY |
+| RTA | Identity-with-Emergency-Registration | 6.1.3.1 | present with DIAMETER_LIMITED_SUCCESS answering PERMANENT_TERMINATION or REMOVE_S-CSCF; the all-emergency DIAMETER_UNABLE_TO_COMPLY `text-only` |
+| LIR | User-Authorization-Type | 6.1.4 | `range 2`, REGISTRATION_AND_CAPABILITIES, the only value it is sent with (clause 6) |
+| LIA | Server-Name | 6.1.4.1 | absent with DIAMETER_UNREGISTERED_SERVICE or DIAMETER_UNABLE_TO_COMPLY; present with LIA-Flags' PSI Direct Routing Indication |
+| LIA | Server-Capabilities | 6.1.4.1 | absent beside a Server-Name answering an Originating-Request, an S-CSCF's; absent with DIAMETER_UNABLE_TO_COMPLY |
+| LIA | LIA-Flags | 6.1.4.1 | PSI Direct Routing Indication only in a success answering no Originating-Request |
 | PPR | User-Data | 6.2.2 | present with none of SIP-Auth-Data-Item, Charging-Information, Allowed-WAF-WWSF-Identities |
 | PPR | Charging-Information | 6.2.2 | `members at-least-one` of the two primary names; its presence `text-only` |
+| MAR | SIP-Auth-Data-Item | 6.3 | `members at-least-one SIP-Authentication-Scheme`, table 6.3.2's M row |
 | MAA | Public-Identity, User-Name, SIP-Number-Auth-Items | 6.3 | present with DIAMETER_SUCCESS, as TS 29.273 reads SWx's MAA; SIP-Number-Auth-Items' 1 for some schemes `text-only` |
-| MAA | SIP-Auth-Data-Item | 6.3, 6.3.1 | absent with no SIP-Number-Auth-Items or one of 0, and with DIAMETER_UNABLE_TO_COMPLY |
+| MAA | SIP-Auth-Data-Item | 6.3, 6.3.1 | present with a SIP-Number-Auth-Items other than 0, once with 1, absent with none or 0, and with DIAMETER_UNABLE_TO_COMPLY; `members at-least-one SIP-Authentication-Scheme` (table 6.3.5's M row); a Framed-Interface-Id only beside a Framed-IPv6-Prefix; at most the MAR's count `text-only` |
 
 A Result row's Result-Code is read with no scope: which codes are the base
 protocol's no rule tells, and a block on Result-Code in the answer would set
@@ -2582,47 +2592,108 @@ aside RFC 6733's reading of it in every answer (present-if not
 Experimental-Result), which TS 29.229's clause 6.2 blocks keep by reading
 Experimental-Result instead; so the row's Experimental-Result is read in the
 answer, beside TS 29.229's, and no block here reads an AVP a base's
-`; Messages:` rule reads. The MAA's, RTA's and PPA's Result rows name no
-Vendor-Id and stay `text-only`. Clause 6.6, which the SAA's User-Data and
-Charging-Information rows defer to, downloads the profile with
+`; Messages:` rule reads: clause 6's Failed-AVP holding the missing element
+of a DIAMETER_MISSING_AVP answer is RFC 6733's section 7.1.5 reading, which
+a block here on the answer would set aside. Each answer's Result row names
+the 3GPP Vendor-Id, the MAA's in "This information element is mapped to a
+grouped AVP which contains the 3GPP Vendor ID". Clause 6.6, which the SAA's
+User-Data and Charging-Information rows defer to, downloads the profile with
 USER_DATA_NOT_AVAILABLE and "should not" with USER_DATA_ALREADY_AVAILABLE; a
 REGISTRATION answered DIAMETER_ERROR_IN_ASSIGNMENT_TYPE may carry the profile
 (clause 6.1.2.1), which no rule forbids.
 
+Clause 6's "If those conditions are not fulfilled, the Information Element
+shall be absent" is read where a C row's conditions, or the part of them a
+message shows, are all the procedure clause sends the element under: the
+SAR's SCSCF-Restoration-Info and Multiple-Registration-Indication by its
+Server-Assignment-Type, the SAA's User-Data, SCSCF-Restoration-Info and
+Wildcarded-Public-Identity by the request's, its Charging-Information and
+Allowed-WAF-WWSF-Identities by the User-Data, and the LIR's
+User-Authorization-Type, one value. It is not read into every C row, as TS
+29.328's section has it too: the SAR's Public-Identity row says when one,
+or at least one, is present and not when it may be, the procedure holding a
+deregistration's Private and Public Identities together, and the MAA's
+"present when the result is DIAMETER_SUCCESS" rows say nothing of an error's
+answer, which no procedure step describes. The M rows are read where TS
+29.229's body prints the AVP optional: the Authentication Scheme of the
+MAR's and MAA's SIP-Auth-Data-Item, which clause 6's "A mandatory
+Information Element shall always be present" holds there; the RTR's
+Destination-Host TS 29.229's file reads. The LIA's Server-Name is an
+S-CSCF's or, at step 2 of clause 6.1.4.1, an AS's, which the answer does not
+tell apart but by LIA-Flags' PSI Direct Routing Indication, set in the AS's
+branch alone, and by the request's Originating-Request, which leaves that
+branch out: so Server-Capabilities, absent beside every S-CSCF name, is read
+absent beside a name answering an Originating-Request, the AS's branch
+saying nothing of it. The RTA's emergency list is read where clause
+6.1.3.1's DIAMETER_LIMITED_SUCCESS answers PERMANENT_TERMINATION or
+REMOVE_S-CSCF, the codes its paragraph names; that the list comes with no
+other reason code is not, what an S-CSCF keeps for the others being TS
+24.229's.
+
 Left `text-only`, as one message cannot show them: conditions on the node
 (whether it knows the HSS, an S-CSCF it cannot contact, the Expires of the
-REGISTER it received, whether the IMS subscription holds more than one
-Private Identity, what the HSS stores or has changed, a Private Identity's
-being available), sentences saying when a node sends an AVP and not that it
-sends it only then (the SAR's Multiple-Registration-Indication with
-REGISTRATION and SCSCF-Restoration-Info with REGISTRATION or
-RE_REGISTRATION, the RTA's Identity-with-Emergency-Registration with
-DIAMETER_LIMITED_SUCCESS), the RTR's Destination-Host, whose description says
-what it holds and whose M TS 29.229's file already reads as `present`, the
-"may" rows and sentences (the SAR's Wildcarded-Public-Identity), and texts no
-kind reads (the authentication scheme by which table 6.3.5 has each member
-of the MAA's SIP-Auth-Data-Item present, "MD5" and "auth" in
-SIP-Digest-Authenticate).
+REGISTER it received, its RLOS configuration, whether the IMS subscription
+holds more than one Private Identity, what the HSS stores or has changed, a
+Private Identity's being available, the UE's MPS subscription, both nodes'
+support of SiFC), sentences saying when a node sends an AVP beside the
+absence clause 6 reads (the SAR's restoration information, the SAA's), the
+RTR's Destination-Host, whose description says what it holds and whose M TS
+29.229's file already reads as `present`, the "may" rows and sentences (the
+SAR's Wildcarded-Public-Identity), an identity's kind, a Public User or
+Public Service Identity, in the SAR's Public-Identity and the SAA's
+User-Data, the MAA's SIP-Auth-Data-Items no more than the MAR's
+SIP-Number-Auth-Items, a count against a request's value no kind bounds,
+and texts no kind reads (the authentication scheme by which table 6.3.5 has
+each member of the MAA's SIP-Auth-Data-Item present, "MD5" and "auth" in
+SIP-Digest-Authenticate, the MD5 hash Digest-HA1 holds beside an
+Alternate-Digest-HA1, whose algorithm TS 29.229's file reads beside it, the
+User-Data's XML, which TS 29.229's file names as Annex E's IMSSubscription).
 
 The document disagrees with itself where the corpus reads around it: table
 6.1.3.1 makes the RTR's Destination-Host mandatory, as TS 29.229 clause 5.5
 does, where TS 29.229 clause 6.1.9's ABNF prints none, which TS 29.229's
 file reads as `present`; table 6.2.2.1's SIP-Auth-Data-Item points at "Table
 6.3.6 for the contents of this information element", which is Void, table
-6.3.7 holding the digest's contents; table 6.1.2.1 spells
-Server-Assignment-Type "Server-Asignment-Type"; and table 6.1.1.1 names
-User-Authorization-Type's DE_REGISTRATION "DE-REGISTRATION". Left unread:
-clause 6's rules for the receiver of a message breaking a category, which
-are the base protocol's errors; the procedures' result codes, what the HSS
-or S-CSCF answers with after its earlier steps, but where a clause has an
-answer of a result carry or leave out an AVP; the "may" rows and sentences
-(the SAR's Wildcarded-Public-Identity, which a "may" row allows with six
-Server-Assignment-Types and forbids with none, the RTR's Public-Identity
-with the other reason codes); clause 6.4 to 6.7's user profile, its
-download and the S-CSCF's capabilities, which shape the User-Data's XML and
-Server-Capabilities' numbers; clause 8's error handling; and Annexes G to
-K's emergency registrations, overload and load control and DRMP, which
-state what a node does.
+6.3.7 holding the digest's contents, and maps Alternate Digest HA1 to
+"Digest-HA1" in its note where its row and TS 29.229 give
+Alternate-Digest-HA1; table 6.1.2.1 spells Server-Assignment-Type
+"Server-Asignment-Type", table 6.1.2.2 RE_REGISTRATION "RE-REGISTRATION";
+table 6.1.1.1 names User-Authorization-Type's DE_REGISTRATION
+"DE-REGISTRATION"; clause 6.2.2.1 has the PPR hold "The SIP-Auth-Data-Item
+AVP and/or Charging-Information AVP and/or the User-Data AVP", where table
+6.2.2.1 lets Allowed-WAF-WWSF-Identities stand alone too, which the PPR's
+rule follows; clause 6.1.1.1 has a DE_REGISTRATION of a pending
+authentication answer "Experimental-Result-Code set to DIAMETER_SUCCESS",
+which under the 3GPP Vendor-Id is DIAMETER_FIRST_REGISTRATION's 2001, read
+as the Result-Code the clause's other DE_REGISTRATION answers set, so that
+such an answer's name draws the FIRST_REGISTRATION rule where a sender
+follows the letter; clauses 6.1.2.1 and 6.2.2.1 set
+DIAMETER_ERROR_SERVING_NODE_FEATURE_UNSUPPORTED and
+DIAMETER_ERROR_IN_ASSIGNMENT_TYPE in "the Result-Code", which TS 29.229
+clause 6.2 and the Result rows carry in Experimental-Result, and table
+6.2.2.1.1 heads the PPA's experimental codes "Result-Code AVP value", so no
+Result-Code rule follows; clause 6.1.2.1 says "the User profile included in
+the request" of the SAA's MPS for Messaging, which Release 19's schema
+nests in an MPSforMessagingIndication; Annex E names its schema
+CxDataType_Rel11.xsd, where Release 18 attaches CxData_Type_Rel18.xsd and
+Release 19 CxData_Type_Rel19.xsd, the root IMSSubscription in each; and
+Annex H.4 advertises its Registration Timer Extension as
+"OLR_REG_TIMER_EXT (0x000000000000XXXX)", a bit not yet given, and names the
+OC-OLR member OC-Ext-Reg-Timer, set to "TRUE" or "FALSE", which TS 29.229
+prints OC-Reg-Timer-Ext, an Unsigned32 with no values, so no block reads it.
+Left unread: clause 6's rules for the receiver of a message breaking a
+category, which are the base protocol's errors; the procedures' result
+codes, what the HSS or S-CSCF answers with after its earlier steps, but
+where a clause has an answer of a result carry or leave out an AVP; the
+"may" rows and sentences (the SAR's Wildcarded-Public-Identity, which a
+"may" row allows with six Server-Assignment-Types and forbids with none, the
+RTR's Public-Identity with the other reason codes); clauses 6.4 to 6.7's
+user profile and the S-CSCF's capabilities, which shape the User-Data's XML
+and Server-Capabilities' numbers; clause 8's error handling; the MPS for
+Messaging DRMP of clauses 6.1.2.1 and 6.2.2.1, an AVP no table names, set by
+a subscription and the operator's policy; and Annexes G to K's emergency
+registrations, overload and load control and DRMP, which state what a node
+does.
 
 ## RFC 6733
 

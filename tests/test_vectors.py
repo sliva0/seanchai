@@ -1880,3 +1880,79 @@ def test_a_value_a_values_rule_gives_keeps_the_avps_other_rules(sh):
         for node in maximal.tree
         if node.name == "Data-Reference"
     } == {24}
+
+
+@pytest.fixture(scope="module")
+def cx(built):
+    return _vectors(built, 16777216)
+
+
+def test_a_request_pair_settles_what_its_conditions_keep_out_or_ask_for(cx):
+    """TS 29.228 has a UAA answering DE_REGISTRATION with DIAMETER_SUCCESS
+    return the S-CSCF name and no capabilities (clause 6.1.1.1), and an
+    SAA answering a deregistration carry no User-Data (clause 6, table
+    6.1.2.2): the pairs keeping and breaking each place the Server-Name the
+    maximal answer leaves out, and leave out the Server-Capabilities, and
+    the Charging-Information requiring the User-Data, each negative
+    breaking its own rule alone."""
+    found = {v.id: v for v in cx.vectors}
+    for command, what in (
+        ("UAA", "present-if/Server-Name/6.1.1.1"),
+        ("UAA", "absent-if/Server-Capabilities/6.1.1.1"),
+        ("SAA", "absent-if/User-Data/6.1.2.1"),
+    ):
+        valid = found[f"16777216/{command}/maximal/request/{what}"]
+        assert valid.expected == ()
+    negative = found["16777216/UAA/negative/constraint-present-if/Server-Name/6.1.1.1"]
+    assert negative.expected == (
+        vectors.Expected(rule="constraint-present-if", severity="note"),
+    )
+    names = {node.name for node in negative.tree}
+    assert "Server-Name" not in names
+    assert "Server-Capabilities" not in names
+
+
+def test_an_absent_if_on_its_own_bit_keeps_the_instance_made(cx):
+    """The LIA's LIA-Flags sets PSI Direct Routing Indication only in a
+    success answering a request with no Originating-Request (TS 29.228
+    clause 6.1.4.1): the negative carries the LIA-Flags the conditions set
+    the bit of, not a fresh one with no bit, and so breaks the rule."""
+    found = {v.id: v for v in cx.vectors}
+    negative = found["16777216/LIA/negative/constraint-absent-if/LIA-Flags/6.1.4.1"]
+    flags = [node for node in negative.tree if node.name == "LIA-Flags"]
+    assert flags
+    assert int(flags[0].data or "0", 16) & 1
+
+
+def test_a_negative_mends_the_other_rules_its_breaking_breaks(cx):
+    """Breaking a rule may break another whose conditions it does not
+    share: the LIA's Server-Name present with LIA-Flags' PSI Direct Routing
+    bit (TS 29.228 clause 6.1.4.1), where the bit wants a success, and each
+    answer's Supported-Features beside DIAMETER_ERROR_FEATURE_UNSUPPORTED
+    (TS 29.229 clause 7.2.1), each built where it was skipped, with the
+    other rule kept."""
+    built_ids = {v.id for v in cx.vectors}
+    assert "16777216/LIA/negative/constraint-present-if/Server-Name/6.1.4.1" in (
+        built_ids
+    )
+    for command in ("UAA", "SAA", "LIA", "MAA", "RTA", "PPA"):
+        assert (
+            f"16777216/{command}/negative/constraint-present-if/Supported-Features/7.2.1"
+            in built_ids
+        )
+
+
+def test_a_negative_whose_result_code_its_application_names_not_is_skipped(built):
+    """S6b's DEA carries MIP6-Agent-Info with DIAMETER_SUCCESS_RELOCATE_HA
+    (TS 29.273 clause 9.1.2.1.3), RFC 5778's 2009, which no table S6b's
+    documents print names: the plugin of the application alone would warn
+    of the code, the corpus's not, so no negative is built."""
+    s6b = _vectors(built, 16777272)
+    skipped = [
+        s
+        for s in s6b.skipped
+        if s.command == "16777272/DEA"
+        and s.what == "constraint-present-if/MIP6-Agent-Info/9.1.2.1.3"
+    ]
+    assert skipped
+    assert skipped[0].reason == vectors._UNNAMED_CODE
