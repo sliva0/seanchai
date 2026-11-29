@@ -2192,6 +2192,49 @@ function M.request_values(rules, pdu)
   return kept
 end
 
+-- Whether the run `a` ranks ahead of `b`: fewer errors, then fewer warnings,
+-- then, between prints of one document (`same`), fewer breaches of
+-- interpreted rules, then the body listing more of the message's AVPs rather
+-- than leaving them to * [ AVP ]; on a tie the first, which the generator
+-- orders by the documents' precedence. Interpreted rules tell one document's
+-- procedures apart (TS 29.273's S6b AA-Request, for PMIPv6 and for MIPv4
+-- FACoA), but not one document from another: a document whose prose no one
+-- has read would win every message breaking a rule another's prose was read
+-- for (3GPP2 X.S0013-006's Cx commands, printed as TS 29.229 prints them).
+local function ahead(a, b, same)
+  for _, index in ipairs(same and { 1, 2, 3, 4 } or { 1, 2, 4 }) do
+    if a.score[index] ~= b.score[index] then
+      return a.score[index] < b.score[index]
+    end
+  end
+  return a.order < b.order
+end
+
+-- The run a message is held to: each document's best print, ranked among
+-- its prints (`ahead`, interpreted rules counted), then the best of those,
+-- ranked across documents (interpreted rules not counted).
+local function choose(runs)
+  local leading, documents = {}, {}
+  for _, each in ipairs(runs) do
+    local document = each.form.candidate and each.form.candidate.document or ""
+    local held = leading[document]
+    if held == nil then
+      documents[#documents + 1] = document
+      leading[document] = each
+    elseif ahead(each, held, true) then
+      leading[document] = each
+    end
+  end
+  local best = nil
+  for _, document in ipairs(documents) do
+    local each = leading[document]
+    if best == nil or ahead(each, best, false) then
+      best = each
+    end
+  end
+  return best
+end
+
 -- How many other readings `other_readings` gives at most.
 local MAX_READINGS = 3
 
@@ -2207,9 +2250,11 @@ end
 
 -- The other prints of the command the message fits as well as the chosen
 -- one, `best`, but for interpreted rules: the same errors and warnings,
--- losing only on breaches of interpreted rules, or tying on them too. The
--- ranking cannot tell which procedure the message belongs to, so their
--- interpreted findings, which the choice would hide, are kept: but those
+-- losing on breaches of interpreted rules, tying on them too, or another
+-- document's print, whose interpreted rules the ranking does not count
+-- (`ahead`). The ranking cannot tell which procedure the message belongs
+-- to, nor which document's prose was read for it, so their interpreted
+-- findings, which the choice would hide, are kept: but those
 -- saying of an AVP instance or body what a finding of the chosen print says
 -- of it, by whatever rule (its avp-missing "missing Result-Code" for a
 -- predicate's "missing Result-Code, required with ..."), each candidate
@@ -2396,33 +2441,17 @@ function M.validate(rules, pdu, prefs, asked)
     return M.cited(rules, result, prefs)
   end
 
-  local best, best_ctx, best_score
   local runs = {}
   for _, form in ipairs(forms) do
     local ctx = run(rules, prefs, pdu, avps, header_findings, form, { 0, last }, asked)
     local errors, warnings, notes, interpreted = score(ctx.findings)
-    -- Fewest errors, then fewest warnings, then fewest breaches of interpreted
-    -- rules, then the body listing the most of the message's AVPs rather than
-    -- leaving them to * [ AVP ]; on a tie the first, which the generator
-    -- orders by what the registry allocates.
-    local this = { errors, warnings, interpreted, -ctx.listed }
     runs[#runs + 1] = {
       form = form, ctx = ctx, errors = errors, warnings = warnings, notes = notes,
-      score = this, order = #runs + 1,
+      score = { errors, warnings, interpreted, -ctx.listed }, order = #runs + 1,
     }
-    local better = best == nil
-    if not better then
-      for index = 1, #this do
-        if this[index] ~= best_score[index] then
-          better = this[index] < best_score[index]
-          break
-        end
-      end
-    end
-    if better then
-      best, best_ctx, best_score = form, ctx, this
-    end
   end
+  local chosen = choose(runs)
+  local best, best_ctx, best_score = chosen.form, chosen.ctx, chosen.score
 
   -- What the answer's codes say, against the chosen reading.
   for _, each in ipairs(best_ctx.experimental_codes) do

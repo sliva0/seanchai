@@ -470,8 +470,13 @@ class Application(_ApplicationFields):
     (`model.Application`). `id` is `reference/clause/application_id`, with
     the version after the reference for an older copy and `-` for no id.
     `pairs` pairs the commands by code; `marks` is what the document's tables
-    in the application's clause mark about the names it reaches."""
+    in the application's clause mark about the names it reaches.
+    `precedence` is where its document stands among the corpus's documents
+    printing commands under its application id, 0 first
+    (`model.Model.precedence`): of two documents' prints of one command a
+    message fits alike, a checker holds it to the one first."""
 
+    precedence: int
     commands: tuple[Command, ...]
     pairs: tuple[CommandPair, ...]
     marks: tuple[Marks, ...]
@@ -1512,6 +1517,7 @@ def build(
         applications=tuple(
             Application(
                 **_application_fields(application),
+                precedence=_precedence(built, application),
                 commands=tuple(
                     builder.command(each, answers[application.reference])
                     for each in application.messages
@@ -1528,6 +1534,12 @@ def build(
         constraints=constraints.entries(built, builder),
         conflicts=_conflicts(built, builder, paths),
     )
+
+
+def _precedence(built: model.Model, application: model.Application) -> int:
+    """Where `application`'s document stands in `Model.precedence` of its id."""
+    order = built.precedence(application.application_id)
+    return order.index(application.reference) if application.reference in order else 0
 
 
 def _in_order(builder: _Builder) -> list[model.Avp]:

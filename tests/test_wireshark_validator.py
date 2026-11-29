@@ -377,14 +377,15 @@ def test_tshark_reports_through_the_plugin(plugin, capture):
     assert frames[4]["seanchai.document"] == ["RFC6733"]
     # The command's definition, then each finding's rule, beneath it. Its
     # Auth-Session-State 7 breaks TS 29.229's interpreted range too (clause
-    # 5.3), so the message is held to 3GPP2 X.S0013-006's print of the UAR
-    # under the same application, which reads none and breaks no more.
-    assert frames[2]["seanchai.document"] == ["3GPP2-X.S0013-006"]
-    assert frames[2]["seanchai.reference"][0].startswith(
-        "3GPP2 X.S0013-006 clause 6.1.1,"
-    )
+    # 5.3), which 3GPP2 X.S0013-006's print of the UAR under the same
+    # application reads none of; interpreted rules do not rank one
+    # document's print against another's, so the message is held to TS
+    # 29.229's, which TS 29.230 allocates 16777216 to, its note counted.
+    assert frames[2]["seanchai.document"] == ["TS29.229"]
+    assert frames[2]["seanchai.reference"][0].startswith("TS 29.229 clause 6.1.1,")
+    assert "constraint-range" in frames[2]["seanchai.rule"]
     assert "RFC 6733 section 4.3.1, page 44" in frames[2]["seanchai.reference"]
-    assert frames[2]["seanchai.url"][0].startswith("http://www.3gpp2.org/")
+    assert frames[2]["seanchai.url"][0].startswith("https://www.etsi.org/")
     assert (
         "https://www.rfc-editor.org/rfc/rfc6733.html#section-4.3.1"
         in frames[2]["seanchai.url"]
@@ -1681,6 +1682,87 @@ def test_at_most_three_other_readings_are_kept(s6b_rules, tmp_path):
     (more,) = _readings(LUAS[-1], s6b_rules, tmp_path, s6b_aar(_EMPTY_AGENT), copies=4)
     assert len(more["readings"]) == 3
     assert more["more"] == 2
+
+
+_DOCUMENTS_RUNNER = """
+local core = dofile(arg[1])
+local rules = dofile(arg[2])
+local first = arg[3] == "first"
+local function unhex(text)
+  return (text:gsub("..", function(pair) return string.char(tonumber(pair, 16)) end))
+end
+-- Each command printed by another document too, word for word but for the
+-- interpreted rules, which it reads none of: after the corpus's prints, or
+-- with `first` before them.
+for key, list in pairs(rules.commands) do
+  local other = {}
+  for _, each in ipairs(list) do
+    local again = {}
+    for name, value in pairs(each) do
+      again[name] = value
+    end
+    again.document, again.cons = "OTHER", nil
+    other[#other + 1] = again
+  end
+  local more = {}
+  for _, part in ipairs(first and { other, list } or { list, other }) do
+    for _, each in ipairs(part) do
+      more[#more + 1] = each
+    end
+  end
+  rules.commands[key] = more
+end
+for index = 4, #arg do
+  local result = core.validate(rules, unhex(arg[index]), {})
+  io.write("message ", result.command.document, " ", result.command.section, "\\n")
+  for _, each in ipairs(result.findings) do
+    io.write("finding ", each.severity, " ", each.rule, "\\n")
+  end
+  for _, reading in ipairs(result.other_readings) do
+    io.write("reading ", reading.candidate.document, " ", reading.candidate.section,
+      "\\n")
+  end
+end
+"""
+
+
+@pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", LUAS)
+@pytest.mark.parametrize("first", [False, True])
+def test_interpreted_rules_rank_one_documents_prints_alone(
+    lua, first, s6b_rules, tmp_path
+):
+    """Fewer breaches of interpreted rules choose between TS 29.273's two S6b
+    AA-Requests, but not between its prints and another document's printing
+    the command alike and reading no prose: there the document first in the
+    rules' order holds the message, TS 29.273's interpreted findings counted
+    where it is first and told as its other readings where not."""
+    runner = tmp_path / "documents.lua"
+    runner.write_text(_DOCUMENTS_RUNNER, "utf-8")
+    done = subprocess.run(
+        [
+            lua,
+            str(runner),
+            str(CORE),
+            str(s6b_rules),
+            "first" if first else "after",
+            s6b_aar(_EMPTY_AGENT).hex(),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    lines = done.stdout.splitlines()
+    readings = [line.split(" ", 1)[1] for line in lines if line.startswith("reading ")]
+    noted = [line for line in lines if line.startswith("finding note constraint-")]
+    if first:
+        assert lines[0].startswith("message OTHER ")
+        assert noted == []
+        assert readings == ["TS29.273 9.2.2.5.1", "TS29.273 9.2.2.2.1"]
+    else:
+        assert lines[0] == "message TS29.273 9.2.2.5.1"
+        assert noted == ["finding note constraint-present-if"]
+        assert readings == ["TS29.273 9.2.2.2.1"]
 
 
 _FRAME_NUMBERS = ("-T", "fields", "-e", "frame.number")

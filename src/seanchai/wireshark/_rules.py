@@ -1034,28 +1034,15 @@ def _scoped(
     return "{" + entries + "}"
 
 
-def _allocated(built: model.Model, application_id: int | None) -> set[str]:
-    """The documents TS 29.230's registry allocates an application id to."""
-    if application_id is None:
-        return set()
-    return {
-        reference
-        for allocation in built.registry(
-            model.RegistryKind.APPLICATION_IDS, application_id
-        )
-        if isinstance(allocation.entry, ast.RegistryRow)
-        for reference in allocation.entry.defined_in
-    }
-
-
 def _candidates(applications: Iterable[dictionary.Application], built: model.Model):
     """The candidate commands per `app:code:R` key.
 
     An obsoleted document's commands are dropped where the obsoleting document
-    defines commands of its own. Commands of the document the registry gives
-    the id to come first; the plugin prefers them when candidates fit equally
-    (3GPP2 X.S0013-006 prints Cx's commands as TS 29.229 does, and 16777216 is
-    TS 29.229's)."""
+    defines commands of its own. The documents' commands come in their
+    applications' `precedence` (`model.Model.precedence`), each document's in
+    file order: the plugin holds a message fitting two documents' prints
+    alike to the first (3GPP2 X.S0013-006 prints Cx's commands as TS 29.229
+    does, and TS 29.230's registry allocates 16777216 to TS 29.229)."""
     defining = {application.reference for application in applications}
     keyed: dict[str, list[tuple[dictionary.Application, dictionary.Command]]] = (
         defaultdict(list)
@@ -1074,8 +1061,7 @@ def _candidates(applications: Iterable[dictionary.Application], built: model.Mod
             key = f"{app}:{command.command_code}:{1 if command.is_request else 0}"
             keyed[key].append((application, command))
     for entries in keyed.values():
-        allocated = _allocated(built, entries[0][1].application_id)
-        entries.sort(key=lambda entry: entry[0].reference not in allocated)
+        entries.sort(key=lambda entry: entry[0].precedence)
     return keyed
 
 

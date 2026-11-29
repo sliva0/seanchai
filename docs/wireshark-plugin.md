@@ -246,13 +246,35 @@ Where several documents define one command under one id (TS 32.299, RFC 8506
 and OMA's charging document all print CCR in application 4), or one document
 prints it for several procedures (TS 29.273's S6b AA-Request, for PMIPv6,
 GTPv2 and DSMIPv6 and for MIPv4 FACoA), each is a candidate. The message is
-reported against the one it breaks least, chosen by:
+reported against the one it breaks least. Among one document's prints:
 
 1. fewest errors;
 2. fewest warnings;
-3. fewest breaches of interpreted constraints;
+3. fewest breaches of interpreted constraints, which tell its procedures
+   apart;
 4. most of its AVPs listed by the rule rather than left to `* [ AVP ]`;
-5. the document TS 29.230's registry allocates the id to.
+5. the first in the document.
+
+Each document's best print is then ranked against the others' by the same
+but for the third: whether a document's prose has been read for interpreted
+rules says nothing of which document a message follows, and counting them
+would hold every message breaking one of TS 29.229's to 3GPP2 X.S0013-006's
+print of the Cx command, which is TS 29.229's word for word and reads none.
+On a tie the document first in the order the corpus gives the application id
+(`Model.precedence`, a dictionary application's `precedence`):
+
+1. the document TS 29.230's registry allocates the id to: TS 29.229 before
+   3GPP2 X.S0013-006 for Cx, TS 29.214 before 3GPP2 X.S0013-013 for Rx,
+   TS 29.209 before ETSI TS 183 017 and ES 283 026 for Gq;
+2. a document before those building on it, counted through one another: one
+   building on another names it in its `; Bases:`, is obsoleted by it, or
+   re-uses more of its rows than it re-uses of the first's. RFC 7155 precedes
+   TS 29.061 and TS 29.561 (NASREQ), RFC 4072 TS 29.561 (EAP), RFC 8506 TS
+   32.299 and OMA's (CCR), RFC 6733 TS 32.299, OMA's and oneM2M's (ACR),
+   TS 32.299 OMA's, which re-uses 52 of its rows, ETSI ES 283 034 ES 283 035
+   and TS 183 059-1 (e4's id, whose rows those re-use), and RFC 6733 TS
+   29.234 (the STR, ASR and RAR printing no id);
+3. reference order.
 
 The other candidates follow with their counts. A document another candidate's
 header obsoletes is none (`; Obsoletes:`): RFC 4005 and RFC 4006, which RFC
@@ -260,12 +282,14 @@ header obsoletes is none (`; Obsoletes:`): RFC 4005 and RFC 4006, which RFC
 
 ### Other readings
 
-The plugin cannot tell which procedure a message belongs to, so a breach of
-one print's interpreted rules would vanish whenever another print, which
-holds no such rule, reads the message cleanly. A candidate with as many
-errors and warnings as the chosen one, which lost on interpreted rules or
-tied with it, is another reading of the message, and its interpreted
-findings follow the chosen print's, in an item of their own:
+The plugin cannot tell which procedure a message belongs to, nor which
+document it follows, so a breach of one print's interpreted rules would
+vanish whenever another print, which holds no such rule, reads the message
+cleanly. A candidate with as many errors and warnings as the chosen one,
+which lost on interpreted rules, tied with it, or is another document's,
+whose interpreted rules the ranking does not count, is another reading of
+the message, and its interpreted findings follow the chosen print's, in an
+item of their own:
 
 ```text
 Seanchaí Diameter validation: AAR, 0 errors, 0 warnings, 1 note
@@ -442,7 +466,10 @@ in the core and paired by the plugin in a capture, and left unchecked
 without it. A negative `seanchai vectors` lists in `skipped` because another
 print of the command holds no such rule is built all the same and read with
 no document pinned: it draws the interpreted finding it expects from the
-print it is held to or as another reading, S6b's, NASREQ's and Gq's among
-the latter. The validator's tests hold an S6b AA-Request's other reading,
-its findings, their octets and fields, and its Chat expert info, under each
-Lua and tshark. Both skip what is not installed.
+print it is held to or as another reading, S6b's, STa's and Gq's among the
+latter. The validator's tests hold an S6b AA-Request's other reading, its
+findings, their octets and fields, and its Chat expert info, under each Lua
+and tshark, the message held to TS 29.273's print before another document's
+printing the command alike with no interpreted rules and to that one after
+it, and a Cx UAR breaking TS 29.229's clause 5.3 held to TS 29.229 under
+tshark. Both skip what is not installed.

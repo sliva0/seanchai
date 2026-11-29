@@ -303,6 +303,101 @@ class Model(_Resolver):
             if reference in self._view(each).entry.spec.obsoletes
         )
 
+    @cached_property
+    def _printing(self) -> dict[int | None, list[str]]:
+        """The documents printing a command under each application id, None
+        for a command whose header and application scope state none, in
+        reference order."""
+        found: dict[int | None, list[str]] = {}
+        for reference in self.references():
+            view = self._view(reference)
+            for message in view.messages:
+                application_id = _effective_id(message, _scope(view, message))
+                listed = found.setdefault(application_id, [])
+                if reference not in listed:
+                    listed.append(reference)
+        return found
+
+    def _leans(self, reference: str) -> Counter[str]:
+        """How far `reference` builds on each other document: a million for
+        one that obsoletes it, which an obsoleted document's `; Bases:`
+        naming it does not outweigh (RFC 7155's bases name RFC 4005, which it
+        obsoletes), 1000 for one its `; Bases:` names, and one for each row
+        it re-uses from it, a newer document of the corpus obsoleting the one
+        named standing for it (TS 32.299's base RFC 4006, from which it
+        re-uses 51 rows, for RFC 8506)."""
+        view = self._view(reference)
+        named: Counter[str] = Counter()
+        for base in view.entry.spec.bases:
+            named[base] += 1000
+        for rows in view.reused_rows.values():
+            for row in rows:
+                named[row.origin] += 1
+        found: Counter[str] = Counter()
+        for each in self.obsoleted_by(reference):
+            found[each] += 1_000_000
+        for each, weight in named.items():
+            with contextlib.suppress(ModelError):
+                found[self.canonical(each)] += weight
+            for newer in self.obsoleted_by(each):
+                found[newer] += weight
+        del found[reference]
+        return found
+
+    def precedence(self, application_id: int | None) -> tuple[str, ...]:
+        """The documents printing a command under `application_id` (None:
+        under none stated), in the order a checker holds a message to their
+        prints of one command where it fits them alike.
+
+        First those TS 29.230's registry allocates the id to: TS 29.229 for
+        Cx's 16777216, before 3GPP2 X.S0013-006, which prints its commands as
+        TS 29.229 does. Then a document before those that build on it, one
+        building on another more than that one on it (`_leans`): whose
+        `; Bases:` names it, or which obsoletes it, else re-using more of
+        its rows; so RFC 7155 precedes TS 29.061, whose bases name it; RFC
+        8506 precedes TS 32.299, whose base RFC 4006 it obsoletes; TS 32.299
+        precedes OMA's charging document, which re-uses 52 of its rows where
+        it re-uses 13 of OMA's; ETSI ES 283 034 precedes ES 283 035 and TS
+        183 059-1, which re-use e4's rows. A document comes after every one
+        it builds on, directly or through one another, counted; then
+        reference order. Empty for an id no document prints a command
+        under."""
+        printing = self._printing.get(application_id, [])
+        allocated = {
+            reference
+            for allocation in (
+                ()
+                if application_id is None
+                else self.registry(ast.RegistryKind.APPLICATION_IDS, application_id)
+            )
+            if isinstance(allocation.entry, ast.RegistryRow)
+            for reference in allocation.entry.defined_in
+        }
+        leans = {each: self._leans(each) for each in printing}
+        under = {
+            each: {
+                other
+                for other in printing
+                if other != each and leans[each][other] > leans[other][each]
+            }
+            for each in printing
+        }
+        # Through one another: the closure of `under` within the documents.
+        changed = True
+        while changed:
+            changed = False
+            for each, below in under.items():
+                more = set().union(*(under[other] for other in below)) - below - {each}
+                if more:
+                    below.update(more)
+                    changed = True
+        return tuple(
+            sorted(
+                printing,
+                key=lambda each: (each not in allocated, len(under[each])),
+            )
+        )
+
     def version(self, reference: str) -> str | None:
         """The version of the copy of `reference` that reference-level queries
         read, its newest; None for a document printing none, as an RFC."""

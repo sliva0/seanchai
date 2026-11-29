@@ -2014,8 +2014,10 @@ class _Negatives:
         )
 
     def accepted_elsewhere(self, what: str, rule: str) -> str | None:
-        """The clause of another print of the command under the application
-        (TS 29.273's S6b AA-Answer, clauses 9.2.2.2.2 and 9.2.2.5.2) holding
+        """The clause of another print of the command under the application,
+        by the command's document (TS 29.273's S6b AA-Answer, clauses
+        9.2.2.2.2 and 9.2.2.5.2) or by one preceding it (ETSI TS 183 017's
+        Gq commands, which TS 29.209 precedes), holding
         no rule of the kind a negative breaks on its AVP, which this print
         holds as its member's, or as the AVP's wherever read where it lists
         the member and the other leaves it to `* [ AVP ]` (TS 29.273's
@@ -2058,9 +2060,15 @@ class _Negatives:
         if not holds(self.command):
             return None
         # Another interface's print counts too: TS 29.273 prints SWd's
-        # Diameter-EAP-Answer under STa's application id.
-        for other in (
-            each
+        # Diameter-EAP-Answer under STa's application id. Another document's
+        # counts where it precedes the command's (`Application.precedence`):
+        # interpreted rules rank one document's prints alone, so a message
+        # fitting both alike is held to the first document's, and the rule
+        # it breaks here is that print's other reading. One after it holds
+        # the message only where it lists more of its AVPs, which a message
+        # built from this print cannot make it.
+        for printing, other in (
+            (application, each)
             for application in self.generator.built.applications
             for each in application.commands
             if each.application_id == self.command.application_id
@@ -2069,7 +2077,11 @@ class _Negatives:
                 other is not self.command
                 and other.command_code == self.command.command_code
                 and other.is_request == self.command.is_request
-                and other.section != self.command.section
+                and (
+                    other.section != self.command.section
+                    if other.defined_in == self.command.defined_in
+                    else printing.precedence < self.application.precedence
+                )
                 and not holds(other)
             ):
                 return other.section
@@ -2079,8 +2091,9 @@ class _Negatives:
         """Whether the command's document prints it again under its
         application, so that a checker may hold a message to another print
         of its own blocks: TS 29.273's Diameter-EAP-Answer for SWa, STa and
-        SWd under 16777250. Another document's print holding no such rule
-        takes the negative as `elsewhere`."""
+        SWd under 16777250. Another document's print holding no such rule,
+        where that document precedes the command's, takes the negative as
+        `elsewhere`."""
         return any(
             other is not self.command
             and other.defined_in == self.command.defined_in
@@ -2918,6 +2931,15 @@ class _Negatives:
         subject = self.sibling(children, member, inner)
         if subject is None or subject.avp.data_type not in _FIXED:
             return False
+        if any(n.avp.name == member and n is not subject for n in children):
+            # One instance to break, so that the checker reports one: another
+            # keeping its valid value would break the rule too once its
+            # condition holds (TS 29.214's AAR, its two Specific-Actions
+            # beside an UPDATE_REQUEST, clause 5.3.13).
+            held = next((m for m in inner.members if m.name == member), None)
+            if held is None or held.min_occurs > 1:
+                return False
+            children[:] = [n for n in children if n.avp.name != member or n is subject]
         candidates = [
             v.value
             for v in subject.avp.values

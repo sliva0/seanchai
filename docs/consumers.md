@@ -201,7 +201,7 @@ documents, version, application_ids   what was selected; no ids is every applica
 resolved[]         reference, version: every copy the output was read from
 vendors[]          vendor_id, name, source, for each vendor id used
 applications[]     id, reference, version, application_id, clause, name,
-                   stated_in, commands[], pairs[], marks[]
+                   stated_in, precedence, commands[], pairs[], marks[]
   commands[]       name, abbreviation, command_code, is_request, flags,
                    application_id (on the wire), header_application_id,
                    defined_in, section, members[], dropped[], walk[],
@@ -245,6 +245,11 @@ conflicts[]        vendor_id, code, defining, fields, obsolete,
   into the command's `elements[]` mapping it; a grouped AVP's member has
   none.
 - `walk` lists every AVP `id` the command reaches, at any depth.
+- `precedence` is where the application's document stands among the
+  corpus's documents printing commands under its `application_id`, 0 first
+  (`Model.precedence`): a checker holds a message that two documents' prints
+  of its command read alike to the first's, as the Wireshark plugin does
+  ([wireshark-plugin.md](wireshark-plugin.md#which-definition-a-message-is-held-to)).
 - An AVP `id` depends on the reading and the corpus, never on the selection
   (`dictionary.avp_id`). The defining document's reading, `defining`, is
   `vendor:code`. Another adds `@` and the document it is read through, then
@@ -446,14 +451,25 @@ print of the command under its application id does not hold (TS 29.273's two
 S6b AA-Answers, STa's and SWd's Diameter-EAP-Answer), or that it leaves to
 its `* [ AVP ]` where the rule is the AVP's wherever read (SWa's
 Diameter-EAP-Request, which prints no Visited-Network-Identifier), is listed
-in `skipped`: a checker may hold the message to the other print, which it
-breaks nothing of, as the Wireshark plugin does, showing the rule broken as
-another reading
-([wireshark-plugin.md](wireshark-plugin.md#other-readings)); so is one
-whose breaking value breaks a predicate on a path to it too. A value rule
+in `skipped` where the other print is its own document's or one whose
+document precedes its own (`precedence`, ETSI TS 183 017's Gq commands
+after TS 29.209's): a checker may hold the message to the other print,
+which it breaks nothing of, as the Wireshark plugin does, showing the rule
+broken as another reading
+([wireshark-plugin.md](wireshark-plugin.md#other-readings)). A document
+after the command's does not take it: a message fitting two documents'
+prints alike is held to the first, whatever interpreted rules either
+holds, so that TS 29.229's Cx negatives and RFC 7155's NASREQ ones are
+built though 3GPP2 X.S0013-006 and TS 29.061 print the commands. One whose
+breaking value breaks a predicate on a path to it too is listed in `skipped`
+as well. A value rule
 of a member is broken at that member's own place, another AVP of its
 reading and value elsewhere left as it is (TS 29.273's PDN-Type in
-TWAN-Connectivity-Parameters beside APN-Configuration's).
+TWAN-Connectivity-Parameters beside APN-Configuration's). A sibling's
+condition restricting the values of an AVP the message holds more than once
+is broken on one instance, the others left out where its body lets them
+be, so that a checker reports one (TS 29.214's AAR, its Specific-Actions
+beside an UPDATE_REQUEST, clause 5.3.13).
 A condition naming a value of an integer AVP's `values` table holds as that
 table numbers it, as the plugin reads it (TS 29.128's CMR, its
 Connection-Action CONNECTION_ESTABLISHMENT, an Unsigned32's 0).
@@ -592,8 +608,9 @@ library refuses exactly the vectors breaking a data format.
 
 `seanchai commands --json` prints a `dictionary.Listing`: `format_version`,
 `seanchai_version`, `corpus_version` and `applications[]` as the dictionary
-writes them, without `marks`, each command without `members`, `dropped`,
-`walk`, `answer_message`, `elements` and `constraints`.
+writes them, without `marks` and `precedence`, each command without
+`members`, `dropped`, `walk`, `answer_message`, `elements` and
+`constraints`.
 
 ## Installing the corpus
 

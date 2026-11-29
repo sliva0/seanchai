@@ -403,11 +403,12 @@ def test_a_negative_another_print_accepts_is_shown_as_one_reading_or_another(
     lua, checked
 ):
     """The negatives `skipped` because another print of the command holds no
-    such rule (TS 29.273's S6b AA-Request and AA-Answer, NASREQ's and Gq's
-    commands, printed by two documents), built all the same and read with no
-    document pinned: each draws the errors and warnings it expects, and the
-    interpreted rule it breaks either from the print it is held to or, the
-    message fitting the other as well, as that print's other reading. One
+    such rule (TS 29.273's S6b AA-Request and AA-Answer and STa's
+    Diameter-EAP-Answer, and Gq's commands, which ETSI TS 183 017 prints
+    after TS 29.209), built all the same and read with no document pinned:
+    each draws the errors and warnings it expects, and the interpreted rule
+    it breaks either from the print it is held to or, the message fitting
+    the other as well, as that print's other reading. One
     held to no definition of its document is not read: a command printing
     no application id goes out in application 0 (RFC 6733's RAR, which RFC
     5866's defines there)."""
@@ -451,7 +452,7 @@ def test_a_negative_another_print_accepts_is_shown_as_one_reading_or_another(
         if any(e.rule in other - noted for e in expected):
             shown.add(application)
     assert not wrong, wrong[:5]
-    assert {16777272, 1, 16777222} <= shown
+    assert {16777272, 16777250, 16777222} <= shown
     assert held < len(checked.elsewhere) / 10
 
 

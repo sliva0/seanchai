@@ -221,6 +221,48 @@ def test_conflicting_readings_are_listed_with_where_each_is_met(built):
     assert not build(built, application_ids=(_S6A,)).conflicts
 
 
+def test_documents_printing_one_applications_commands_have_a_precedence(built):
+    """Of the documents printing commands under one id: the one TS 29.230's
+    registry allocates it to first, then each before those building on it,
+    an obsoleted one after the one obsoleting it, then reference order."""
+    assert built.precedence(16777216) == ("TS29.229", "3GPP2-X.S0013-006")
+    assert built.precedence(16777222) == (
+        "TS29.209",
+        "ETSI-TS183.017",
+        "ETSI-ES283.026",
+    )
+    # RFC 7155's bases name RFC 4005, which it obsoletes; TS 29.061's name
+    # RFC 7155, and TS 29.561 re-uses TS 29.061's rows.
+    assert built.precedence(1) == ("RFC7155", "RFC4005", "TS29.061", "TS29.561")
+    # OMA's charging document re-uses 52 of TS 32.299's rows, TS 32.299 13 of
+    # its; TS 32.299's base RFC 4006 is obsoleted by RFC 8506.
+    assert built.precedence(3) == (
+        "RFC6733",
+        "TS32.299",
+        "OMA-DDS-Charging_Data",
+        "oneM2M-TS-0004",
+    )
+    assert built.precedence(4) == (
+        "RFC8506",
+        "RFC4006",
+        "TS32.299",
+        "OMA-DDS-Charging_Data",
+    )
+    # e2 and a2 re-use the rows of e4, whose id they print.
+    assert built.precedence(16777231) == (
+        "ETSI-ES283.034",
+        "ETSI-ES283.035",
+        "ETSI-TS183.059-1",
+    )
+    assert built.precedence(None) == ("RFC6733", "TS29.234")
+    assert built.precedence(4294967) == ()
+    written = build(built, application_ids=(16777216,))
+    assert {(a.reference, a.precedence) for a in written.applications} == {
+        ("TS29.229", 0),
+        ("3GPP2-X.S0013-006", 1),
+    }
+
+
 def test_a_conflict_only_an_obsoleted_document_dissents_from_is_marked(built):
     """RFC 7155 obsoletes RFC 4005, whose NAS-Port flags differ: the conflict
     is listed, marked obsolete, its RFC 4005 reading obsoleted by RFC 7155."""

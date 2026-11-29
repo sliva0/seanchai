@@ -265,7 +265,11 @@ def test_commands_as_json_are_the_dictionarys_without_their_bodies(tmp_path):
     }
     assert listed["applications"] == [
         {
-            **{key: value for key, value in application.items() if key != "marks"},
+            **{
+                key: value
+                for key, value in application.items()
+                if key not in {"marks", "precedence"}
+            },
             "commands": [
                 {key: value for key, value in command.items() if key not in bodies}
                 for command in application["commands"]
