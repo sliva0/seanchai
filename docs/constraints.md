@@ -485,6 +485,21 @@ something:
 |---|---|---|---|---|---|
 | MIP6-Home-Link-Prefix | RFC 5447 4.2.4 MIP6-Home-Link-Prefix | RFC 5447 (February 2009) 4.2.4 | 17 octets; octet 1 (Prefix length) 00000000 to 10000000 | partial | that the bits beyond the prefix length are zero is not checked: no shape reads a length from a field |
 
+RFC 5580's 7 name 7 entries, all of which check something, the RADIUS
+attribute's value field each AVP carries, its Type and Length octets left
+out (TS 29.273's own, narrower, readings of three of them are in its table
+above):
+
+| AVP | Element | Read | Checked | Depth | Not checked |
+|---|---|---|---|---|---|
+| Operator-Name | RFC 5580 4.1 Operator-Name | RFC 5580 (August 2009) 4.1 | 2 to 253 octets | partial | as TS 29.273's table gives it |
+| Location-Information | RFC 5580 4.2 Location-Information | RFC 5580 (August 2009) 4.2 | 21 to 251 octets | partial | as TS 29.273's table gives it |
+| Location-Data | RFC 5580 4.3 Location-Data | RFC 5580 (August 2009) 4.3 | at least 3 octets | partial | as TS 29.273's table gives it |
+| Basic-Location-Policy-Rules | RFC 5580 4.4 Basic-Location-Policy-Rules | RFC 5580 (August 2009) 4.4 | at least 10 octets; octet 1 bit 7 to octet 2 bit 1 (reserved) 0 | partial | the Retention Expires, an NTP timestamp, takes any value, and the Note Well's URI is not checked: no shape reads a URI |
+| Extended-Location-Policy-Rules | RFC 5580 4.5 Extended-Location-Policy-Rules | RFC 5580 (August 2009) 4.5 | at least 1 octet | length | the URI is not checked: no shape reads a URI; the String's "at least two octets" is not held against the Length's one octet, the section saying both |
+| Location-Capable | RFC 5580 4.6 Location-Capable | RFC 5580 (August 2009) 4.6 | 4 octets | full | a bit the section does not name is a capability the IANA registry (section 8.3) may add, not refused |
+| Requested-Location-Info | RFC 5580 4.7 Requested-Location-Info | RFC 5580 (August 2009) 4.7 | 4 octets | full | a bit the section does not name is one the IANA registry (section 8.6) may add, not refused |
+
 ## Reading them
 
 - The model: `Avp.constraints` holds what the reading document read of the
@@ -3229,6 +3244,69 @@ section 6's other row, MIP6-Agent-Info's "0+", and RFC 5779 section 7's
 occurrence tables, generic requests and answers of whichever application
 carries the AVPs, which no scope names, RFC 5779's symbols undefined in the
 document.
+
+## RFC 5580
+
+RFC 5580's location attributes are RADIUS's, carried in Diameter as AVPs of
+the RADIUS code space (section 6), which RFC 4005's AA-Request and
+AA-Answer, RFC 4072's Diameter-EAP-Request and -Answer, RFC 4005's
+Re-Auth-Request and RFC 6733's Accounting-Request admit, and any other
+application's command that admits them: the document prints no command, so
+its blocks have no scope and hold wherever a document reading the AVP reads
+it, ETSI TS 183 059-1's e4 Location-Data among them; TS 29.273 reads
+Location-Information, Location-Data and Operator-Name in blocks of its own,
+which set these aside in its commands ([Precedence](#precedence)). Sections
+3 to 7 are read. An RFC has one edition, so no block names `; Versions:`.
+
+| | |
+|---|---|
+| sections read | 3.3, 4.1 to 4.7, 5, 7.2.1 |
+| blocks | 18, on an AVP wherever read |
+| readings | 32: 7 rules, 25 `text-only` |
+
+| Rules | |
+|---|---|
+| `encoding element` | 7: each attribute's layout, RFC 5580 4.1 to 4.7 ([above](#elements)), the AVP carrying the attribute's value field, so that a Length of n is n - 2 octets: Operator-Name's at most 253 bytes, Location-Information's attribute at most 253 octets, Basic-Location-Policy-Rules' reserved flag bits zero, Location-Capable's and Requested-Location-Info's four octets |
+| `text-only` | 25 |
+
+Each attribute's value is laid out as the section draws it, an entry of the
+element registry: a Namespace ID and a name, an index with its profile
+code, entity, times and method, an index and a location, flags with a
+retention time and a note-well URI, a ruleset URI, and two 32-bit integers
+of capability bits, the bits the sections name and the IANA registries
+(sections 8.3, 8.6) may add to. Which messages carry an attribute is a
+RADIUS message's, which section 6 maps to other documents' commands (an
+Access-Request to an AA-Request or Diameter-EAP-Request, an Access-Challenge
+to their answer with DIAMETER_MULTI_ROUND_AUTH, a CoA-Request to a
+Re-Auth-Request), so Figure 7's table, "The attributes defined in this
+document are not used in any messages other than the ones listed in Figure
+7", its "0" cells, the Operator-Name an Access-Request and Accounting-Request
+"SHOULD" carry, the Location-Capable an access server sends with an
+Access-Request, and the Requested-Location-Info, Basic-Location-Policy-Rules
+and Extended-Location-Policy-Rules an Access-Accept carries, are
+`text-only`: a scope naming another document's command would need a
+language change. The rest of the text-only rules are what a client or
+server does with an earlier message's attributes (the policy rules echoed,
+the location sent only after a Requested-Location-Info, the entity a
+USERS_LOCATION or NAS_LOCATION asks for, FUTURE_REQUESTS' later
+Access-Requests, the Note Well expanded once the object leaves RADIUS), the
+defaults a client applies to Basic-Location-Policy-Rules, a whole value and
+no AVP's absence, and texts no codec reads: the Method's IANA token, the
+E212 namespace's digits, the Ruleset Reference's HTTPS URI, and the civic
+and geospatial profiles' layouts, RFC 4776's and RFC 3825's, which a
+Location-Data holds by the Code of the Location-Information of the same
+Index, another AVP.
+
+The document disagrees with itself: section 4.5 has the
+Extended-Location-Policy-Rules String "at least two octets in length" where
+its Length, ">= 3", leaves it one, which the element reads; and section 4.7
+has an Access-Accept "include a Required-Info Attribute", which no section
+defines, for the Requested-Location-Info it describes. Left unread: section
+4's opaque handling by a RADIUS server; section 7's security and privacy
+guidelines, a node's (the policy rules a client passes on with location,
+what a proxy follows), but for section 7.2.1's echo of the policy rules,
+read `text-only`; and section 8's registries, which section 4's entries name
+and do not close.
 
 ## RFC 4005, RFC 7155 and RFC 4072
 

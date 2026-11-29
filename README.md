@@ -37,9 +37,9 @@ numbers. `Emergency-Services`
 is one TS 29.272 re-uses: `show` prints TS 29.273's definition and its bits,
 both in `s6a.json`. The clauses of TS 29.061, 29.128, 29.154, 29.173, 29.209,
 29.212, 29.214, 29.228, 29.229, 29.272, 29.273, 29.328, 29.329, 29.336,
-29.338 and 32.299, of RFC 4005, 4006, 4072, 5447, 5777, 5778, 5779, 6733,
-7155, 7683, 7944, 8506, 8581 and 8583, and of ETSI TS 183 017, are also read
-for what their prose says of each AVP's value and presence (a PLMN
+29.338 and 32.299, of RFC 4005, 4006, 4072, 5447, 5580, 5777, 5778, 5779,
+6733, 7155, 7683, 7944, 8506, 8581 and 8583, and of ETSI TS 183 017, are
+also read for what their prose says of each AVP's value and presence (a PLMN
 identity's layout, a range, a member allowed only beside another, an
 answer's member present only as its request asked), as [interpreted
 constraints][constraints], each pinned to the sentences read and written by

@@ -3027,6 +3027,97 @@ REGISTRY: tuple[Element, ...] = (
         example=b"\x00\x01US\x01\x02CA",
     ),
     Element(
+        "RFC5580",
+        "4.4",
+        "Basic-Location-Policy-Rules",
+        "the basic policy rules of a location object: flags, a retention"
+        " expiry and a note-well URI",
+        (
+            Source(
+                "RFC5580",
+                "(August 2009)",
+                "4.4",
+                "Flags (16 bits), of which 'Only the first bit (R) is defined'"
+                " and 'All reserved bits MUST be zero', Retention Expires (64"
+                " bits) and Note Well (variable), which 'may be empty'; Length"
+                " '>= 12', the attribute's Type and Length octets among them",
+            ),
+        ),
+        (Octets(10, None), Field("reserved", 1, 7, 1, ((0, 0),), last=2)),
+        Depth.PARTIAL,
+        "the Retention Expires, an NTP timestamp, takes any value, and the"
+        " Note Well's URI is not checked: no shape reads a URI",
+        example=b"\x80\x00" + bytes(8) + b"https://example.com/note",
+    ),
+    Element(
+        "RFC5580",
+        "4.5",
+        "Extended-Location-Policy-Rules",
+        "a reference to a location object's extended policy rules: a URI",
+        (
+            Source(
+                "RFC5580",
+                "(August 2009)",
+                "4.5",
+                "the Ruleset Reference, 'a URI that indicates where the richer"
+                " ruleset can be found'; Length '>= 3', the attribute's Type"
+                " and Length octets among them, where the String 'is at least"
+                " two octets in length'",
+            ),
+        ),
+        (Octets(1, None),),
+        Depth.LENGTH,
+        "the URI is not checked: no shape reads a URI; the String's 'at least"
+        " two octets' is not held against the Length's one octet, the section"
+        " saying both",
+        example=b"https://example.com/rules",
+    ),
+    Element(
+        "RFC5580",
+        "4.6",
+        "Location-Capable",
+        "the location capabilities a client indicates: an integer of capability bits",
+        (
+            Source(
+                "RFC5580",
+                "(August 2009)",
+                "4.6",
+                "an Integer of four octets, 'Each capability value represents a"
+                " bit position': CIVIC_LOCATION 1, GEO_LOCATION 2,"
+                " USERS_LOCATION 4 and NAS_LOCATION 8; Length 6, the"
+                " attribute's Type and Length octets among them",
+            ),
+        ),
+        (Octets(4, 4),),
+        Depth.FULL,
+        "a bit the section does not name is a capability the IANA registry"
+        " (section 8.3) may add, not refused",
+        example=bytes.fromhex("0000000f"),
+    ),
+    Element(
+        "RFC5580",
+        "4.7",
+        "Requested-Location-Info",
+        "the location information a server asks for: an integer of capability bits",
+        (
+            Source(
+                "RFC5580",
+                "(August 2009)",
+                "4.7",
+                "an Integer of four octets, 'Each capability value represents a"
+                " bit position': CIVIC_LOCATION 1, GEO_LOCATION 2,"
+                " USERS_LOCATION 4, NAS_LOCATION 8, FUTURE_REQUESTS 16 and NONE"
+                " 32; Length 6, the attribute's Type and Length octets among"
+                " them",
+            ),
+        ),
+        (Octets(4, 4),),
+        Depth.FULL,
+        "a bit the section does not name is one the IANA registry (section"
+        " 8.6) may add, not refused",
+        example=bytes.fromhex("00000005"),
+    ),
+    Element(
         "TS29.273",
         "5.2.3.24",
         "Location-Information",
