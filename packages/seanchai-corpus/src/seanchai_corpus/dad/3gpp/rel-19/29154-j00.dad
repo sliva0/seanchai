@@ -499,7 +499,7 @@ Transfer-Policy ::= < AVP header: 4207 10415 > ;; corrected: (TS29.154.py#vendor
 ; Section: A.4.1
 ; Versions: 18.0.0..19.0.0
 "Based on the SCS/AS request to retrieve the location information for a group of UEs, the SCEF shall send an Event-Configuration-Request (ECR) command to the PCRF including the Event-Configuration AVP and the External-Group-Identifier AVP."
-    text-only
+    present
 "The Event-Configuration AVP shall include Monitoring-Type AVP with the value LOCATION_REPORTING (2), SCEF-ID AVP, Extended-SCEF-Reference-ID AVP and MONTE-Location-Type AVP within Location-Information-Configuration AVP."
     members at-least-one Location-Information-Configuration
 
@@ -554,6 +554,8 @@ Transfer-Policy ::= < AVP header: 4207 10415 > ;; corrected: (TS29.154.py#vendor
 ; Command: ER-Request
 ; Section: A.4.2
 ; Versions: 18.0.0..19.0.0
+"the PCRF shall send an Event-Reporting-Request (ERR) command to the SCEF including Event-Reports AVP."
+    present
 "The Event-Reports AVP shall include Extended-SCEF-Reference-ID AVP and the following information for each UE: MSISDN AVP or External-Identifier AVP (if available and local policy allows it) and Access-Network-Reports AVP (if available)."
     text-only
 

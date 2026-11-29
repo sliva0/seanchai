@@ -2501,7 +2501,7 @@
     },
     "TS29.154.dadx#err-event-reports": {
      "kind": "interpret",
-     "reason": "interpreted from clause A.4.2: 'The Event-Reports AVP shall include Extended-SCEF-Reference-ID AVP and the following information for each UE: MSISDN AVP or External-Identifier AVP (if available and local policy allows it) and Access-Network-Reports AVP (if available).'"
+     "reason": "interpreted from clause A.4.2: 'the PCRF shall send an Event-Reporting-Request (ERR) command to the SCEF including Event-Reports AVP.'; 'The Event-Reports AVP shall include Extended-SCEF-Reference-ID AVP and the following information for each UE: MSISDN AVP or External-Identifier AVP (if available and local policy allows it) and Access-Network-Reports AVP (if available).'"
     },
     "TS29.154.dadx#err-netloc-access-support": {
      "kind": "interpret",
@@ -2729,7 +2729,7 @@
     },
     "TS29.154.dadx#err-event-reports": {
      "kind": "interpret",
-     "reason": "interpreted from clause A.4.2: 'The Event-Reports AVP shall include Extended-SCEF-Reference-ID AVP and the following information for each UE: MSISDN AVP or External-Identifier AVP (if available and local policy allows it) and Access-Network-Reports AVP (if available).'"
+     "reason": "interpreted from clause A.4.2: 'the PCRF shall send an Event-Reporting-Request (ERR) command to the SCEF including Event-Reports AVP.'; 'The Event-Reports AVP shall include Extended-SCEF-Reference-ID AVP and the following information for each UE: MSISDN AVP or External-Identifier AVP (if available and local policy allows it) and Access-Network-Reports AVP (if available).'"
     },
     "TS29.154.dadx#err-netloc-access-support": {
      "kind": "interpret",

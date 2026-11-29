@@ -110,7 +110,8 @@ Wireshark's own dictionary and decoding play no part. Section numbers are RFC
   one, or with no scope an AVP's to its own members (`constraint-present-if`,
   `-absent-if`, `-requires`, `-excludes`), a value a sibling's condition
   restricts (`constraint-values`), an answer's AVP echoing the request's
-  (`constraint-equals`), an AVP never sent in its scope (`constraint-absent`),
+  (`constraint-equals`), an AVP never sent in its scope (`constraint-absent`)
+  or always sent there (`constraint-present`),
   RFC 6733's rules on every answer in each answer of any application, an
   `<answer-message>` with the E bit set holding those that read no request, and
   a member two grouped AVPs beside each other hold with one value

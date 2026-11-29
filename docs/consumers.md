@@ -315,9 +315,9 @@ conflicts[]        vendor_id, code, defining, fields, obsolete,
   `conditions`, alternatives each a list of conditions that must all hold,
   a default's `value`, a bits rule's `relation` and `bits`, a
   members rule's `relation` and `members`, a values rule's `values` and
-  `conditions`, and an equals rule's `reference`; `unique` and `absent`
-  have none. A condition names its AVP by `root` and `path`: `path` the
-  names from the constraint's scope down to it, through the grouped AVPs
+  `conditions`, and an equals rule's `reference`; `unique`, `absent` and
+  `present` have none. A condition names its AVP by `root` and `path`: `path`
+  the names from the constraint's scope down to it, through the grouped AVPs
   it names, `root` null for a sibling or `request` for a member of the
   request the answer answers, printed at the constraint's
   `request_section`; it has `value` (a number, a name, or a reference,
@@ -435,9 +435,8 @@ suite, per command of the selection (`--application`, `--document`):
   plugin checks: a length, a range, an excluded value, a codec's layout,
   another document's element as the element registry checks it, a rule on
   bits, a predicate on a command's own member or a grouped AVP's, a
-  members, unique or values rule, an AVP an `absent` rule keeps out, and
-  an answer's rule on its
-  request.
+  members, unique or values rule, an AVP an `absent` rule keeps out or a
+  `present` rule wants, and an answer's rule on its request.
 
 A negative breaking an interpreted rule of a command's print that another
 print of the command under its application id does not hold (TS 29.273's two

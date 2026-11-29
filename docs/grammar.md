@@ -884,6 +884,11 @@ them (TS 29.272 clauses 7.3.35 and 5.2.2.2.1):
   reads it. A grouped AVP's members are in its scope, not its command's:
   TS 29.273's SWx commands carry no Session-Timeout, which their
   Non-3GPP-User-Data does.
+- `present` says the AVP is present in each instance of the scope although
+  the body prints it optional: a member of the command, or of the grouped
+  AVP, or in every answer or request with `; Messages:`. It needs a scope,
+  an AVP being present wherever the document reads it: ETSI TS 183 017's
+  AF requests carry a Destination-Host.
 - A block scoped to a command or grouped AVP names one of its members, or
   an AVP its `* [ AVP ]` admits: clause 5.2.4 of TS 29.273 forbids
   Auth-Session-State in STa commands that do not print it.

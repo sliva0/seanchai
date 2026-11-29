@@ -760,6 +760,8 @@ def constraint_rule(rule: ast.ConstraintRule, separator: str = ", ") -> str:
             return "unique"
         case ast.AbsentRule():
             return "absent"
+        case ast.PresentRule():
+            return "present"
         case ast.ValuesRule():
             values = ", ".join(str(value) for value in rule.values)
             return f"values {values} if {conditions(rule.conditions, separator)}"

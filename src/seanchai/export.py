@@ -764,7 +764,9 @@ def _constraint_readings(
                 )
             case ast.EqualsRule():
                 fields["reference"] = _reference(node.reference)
-            case ast.UniqueRule() | ast.AbsentRule() | ast.TextOnly():
+            case (
+                ast.UniqueRule() | ast.AbsentRule() | ast.PresentRule() | ast.TextOnly()
+            ):
                 pass
         rules.append(ConstraintRule(**fields))
     readings.append(ConstraintReading(quotes=tuple(quotes), rules=tuple(rules)))

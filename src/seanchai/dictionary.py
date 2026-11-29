@@ -212,8 +212,9 @@ class Rule(_Model):
     the AVP with the same value. `values`: when one of `conditions` holds,
     the value is one of `values`. `equals`: `reference`, the AVP whose value
     the AVP's equals where both are present. `absent`: no field; the AVP is
-    never present in the constraint's scope. `text-only`: no field; a
-    checker reports it unknown."""
+    never present in the constraint's scope. `present`: no field; the AVP is
+    present in every instance of the constraint's scope. `text-only`: no
+    field; a checker reports it unknown."""
 
     kind: Literal[
         "length",
@@ -231,6 +232,7 @@ class Rule(_Model):
         "values",
         "equals",
         "absent",
+        "present",
         "text-only",
     ]
     unit: ast.LengthUnit | None
@@ -1029,7 +1031,7 @@ def _rule(rule: ast.ConstraintRule) -> Rule:
             )
         case ast.EqualsRule():
             fields["reference"] = _reference(rule.reference)
-        case ast.UniqueRule() | ast.AbsentRule() | ast.TextOnly():
+        case ast.UniqueRule() | ast.AbsentRule() | ast.PresentRule() | ast.TextOnly():
             pass
     return Rule.model_validate(fields)
 

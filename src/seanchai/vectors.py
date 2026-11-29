@@ -970,7 +970,7 @@ class _Builder:
             for each in held:
                 for reading in each.readings:
                     for rule in reading.rules:
-                        if rule.kind == "absent":
+                        if rule.kind in ("absent", "present"):
                             yield name, each, rule
                             continue
                         if rule.kind == "equals":
@@ -1097,6 +1097,10 @@ class _Builder:
                 if instances:
                     found.append((name, rule.kind, each, rule))
                 continue
+            if rule.kind == "present":
+                if not instances:
+                    found.append((name, rule.kind, each, rule))
+                continue
             # Each instance in turn, a path starting at the AVP's name
             # reading that one alone, as the plugin reads it.
             if any(
@@ -1145,6 +1149,8 @@ class _Builder:
         if rule.kind == "equals":
             assert rule.reference is not None
             return subject and not self.equal(nodes, name, rule.reference, request)
+        if rule.kind in ("absent", "present"):
+            return subject == (rule.kind == "absent")
         holds = self.alternatives(nodes, rule.conditions, request)
         return (
             (rule.kind == "present-if" and holds and not subject)
@@ -1214,7 +1220,7 @@ class _Builder:
                         if held.avp.data_type not in _FIXED:
                             raise _Unbuildable(f"{name} holds no integer to set")
                         held.payload = _integer(held.avp.data_type, rule.values[0])
-                elif kind == "present-if":
+                elif kind in ("present-if", "present"):
                     if any(n.avp.name == name for n in nodes):
                         # Added for another block on it in this pass.
                         continue
@@ -2804,7 +2810,7 @@ class _Negatives:
             # A `present-if` is broken by the AVP's absence, which needs no
             # member to leave out (RFC 6733 section 7.1.5's Failed-AVP in an
             # answer leaving it to its `* [ AVP ]`).
-            if member is None and rule.kind != "present-if":
+            if member is None and rule.kind not in ("present-if", "present"):
                 return "the body admits the AVP only through * [ AVP ]"
             subject = [n for n in nodes if n.avp.name == name]
             if len(subject) > 1 and member is not None and member.min_occurs <= 1:
@@ -2814,10 +2820,12 @@ class _Negatives:
             # An instance of the valid message, to keep the rule beside the
             # one made to break it.
             good = subject[0].copy() if subject else None
-            if rule.kind in ("absent-if", "excludes", "present-if"):
-                if not all(self.make_hold(nodes, c, scope) for c in rule.conditions[0]):
+            if rule.kind in ("absent-if", "excludes", "present-if", "present"):
+                if rule.conditions and not all(
+                    self.make_hold(nodes, c, scope) for c in rule.conditions[0]
+                ):
                     return "its conditions cannot be made to hold"
-                if rule.kind == "present-if":
+                if rule.kind in ("present-if", "present"):
                     if member is not None and member.min_occurs:
                         return "the AVP is required, so never absent"
                     nodes[:] = [n for n in nodes if n.avp.name != name]
@@ -2833,7 +2841,7 @@ class _Negatives:
                             self.builder.avps[member.avp], scope, member, False, ()
                         )
                     )
-                if rule.kind != "present-if":
+                if rule.kind not in ("present-if", "present"):
                     self.drop_kept_out(
                         nodes, scope, name, rule, message if top else None
                     )
@@ -2876,7 +2884,7 @@ class _Negatives:
                 return "making its conditions hold breaks a grouped AVP's own rule"
             if (
                 good is not None
-                and rule.kind != "present-if"
+                and rule.kind not in ("present-if", "present")
                 and _binds(rule, name)
                 and member is not None
                 and (member.max_occurs is None or member.max_occurs > 1)
@@ -3504,7 +3512,7 @@ def _rule_text(rule: dictionary.Rule) -> str:
         return f"bits {rule.relation} {' '.join(map(str, rule.bits))}"
     if rule.kind == "members":
         return f"members {rule.relation} {' '.join(rule.members)}"
-    if rule.kind in ("unique", "absent"):
+    if rule.kind in ("unique", "absent", "present"):
         return rule.kind
     if rule.kind == "equals" and rule.reference is not None:
         return f"equals {_path(rule.reference)}"

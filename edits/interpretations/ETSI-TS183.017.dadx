@@ -124,7 +124,7 @@
 ; Section: 6.5
 ; Versions: 3.2.1
 "The AF obtains the contact address of the SPDF for a given user via the e2 interface (ES 283 035 [13]). Both the Destination-Realm and Destination-Host AVPs shall be present in the request."
-    present-if Destination-Realm
+    present
 
 
 ; Type: Interpreted Constraints
@@ -134,7 +134,7 @@
 ; Section: 6.5
 ; Versions: 3.2.1
 "The AF obtains the contact address of the SPDF for a given user via the e2 interface (ES 283 035 [13]). Both the Destination-Realm and Destination-Host AVPs shall be present in the request."
-    present-if Destination-Realm
+    present
 
 
 ;; Clause 7: Gq's application id in each command printing

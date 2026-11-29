@@ -718,6 +718,8 @@ _NAME = constraints.Avp("User-Name", DataType.UTF8_STRING, b"alice")
         ("equals request/User-Name", ["Example:bob"], [], True),
         ("absent", ["Example"], [], False),
         ("absent", ["User-Name"], [], True),
+        ("present", ["Example"], [], True),
+        ("present", ["User-Name"], [], False),
         (
             "present-if request/Example-Flags bit 1 and not request/User-Name",
             [],

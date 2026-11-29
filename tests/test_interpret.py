@@ -109,15 +109,26 @@ _EVERY_RULE = _dad(
     "; Versions: 19.0.0",
     '"Shall not include the Auth-Session-State AVP."',
     "    absent",
+    "",
+    "",
+    "; Type: Interpreted Constraints",
+    "; AVP: EAP-Payload",
+    "; Command: Diameter-EAP-Request",
+    "; Section: 5.2.4",
+    "; Versions: 19.0.0",
+    '"Shall include the EAP-Payload AVP."',
+    "    present",
 )
 
 
 def test_every_rule_reads_and_writes_back():
     spec, comments = parser.parse_with_comments(_EVERY_RULE)
 
-    block, unique_block, asked, never = spec.sections
+    block, unique_block, asked, never, always = spec.sections
     assert isinstance(never, ast.InterpretedConstraints)
     assert never.body[1:] == (ast.AbsentRule(),)
+    assert isinstance(always, ast.InterpretedConstraints)
+    assert always.body[1:] == (ast.PresentRule(),)
     assert isinstance(asked, ast.InterpretedConstraints)
     assert asked.request_section == "8.2.2.3"
     present, _, requires, equals, deep = asked.readings[0].rules
@@ -1805,6 +1816,26 @@ def test_the_linter_takes_an_avp_the_wildcard_admits_and_refuses_absent_required
             " Other-Request requires Example-Flags",
         )
     ]
+    assert found("Example-Number", "    present") == []
+    assert found("Example-Number", "    present", "    absent") == [
+        (
+            "constraint-contradiction",
+            "Example-Number in Other-Request: present, and absent",
+        )
+    ]
+
+
+def test_present_holds_in_a_scope():
+    text = _dad(
+        "; Type: Interpreted Constraints",
+        "; AVP: User-Name",
+        "; Section: 5.2.4",
+        "; Versions: 19.0.0",
+        '"Shall include the User-Name AVP."',
+        "    present",
+    )
+    with pytest.raises(parser.DadParseError, match="present holds in a scope"):
+        parser.parse(text)
 
 
 _DEEP = _ASKED + "\n".join(

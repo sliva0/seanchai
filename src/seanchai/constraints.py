@@ -4,16 +4,15 @@
 `check` tells whether one rule holds of a payload, as the Wireshark plugin
 checks it: length, range, exclude, bits, every codec, and an `element` as
 far as the element registry (`seanchai.elements`) reads its document.
-`holds` tells whether a predicate, an `absent`, a `values` or an `equals`
-rule holds of
-an AVP among the others of its run (`Avp`), and of the request its answer
-answers where the rule reads one; `check` does too where the request alone
-settles it, given the request. A rule reading the request with none given
-is not evaluated, `Check.needs_request`. A `members` or `unique` rule, an
-element the registry does not have or checks nothing of its document's
-layout, and `text-only` a reader, so both answer None for them: unknown,
-never a guess. docs/constraints.md#codecs gives each codec's clause, and
-docs/constraints.md#elements each element's.
+`holds` tells whether a predicate, an `absent` or `present`, a `values` or
+an `equals` rule holds of an AVP among the others of its run (`Avp`), and
+of the request its answer answers where the rule reads one; `check` does
+too where the request alone settles it, given the request. A rule reading
+the request with none given is not evaluated, `Check.needs_request`. A
+`members` or `unique` rule, an element the registry does not have or
+checks nothing of its document's layout, and `text-only` a reader, so both
+answer None for them: unknown, never a guess. docs/constraints.md#codecs
+gives each codec's clause, and docs/constraints.md#elements each element's.
 """
 
 from __future__ import annotations
@@ -620,11 +619,12 @@ def holds(
     scope: Sequence[Avp],
     request: Sequence[Avp] | None = None,
 ) -> Check:
-    """Whether a predicate, a `values` or an `equals` rule on the AVP named
-    `avp` holds of `scope`, the run of AVPs holding it (its command's, or its
-    grouped AVP's members) and, for a rule reading the request, of
-    `request`, the request's AVPs. With no request, such a rule is not
-    evaluated (`needs_request`). Another kind is None: `check` reads it.
+    """Whether a predicate, an `absent` or `present`, a `values` or an
+    `equals` rule on the AVP named `avp` holds of `scope`, the run of AVPs
+    holding it (its command's, or its grouped AVP's members) and, for a rule
+    reading the request, of `request`, the request's AVPs. With no request,
+    such a rule is not evaluated (`needs_request`). Another kind is None:
+    `check` reads it.
     The rule holds of each AVP of the name, a path starting at the name
     reading that one alone, and an `equals` rule holds it to every AVP its
     path names."""
@@ -633,6 +633,8 @@ def holds(
     instances = [each for each in scope if each.name == avp]
     if isinstance(rule, ast.AbsentRule):
         return Check(True) if not instances else Check(False, "not allowed")
+    if isinstance(rule, ast.PresentRule):
+        return Check(True) if instances else Check(False, f"missing {avp}")
     if not instances:
         return _holds_of(rule, avp, scope, request, None)
     # Each instance in turn, a path starting at the AVP's name reading that
@@ -772,6 +774,8 @@ def check(
         case ast.AbsentRule():
             # A payload is an AVP present.
             return Check(False, "not allowed")
+        case ast.PresentRule():
+            return Check(True)
         case ast.BitsRule():
             value = bits_value(data_type, payload)
             if value is None:

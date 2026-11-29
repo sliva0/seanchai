@@ -198,6 +198,15 @@ DIAMETER_ERROR_ACME_UNKNOWN ;; corrected: (Private-ACME-HSS.py#code)
 
 ; Type: Interpreted Constraints
 ; AVP: ACME-Flags
+; Command: ACME-Request
+; Application-ID: 16777999
+; Section: 6.1.2
+; Versions: 1.2.0
+"The client shall include the ACME-Flags AVP."
+    present ;; though the body prints it optional
+
+; Type: Interpreted Constraints
+; AVP: ACME-Flags
 ; Section: 7.3.4
 ; Versions: 1.2.0
 "At most one of bits 0 and 1, at least one of 2 and 3, bit 4 set, 5 clear, none but 0 to 5."

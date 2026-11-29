@@ -291,6 +291,8 @@ _SCOPED = [
     ("    members only", "only", "keyword.operator.condition"),
     ("; Request-Section:", "6.2.1", "constant.other.section"),
     ("    absent", "absent", "keyword.control.constraint"),
+    ("    present ;;", "present", "keyword.control.constraint"),
+    ("    present ;;", "though", "comment.line.double-semicolon"),
     ("    equals", "equals", "keyword.control.constraint"),
     ("    equals", "request", "keyword.other.root"),
     ("    equals", "/", "punctuation.separator.path"),

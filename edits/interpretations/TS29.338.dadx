@@ -1503,8 +1503,8 @@
     text-only
 
 
-;; A presence with no condition, of an AVP the ABNF prints optional: no
-;; predicate states it.
+;; A presence with no condition, of an AVP the ABNF prints optional, read
+;; from "should".
 ; Type: Interpreted Constraints
 ; Id: tfr-sm-delivery-timer
 ; AVP: SM-Delivery-Timer
@@ -1513,7 +1513,7 @@
 ; Table: 6.2.2.1/1
 ; Versions: 18.2.0..19.3.0
 "This information element should be included."
-    text-only
+    present
 
 
 ; Type: Interpreted Constraints
@@ -1524,7 +1524,7 @@
 ; Table: 6.2.2.1/1
 ; Versions: 18.2.0..19.3.0
 "This information element should be included."
-    text-only
+    present
 
 
 ; Type: Interpreted Constraints

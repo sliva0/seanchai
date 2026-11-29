@@ -90,6 +90,7 @@ __all__ = [
     "PredicateKind",
     "PredicateRule",
     "Presence",
+    "PresentRule",
     "Quote",
     "RangeRule",
     "Reading",
@@ -1924,6 +1925,16 @@ class AbsentRule(Node):
     kind: Literal["absent"] = "absent"
 
 
+class PresentRule(Node):
+    """`present`: the AVP is present in the block's scope, a member of its
+    command or grouped AVP, every one of them, although the body prints it
+    optional ("The ECR shall include the Event-Configuration AVP"); with
+    `; Messages:`, in every answer or request. It needs a scope: an AVP is
+    present wherever the document reads it."""
+
+    kind: Literal["present"] = "present"
+
+
 class TextOnly(Node):
     """`text-only`: a rule the quote states that no kind expresses, such as
     one depending on an earlier message, a negotiated feature or the
@@ -1945,6 +1956,7 @@ ConstraintRule = Annotated[
     | ValuesRule
     | EqualsRule
     | AbsentRule
+    | PresentRule
     | TextOnly,
     Field(discriminator="kind"),
 ]
@@ -2090,6 +2102,13 @@ class InterpretedConstraints(Node):
             isinstance(rule, UniqueRule) for rule in self.body
         ):
             raise ValueError("unique holds among the grouped AVPs Within names")
+        if (self.command, self.within, self.messages) == (None,) * 3 and any(
+            isinstance(rule, PresentRule) for rule in self.body
+        ):
+            raise ValueError(
+                "present holds in a scope: a command, the grouped AVP Within"
+                " names, or every answer or request"
+            )
         return self
 
     @property

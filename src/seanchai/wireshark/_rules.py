@@ -680,6 +680,9 @@ def _constraint(
                     )
             elif kind == "absent":
                 rules.append("{k='absent'}")
+            elif kind == "present":
+                # Of a scope's members, which the predicates check.
+                rules.append("{k='present'}")
             elif kind == "equals":
                 assert rule.reference is not None
                 term = _term(rule.reference, siblings, request, needed, names)

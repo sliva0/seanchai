@@ -95,6 +95,7 @@ TS 29.272's file prints it:
 | `values` | `values 1 if Monitoring-Type = 1` | the integer value is one of these when a condition holds |
 | `equals` | `equals request/User-Name` | the AVP holds, octet for octet, the value of each one named, where both are present |
 | `absent` | `absent` | the AVP is not present in the block's scope |
+| `present` | `present` | the AVP is present in the block's scope, which it needs, though the body prints it optional |
 | `text-only` | `text-only` | (a reader decides) |
 
 A predicate's conditions, and a `values` rule's, are alternatives (`or`), each
@@ -1442,7 +1443,8 @@ S6c's application (clause 6.3.2.2), so the tables of clauses 5.2.2.1 and
 | reading the request | 2: the SRA's Serving-Node in a success's answer to a request without SM-Delivery-Not-Intended, the TFA's Requested-Retransmission-Time only after a Maximum-Retransmission-Time |
 | `bits` | 7: `only` 6 (a flags AVP's NOTE that undefined bits are cleared, MWD-Status's once per release), `at-least-one` (the SGd ALR's SMS-GMSC-Alert-Event) |
 | `members` | 2: `at-least-one`, Serving-Node's and Additional-Serving-Node's numbers |
-| `text-only` | 63, 10 of them Vendor-Specific-Application-Id's in each command and 10 the Supported-Features Vendor-Id |
+| `present` | 2: the TFR's SM-Delivery-Timer and SM-Delivery-Start-Time, which "should be included" |
+| `text-only` | 61, 10 of them Vendor-Specific-Application-Id's in each command and 10 the Supported-Features Vendor-Id |
 
 Clause 4.5's "shall include ... the Auth-Session-State AVP set to the value
 NO_STATE_MAINTAINED (1)" and "Neither the Authorization-Lifetime AVP nor the
@@ -1515,9 +1517,10 @@ earlier SRA are text-only.
 The rest a single message could show but no kind says: two AVPs' contents
 differing (an Additional-Serving-Node not repeating the Serving-Node, the
 RDA's Alert MSISDN differing from the request's), two times compared (the
-Requested-Retransmission-Time within the Maximum-Retransmission-Time), and
-SM-Delivery-Timer's and SM-Delivery-Start-Time's "should be included", a
-presence with no condition of an AVP the ABNF prints optional. The SRA's
+Requested-Retransmission-Time within the Maximum-Retransmission-Time).
+SM-Delivery-Timer's and SM-Delivery-Start-Time's "should be included" in
+the TFR, a presence with no condition of an AVP the ABNF prints optional,
+are read as `present`. The SRA's
 "only one serving node address" without the GPRS indicator is text-only,
 since an HSS answering an SMS-GMSC without SMSF-Support may carry an SMSF's
 address in Additional-Serving-Node (clause 5.3.3.13).
@@ -1987,7 +1990,7 @@ the values of, says, 0 or 1.
 | procedure clauses (4.4.1, A.4.1, A.4.2) | 19 blocks |
 | clauses 5.2's and A.6.2's sessions, 5.4.1's and A.6.4.1's re-used AVPs, 5.4.2's and A.6.4.2's supported features, 5.6.1's and A.6.6.1's commands | 6, 4, 4, 6 blocks |
 | blocks | 46: 37 within a command, 6 within a grouped AVP, 3 on an AVP wherever read |
-| readings | 54 |
+| readings | 55 |
 
 | Rules | |
 |---|---|
@@ -1997,7 +2000,8 @@ the values of, says, 0 or 1.
 | reading the request | 4: the BTA's Transfer-Policy and Reference-Id answering a transfer policy request, the ECA's Event-Configuration-Status and Event-Reports holding the ECR's Extended-SCEF-Reference-ID |
 | `members` | 5: 4 `at-least-one`, a Transfer-Policy's Time-Window and Rating-Group, Event-Configuration's Location-Information-Configuration and its MONTE-Location-Type, and 1 `only`, that Location-Information-Configuration's MONTE-Location-Type |
 | `unique` | 1: Transfer-Policy-Id within Transfer-Policy |
-| `text-only` | 26, 4 of them Vendor-Specific-Application-Id's in each of Nta's commands, 4 the Supported-Features Vendor-Id and 3 Load's M bit |
+| `present` | 2: the ECR's Event-Configuration and the ERR's Event-Reports, which their bodies print optional |
+| `text-only` | 25, 4 of them Vendor-Specific-Application-Id's in each of Nta's commands, 4 the Supported-Features Vendor-Id and 3 Load's M bit |
 
 A transfer policy request's BTR carries the ASP's identity, a volume, the
 number of UEs and the time window, the volume the downlink's, the uplink's
@@ -2028,29 +2032,27 @@ Network-Area-Info-List, as TS 29.212's Presence-Reporting-Area-Elements-List,
 holds the Presence Reporting Area Action from its octet 9: the entry those
 read.
 
-The text-only rules are mostly conditions on the node, a feature, what the
-PCRF or SCEF holds or an earlier message ("if supported by the SCEF and PCRF
+The text-only rules are mostly conditions on the node, a feature, what the PCRF
+or SCEF holds or an earlier message ("if supported by the SCEF and PCRF
 respectively", "If the PCRF has at least one active IP-CAN session ... the
-PCEF/BBERF supports the NetLoc feature", "if available and local policy
-allows it", "If the PCRF receives NetLoc-Access-Support", an
-Extended-SCEF-Reference-ID "not known by the SCEF"), a Reference-Id unique
-per PLMN and a session of one exchange, which no message shows, and what no
-kind says: the BTA's PCRF-Address beside more than one Transfer-Policy,
-which no kind counts, Load's M bit, "and all AVPs within this grouped AVP",
-a header flag no kind reads, which RFC 8583 leaves free, in each answer
-printing Load, and the ECR's Event-Configuration and the ERR's
-Event-Reports, a presence with no condition of an AVP the ABNF prints
-optional. The document names in clause A.4.2 DIAMETER_ERROR_SCEF_REFERENCE_
-ID_UNKNOWN (5515), TS 29.336's code, which clause 5.5, the one clause A.6.5
-makes Nta's, does not list, and names the Nt application in clause
-A.6.4.2's heading and first paragraph, in Nta's annex, whose table is
-Nta's. Left
-unread: the tables' "Only LOCATION_REPORTING (2) is applicable", read from
-clause A.4.1's shall instead; the sentences repeating the ABNF (the
-Time-Window's start and end times, the Event-Reports' final report); the
-header's Application-ID of clauses 5.1 and A.6.1, which no rule reads; the
-capabilities exchange of clauses 5.2 and A.6.2, RFC 6733's commands'; and
-the procedures' result codes, which are what a node answers with.
+PCEF/BBERF supports the NetLoc feature", "if available and local policy allows
+it", "If the PCRF receives NetLoc-Access-Support", an Extended-SCEF-Reference-ID
+"not known by the SCEF"), a Reference-Id unique per PLMN and a session of one
+exchange, which no message shows, and what no kind says: the BTA's PCRF-Address
+beside more than one Transfer-Policy, which no kind counts, Load's M bit, "and
+all AVPs within this grouped AVP", a header flag no kind reads, which RFC 8583
+leaves free, in each answer printing Load. The ECR's Event-Configuration and the
+ERR's Event-Reports, which clauses A.4.1 and A.4.2 have the SCEF and the PCRF
+include and the ABNF prints optional, are `present`. The document names in
+clause A.4.2 DIAMETER_ERROR_SCEF_REFERENCE_ID_UNKNOWN (5515), TS 29.336's code,
+which clause 5.5, the one clause A.6.5 makes Nta's, does not list, and names the
+Nt application in clause A.6.4.2's heading and first paragraph, in Nta's annex,
+whose table is Nta's. Left unread: the tables' "Only LOCATION_REPORTING (2) is
+applicable", read from clause A.4.1's shall instead; the sentences repeating the
+ABNF (the Time-Window's start and end times, the Event-Reports' final report);
+the header's Application-ID of clauses 5.1 and A.6.1, which no rule reads; the
+capabilities exchange of clauses 5.2 and A.6.2, RFC 6733's commands'; and the
+procedures' result codes, which are what a node answers with.
 
 ## TS 29.173
 
@@ -2799,25 +2801,25 @@ one reads it, TS 183 020, built on it, among them.
 |---|---|
 | `encoding`, a codec | 1: `ip-filter from any to any` (Flow-Description) |
 | `range` | 5: Auth-Application-Id 16777222 in the AAR, AAA, RAR, STR and ASR, the commands printing it |
-| `present-if` | 2: the AF's AAR and STR's Destination-Host beside the Destination-Realm both require |
+| `present` | 2: the AF's AAR and STR's Destination-Host, which their bodies print optional |
 | `excludes` | 1: no two of the RAR's five Specific-Action values together |
 | `default` | 4: Reservation-Priority DEFAULT in the AAR and in a Media-Component-Description, Flow-Usage NO_INFORMATION, SIP-Forking-Indication SINGLE_DIALOGUE |
 | `text-only` | 17 |
 
 Clause 6.5's "Both the Destination-Realm and Destination-Host AVPs shall be
-present in the request" is read on the AF's requests, the AAR and STR, as
-the Destination-Host present beside the Destination-Realm their bodies
-require; the SPDF's RAR and ASR require both already. Clause 7's "the Gq
-application identifier shall be included in the Auth-Application-Id AVP",
-16777222, is read in each command printing Auth-Application-Id, the
-answers but the AAA leaving it out. A RAR holds no two of clause 7.1.3's
-values, a condition for each pair, which any two of its Specific-Action AVPs
-meet; the clause prints INDICATION_OF_RELEASE_OF_BEARER twice, and the five
-it names are every value the AVP has. Flow-Description is `ip-filter from
-any to any`: "permit", no options, no "!" and no "assigned" at either end,
-the ports any list or range, as clause 7.3.17's "Source and destination
-port (list or ranges)" allows. A RAR's RAA holds the RAR's Session-Id, as
-RFC 6733 section 6.2 holds in every answer.
+present in the request" is read on the AF's requests, the AAR and STR, as the
+Destination-Host present, which their bodies print optional beside the
+Destination-Realm they require; the SPDF's RAR and ASR require both already.
+Clause 7's "the Gq application identifier shall be included in the
+Auth-Application-Id AVP", 16777222, is read in each command printing
+Auth-Application-Id, the answers but the AAA leaving it out. A RAR holds no two
+of clause 7.1.3's values, a condition for each pair, which any two of its
+Specific-Action AVPs meet; the clause prints INDICATION_OF_RELEASE_OF_BEARER
+twice, and the five it names are every value the AVP has. Flow-Description is
+`ip-filter from any to any`: "permit", no options, no "!" and no "assigned" at
+either end, the ports any list or range, as clause 7.3.17's "Source and
+destination port (list or ranges)" allows. A RAR's RAA holds the RAR's
+Session-Id, as RFC 6733 section 6.2 holds in every answer.
 
 The text-only rules are conditions on the procedure or an earlier message
 (a hard-state reservation's Authorization-Lifetime, the initial AAR's

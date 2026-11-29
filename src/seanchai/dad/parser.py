@@ -1292,6 +1292,8 @@ def _constraint_rule(text: str, lineno: int) -> ast.ConstraintRule:
         return ast.UniqueRule()
     if text == "absent":
         return ast.AbsentRule()
+    if text == "present":
+        return ast.PresentRule()
     with _validated(lineno):
         if match := _LENGTH_RE.match(text):
             if match["unit"] not in ast.LengthUnit:

@@ -519,11 +519,12 @@ end
 -- where negated}, alternatives of conditions `and` joins, and a
 -- values rule's `v` and `c`, an equals rule's `r` and words `t`. A term has
 -- `q=true` where it names an AVP of the request the answer answers, and so
--- does a rule reading one. An absent rule's AVP is never present; a scoped
--- constraint's `s` is its AVP's identity where the body admits it only
--- through `* [ AVP ]`, and a grouped reading's `app` the application whose
--- messages it holds in, where it holds in one only. Every finding is a note marked `interpreted`,
--- citing its clause.
+-- does a rule reading one. An absent rule's AVP is never present, a present
+-- rule's always is in its scope; a scoped constraint's `s` is its AVP's
+-- identity where the body admits it only through `* [ AVP ]`, and a grouped
+-- reading's `app` the application whose messages it holds in, where it
+-- holds in one only. Every finding is a note marked `interpreted`, citing
+-- its clause.
 
 -- A TBCD-string's decimal digits (TS 29.002 clause 17.7.8: the first digit in
 -- bits 1-4, "1111" filling the last octet's bits 5-8 after an odd count), or
@@ -1399,6 +1400,11 @@ local function check_predicates(ctx, scoped, identities, avps, path, here, ancho
           if subjects[1] then
             interpreted(ctx, cons, rule.k, "not allowed", subjects[1].offset,
               subjects[1].span, join(path, name), name)
+          end
+        elseif rule.k == "present" then
+          if not subjects[1] then
+            interpreted(ctx, cons, rule.k, "missing " .. name, anchor[1],
+              anchor[2], here, name)
           end
         elseif rule.q and not ctx.request then
           -- Reads the request, which is not at hand: unchecked, said once

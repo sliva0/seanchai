@@ -815,6 +815,10 @@ def _constraints(
                     f"absent, but the body of {block.command or block.within}"
                     f" requires {block.avp}",
                 )
+        if any(isinstance(rule, ast.PresentRule) for rule in rules) and any(
+            isinstance(rule, ast.AbsentRule) for rule in rules
+        ):
+            found("constraint-contradiction", block, "present, and absent")
         # Two AVPs a rule compares hold values of one type.
         pairs = [
             (block.avp, rule.reference.avp)

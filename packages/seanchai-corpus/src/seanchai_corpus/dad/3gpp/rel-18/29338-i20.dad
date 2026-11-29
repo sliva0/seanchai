@@ -2071,7 +2071,7 @@ EPS-Location-Information          EPS-Location-Information          O
 ; Page: 41
 ; Versions: 18.2.0..19.3.0
 "This information element should be included."
-    text-only
+    present
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.338.dadx#tfr-sm-delivery-start-time)
@@ -2082,7 +2082,7 @@ EPS-Location-Information          EPS-Location-Information          O
 ; Page: 41
 ; Versions: 18.2.0..19.3.0
 "This information element should be included."
-    text-only
+    present
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.338.dadx#tfr-sms-gmsc-address)

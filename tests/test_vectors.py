@@ -566,6 +566,7 @@ _ASKED = """\
         [ Example-Flags ]
         [ Example-Id ]
         [ Ex-Set ]
+        [ Example-Must ]
         *[ AVP ]
 
 
@@ -586,6 +587,15 @@ _ASKED = """\
         [ Example-Note ]
         [ Ex-Pair ]
         *[ AVP ]
+
+
+; Type: Interpreted Constraints
+; AVP: Example-Must
+; Command: Example-Request
+; Section: 6.1.1
+; Versions: 19.0.0
+"It is always sent, though the body prints it optional."
+    present
 
 
 ; Type: Interpreted Constraints
@@ -688,6 +698,7 @@ Example-Note        8      6.3.9     OctetString   M,V
 Example-Mode        9      6.3.10    Unsigned32    M,V
 Example-Count       10     6.3.11    Unsigned32    M,V
 Ex-Pair      11     6.3.12    Grouped       M,V
+Example-Must        12     6.3.13    OctetString   M,V
 """
 
 
@@ -744,6 +755,15 @@ def test_an_answer_reading_its_request_is_sent_with_it(asked):
     (never,) = [v for v in found.vectors if "/constraint-absent/Example-" in v.id]
     assert never.id == "16777999/EXA/negative/constraint-absent/Example-Never/6.1.2"
     assert never.tree[-1].name == "Example-Never"
+    # An AVP the body prints optional, which a rule makes present: in every
+    # valid request, and left out of one negative.
+    (must,) = [v for v in found.vectors if "/constraint-present/" in v.id]
+    assert must.id == "16777999/EXR/negative/constraint-present/Example-Must/6.1.1"
+    assert not any(node.name == "Example-Must" for node in must.tree)
+    requests = [v for v in found.vectors if v.is_request and not v.expected]
+    assert requests and all(
+        any(node.name == "Example-Must" for node in v.tree) for v in requests
+    )
     # A pair shares its identifiers, which no other vector's are.
     identifiers = [bytes.fromhex(v.octets)[12:20] for v in found.vectors]
     assert len(set(identifiers)) == len(identifiers)
