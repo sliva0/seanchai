@@ -1551,17 +1551,45 @@
     members at-least-one SSID
 
 
-;; The Code field is the payload's third octet, which no rule kind reads
-;; in a payload of any length; so is Operator-Name's Namespace ID below,
-;; its first.
+;; RFC 5580's layouts, wherever the document reads the AVPs, and within an
+;; Access-Network-Info the Code, Location-Information's third octet, and
+;; the Namespace ID, Operator-Name's first, narrowed to what the clause
+;; allows: this document's own entries of the element registry.
 ; Type: Interpreted Constraints
 ; Id: access-network-info-location-information
 ; AVP: Location-Information
 ; Within: Access-Network-Info
 ; Section: 5.2.3.24
 ; Versions: 18.6.0..19.2.0
-"the content of Location-Information shall indicate that the encoding follows a civic location profile, by setting the \"Code\" field to 0."
-    text-only
+"The Location-Data and Location-Information AVPs are defined in IETF RFC 5580 [46]; the content of Location-Information shall indicate that the encoding follows a civic location profile, by setting the \"Code\" field to 0."
+    encoding element TS29.273 5.2.3.24 "Location-Information"
+
+
+; Type: Interpreted Constraints
+; Id: location-information-rfc5580
+; AVP: Location-Information
+; Section: 5.2.3.24
+; Versions: 18.6.0..19.2.0
+"The Location-Data and Location-Information AVPs are defined in IETF RFC 5580 [46]"
+    encoding element RFC5580 4.2 "Location-Information"
+
+
+; Type: Interpreted Constraints
+; Id: location-data-rfc5580
+; AVP: Location-Data
+; Section: 5.2.3.24
+; Versions: 18.6.0..19.2.0
+"The Location-Data and Location-Information AVPs are defined in IETF RFC 5580 [46]"
+    encoding element RFC5580 4.3 "Location-Data"
+
+
+; Type: Interpreted Constraints
+; Id: operator-name-rfc5580
+; AVP: Operator-Name
+; Section: 5.2.3.24
+; Versions: 18.6.0..19.2.0
+"The Operator-Name AVP is defined in IETF RFC 5580 [46]"
+    encoding element RFC5580 4.1 "Operator-Name"
 
 
 ; Type: Interpreted Constraints
@@ -1570,8 +1598,8 @@
 ; Within: Access-Network-Info
 ; Section: 5.2.3.24
 ; Versions: 18.6.0..19.2.0
-"Only values \"1\" (Realm) and \"2\" (E212, containing MCC and MNC values) shall be used in this specification."
-    text-only
+"The Operator-Name AVP is defined in IETF RFC 5580 [46]; the first 8 bits contain the Namespace ID field, whose values are managed by IANA, and are encoded as a single ASCII character. Only values \"1\" (Realm) and \"2\" (E212, containing MCC and MNC values) shall be used in this specification."
+    encoding element TS29.273 5.2.3.24 "Operator-Name"
 
 
 ; Type: Interpreted Constraints

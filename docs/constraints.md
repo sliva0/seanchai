@@ -352,7 +352,7 @@ TS 29.329's 3 name 3 entries, of which 2 check something:
 | Call-Reference-Number | TS 29.002 17.7.3 CallReferenceNumber | TS 29.002 V19.1.0 17.7.3 | 1 to 8 octets | full | the octets take any value: the type says nothing more of them |
 | AS-Number | TS 29.002 17.7.8 ISDN-AddressString | TS 29.002 V19.1.0 17.7.3; TS 29.002 V19.1.0 17.7.8 | 1 to 9 octets; octet 1 bit 8 (extension, 1 for no extension) 1; octets 2 on TBCD digits (0-9, *, #, a, b, c), '1111' filling only the last octet's bits 8-5 | full | the nature of address and numbering plan values the type marks reserved are not refused, since it does not say they are not sent |
 
-TS 29.273's 6 name 6 entries, of which 4 check something:
+TS 29.273's 11 name 11 entries, of which 9 check something:
 
 | AVP | Element | Read | Checked | Depth | Not checked |
 |---|---|---|---|---|---|
@@ -362,6 +362,11 @@ TS 29.273's 6 name 6 entries, of which 4 check something:
 | MIP-FA-RK | TS 33.402 9.2.1.2.2 FA-RK | TS 33.402 V19.0.0 9.2.1.2.2 | 20 octets | full | a key: any value |
 | MIP-FA-RK-SPI | TS 33.402 9.2.1.2.2 FA-RK-SPI | TS 33.402 V19.0.0 9.2.1.2.2 | nothing | none | a derived index: the clause steps it clear of the other active SPIs and of the top of the range, which a single message cannot show |
 | WLCP-Key | TS 33.402 A.3 WLCP key | TS 33.402 V19.0.0 A.3; TS 33.402 V19.0.0 A.1; TS 33.220 V19.1.0 B.2.0 | 32 octets | full | a key: any value |
+| Location-Information | RFC 5580 4.2 Location-Information | RFC 5580 (August 2009) 4.2 | 21 to 251 octets | partial | the Code and Entity are not refused, each a registry's (sections 8.2 and 8.4), nor the Method, an IANA-registered token, checked; the times take any value |
+| Location-Data | RFC 5580 4.3 Location-Data | RFC 5580 (August 2009) 4.3 | at least 3 octets | partial | the location is not checked: its profile is the Code of another AVP, Location-Information, and its layouts are RFC 4776's and RFC 3825's |
+| Operator-Name | RFC 5580 4.1 Operator-Name | RFC 5580 (August 2009) 4.1 | 2 to 253 octets | partial | the Namespace ID is not refused, further identifiers being registered with IANA beside the section's four, '0' to '3' (section 8.1); the name's form in each namespace is not checked: no shape reads a text's form by a field's value |
+| Location-Information (an Access-Network-Info's) | TS 29.273 5.2.3.24 Location-Information | TS 29.273 V19.2.0 5.2.3.24; RFC 5580 (August 2009) 4.2 | 21 to 251 octets; octet 3 (Code) 00000000 | partial | as RFC 5580's: the Entity, a registry's, is not refused, nor the Method checked |
+| Operator-Name (an Access-Network-Info's) | TS 29.273 5.2.3.24 Operator-Name | TS 29.273 V19.2.0 5.2.3.24; RFC 5580 (August 2009) 4.1 | 2 to 253 octets; octet 1 (Namespace ID) '1' or '2' | partial | the realm's or MCC and MNC's form is not checked: no shape reads a text's form by a field's value |
 
 TS 29.212's 5 name 5 entries, all of which check something:
 
@@ -906,13 +911,13 @@ from the value.
 | session-handling clauses | 4.2.4's, 5.2.4's, 7.2.4's and 9.2.4's Auth-Session-State, never sent (41 blocks, SWa's 4 and SWd's 2 among them), and 8.2.4's Auth-Session-State NO_STATE_MAINTAINED and Authorization-Lifetime and Session-Timeout never sent (24) |
 | result codes (10.3.1) | 26 blocks, one per answer |
 | Annex D.2 | 1 block, DRMP |
-| blocks | 363: 35 on an AVP wherever read, 35 within a grouped AVP, 293 within a command |
-| readings | 399 |
+| blocks | 366: 38 on an AVP wherever read, 35 within a grouped AVP, 293 within a command |
+| readings | 402 |
 
 | Rules | |
 |---|---|
 | `encoding`, a codec | 14: `digits` 5 (the IMSI in MAR, MAA, SAR, SAA and RTR), `plmn-domain` 3 (S6b's requests), `mac-address` 2 (HESSID, TWAG-UP-Address), `ip-address` 2 (TWAG-CP-Address, Served-Party-IP-Address), `labels` (Service-Selection), `apn-ni` (the SWx SAR's Service-Selection, "the Network Identifier part of the APN") |
-| `encoding element` | 6, naming 6 entries of the registry; 4 rules checked, 2 not ([above](#elements)) |
+| `encoding element` | 11, naming 11 entries of the registry; 9 rules checked, 2 not ([above](#elements)) |
 | `length` | 12: 7 in octets (SSID, HESSID, TWAG-UP-Address, SIP-Authenticate, S6b's Visited-Network-Identifier thrice), 5 in digits |
 | `range` | 32: Auth-Request-Type in 18 commands, Re-Auth-Request-Type in 3 RARs, Auth-Session-State NO_STATE_MAINTAINED in SWx's 8, SWa's AN-Trusted UNTRUSTED, PDN-Type in TWAN-Connectivity-Parameters, Server-Assignment-Type |
 | `exclude` | 28: Result-Code in each of 26 answers, none of clause 10.3's codes IETF RFC 6733 does not number too, Subscription-Id-Type, Server-Assignment-Type's codes no row names |
@@ -924,7 +929,13 @@ from the value.
 | `bits` | 20: `only` 14 (a flags AVP's NOTE that undefined bits are cleared, and the selected TWAN-Connection-Mode SCM or MCM in STa's and SWd's answer), `at-most-one` 3 and `at-least-one` 2 (the selected mode one of the two, RAR-Flags' P-CSCF restoration alone), `set` (SWx SAR's Emergency-Indication) |
 | `members` | 18: `only` 7 (Trace-Info in an answer), `at-least-one` 11 (Trace-Info, Access-Network-Info's SSID, IMEI in STa's and SWd's Terminal-Information, the requested connectivity's Connectivity-Flags and PDN-Type, a PGW identity's address or host name) |
 | `unique` | 1: WLAN-Identifier in TWAN-Access-Info, octet for octet |
-| `text-only` | 124 |
+| `text-only` | 122 |
+
+Clause 5.2.3.24's Location-Information, Location-Data and Operator-Name
+are RFC 5580's, its entries of the element registry wherever the document
+reads them, and within an Access-Network-Info a civic location's Code 0 and
+a Namespace ID of "1" (Realm) or "2" (E212), the document's own entries
+narrowing RFC 5580's ([above](#elements)).
 
 Most text-only rules are conditions on the node, the subscription, the
 operator's policy, the procedure or an earlier message ("shall be sent to
@@ -947,8 +958,7 @@ are text-only, the 3GPP AAA Proxy inserting the identifier into every
 request it forwards (clause 6.1.2.1.1); STa's are read. The rest a single
 message could show but the format cannot say: a text value (the
 authentication scheme in SIP-Auth-Data-Item, EAP-AKA', ANID's "HRPD", the
-reset PPR's "*" or IMSI prefix), a byte of a variable-length payload
-(Location-Information's Code, Operator-Name's Namespace ID), a count
+reset PPR's "*" or IMSI prefix), a count
 (SIP-Number-Auth-Items against the SIP-Auth-Data-Items, at most one
 TWAN-Access-Info without a WLAN-Identifier), a length a scope cannot tell
 apart (SIP-Authorization's XRES in the answer and RAND and AUTS in the

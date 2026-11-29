@@ -3431,8 +3431,35 @@ Access-Network-Info ::= < AVP header: 1526 10415 >
 ; Section: 5.2.3.24
 ; Page: 78
 ; Versions: 18.6.0..19.2.0
-"the content of Location-Information shall indicate that the encoding follows a civic location profile, by setting the \"Code\" field to 0."
-    text-only
+"The Location-Data and Location-Information AVPs are defined in IETF RFC 5580 [46]; the content of Location-Information shall indicate that the encoding follows a civic location profile, by setting the \"Code\" field to 0."
+    encoding element TS29.273 5.2.3.24 "Location-Information"
+
+
+; Type: Interpreted Constraints ;; interpreted: (TS29.273.dadx#location-information-rfc5580)
+; AVP: Location-Information
+; Section: 5.2.3.24
+; Page: 78
+; Versions: 18.6.0..19.2.0
+"The Location-Data and Location-Information AVPs are defined in IETF RFC 5580 [46]"
+    encoding element RFC5580 4.2 "Location-Information"
+
+
+; Type: Interpreted Constraints ;; interpreted: (TS29.273.dadx#location-data-rfc5580)
+; AVP: Location-Data
+; Section: 5.2.3.24
+; Page: 78
+; Versions: 18.6.0..19.2.0
+"The Location-Data and Location-Information AVPs are defined in IETF RFC 5580 [46]"
+    encoding element RFC5580 4.3 "Location-Data"
+
+
+; Type: Interpreted Constraints ;; interpreted: (TS29.273.dadx#operator-name-rfc5580)
+; AVP: Operator-Name
+; Section: 5.2.3.24
+; Page: 78
+; Versions: 18.6.0..19.2.0
+"The Operator-Name AVP is defined in IETF RFC 5580 [46]"
+    encoding element RFC5580 4.1 "Operator-Name"
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.273.dadx#access-network-info-operator-name)
@@ -3441,8 +3468,8 @@ Access-Network-Info ::= < AVP header: 1526 10415 >
 ; Section: 5.2.3.24
 ; Page: 78
 ; Versions: 18.6.0..19.2.0
-"Only values \"1\" (Realm) and \"2\" (E212, containing MCC and MNC values) shall be used in this specification."
-    text-only
+"The Operator-Name AVP is defined in IETF RFC 5580 [46]; the first 8 bits contain the Namespace ID field, whose values are managed by IANA, and are encoded as a single ASCII character. Only values \"1\" (Realm) and \"2\" (E212, containing MCC and MNC values) shall be used in this specification."
+    encoding element TS29.273 5.2.3.24 "Operator-Name"
 
 
 ; Type: Value Table

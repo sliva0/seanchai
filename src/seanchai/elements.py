@@ -2953,6 +2953,140 @@ REGISTRY: tuple[Element, ...] = (
         " shape reads a length from a field",
         example=b"\x40\x20\x01\x0d\xb8" + bytes(12),
     ),
+    Element(
+        "RFC5580",
+        "4.1",
+        "Operator-Name",
+        "the operator of an access network: a namespace identifier and the"
+        " operator's name in it",
+        (
+            Source(
+                "RFC5580",
+                "(August 2009)",
+                "4.1",
+                "the Namespace ID 'encoded in ASCII' and the Operator-Name, a"
+                " 'non-NULL terminated text whose length MUST NOT exceed 253"
+                " bytes'; Length '>= 4', the attribute's Type and Length octets"
+                " among them",
+            ),
+        ),
+        (Octets(2, 253),),
+        Depth.PARTIAL,
+        "the Namespace ID is not refused, further identifiers being"
+        " registered with IANA beside the section's four, '0' to '3' (section"
+        " 8.1); the name's form in each namespace is not checked: no shape"
+        " reads a text's form by a field's value",
+        example=b"1example.com",
+    ),
+    Element(
+        "RFC5580",
+        "4.2",
+        "Location-Information",
+        "meta-data of a location: its index, profile code, entity, sighting"
+        " time, time-to-live and method",
+        (
+            Source(
+                "RFC5580",
+                "(August 2009)",
+                "4.2",
+                "Index (16 bits), Code (8 bits), Entity (8 bits), Sighting Time"
+                " (64 bits), Time-to-Live (64 bits) and Method (variable);"
+                " Length '>= 23', and the attribute's length 'MUST NOT exceed"
+                " 253 octets', its Type and Length octets among them",
+            ),
+        ),
+        (Octets(21, 251),),
+        Depth.PARTIAL,
+        "the Code and Entity are not refused, each a registry's (sections 8.2"
+        " and 8.4), nor the Method, an IANA-registered token, checked; the"
+        " times take any value",
+        example=bytes.fromhex("00010000") + bytes(16) + b"gps",
+    ),
+    Element(
+        "RFC5580",
+        "4.3",
+        "Location-Data",
+        "a location in the profile its Location-Information's Code names: its"
+        " index and the location",
+        (
+            Source(
+                "RFC5580",
+                "(August 2009)",
+                "4.3",
+                "Index (16 bits) and Location (variable), as section 4.3.1's"
+                " civic or section 4.3.2's geospatial profile lays it out;"
+                " Length '>= 5', the attribute's Type and Length octets among"
+                " them",
+            ),
+        ),
+        (Octets(3, None),),
+        Depth.PARTIAL,
+        "the location is not checked: its profile is the Code of another AVP,"
+        " Location-Information, and its layouts are RFC 4776's and RFC 3825's",
+        example=b"\x00\x01US\x01\x02CA",
+    ),
+    Element(
+        "TS29.273",
+        "5.2.3.24",
+        "Location-Information",
+        "RFC 5580's Location-Information of a civic location, as an"
+        " Access-Network-Info carries it",
+        (
+            Source(
+                "TS29.273",
+                "V19.2.0",
+                "5.2.3.24",
+                "'the content of Location-Information shall indicate that the"
+                ' encoding follows a civic location profile, by setting the "Code"'
+                " field to 0'",
+            ),
+            Source(
+                "RFC5580",
+                "(August 2009)",
+                "4.2",
+                "Index (16 bits), Code (8 bits), Entity (8 bits), Sighting Time"
+                " (64 bits), Time-to-Live (64 bits) and Method (variable);"
+                " Length '>= 23' and at most 253",
+            ),
+        ),
+        (Octets(21, 251), Field("Code", 3, 8, 1, ((0, 0),))),
+        Depth.PARTIAL,
+        "as RFC 5580's: the Entity, a registry's, is not refused, nor the"
+        " Method checked",
+        example=bytes.fromhex("00010000") + bytes(16) + b"gps",
+    ),
+    Element(
+        "TS29.273",
+        "5.2.3.24",
+        "Operator-Name",
+        "RFC 5580's Operator-Name in the Realm or E212 namespace, as an"
+        " Access-Network-Info carries it",
+        (
+            Source(
+                "TS29.273",
+                "V19.2.0",
+                "5.2.3.24",
+                "'the first 8 bits contain the Namespace ID field ... encoded as"
+                ' a single ASCII character. Only values "1" (Realm) and "2"'
+                " (E212, containing MCC and MNC values) shall be used'",
+            ),
+            Source(
+                "RFC5580",
+                "(August 2009)",
+                "4.1",
+                "the Namespace ID 'encoded in ASCII' and the Operator-Name, at"
+                " most 253 bytes; Length '>= 4'",
+            ),
+        ),
+        (
+            Octets(2, 253),
+            Field("Namespace ID", 1, 8, 1, ((0x31, 0x32),), meaning="'1' or '2'"),
+        ),
+        Depth.PARTIAL,
+        "the realm's or MCC and MNC's form is not checked: no shape reads a"
+        " text's form by a field's value",
+        example=b"1example.com",
+    ),
 )
 
 _BY_KEY = {element.key: element for element in REGISTRY}

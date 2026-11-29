@@ -12106,11 +12106,11 @@
     },
     "TS29.273.dadx#access-network-info-location-information": {
      "kind": "interpret",
-     "reason": "interpreted from clause 5.2.3.24: 'the content of Location-Information shall indicate that the encoding follows a civic location profile, by setting the \"Code\" field to 0.'"
+     "reason": "interpreted from clause 5.2.3.24: 'The Location-Data and Location-Information AVPs are defined in IETF RFC 5580 [46]; the content of Location-Information shall indicate that the encoding follows a civic location profile, by setting the \"Code\" field to 0.'"
     },
     "TS29.273.dadx#access-network-info-operator-name": {
      "kind": "interpret",
-     "reason": "interpreted from clause 5.2.3.24: 'Only values \"1\" (Realm) and \"2\" (E212, containing MCC and MNC values) shall be used in this specification.'"
+     "reason": "interpreted from clause 5.2.3.24: 'The Operator-Name AVP is defined in IETF RFC 5580 [46]; the first 8 bits contain the Namespace ID field, whose values are managed by IANA, and are encoded as a single ASCII character. Only values \"1\" (Realm) and \"2\" (E212, containing MCC and MNC values) shall be used in this specification.'"
     },
     "TS29.273.dadx#access-network-info-ssid": {
      "kind": "interpret",
@@ -12163,6 +12163,14 @@
     "TS29.273.dadx#high-priority-access-info-undefined-bits": {
      "kind": "interpret",
      "reason": "interpreted from table 5.2.3.36/1: 'NOTE: Bits not defined in this table shall be cleared by the sending TWAN and discarded by the receiving AAA Server.'"
+    },
+    "TS29.273.dadx#location-data-rfc5580": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2.3.24: 'The Location-Data and Location-Information AVPs are defined in IETF RFC 5580 [46]'"
+    },
+    "TS29.273.dadx#location-information-rfc5580": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2.3.24: 'The Location-Data and Location-Information AVPs are defined in IETF RFC 5580 [46]'"
     },
     "TS29.273.dadx#mip-fa-rk-element": {
      "kind": "interpret",
@@ -12219,6 +12227,10 @@
     "TS29.273.dadx#non-3gpp-user-data-twan-default-apn-context-id": {
      "kind": "interpret",
      "reason": "interpreted from clause 8.2.3.1: 'This AVP shall be present if the default APN configuration for EPC access over Trusted WLAN differs from the default APN configuration for 3GPP access and other non-3GPP accesses.'"
+    },
+    "TS29.273.dadx#operator-name-rfc5580": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2.3.24: 'The Operator-Name AVP is defined in IETF RFC 5580 [46]'"
     },
     "TS29.273.dadx#ppr-flags-undefined-bits": {
      "kind": "interpret",
@@ -14210,7 +14222,7 @@
      "targets": [
       [
        "sections",
-       370
+       373
       ]
      ]
     },
@@ -14370,11 +14382,11 @@
     },
     "TS29.273.dadx#access-network-info-location-information": {
      "kind": "interpret",
-     "reason": "interpreted from clause 5.2.3.24: 'the content of Location-Information shall indicate that the encoding follows a civic location profile, by setting the \"Code\" field to 0.'"
+     "reason": "interpreted from clause 5.2.3.24: 'The Location-Data and Location-Information AVPs are defined in IETF RFC 5580 [46]; the content of Location-Information shall indicate that the encoding follows a civic location profile, by setting the \"Code\" field to 0.'"
     },
     "TS29.273.dadx#access-network-info-operator-name": {
      "kind": "interpret",
-     "reason": "interpreted from clause 5.2.3.24: 'Only values \"1\" (Realm) and \"2\" (E212, containing MCC and MNC values) shall be used in this specification.'"
+     "reason": "interpreted from clause 5.2.3.24: 'The Operator-Name AVP is defined in IETF RFC 5580 [46]; the first 8 bits contain the Namespace ID field, whose values are managed by IANA, and are encoded as a single ASCII character. Only values \"1\" (Realm) and \"2\" (E212, containing MCC and MNC values) shall be used in this specification.'"
     },
     "TS29.273.dadx#access-network-info-ssid": {
      "kind": "interpret",
@@ -14427,6 +14439,14 @@
     "TS29.273.dadx#high-priority-access-info-undefined-bits": {
      "kind": "interpret",
      "reason": "interpreted from table 5.2.3.36/1: 'NOTE: Bits not defined in this table shall be cleared by the sending TWAN and discarded by the receiving AAA Server.'"
+    },
+    "TS29.273.dadx#location-data-rfc5580": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2.3.24: 'The Location-Data and Location-Information AVPs are defined in IETF RFC 5580 [46]'"
+    },
+    "TS29.273.dadx#location-information-rfc5580": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2.3.24: 'The Location-Data and Location-Information AVPs are defined in IETF RFC 5580 [46]'"
     },
     "TS29.273.dadx#mip-fa-rk-element": {
      "kind": "interpret",
@@ -14483,6 +14503,10 @@
     "TS29.273.dadx#non-3gpp-user-data-twan-default-apn-context-id": {
      "kind": "interpret",
      "reason": "interpreted from clause 8.2.3.1: 'This AVP shall be present if the default APN configuration for EPC access over Trusted WLAN differs from the default APN configuration for 3GPP access and other non-3GPP accesses.'"
+    },
+    "TS29.273.dadx#operator-name-rfc5580": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2.3.24: 'The Operator-Name AVP is defined in IETF RFC 5580 [46]'"
     },
     "TS29.273.dadx#ppr-flags-undefined-bits": {
      "kind": "interpret",
@@ -16474,7 +16498,7 @@
      "targets": [
       [
        "sections",
-       370
+       373
       ]
      ]
     },
