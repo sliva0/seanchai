@@ -2361,7 +2361,7 @@ Scheduled-Communication-Time ::= < AVP header: 3118 10415 > ;; corrected: (TS29.
 ; Page: 64
 ; Versions: 18.2.0..19.1.0
 "If Day-Of-Week-Mask is not provided this shall be interpreted as every day of the week."
-    text-only
+    default 127
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.336.dadx#scheduled-communication-time-start)

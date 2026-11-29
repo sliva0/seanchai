@@ -1605,8 +1605,8 @@
     text-only
 
 
-;; What an absent AVP means: every day is no value RFC 5777's mask
-;; gives, as its own clause 4.2.4 reads it.
+;; Every day of the week is RFC 5777's mask of all seven bits, 127, as
+;; that document's clause 4.2.4 reads an absent one.
 ; Type: Interpreted Constraints
 ; Id: scheduled-communication-time-days
 ; AVP: Day-Of-Week-Mask
@@ -1614,7 +1614,7 @@
 ; Section: 8.4.30
 ; Versions: 18.2.0..19.1.0
 "If Day-Of-Week-Mask is not provided this shall be interpreted as every day of the week."
-    text-only
+    default 127
 
 
 ;; RFC 5777's seconds from midnight, 0 the start of the day.

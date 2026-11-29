@@ -1686,11 +1686,11 @@ UE's identity.
 | `absent` | 12: Authorization-Lifetime and Session-Timeout in each of the 6 S6t commands |
 | `equals` | 1: the CIR's Origin-Host, the SCEF-ID of its Monitoring-Event-Configuration |
 | reading the request | 17: the SIA's Service-Data after the SIR's Service-ID, its User-Identifier answering S6n, each holding no two identities, and its Auth-Session-State, Authorization-Lifetime and Session-Timeout answering the MTC-IWF, the CIA's User-Identifier, Number-Of-UEs and IMSI-Group-Id as the CIR's group or flags ask, its Monitoring-Event-Config-Status after a Monitoring-Event-Configuration but for an IMSI Group Id retrieval and its Enhanced-Coverage-Restriction-Data after the query, the NIA's NIDD-Authorization-Response answering the HSS's update, present and holding the IMSI after a success for an MSISDN or an individual UE's External Identifier, its Group-User-Identifier for a group |
-| `default` | 6: Reachability-Type, MONTE-Location-Type, Scheduled-Communication-Time's Time-Of-Day-Start, Type-Of-External-Identifier, Supported-Monitoring-Events, PLMN-ID-Requested |
+| `default` | 7: Reachability-Type, MONTE-Location-Type, Scheduled-Communication-Time's Day-Of-Week-Mask, every day, 127 as RFC 5777 reads it, and Time-Of-Day-Start, Type-Of-External-Identifier, Supported-Monitoring-Events, PLMN-ID-Requested |
 | `values` | 4: Maximum-Number-of-Reports at most one for an SMS reachability or a last known location (clause 8.4.8), Auth-Session-State NO_STATE_MAINTAINED in the SIR and SIA where the S6m/S6n Indicator is set, Service-Result's Vendor-Id 0 or 10415 |
 | `bits` | 16: `only` 12, a flags AVP's NOTE that undefined bits are cleared, Supported-Monitoring-Events' in Release 19 alone; `at-most-one` 4 (Reachability-Type, IMEI-Change, Battery-Indicator's bit 0 against bits 1 and 2) |
 | `members` | 13, each `at-least-one`: User-Identifier not empty, Serving-Node's and Additional-Serving-Node's numbers, the reference IDs of Monitoring-Event-Configuration, AESE-Communication-Pattern and Updated-Network-Configuration, the SCEF's NIDD-Authorization-Request's APN, each Group-User-Identifier's IMSI and MSISDN or External-Identifier, AdditionalIdentifiers, Exclude-Identifiers, Include-Identifiers, Enhanced-Coverage-Restriction's lists |
-| `text-only` | 50, 8 of them Vendor-Specific-Application-Id's in each command and 8 the Supported-Features Vendor-Id |
+| `text-only` | 49, 8 of them Vendor-Specific-Application-Id's in each command and 8 the Supported-Features Vendor-Id |
 
 Clauses 6.1.4 and 8.1.4's session handling and clauses 6.2.2 and 8.2.2's
 Vendor-Specific-Application-Id are read in each of the eight commands as TS
@@ -1747,7 +1747,7 @@ with an incomplete Group User Identifier List"), which node sends a SIR,
 which only the bit itself shows (clauses 5.2.1.3, 5.2.1.4), a request's
 purpose its own AVP's presence tells (AdditionalIdentifiers), and what an
 absent AVP means where that is no value of its own (Reference-ID-Validity-
-Time, Day-Of-Week-Mask, the PLMN lists' Visited-PLMN-Id, an APN-less
+Time, the PLMN lists' Visited-PLMN-Id, an APN-less
 APN-Validity-Time or PDN-Connectivity-Status-Configuration). The rest a
 single message could show but no kind says: External-Identifier's
 identifier, a UE's or a group's of TS 23.003 clauses 19.7.2 and 19.7.3 by
