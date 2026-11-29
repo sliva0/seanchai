@@ -917,7 +917,7 @@ _ELEMENT_NOTES = {
         "element-unmapped": 25,
     },
     "TS29.283": {"element-optional-in-abnf": 6},
-    "TS29.328": {"element-optional-in-abnf": 3, "element-unmapped": 1},
+    "TS29.328": {"element-optional-in-abnf": 3},
     "TS29.330": {"element-not-in-command": 1, "element-optional-in-abnf": 3},
     "TS29.336": {"element-not-in-command": 1},
     "TS29.337": {"element-not-in-command": 3},

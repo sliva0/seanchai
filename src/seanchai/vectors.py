@@ -1350,7 +1350,34 @@ class _Builder:
                     for held in [n for n in nodes if n.avp.name == name]:
                         if held.avp.data_type not in _FIXED:
                             raise _Unbuildable(f"{name} holds no integer to set")
-                        held.payload = _integer(held.avp.data_type, rule.values[0])
+                        # The first value its own value rules keep: TS 29.328's
+                        # PUR, its Data-Reference one an External Identifier's
+                        # key admits (table 7.1.1) and Sh-Update allows (7.6.1).
+                        own = _value_rules(
+                            self.rules_for(
+                                held.avp,
+                                scope,
+                                held.member.name if held.member else held.avp.name,
+                            )
+                        )
+                        codec = _codec_of(own)
+                        chosen = next(
+                            (
+                                value
+                                for value in rule.values
+                                if all(
+                                    _holds(
+                                        each,
+                                        _integer(held.avp.data_type, value),
+                                        held.avp.data_type,
+                                        codec,
+                                    )
+                                    for each in own
+                                )
+                            ),
+                            rule.values[0],
+                        )
+                        held.payload = _integer(held.avp.data_type, chosen)
                 elif kind == "occurs":
                     self.recount(scope, nodes, name, each, rule)
                 elif kind in ("present-if", "present"):
@@ -2697,6 +2724,14 @@ class _Negatives:
                         # and in APN-Configuration).
                         target, _ = list(self.each_node(trial))[index]
                         target.payload = payload
+                        if any(n is target for n in trial.nodes):
+                            # The optional AVPs an `absent-if` or `excludes`
+                            # keeps out beside the value left out: TS 29.328's
+                            # UDA, its User-Data a success's alone (clause
+                            # 6.1.1.1), beside a Result-Code TS 29.329 refuses.
+                            self.drop_kept_out(
+                                trial.nodes, self.scope, name, rule, trial
+                            )
                         if self.builder.broken(self.scope, trial.nodes, trial.asked):
                             # Every value breaking it breaks a predicate on a
                             # path to it too.
@@ -3274,10 +3309,10 @@ class _Negatives:
                             self.builder.avps[member.avp], scope, member, False, ()
                         )
                     )
-                if rule.kind not in ("present-if", "present"):
-                    self.drop_kept_out(
-                        nodes, scope, name, rule, message if top else None
-                    )
+                # A present-if's conditions keep other AVPs out too: RFC
+                # 6733's Failed-AVP present-if an error's Result-Code, beside
+                # TS 29.328's UDA's User-Data, a success's alone.
+                self.drop_kept_out(nodes, scope, name, rule, message if top else None)
             else:  # requires
                 assert member is not None
                 if not subject:
@@ -3295,6 +3330,7 @@ class _Negatives:
                     for conjunction in rule.conditions
                 ):
                     return "its conditions cannot be made to fail"
+                self.drop_kept_out(nodes, scope, name, rule, message if top else None)
             # The rules reading the request too, which the plugin holds the
             # answer to where the capture has it.
             if top and not message.error_bit and self.protocol_error(nodes):
@@ -4040,6 +4076,15 @@ class _Negatives:
             ]
             if not others:
                 return False
+            # Of those, the first breaking no other predicate of the run that
+            # held before: TS 29.328's UDR, its Data-Reference no
+            # LocationInformation but one an External Identifier's access key
+            # admits (table 7.1.1).
+            before = {(n, k) for n, k, _ in self.builder.broken(scope, nodes)}
+            for value in others:
+                node.payload = _integer(node.avp.data_type, value)
+                if {(n, k) for n, k, _ in self.builder.broken(scope, nodes)} <= before:
+                    return True
             node.payload = _integer(node.avp.data_type, others[0])
             return True
         bit = self.builder.values.bit(node.avp, condition.bit)

@@ -1830,3 +1830,53 @@ def test_two_rules_on_one_avp_are_each_broken_beside_the_other_kept(built):
         built_ids
     )
     assert not [s for s in cx.skipped if s.command == "16777216/SAA" and s.what == what]
+
+
+@pytest.fixture(scope="module")
+def sh(built):
+    return _vectors(built, 16777217)
+
+
+def test_a_negative_leaves_out_what_its_breaking_keeps_out(sh):
+    """TS 29.328 has a UDA's User-Data a success's alone (clause 6.1.1.1):
+    the UDA's negative giving Result-Code a code TS 29.329's clause 6.2
+    refuses, and the one leaving out the Failed-AVP RFC 6733 holds to an
+    error's answer, leave the User-Data out too, breaking their own rule
+    alone."""
+    found = {v.id: v for v in sh.vectors}
+    for what in (
+        "constraint-exclude/Result-Code/6.2",
+        "constraint-present-if/Failed-AVP/7.1.5",
+    ):
+        vector = found[f"16777217/UDA/negative/{what}"]
+        assert "User-Data" not in {node.name for node in vector.tree}
+
+
+def test_a_condition_made_to_fail_takes_a_value_breaking_nothing_else(sh):
+    """A UDR's Serving-Node-Indication stands beside a LocationInformation
+    Data-Reference alone (TS 29.328 clause 7.2B), and an External
+    Identifier's Data-Reference is one table 7.6.1 gives it a key for
+    (table 7.1.1): the negative's Data-Reference is none of the two's
+    refused values, so that it breaks the one rule."""
+    vector = next(
+        v
+        for v in sh.vectors
+        if v.id
+        == "16777217/UDR/negative/constraint-requires/Serving-Node-Indication/7.2B"
+    )
+    assert vector.expected == (
+        vectors.Expected(rule="constraint-requires", severity="note"),
+    )
+
+
+def test_a_value_a_values_rule_gives_keeps_the_avps_other_rules(sh):
+    """A PUR's Data-Reference is one an External Identifier's key admits
+    (TS 29.328 table 7.1.1) and one table 7.6.1 lets Sh-Update update: the
+    maximal PUR, whose User-Identity holds an External Identifier, asks for
+    SMSRegistrationInfo (24), the first of the values rule's both allow."""
+    maximal = next(v for v in sh.vectors if v.id == "16777217/PUR/maximal")
+    assert {
+        int(node.data or "", 16)
+        for node in maximal.tree
+        if node.name == "Data-Reference"
+    } == {24}

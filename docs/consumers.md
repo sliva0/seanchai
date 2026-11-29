@@ -537,7 +537,15 @@ likewise, TS 29.229's Integrity-Key, 16 octets wherever read, and TS
 AVP, which placing the AVP to keep or break one would break both, are built
 with the other's conditions made to hold: TS 29.229's SAA, its
 SCSCF-Restoration-Info requiring IMSRestorationInd in its own
-Supported-Features and in the SAR's (clause 7.2). A bit no
+Supported-Features and in the SAR's (clause 7.2). A negative leaves out
+the optional AVPs an `absent-if` or `excludes` keeps out once it is broken,
+a `present-if`'s, a `requires`' or a value rule's too: TS 29.328's UDA, its
+User-Data a success's alone, beside a Result-Code TS 29.329 refuses or no
+Failed-AVP. A condition made to fail takes, of the values it may, the first
+breaking no other rule, and a `values` rule mended gives the first of its
+values the AVP's own value rules keep: TS 29.328's UDR, its Data-Reference
+no LocationInformation but one an External Identifier's key admits, and its
+PUR's one Sh-Update may update too. A bit no
 document names is set where a `bits only` rule leaves it out, as the table
 does, only where no other flags AVP of the command takes it, the negative
 expecting that rule's note too: the UAR-Flags of Cx's UAR, the one flags AVP

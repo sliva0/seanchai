@@ -830,7 +830,10 @@ bandwidths alone.
 TS 29.329 V19.1.0 is read completely: every AVP clause of clause 6.3, the
 notes under the commands of clause 6.1, clause 6.2's sentence on its
 result codes and clause 7.1's features. Its commands' information-element
-tables and its procedures are TS 29.328's, whose clauses are not read here.
+tables and its procedures are TS 29.328's, read in its own file
+([below](#ts-29328)), whose blocks on the commands hold on this document's
+prints beside its own ([Precedence](#precedence)); none says exactly what
+one of these says.
 Clause 8, the Sh-ee application Release 19 adds, is left out of the
 extraction as unfinished (`edits/sources/TS29.329.toml`: its application id
 "xx1" under an Editor's Note, command codes TS 29.230 table 5.1/1 gives
@@ -885,6 +888,129 @@ is not sent; Server-Name's "SIP-URL", for which no codec exists; User-Data's
 Sh-Data XML, which the element registry names and checks nothing of, no
 shape reading an XML schema; and table 6.3/2's note on a receiver not
 understanding an AVP with the M bit, which is the base protocol's.
+
+## TS 29.328
+
+TS 29.328 V19.2.0 is read for Sh: the information-element tables of clause
+6.1's procedures (tables 6.1.1.1 to 6.1.4.2), every row stating a condition
+or a value, C, O or M, the procedure clauses (6.1.1.1, 6.1.2.1, 6.1.3.1,
+6.1.4.1) for what they state of one message, clause 6.2's AS permissions,
+and clause 7's descriptions of the elements, table 7.1.1's User Identity
+content and table 7.6.1's data references, access keys and operations among
+them. Release 18's copy, V18.2.0, prints every sentence read but table
+7.6.1's ASRegistrationInfo (36), which Release 19 adds: of the 55 blocks
+each copy holds 53, a UDR's and an SNR's operations read in a block per
+release. Clause 6.6, Sh-ee, is left out of the extraction
+(`edits/sources/TS29.328.toml`), its tables describing TS 29.329's clause 8
+commands, which the corpus does not hold, and the elements of clauses 7.24
+to 7.39 Sh-ee alone uses are read with it, not at all.
+
+The document prints no command: its tables describe TS 29.329's, as each
+procedure's "mapped to the commands ... in the Diameter application
+specified in 3GPP TS 29.329" says (`; From: TS29.329`). It is TS 29.329's
+companion ([Precedence](#precedence)), as TS 29.228 is TS 29.229's: a
+block's `; Command:` names TS 29.329's command and holds on its print, and
+a block with no scope reaches no message, so what one message cannot show
+is `text-only` there, on the AVP at its table's clause.
+
+| | |
+|---|---|
+| information-element rows | 60 in 8 tables (6.1.1.1 to 6.1.4.2), and table 7.1.1's 3 |
+| procedure clauses (6.1.1.1, 6.1.2.1, 6.1.3.1, 6.1.4.1) | the keys a request carries for what it asks, and what an answer holds beside its result |
+| clause 7's elements (7.1, 7.2B, 7.6, 7.6.2, 7.19, 7.20) | table 7.1.1's identities, table 7.6.1's operations, access keys and notes, Identity-Set's absence, the location-only elements and UDR-Flags' bits |
+| blocks | 55: 38 on a TS 29.329 command, 17 with no scope |
+| readings | 62: 42 rules, 20 `text-only` (2 of them in a command's block) |
+
+| Rules | |
+|---|---|
+| `exclude` | 5: the Data-References table 7.6.1 lets no Sh-Pull (UDR), Sh-Update (PUR) or Sh-Subs-Notif (SNR) use, Reserved (20) among them, a UDR's and an SNR's block per release |
+| `values` | 7: the UDR's, PUR's and SNR's Data-Reference one table 7.6.1's access key admits beside an MSISDN, and beside an External Identifier; the UDR's Local-Time-Zone-Indication LOCAL_TIME_ZONE_WITH_LOCATION_INFO_REQUESTED with an active location retrieval (Note 10) |
+| `present-if` | 12: by the request's Data-Reference, the UDR's Current-Location and Requested-Domain for location and user state, the UDR's and SNR's Service-Indication for repository data, Server-Name for initial filter criteria and DSAI, DSAI-Tag for DSAI, the SNR's Identity-Set for IMS public identities and One-Time-Notification for UE reachability for IP |
+| `requires` | 8: each answer's Experimental-Result the 3GPP Vendor-Id, the UDR's Serving-Node-Indication and Local-Time-Zone-Indication beside LocationInformation, Serving-Node-Indication beside no active location retrieval (Note 6), Requested-Nodes beside the PS domain (Note 7) |
+| `excludes` | 6: Wildcarded-Public-Identity and Wildcarded-IMPU not together in each request, UDR-Flags' two bits only where CS or PS location information is asked |
+| `absent-if` | 2: the UDA's and SNA's User-Data a success's alone |
+| `default` | 2: Identity-Set ALL_IDENTITIES in the UDR and SNR |
+| `text-only` | 20 |
+
+On TS 29.329's commands:
+
+| Command | AVP | Clause | Rules |
+|---|---|---|---|
+| UDR, PUR, SNR, PNR | Wildcarded-Public-Identity | 6.1.x (tables) | `excludes Wildcarded-IMPU` |
+| UDA, PUA, SNA, PNA | Experimental-Result | 6.1.x (Result rows) | `requires Experimental-Result/Vendor-Id = 10415` |
+| UDR | Current-Location | 6.1.1 | present with LocationInformation |
+| UDR, SNR | Service-Indication, Server-Name, DSAI-Tag | 6.1.1.1, 6.1.3.1 | present with RepositoryData, InitialFilterCriteria, DSAI |
+| UDA, SNA | User-Data | 6.1.1.1, 6.1.3.1 | `absent-if not Result-Code = DIAMETER_SUCCESS` |
+| SNR | Identity-Set, One-Time-Notification | 6.1.3 | present with IMSPublicIdentity, UEReachabilityForIP |
+| UDR, PUR, SNR | Data-Reference | 7.1, 7.6 | by the identity's access key, and the operation's |
+| UDR, SNR | Server-Name | 7.6 | present with DSAI, its access key |
+| UDR | Requested-Domain | 7.6 | present with LocationInformation or UserState |
+| UDR | Serving-Node-Indication, Requested-Nodes, Local-Time-Zone-Indication | 7.2B, 7.6, 7.19 | beside LocationInformation, no active retrieval, the PS domain |
+| UDR, SNR | Identity-Set | 7.6.2 | `default ALL_IDENTITIES` |
+| UDR | UDR-Flags | 7.20 | each bit beside the location information it is for |
+
+Table 7.6.1's Operations are "the only ones allowed to be used with this
+Data Ref value", so a UDR asks for none of UEReachabilityForIP (25) and
+Release 19's ASRegistrationInfo (36), a PUR updates only RepositoryData,
+PSIActivation, DSAI, SMSRegistrationInfo, STN-SR and ASRegistrationInfo, and
+an SNR subscribes to none of location and user state, MSISDN, SMS
+registration, T-ADS, STN-SR, CSRN, reference location, IMSI and Release
+19's ASRegistrationInfo; Reserved
+(20) lists none, and is refused in each. Its access keys are read where
+table 7.1.1 and the procedures point at them: "the MSISDN AVP shall be
+included ... only for allowed Data References as described in Table
+7.6.1", a `values` rule on Data-Reference beside an MSISDN or an External
+Identifier, a Public Identity, which every key but Reserved's names, needing
+none; Requested Domain, unbracketed in LocationInformation's and
+UserState's keys, and Application Server Name in DSAI's, as `present-if`.
+Clause 6's "If those conditions are not fulfilled, the Information Element
+shall be absent" is not read into every C row: the clause has a receiver
+ignore such an element, "it shall not cause an application error". The
+Result rows are read as TS 29.228's ([above](#ts-29228)): Result-Code with
+no scope, Experimental-Result in the answer. An answer's User-Data is a
+success's: each procedure stops at an error before the step including the
+data, and DIAMETER_UNABLE_TO_COMPLY stops it too. "Only applicable",
+TS 29.329's reading of One-Time-Notification, is read so here (clauses
+7.2B and 7.19, table 7.6.1's Note 7); "not applicable", with no "only", is
+not (Send-Data-Indication's one-time subscriptions, Identity-Set's values,
+Note 9).
+
+Left `text-only`, as one message cannot show them: what the HSS holds and
+the AS may read (the UDA's User-Data where the data exists, the Notif-Eff
+feature's absent data), what both nodes support (the PUA's
+Repository-Data-ID and Data-Reference of a failed update), an earlier
+exchange (the PNR's User-Name only where the subscription's request held
+the Private Identity, Note 5's Private Identity of a procedure), the
+"should" rows and sentences (the UDR's Identity-Set, the SNA's User-Data
+and Expiry-Time), the User-Data's XML (Sequence Numbers, Service Indications
+in an Sh-Update and an Sh-Notif), the Server-Name the requesting AS's own
+SIP URL, and the PNA's result codes table 6.1.4.1.1 lists, which are not
+all a PNA may carry: clause 6 has a receiver answer DIAMETER_MISSING_AVP
+and DIAMETER_AVP_NOT_ALLOWED, and an agent answers with the base
+protocol's errors.
+
+The document disagrees with itself in a few places. Table 6.1.3.1 prints
+the SNR's One-Time-Notification "One-Time- Notification", which
+`edits/corrections/TS29.328.py` corrects to the AVP's name. Table 7.6.1's
+Note 9 has the Private Identity "not applicable as additional access key"
+beside an External Identifier, where step 2a of clauses 6.1.1.1, 6.1.2.1
+and 6.1.3.1 checks one received with an External Identifier, so it is
+`text-only`. Clause 6.1.4.1 calls its result codes "Table 6.1.4.1", the
+Sh-Notif's elements, for table 6.1.4.1.1; table 6.1.1.2 maps the UDA's
+Result to "Experimental_Result"; table 6.1.1.1's UDR Flags row points at
+"7.x"; and Annex D names its schema file ShDataType_Rel15.xsd, where
+Release 19 attaches ShDataType_Rel19.xsd. Left unread: clause 6's
+categories, its derivation of a Public Identity's canonical form and its
+handling of unknown result codes, a receiver's; the procedures' result
+codes, what the HSS answers after its checks of the permissions list, the
+user, the identities and the data; the "may" rows and sentences (an
+answer's Wildcarded PSI and Wildcarded IMPU, the UDR's
+Call-Reference-Info for CSRN); clause 6.2's permissions beyond table 7.6.1,
+the operator's to restrict; clause 6.5's SLF and proxy routing; clause 7.6's
+XML elements and clause 7.14's DSAI; and Annexes A to J, the mapping
+tables, the message flows, the UML model and schema of the data, T-ADS,
+overload, data sharing, DRMP and load control, which describe the data or
+what a node does.
 
 ## TS 29.273
 
