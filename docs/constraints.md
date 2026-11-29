@@ -3119,6 +3119,46 @@ messages" and lets it leave the report out while its Load value holds, so
 an answer may carry none; the note is read as at most one, which no kind
 counting the Loads of one Load-Type expresses, so it is `text-only`.
 
+## RFC 8582
+
+RFC 8582 adds the rate abatement algorithm to RFC 7683's overload control:
+the OLR_RATE_ALGORITHM bit of OC-Feature-Vector (section 7.1.1, a bit the
+extractor reads as RFC 8582's bits table) and OC-Maximum-Rate within OC-OLR
+(section 7.2). It defines no command and is built on RFC 7683 and RFC 8581
+(`; Bases:`), so its blocks within OC-OLR hold in RFC 7683's print, the one
+the applications re-use, as RFC 8581's do
+([above](#rfc-7683-rfc-8581-rfc-8583-and-rfc-7944)), and the dictionary of
+an application holds OC-Maximum-Rate, which only that print's `* [ AVP ]`
+admits, so that the plugin tells it by its code
+([consumers.md](consumers.md#the-dictionary)). Sections 4 to 8 are read. An
+RFC has one edition, so no block names `; Versions:`.
+
+| | |
+|---|---|
+| sections read | 4 to 8 |
+| blocks | 3: 2 within OC-OLR, 1 on an AVP wherever read |
+| readings | 3: 1 rule, 2 `text-only` |
+
+An OC-OLR holding an OC-Maximum-Rate is a rate report, the AVP the rate
+algorithm's alone (section 7.2.1), so that section 6.5's "the
+OC-Reduction-Percentage AVP MUST NOT be included" is read as `excludes
+OC-Reduction-Percentage` on it; that a rate report includes one is not, no
+member of the OC-OLR telling a rate report without it. The algorithm a
+reporting node selected is its answer's OC-Supported-Features' or, for a
+peer report, OC-Peer-Algo's, beside the OC-OLR, which a block within it
+does not see: its OC-Maximum-Rate (section 6.1) is `text-only`, and so is
+the OC-OLR a reporting node in overload "SHOULD" include (section 6.5), its
+OCS's. Section 5's reacting node indicating both the loss and the rate
+algorithm in OC-Feature-Vector, and a reporting node selecting one, read no
+block: the file holds neither OC-Supported-Features nor OC-Feature-Vector,
+only the bit, and a vector's scope would tell no request's from an
+answer's, an answer's rate bit alone being its selection (RFC 7683 section
+5.1.2). Section 6.3 names OC-Supported-Features "OC-Supporting-Features".
+Left unread: the OCS entries and their maintenance (sections 6.1 to 6.4),
+the reacting node's throttling (section 6.6) and section 8's algorithm, what
+a node does; section 4's report types, RFC 7683's and RFC 8581's; and
+section 9's IANA assignment.
+
 ## RFC 5447, RFC 5777, RFC 5778 and RFC 5779
 
 RFC 5447's MIP6-Agent-Info, MIP6-Home-Link-Prefix and MIP6-Feature-Vector,

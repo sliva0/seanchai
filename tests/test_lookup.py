@@ -402,9 +402,11 @@ def test_a_cited_reading_is_what_the_citing_documents_commands_name(tmp_path):
 
 def test_an_application_keeps_what_its_commands_and_error_answers_use(tmp_path, built):
     """TS 29.229 clause 7.3.1's `<answer-message>`, and 3GPP2 X.S0013-006's,
-    whose Cx shares the id, and the AVPs a command's constraints name that
+    whose Cx shares the id, the AVPs a command's constraints name that
     its body admits through `* [ AVP ]`: RFC 6733's Redirect-Host and
-    Redirect-Max-Cache-Time, which the rules on every answer name."""
+    Redirect-Max-Cache-Time, which the rules on every answer name, and the
+    members a block within a grouped AVP reached names that no body prints:
+    RFC 8581's OC-Peer-Algo within RFC 7683's OC-Supported-Features."""
     used = set()
     for application in built.applications(application_id=16777216):
         answer = built.answer_message(application.reference)
@@ -421,10 +423,17 @@ def test_an_application_keeps_what_its_commands_and_error_answers_use(tmp_path, 
                         used.add(found.identity)
 
     data = _dictionary(tmp_path, "--application", "16777216")
+    named = {
+        found.identity
+        for each in data["constraints"]
+        if each["within"] is not None
+        and (found := built.resolve(each["reference"], each["avp"])) is not None
+    }
 
     assert data["application_ids"] == [16777216]
     assert {a["application_id"] for a in data["applications"]} == {16777216}
-    assert {(a["vendor_id"], a["code"]) for a in data["avps"]} == used
+    assert {(a["vendor_id"], a["code"]) for a in data["avps"]} == used | named
+    assert (0, 648) in named - used
     _assert_resolves(data)
 
 

@@ -1329,7 +1329,10 @@ def test_the_base_protocols_rules_on_every_answer_hold_in_each(built):
     broken = collections.Counter(
         v.id.split("/negative/")[1]
         for v in s6a.vectors
-        if v.kind == "negative" and v.id.endswith(("/6.2", "/6.5", "/6.6", "/7.1.5"))
+        if v.kind == "negative"
+        and v.breaks is not None
+        and v.breaks.reference == "RFC6733"
+        and v.id.endswith(("/6.2", "/6.5", "/6.6", "/7.1.5"))
     )
     assert set(broken) >= {
         "constraint-absent/Destination-Host/6.5",
@@ -1956,3 +1959,21 @@ def test_a_negative_whose_result_code_its_application_names_not_is_skipped(built
     ]
     assert skipped
     assert skipped[0].reason == vectors._UNNAMED_CODE
+
+
+def test_a_member_only_the_wildcard_admits_is_broken_within_its_grouped_avp(s6a):
+    """RFC 8582's OC-Maximum-Rate excludes an OC-Reduction-Percentage within
+    an OC-OLR (section 6.5), which RFC 7683's body, the one S6a re-uses,
+    admits only through its `* [ AVP ]`: a negative of S6a's answers holds
+    both in its OC-OLR, breaking that rule alone."""
+    negative = next(
+        v
+        for v in s6a.vectors
+        if v.id.endswith("/negative/constraint-excludes/OC-Maximum-Rate/6.5")
+    )
+    assert negative.expected == (
+        vectors.Expected(rule="constraint-excludes", severity="note"),
+    )
+    olr = next(node for node in negative.tree if node.name == "OC-OLR")
+    names = {child.name for child in olr.children or ()}
+    assert {"OC-Maximum-Rate", "OC-Reduction-Percentage"} <= names

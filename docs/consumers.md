@@ -299,7 +299,11 @@ conflicts[]        vendor_id, code, defining, fields, obsolete,
   application whose messages it holds in, where it holds in one only, which
   a dictionary of other applications leaves out), each naming the readings
   carrying it in `avp_ids`: the AVP's own, or the grouped AVP's. A command's
-  `constraints` are its members', `avp_ids` the members of that name.
+  `constraints` are its members', `avp_ids` the members of that name. A
+  member a block within a grouped AVP the output reaches names, and no body
+  it reaches prints, is among `avps`, its document's reading: RFC 8582's
+  OC-Maximum-Rate within RFC 7683's OC-OLR, which every application's
+  OC-OLR admits through its `* [ AVP ]`.
   `interpreted` is always true: a person read them in the clause's prose
   ([below](#interpreted-constraints)); `quoted_from_pdf` is true for a hand
   transcription's, its quotes held to the text of the PDF the document was
@@ -599,8 +603,10 @@ Acct-Application-Id, at the top or within Vendor-Specific-Application-Id,
 holds the message's own application's id where its rules allow it, as ETSI
 TS 183 017 clause 7 holds Gq's commands to 16777222, so that no other print
 of the command reads it as broken. An AVP a predicate wants
-present that only `* [ AVP ]` admits is built as the predicate's reading
-reads it, which the plugin holds it to (TS 32.299's CCA, its
+present, or keeps out beside another, that only `* [ AVP ]` admits is built
+as the predicate's reading reads it, which the plugin holds it to (RFC
+8582's OC-Maximum-Rate within RFC 7683's OC-OLR, excluding an
+OC-Reduction-Percentage, section 6.5) (TS 32.299's CCA, its
 Supported-Features after an initial request it answers with
 DIAMETER_ERROR_FEATURE_UNSUPPORTED); where the body admits no such AVP the
 command is listed in `skipped`. A command a

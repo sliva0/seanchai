@@ -3288,7 +3288,16 @@ class _Negatives:
             # A `present-if` is broken by the AVP's absence, which needs no
             # member to leave out (RFC 6733 section 7.1.5's Failed-AVP in an
             # answer leaving it to its `* [ AVP ]`).
-            if member is None and rule.kind not in ("present-if", "present"):
+            # One the body admits only through its `* [ AVP ]` is built from
+            # the reading the plugin holds it to: RFC 8582's OC-Maximum-Rate
+            # within RFC 7683's OC-OLR, excluding an OC-Reduction-Percentage
+            # (section 6.5).
+            identifier = self.builder.admitted(scope, member, each)
+            if (
+                member is None
+                and rule.kind not in ("present-if", "present")
+                and identifier is None
+            ):
                 return "the body admits the AVP only through * [ AVP ]"
             subject = [n for n in nodes if n.avp.name == name]
             if len(subject) > 1 and member is not None and member.min_occurs <= 1:
@@ -3311,28 +3320,32 @@ class _Negatives:
                     # Making a condition on a path into the subject hold
                     # placed it (TS 29.272's AMBR, excluded with both its
                     # bandwidths 0).
-                    assert member is not None
-                    if member.avp is None:
+                    if identifier is None:
                         return "the corpus cannot complete the AVP"
-                    nodes.append(
-                        self.builder.avp(
-                            self.builder.avps[member.avp], scope, member, False, ()
+                    try:
+                        nodes.append(
+                            self.builder.avp(
+                                self.builder.avps[identifier], scope, member, False, ()
+                            )
                         )
-                    )
+                    except _Unbuildable:
+                        return "the corpus cannot complete the AVP"
                 # A present-if's conditions keep other AVPs out too: RFC
                 # 6733's Failed-AVP present-if an error's Result-Code, beside
                 # TS 29.328's UDA's User-Data, a success's alone.
                 self.drop_kept_out(nodes, scope, name, rule, message if top else None)
             else:  # requires
-                assert member is not None
                 if not subject:
-                    if member.avp is None:
+                    if identifier is None:
                         return "the corpus cannot complete the AVP"
-                    nodes.append(
-                        self.builder.avp(
-                            self.builder.avps[member.avp], scope, member, False, ()
+                    try:
+                        nodes.append(
+                            self.builder.avp(
+                                self.builder.avps[identifier], scope, member, False, ()
+                            )
                         )
-                    )
+                    except _Unbuildable:
+                        return "the corpus cannot complete the AVP"
                 if top:
                     self.keep_beside(message, name, rule)
                 if not all(

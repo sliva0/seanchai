@@ -568,3 +568,15 @@ def test_a_features_name_stands_for_its_bit_in_the_constraints_application(built
         return dictionary.feature_bit(whole, constraint, (listed, condition), condition)
 
     assert (bit(16777265), bit(16777272), bit(None)) == (3, 0, None)
+
+
+def test_an_extensions_member_a_block_names_is_held(s6a_and_cx):
+    """RFC 8582's OC-Maximum-Rate, which no body S6a or Cx reaches prints,
+    is one RFC 8582's block within RFC 7683's OC-OLR names (section 6.5),
+    the OC-OLR's `* [ AVP ]` admitting it: the dictionary holds it, so that
+    a checker tells the member by its code."""
+    assert "0:670" in {avp.id for avp in s6a_and_cx.avps}
+    assert any(
+        each.avp == "OC-Maximum-Rate" and each.within == "OC-OLR"
+        for each in s6a_and_cx.constraints
+    )

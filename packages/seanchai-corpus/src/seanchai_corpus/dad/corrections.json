@@ -31916,6 +31916,18 @@
   },
   "rfc8582": {
    "edits": {
+    "RFC8582.dadx#oc-maximum-rate-no-reduction-percentage": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.5: 'When sending an Overload report for the rate algorithm, the OC-Maximum-Rate AVP MUST be included in the OC-OLR AVP and the OC-Reduction-Percentage AVP MUST NOT be included.'"
+    },
+    "RFC8582.dadx#oc-maximum-rate-selected": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.1: 'A reporting node that has selected the rate abatement algorithm MUST indicate the rate requested to be applied by DOIC reacting nodes in the OC-Maximum-Rate AVP included in the OC-OLR AVP.'"
+    },
+    "RFC8582.dadx#oc-olr-rate-report": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.5: 'When in an overload condition with rate selected as the overload abatement algorithm and when handling a request that contained an OC-Supported-Features AVP that indicated support for the rate abatement algorithm, a reporting node SHOULD include an OC-OLR AVP for the rate algorithm using the parameters stored in the reporting-node OCS for the target of the Overload report.'"
+    },
     "RFC8582.py#bases-rfc7683-rfc8581": {
      "kind": "correction",
      "reason": "the OC-OLR extension references RFC 7683's OC- AVP family and RFC 8581's SourceID, which this document extends rather than re-declares"

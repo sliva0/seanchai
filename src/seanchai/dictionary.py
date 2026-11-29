@@ -1477,6 +1477,19 @@ def build(
                     constraints.add(each)
             for hole in built.holes(reference, version=version):
                 builder.holes.setdefault(_hole_id(hole), hole)
+    # A member a block within a grouped AVP met names, which no body reached
+    # holds: an extension's AVP the grouped body admits only through its
+    # `* [ AVP ]`, held so that a checker tells it by its code (RFC 8582's
+    # OC-Maximum-Rate within RFC 7683's OC-OLR, section 6.5).
+    names = {avp.name for avp in builder.readings}
+    for each in [c for c in constraints.met if c.within is not None]:
+        if each.avp in names:
+            continue
+        own = built.resolve(each.reference, each.avp, version=each.version)
+        if own is not None:
+            builder.hold((own,))
+            names.add(own.name)
+            constraints.reading(own)
     if strict and builder.holes:
         raise HoleError([builder.holes[each] for each in sorted(builder.holes)])
     builder.number()

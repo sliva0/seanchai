@@ -1,0 +1,46 @@
+; Interprets: RFC 8582
+;; What RFC 8582's clauses state in prose about an AVP's value or presence,
+;; read by hand and pinned to the sentences read (docs/constraints.md), in
+;; clause order. The document defines no command and extends RFC 7683's
+;; OC-Supported-Features and OC-OLR, built on RFC 7683 and RFC 8581
+;; (`; Bases:`): a block within OC-OLR or OC-Supported-Features holds in
+;; RFC 7683's print, the one the applications re-use, as RFC 8581's do
+;; (docs/constraints.md, Precedence), and a `; Messages:` block would
+;; reach no application, each built on RFC 6733 alone. Which algorithm a
+;; reporting node selected, and whether a vector is a request's or an
+;; answer's, the grouped AVP's scope does not show, so a rule resting on
+;; them is `text-only`.
+
+
+;; The algorithm selected is the answer's OC-Supported-Features', or for a
+;; peer report its OC-Peer-Algo's, beside the OC-OLR, which a block within
+;; OC-OLR does not see.
+; Type: Interpreted Constraints
+; Id: oc-maximum-rate-selected
+; AVP: OC-Maximum-Rate
+; Within: OC-OLR
+; Section: 6.1
+"A reporting node that has selected the rate abatement algorithm MUST indicate the rate requested to be applied by DOIC reacting nodes in the OC-Maximum-Rate AVP included in the OC-OLR AVP."
+    text-only
+
+
+;; The reporting node's overload, its OCS and what the request announced.
+; Type: Interpreted Constraints
+; Id: oc-olr-rate-report
+; AVP: OC-OLR
+; Section: 6.5
+"When in an overload condition with rate selected as the overload abatement algorithm and when handling a request that contained an OC-Supported-Features AVP that indicated support for the rate abatement algorithm, a reporting node SHOULD include an OC-OLR AVP for the rate algorithm using the parameters stored in the reporting-node OCS for the target of the Overload report."
+    text-only
+
+
+;; An OC-OLR holding an OC-Maximum-Rate is a rate report, the AVP the
+;; rate algorithm's alone (section 7.2.1), so it holds no
+;; OC-Reduction-Percentage; a rate report without one, which nothing in
+;; the OC-OLR shows a rate report, is not read.
+; Type: Interpreted Constraints
+; Id: oc-maximum-rate-no-reduction-percentage
+; AVP: OC-Maximum-Rate
+; Within: OC-OLR
+; Section: 6.5
+"When sending an Overload report for the rate algorithm, the OC-Maximum-Rate AVP MUST be included in the OC-OLR AVP and the OC-Reduction-Percentage AVP MUST NOT be included."
+    excludes OC-Reduction-Percentage
