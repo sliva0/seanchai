@@ -60,15 +60,18 @@ def test_every_command_gets_valid_and_negative_vectors_in_a_fixed_order(s6a, bui
         } == commands
     negative = [v for v in s6a.vectors if v.kind == "negative"]
     # One finding each, but a Result-Code holding one of TS 29.272's own
-    # codes (clause 7.4.3), which no Result-Code table names either.
+    # codes (clause 7.4.3), which no Result-Code table names either, and one
+    # of each block holding the rule word for word (RFC 8581's SourceID
+    # within OC-OLR, sections 6.2.4 and 7.2).
     assert all(
         v.breaks is not None
         and (
-            len(v.expected) == 1
+            len({e.rule for e in v.expected}) == 1
             or [e.rule for e in v.expected] == ["constraint-exclude", "result-code"]
         )
         for v in negative
     )
+    assert any(len(v.expected) == 2 and "/SourceID/" in v.id for v in negative)
     assert all(
         not v.expected and v.breaks is None for v in s6a.vectors if v.kind != "negative"
     )
@@ -601,6 +604,24 @@ _ASKED = """\
 
 
 ; Type: Interpreted Constraints
+; AVP: Example-Must
+; Command: Example-Request
+; Section: 6.3.13
+; Versions: 19.0.0
+"Its own clause says so again."
+    present
+
+
+; Type: Interpreted Constraints
+; AVP: Example-Report
+; Command: Example-Answer
+; Section: 6.3.4
+; Versions: 19.0.0
+"Its own clause says so again."
+    present-if request/Example-Flags bit 0
+
+
+; Type: Interpreted Constraints
 ; AVP: Example-Many
 ; Command: Example-Request
 ; Section: 6.1.1
@@ -795,8 +816,10 @@ def test_an_answer_reading_its_request_is_sent_with_it(asked):
         valid = paired[f"16777999/EXA/maximal/request/{kind}/{name}/6.1.2"]
         broken = paired[f"16777999/EXA/negative/constraint-{kind}/{name}/6.1.2"]
         assert valid.expected == ()
-        assert broken.expected == (
-            vectors.Expected(rule=f"constraint-{kind}", severity="note"),
+        twice = 2 if name == "Example-Report" else 1
+        assert (
+            broken.expected
+            == (vectors.Expected(rule=f"constraint-{kind}", severity="note"),) * twice
         )
     # A predicate of a grouped AVP's scope, broken in the answer's Ex-Pair.
     (count,) = [
@@ -813,9 +836,24 @@ def test_an_answer_reading_its_request_is_sent_with_it(asked):
     assert never.tree[-1].name == "Example-Never"
     # An AVP the body prints optional, which a rule makes present: in every
     # valid request, and left out of one negative.
-    (must,) = [v for v in found.vectors if "/constraint-present/" in v.id]
-    assert must.id == "16777999/EXR/negative/constraint-present/Example-Must/6.1.1"
-    assert not any(node.name == "Example-Must" for node in must.tree)
+    must = [v for v in found.vectors if "/constraint-present/" in v.id]
+    assert [v.id for v in must] == [
+        "16777999/EXR/negative/constraint-present/Example-Must/6.1.1",
+        "16777999/EXR/negative/constraint-present/Example-Must/6.3.13",
+    ]
+    # Two blocks' rules word for word, which no message breaks apart: each
+    # negative expects both, and so does an answer's against its request.
+    for vector in must:
+        assert not any(node.name == "Example-Must" for node in vector.tree)
+        assert (
+            vector.expected
+            == (vectors.Expected(rule="constraint-present", severity="note"),) * 2
+        )
+    report = paired["16777999/EXA/negative/constraint-present-if/Example-Report/6.3.4"]
+    assert (
+        report.expected
+        == (vectors.Expected(rule="constraint-present-if", severity="note"),) * 2
+    )
     requests = [v for v in found.vectors if v.is_request and not v.expected]
     assert requests and all(
         any(node.name == "Example-Must" for node in v.tree) for v in requests
@@ -936,7 +974,7 @@ def test_the_plugin_pairs_an_answer_with_its_request_in_the_capture(asked, tmp_p
     # Without the requests, the answers' rules on them go unchecked, said
     # once per answer, and no finding of them is reported (Example-Count's
     # reads the answer's Ex-Pair alone, and RFC 6733's rules on every answer
-    # that read no request, broken in EXA too, are left out): the five of
+    # that read no request, broken in EXA too, are left out): the six of
     # the document's own and RFC 6733's two on every answer's Session-Id
     # (section 6.2).
     alone = vectors.Vectors.model_validate(
@@ -956,7 +994,7 @@ def test_the_plugin_pairs_an_answer_with_its_request_in_the_capture(asked, tmp_p
     rows = _shown(
         work / "plugin.lua", capture, "seanchai.request_missing", "seanchai.rule"
     )
-    assert rows and all(missing == "7" for missing, _ in rows)
+    assert rows and all(missing == "8" for missing, _ in rows)
     reading = {"present-if", "absent-if", "requires", "equals"}
     assert not any(rule.removeprefix("constraint-") in reading for _, rule in rows)
 

@@ -511,7 +511,16 @@ required, so never absent.
 Rules sharing their condition are broken one at a time, the other AVPs they
 keep out left out (RFC 5778's Diameter-EAP-Answer, six AVPs kept out of a
 DIAMETER_MULTI_ROUND_AUTH answer); an AVP of no length is built empty (RFC
-4072's Diameter-EAP-Request, its EAP-Key-Name).
+4072's Diameter-EAP-Request, its EAP-Key-Name). Two blocks' rules word for
+word on one AVP, which no message breaks apart, are broken together, the
+negative expecting a finding of each: RFC 8581's SourceID within OC-OLR,
+present-if a PEER_REPORT in sections 6.2.4 and 7.2, and TS 32.299's CCA, its
+CC-Request-Type the request's in clauses 6.3.4 and 6.3.5 alike. An answer's
+`values` rule on the request whose answer breaks another of the AVP's beside
+it has that rule's own condition made to fail, and a sibling's rule the value
+breaks mended: TS 32.299's refund CCA, its EVENT_REQUEST not a success's
+too, and its direct debiting CCA holding no Multiple-Services-Credit-Control
+with a G-S-U-Pool-Reference.
 
 Values are valid for their type and for every constraint read of the AVP: a
 codec's layout (a PLMN identity is MCC 123, MNC 45), an element's, a length, a

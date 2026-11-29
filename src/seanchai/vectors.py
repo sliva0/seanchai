@@ -2075,6 +2075,23 @@ class _Negatives:
                 return other.section
         return None
 
+    def printed_again(self) -> bool:
+        """Whether the command's document prints it again under its
+        application, so that a checker may hold a message to another print
+        of its own blocks: TS 29.273's Diameter-EAP-Answer for SWa, STa and
+        SWd under 16777250. Another document's print holding no such rule
+        takes the negative as `elsewhere`."""
+        return any(
+            other is not self.command
+            and other.defined_in == self.command.defined_in
+            and other.application_id == self.command.application_id
+            and other.command_code == self.command.command_code
+            and other.is_request == self.command.is_request
+            and other.section != self.command.section
+            for application in self.generator.built.applications
+            for other in application.commands
+        )
+
     def elsewhere(self, each: dictionary.Constraint) -> bool:
         """Whether `each` holds in every answer or request and is another
         document's than the command's: every command's valid vectors keep
@@ -3020,6 +3037,7 @@ class _Negatives:
         reads, and nothing else, and emit the vector; why not where it
         cannot."""
         top = nodes is message.nodes
+        twins = 0
         if rule.kind == "absent":
             if not top:
                 return "an absent rule within a grouped AVP is broken by no vector"
@@ -3097,8 +3115,19 @@ class _Negatives:
                 # RFC 6733 section 7.1.3: such an answer sets the E bit and
                 # is the <answer-message>, which no negative is built of.
                 return "its conditions make a protocol error, sent with the E bit"
-            broken = self.builder.broken(scope, nodes, message.asked if top else None)
-            if [(n, k) for n, k, _ in broken] != [(name, rule.kind)]:
+            broken = self.builder.broken_rules(
+                scope, nodes, message.asked if top else None
+            )
+            # Another block's rule word for word, which no message breaks
+            # apart, is expected beside it: RFC 8581's SourceID within OC-OLR,
+            # present-if a PEER_REPORT in sections 6.2.4 and 7.2.
+            same = [r for n, k, _, r in broken if (n, k) == (name, rule.kind)]
+            twins = max(sum(1 for r in same if r == rule) - 1, 0)
+            if twins and self.printed_again():
+                # Another print the checker may hold the message to need
+                # not hold both blocks.
+                twins = 0
+            if [(n, k) for n, k, _, _ in broken] != [(name, rule.kind)] * (1 + twins):
                 return "breaking it breaks another predicate too"
             if not self.counts_hold(nodes, scope):
                 return "breaking it breaks the body's occurrences"
@@ -3132,6 +3161,7 @@ class _Negatives:
             self.at_constraint(each, f"{name}: {_rule_text(rule)}"),
             f"constraint-{rule.kind}",
             "note",
+            [Expected(rule=f"constraint-{rule.kind}", severity="note")] * twins,
         )
         return None
 
@@ -3357,7 +3387,7 @@ class _Negatives:
                 self.skip(f"constraint-{what}", why)
             if made is None:
                 continue
-            valid, negative = made
+            valid, negative, twins = made
             self.generator.emit(valid, "maximal", f"request/{what}")
             self.emit(
                 negative,
@@ -3365,6 +3395,7 @@ class _Negatives:
                 self.at_constraint(each, f"{name}: {_rule_text(rule)}"),
                 f"constraint-{rule.kind}",
                 "note",
+                [Expected(rule=f"constraint-{rule.kind}", severity="note")] * twins,
             )
 
     def run_of(
@@ -3394,10 +3425,11 @@ class _Negatives:
 
     def pair(
         self, name: str, rule: dictionary.Rule, each: dictionary.Constraint
-    ) -> tuple[_Message, _Message] | str:
+    ) -> tuple[_Message, _Message, int] | str:
         """A valid request and answer for `rule` on the answer's AVP `name`,
-        its conditions met, and the same pair breaking the rule; or why
-        there is none. The AVP is a member of the body or one its `* [ AVP ]`
+        its conditions met, and the same pair breaking the rule, with how
+        many other blocks it breaks word for word (`twins`); or why there is
+        none. The AVP is a member of the body or one its `* [ AVP ]`
         admits."""
         valid = self.full()
         if valid.request is None:
@@ -3476,6 +3508,10 @@ class _Negatives:
                 made = self.pair_values(valid, name, rule)
                 if made is None:
                     return unmet
+                if self.unmeet_others(valid, made, name, rule, reach(valid)):
+                    made = self.pair_values(valid, name, rule)
+                    if made is None:
+                        return unmet
                 negative = made
             else:
                 if rule.kind in ("present-if", "requires"):
@@ -3504,11 +3540,60 @@ class _Negatives:
                             return "its conditions cannot be made to fail"
                 elif present(negative) is None:
                     return unmet
+        twins = 0 if self.printed_again() else self.twins(negative, name, rule)
         if not self.holds_but(valid, []) or not self.holds_but(
-            negative, [(name, rule.kind)]
+            negative, [(name, rule.kind)] * (1 + twins)
         ):
             return unmet
-        return valid, negative
+        return valid, negative, twins
+
+    def unmeet_others(
+        self,
+        valid: _Message,
+        negative: _Message,
+        name: str,
+        rule: dictionary.Rule,
+        reach: Callable[[dictionary.Reference], list[_Avp]],
+    ) -> bool:
+        """Make fail, in `valid`, a condition of each other rule of `rule`'s
+        kind on `name` that `negative` breaks beside it, a condition `rule`
+        does not share; whether one was: TS 32.299's refund's CCA, its
+        EVENT_REQUEST also a success's, whose Result-Code the clause leaves
+        "the related result code"."""
+        request = negative.request
+        others = [
+            r
+            for n, k, _, r in self.builder.broken_rules(
+                self.scope, negative.nodes, None if request is None else request.nodes
+            )
+            if (n, k) == (name, rule.kind) and r != rule
+        ]
+        shared = [c for conjunction in rule.conditions for c in conjunction]
+        changed = False
+        for other in others:
+            for condition in other.conditions[0]:
+                if condition in shared:
+                    continue
+                found = self.run_of(valid, condition)
+                if found is not None and self.make_fail(
+                    found[0], condition, found[1], reach
+                ):
+                    changed = True
+                    break
+        return changed
+
+    def twins(self, negative: _Message, name: str, rule: dictionary.Rule) -> int:
+        """How many other blocks of the scope `negative` breaks with the rule
+        `rule` on `name` word for word, which no message breaks apart: TS
+        32.299's CCA, clauses 6.3.4 and 6.3.5 each giving an INITIAL_REQUEST's
+        success its request's CC-Request-Type. None counts where another
+        print of the command may be read instead (`printed_again`)."""
+        request = negative.request
+        found = self.builder.broken_rules(
+            self.scope, negative.nodes, None if request is None else request.nodes
+        )
+        same = [r for n, k, _, r in found if (n, k) == (name, rule.kind) and r == rule]
+        return max(len(same) - 1, 0)
 
     def pair_values(
         self, valid: _Message, name: str, rule: dictionary.Rule
@@ -3524,6 +3609,20 @@ class _Negatives:
         if not self.keeps_rules(subject, self.scope, allowed):
             return None
         subject.payload = allowed
+        # The value given may break a sibling's rule, which the answer is
+        # mended for: TS 32.299's CCA, an EVENT_REQUEST's holding no
+        # Multiple-Services-Credit-Control with a G-S-U-Pool-Reference.
+        asked = None if valid.request is None else valid.request.nodes
+        if self.builder.broken(self.scope, valid.nodes, asked):
+            try:
+                self.builder.satisfy(
+                    self.scope, valid.nodes, False, asked, keep=frozenset({name})
+                )
+            except _Unbuildable:
+                return None
+            subject = next((n for n in valid.nodes if n.avp.name == name), None)
+            if subject is None or subject.payload != allowed:
+                return None
         negative = valid.copy()
         target = next(n for n in negative.nodes if n.avp.name == name)
         named = [
