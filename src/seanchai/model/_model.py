@@ -609,11 +609,16 @@ class Model(_Resolver):
         those holding in every answer or request of the documents it is
         built on (`; Messages:`) on an AVP its document reads in none of its
         blocks on the command (Precedence)."""
+        # A block names its print's application as the merge holds it to: the
+        # header's id, or where the header prints none, the one its
+        # application scope gives it (TS 29.061's Gmb commands, TS 29.212's
+        # Gx CC-Request).
+        application = _effective_id(message, _scope(view, message))
         own = tuple(
             each
             for each in view.constraints
             if each.command == message.name
-            and each.application_id in (None, message.application_id)
+            and each.application_id in (None, application)
             and each.command_section in (None, message.source.section)
         )
         requesting = ast.CommandFlag.REQUEST in message.flags
@@ -627,7 +632,6 @@ class Model(_Resolver):
             return own
         # The request a rule reads is the command's own: its one print under
         # the answer's application, as an answer's own block reads it.
-        application = _effective_id(message, _scope(view, message))
         asked = [
             each
             for each in view.messages

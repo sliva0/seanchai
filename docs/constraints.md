@@ -238,7 +238,7 @@ built from a closed set of declarative shapes, so that no file carries code:
 | `OneBit` | at most one bit of an octet is set |
 | `Integer` | an integer-typed payload's value is within bounds |
 | `Tbcd` | the octets from a given one are TBCD digits, "1111" filling only the last octet's bits 8-5 |
-| `Fqdn` | the text is one of a few domain-name templates, `mmec<MMEC:hex:2>.mmegi<MMEGI:hex:4>.mme.epc...`, in any case |
+| `Fqdn` | the text is one of a few templates of literal text and fields of hexadecimal or decimal digits, in any case: a domain name, `mmec<MMEC:hex:2>.mmegi<MMEGI:hex:4>.mme.epc...`, or TS 29.061's hexadecimal text, `<MCC:digit:3><MNC:digit:2><LAC:hex:4><RAC:hex:2>` |
 
 Each entry cites every clause its layout was read from, with the edition read
 (`Source`: TS 29.002 V19.1.0 clause 17.7.8, `E-UTRAN-CGI ::= OCTET STRING
@@ -420,10 +420,26 @@ RFC 8506's 4 name 4 entries, of which 2 check something:
 | User-Equipment-Info-ModifiedEUI64 | RFC 4291 2.5.1 Modified EUI-64 | RFC 4291 (February 2006) 2.5.1 | 8 octets | full | the identifier takes any value, its 'u' bit set or not |
 | User-Equipment-Info-IMEI | TS 23.003 6.2.1 IMEI | TS 23.003 V19.8.0 6.2.1 | nothing | none | the clause gives the IMEI as 15 decimal digits, and neither it nor RFC 8506 clause 8.57 says how an OctetString carries them, as 15 characters or packed two to an octet |
 
-TS 29.061's 6 name 6 entries, of which 3 check something:
+TS 29.061's 19 name 17 entries, of which 14 check something; 11 are the
+document's own layouts, clause 16.4.7.2's sub-attributes' value fields and
+Gmb's and SGmb's AVPs, three of them (3GPP-RAT-Type, 3GPP-User-Location-Info
+and 3GPP-Secondary-RAT-Usage) named only in the document's own NASREQ
+AA-Request and Accounting-Request, which carry the values the clause says do
+not apply for the present specification:
 
 | AVP | Element | Read | Checked | Depth | Not checked |
 |---|---|---|---|---|---|
+| 3GPP-NSAPI | TS 29.061 16.4.7.2 3GPP-NSAPI | TS 29.061 V19.1.0 16.4.7.2 | one hexadecimal digit, in any case | full | the GGSN's range 05 to 0F is a 'should', not checked |
+| 3GPP-Charging-Characteristics | TS 29.061 16.4.7.2 3GPP-Charging-Characteristics | TS 29.061 V19.1.0 16.4.7.2 | four hexadecimal digits, in any case | full | the characteristics take any value: they are TS 29.060's and TS 29.274's IE's |
+| 3GPP-RAT-Type (the document's own AA-Request and Accounting-Request) | TS 29.061 16.4.7.2 3GPP-RAT-Type | TS 29.061 V19.1.0 16.4.7.2 | 1 octet; octet 1 (RAT) 0 to 50 or 59 to 255 | full | the values the clause marks spare are not refused, since it does not say they are not sent |
+| 3GPP-User-Location-Info (the document's own AA-Request and Accounting-Request) | TS 29.061 16.4.7.2 3GPP-User-Location-Info | TS 29.061 V19.1.0 16.4.7.2 | at least 1 octet; octet 1 (Geographic Location Type) 0 to 134 or 140 to 255 | partial | the location is not checked: its coding turns on the node and on the type, which no shape reads; the spare types are not refused, since the clause does not say they are not sent |
+| 3GPP-Packet-Filter | TS 29.061 16.4.7.2 3GPP-Packet-Filter | TS 29.061 V19.1.0 16.4.7.2 | at least 4 octets; octet 4 (Direction) 0 to 2 | partial | the contents are not checked: no shape walks a list of typed components, nor ties octet 3's length to the octets after it |
+| 3GPP-Secondary-RAT-Usage (the document's own Accounting-Request) | TS 29.061 16.4.7.2 3GPP-Secondary-RAT-Usage | TS 29.061 V19.1.0 16.4.7.2 | at least 1 octet; octet 1 bits 4-1 (RAT) 0000 or 0100 to 1111; octet 1 bit 5 (SESS) 0 | partial | the usage data report after octet 1 is not checked: the clause's 'Length=28' and TS 29.274 clause 8.132's report disagree by an octet; the RAT values 5 to 15 and bits 6 to 8, spare and reserved, are not refused, since the clause does not say they are not sent |
+| 3GPP-UE-Local-IP-Address | TS 29.061 16.4.7.2 3GPP-UE-Local-IP-Address | TS 29.061 V19.1.0 16.4.7.2 | 5 to 17 octets; octet 1 (IP Type) 1 or 2 | partial | that the address takes 4 octets with IP Type 1 and 16 with IP Type 2, and no length between, is not checked: no shape ties a length to a field's value |
+| 3GPP-UE-Source-Port | TS 29.061 16.4.7.2 3GPP-UE-Source-Port | TS 29.061 V19.1.0 16.4.7.2 | 3 octets; octet 1 (Source Port Type) 1 or 2 | full | the port number takes any value |
+| MBMS-Session-Duration | TS 29.061 17.7.7 MBMS-Session-Duration | TS 29.061 V19.1.0 17.7.7 | 3 octets; octet 1 bit 8 to octet 3 bit 8 (seconds) 0 to 86400; octet 3 bits 7-1 (days) 0 to 18 | full | all zeros, an indefinite duration, is among the values |
+| RAI | TS 29.061 17.7.12 RAI | TS 29.061 V19.1.0 17.7.12 | `<MCC><MNC><LAC><RAC>` (MCC 3 digits, MNC 2 or 3 digits, LAC 4 hexadecimal digits, RAC 2 hexadecimal digits), in any case | full | the codes take any value |
+| MBMS-Cell-List | TS 29.061 20.5a.12 MBMS-Cell-List | TS 29.061 V19.1.0 20.5a.12; TS 29.274 V19.6.0 8.21.5 | 9 to 28674 octets; octet 1 bits 8-5 (Number of ECGI codes) 0000; a PLMN identity in octets 3 to 5 | partial | that the count matches the cells, and the PLMN identities of the cells after the first, are not checked: no shape ties a length to a field or walks a list; each ECGI's spare bits are the ones TS 29.274 clause 8.1 says are sent as 0 and not evaluated by the receiver |
 | 3GPP-CAMEL-Charging-Info | TS 29.060 7.7.54 CAMEL Charging Information Container | TS 29.060 V19.0.0 7.7.54 | nothing | none | the container holds TS 32.298's CAMELInformationPDP in its ASN.1 encoding, tag and length included, which no shape of the registry decodes |
 | TWAN-Identifier | TS 29.274 8.100 TWAN Identifier | TS 29.274 V19.6.0 8.100 | at least 2 octets; octet 2 (SSID Length) 00000000 to 00100000 | partial | the fields the flags make present, and that the lengths add up to the payload's, are not checked: no shape reads a length or a flag from a field; the spare bits of octet 5, the payload's first, are the ones TS 29.274 clause 8.1 says are sent as 0 and not evaluated by the receiver |
 | TMGI | TS 24.008 10.5.6.13 Temporary Mobile Group Identity | TS 24.008 V19.5.0 10.5.6.13 | nothing | none | the element is a type 4 information element of 5 to 8 octets, and neither it nor TS 29.061 clause 17.7.2 says whether the AVP carries its IEI and length octets or its contents alone |
@@ -1801,118 +1817,152 @@ and Annex B's message priorities.
 TS 29.061 V19.1.0 is read for Gi and SGi, Gmb and SGmb: clause 16.4.7.2's
 3GPP vendor-specific sub-attributes, which table 9a lists as Gi's and SGi's
 Diameter AVPs, clause 16a's procedures, commands and result codes, clause
-17's procedures, commands and every AVP clause of 17.7, and clause 20's
-procedures, commands, every AVP clause of 20.5a and 20.7's supported
-features. Release 18's copy, V18.1.0, prints every sentence read and holds
-all 82 blocks. Clauses 17.7a and 20.5 have re-used RADIUS attributes
-"translated to Diameter AVPs as described in IETF RFC 7155", as table 9a's
-note does: the AVP carries the sub-attribute's value, whose "Length" counts
-its 3GPP Type and Length octets too, so clause 16.4.7.2's "Length: 6" is an
-AVP of 4 octets. The document prints AA-Request and AA-Answer under NASREQ
-(1) and Gmb (16777223), and Re-Auth-Request, ST-Request and
-Abort-Session-Request under Gmb and SGmb (16777292): a block names its
-print's application.
+17's procedures, commands, every AVP clause of 17.7 and its result codes,
+clause 19.3's Mz messages, and clause 20's procedures, commands, every AVP
+clause of 20.5a, its result codes and 20.7's supported features. Release
+18's copy, V18.1.0, prints every sentence read and holds all 99 blocks.
+Clauses 17.7a and 20.5 have re-used RADIUS attributes "translated to
+Diameter AVPs as described in IETF RFC 7155", as table 9a's note does: the
+AVP carries the sub-attribute's value, whose "Length" counts its 3GPP Type
+and Length octets too, so clause 16.4.7.2's "Length: 6" is an AVP of 4
+octets. RFC 7155 keeps the attributes' formats but no longer prints the
+translation, which RFC 4005 section 9.6.2 did ("Diameter Data = RADIUS VSA
+vendor data"), read as corroborating the length, not for the AVP flags,
+which the clauses set themselves. The document prints AA-Request and
+AA-Answer under NASREQ (1) and Gmb (16777223), and Re-Auth-Request,
+ST-Request and Abort-Session-Request under Gmb and SGmb (16777292): a block
+names its print's application, which the headers, printing none, leave to
+the application scope of the command's clause, as TS 29.212's Gx and Gxx
+prints do.
 
 | | |
 |---|---|
 | clause 16.4.7.2's sub-attributes, table 9a's AVPs | 31 |
-| with something to declare | 27, in 27 blocks |
-| with nothing to declare | 4 |
+| with something to declare | 30, in 35 blocks, 7 of them in the document's own AA-Request and Accounting-Request |
+| with nothing to declare | 1, 3GPP-Session-Stop-Indicator |
 | Gmb's AVP clauses (17.7.2 to 17.7.25, not Void) | 23 |
 | with something to declare | 16, in 16 blocks |
 | SGmb's AVP clauses (20.5a.1 to 20.5a.12) | 12 |
-| with something to declare | 4, in 4 blocks |
-| procedure and command clauses (16a.2, 16a.3.1, 16a.6, 17, 17.6.1 to 17.6.5, 17.7.15, 20.1, 20.3.4, 20.4.1, 20.4.2, 20.7) | 35 blocks |
-| blocks | 82: 35 within a command, 47 on an AVP wherever read |
-| readings | 89 |
+| with something to declare | 6, in 6 blocks |
+| procedure, command and result code clauses (16a.2, 16a.3.1, 16a.6, 17, 17.6.1 to 17.6.5, 17.7.15, 17.8.2, 19.3, 20.1, 20.3.4, 20.4.1, 20.4.2, 20.6, 20.7) | 42 blocks |
+| blocks | 99: 51 within a command, 48 on an AVP wherever read |
+| readings | 116 |
 
 | Rules | |
 |---|---|
 | `encoding`, a codec | 6: `digits` (3GPP-IMSI, 3GPP-IMSI-MCC-MNC, 3GPP-GGSN-MCC-MNC, 3GPP-SGSN-MCC-MNC, 3GPP-Selection-Mode, 3GPP-IMEISV) |
-| `encoding element` | 6, naming 6 entries of the registry; 3 rules checked, 3 not ([above](#elements)) |
-| `length` | 35: 6 in digits, the six codecs' (IMSI at most 15, MCC and MNC 5 or 6, IMEI(SV) 14 to 16), 29 in octets, 16 of the sub-attributes' values (an address 4 or 16, 3GPP-Charging-Id 4, 3GPP-MS-TimeZone 2) and 13 of Gmb's and SGmb's AVPs (MBMS-Session-Duration 3, RAI 11 or 12, MBMS-Service-Area 3 to 513, MBMS-Cell-List 9 to 28674) |
+| `encoding element` | 19, naming 17 entries of the registry; 16 rules checked, 3 not ([above](#elements)) |
+| `length` | 36: 6 in digits, the six codecs' (IMSI at most 15, MCC and MNC 5 or 6, IMEI(SV) 14 to 16), 30 in octets, 17 of the sub-attributes' values (an address 4 or 16, 3GPP-Charging-Id 4, 3GPP-MS-TimeZone 2, 3GPP-IPv6-DNS-Servers at least 16) and 13 of Gmb's and SGmb's AVPs (MBMS-Session-Duration 3, RAI 11 or 12, MBMS-Service-Area 3 to 513, MBMS-Cell-List 9 to 28674) |
 | `range` | 8: Auth-Application-Id 16777223 in Gmb's 5 commands printing it and 16777292 in SGmb's 3 (clauses 17, 20.1) |
-| `requires`, `present-if`, `absent-if`, `excludes` | 1, 13, 3, 1 |
+| `exclude` | 2: 3GPP-PDP-Type's Unstructured and Ethernet in the document's own AA-Request and Accounting-Request |
+| `requires`, `present-if`, `absent-if`, `excludes` | 1, 13, 3, 6 |
 | reading the request | 6: the AAA's Gmb specific AVPs after the AAR's Additional-MBMS-Trace-Info, but its 3GPP-IMSI, SGmb's heartbeat RAA's MBMS-StartStop-Indication and Restart-Counter |
 | `default` | 1: MBMS-User-Data-Mode-Indication Unicast |
 | `values` | 1: the heartbeat RAA's MBMS-StartStop-Indication HEARTBEAT |
 | `bits` | 2, each `only`: MBMS-Flags, Diagnostic-Info |
-| `text-only` | 19, 2 of them SGmb's Supported-Features Vendor-Id |
+| `text-only` | 30, 2 of them SGmb's Supported-Features Vendor-Id |
 
-The sub-attributes' blocks have no scope, and hold wherever a document
-reads the AVP, TS 29.212's, 29.214's and 32.299's among them, but where a
+The sub-attributes' blocks with no scope hold wherever a document reads
+the AVP, TS 29.212's, 29.214's and 32.299's among them, but where a
 document reads the AVP itself (TS 29.214's 3GPP-User-Location-Info). A
 digit or text value is a UTF-8 string of characters: the MCC-MNC AVPs "3
 digits" and "2 or 3 digits" with "no padding characters", 3GPP-Selection-
 Mode "a character that represents a single digit", 3GPP-IMEISV's n of 14, 15
 or 16. 3GPP-NSAPI's one hexadecimal character, 3GPP-Charging-Characteristics'
-four, RAI's MCC and MNC digits and hexadecimal LAC and RAC are read as their
-octets alone, no codec reading hexadecimal characters. Gmb's AAR carrying
-Additional-MBMS-Trace-Info activates a trace session, since an AAR for any
-other purpose carries none (clause 17.6.1): it holds none of the AVPs the
-clause forbids then, and its AAA none of the Gmb specific AVPs but 3GPP-IMSI
-(17.6.2), the answer's 3GPP-IMSI held to a success's. A RAR's
-MBMS-StartStop-Indication tells a session start, update or heartbeat (17.6.5,
-20.4.1): Gmb's and SGmb's update carries its MBMS-Session-Duration and
-MBMS-Time-To-Data-Transfer and Gmb's its MBMS-Service-Area, SGmb's start its
-MBMS-Time-To-Data-Transfer and MBMS-Service-Area, Gmb's start its
-MBMS-Session-Identity and MBMS-Session-Repetition-Number together (17.7.15),
-and SGmb's heartbeat its Restart-Counter, the heartbeat's RAA the
-MBMS-StartStop-Indication HEARTBEAT and its Restart-Counter where it
-answers with DIAMETER_SUCCESS. Clause 16a.6's Experimental-Result "containing
+four, and RAI's MCC and MNC digits and hexadecimal LAC and RAC are entries
+of the registry, text templates as a node FQDN's are. The values the clause
+says do not apply for the present specification, which a referencing
+specification may endorse, are read in the document's own AA-Request and
+Accounting-Request, the NASREQ commands printing the AVPs, and reach no
+other document's print: 3GPP-PDP-Type's 5 and 6, 3GPP-RAT-Type's 51 to 58,
+3GPP-User-Location-Info's 5GS types (which "shall not apply for the present
+specification"), and 3GPP-Secondary-RAT-Usage's RAT values 1 to 3 and SESS
+bit; a NASREQ message holding one is held to RFC 7155's print too, which
+breaks none of them. 3GPP-UE-Local-IP-Address's IP Type and 5 or 17 octets
+are read as the type's two values and the bounds, no shape tying the two
+lengths to the type, and 3GPP-IPv6-DNS-Servers' one or more addresses as at
+least 16 octets, no kind saying a length is a multiple of 16. Gmb's AAR
+carrying Additional-MBMS-Trace-Info activates a trace session, since an
+AAR for any other purpose carries none (clause 17.6.1): it holds none of
+the AVPs the clause forbids then, and its AAA none of the Gmb specific AVPs
+but 3GPP-IMSI (17.6.2), the answer's 3GPP-IMSI held to a success's. A RAR's
+MBMS-StartStop-Indication tells a session start, update or heartbeat
+(17.6.5, 20.4.1): Gmb's and SGmb's update carries its MBMS-Session-Duration
+and MBMS-Time-To-Data-Transfer and Gmb's its MBMS-Service-Area, SGmb's
+start its MBMS-Time-To-Data-Transfer and MBMS-Service-Area, Gmb's start its
+MBMS-Session-Identity and MBMS-Session-Repetition-Number together
+(17.7.15), and SGmb's heartbeat its Restart-Counter, the heartbeat's RAA
+the MBMS-StartStop-Indication HEARTBEAT and its Restart-Counter where it
+answers with DIAMETER_SUCCESS. SGmb's RAR holds no MBMS-Data-Transfer-Start
+or -Stop beside an MBMS-Access-Indicator of UTRAN alone, each "only valid
+for E-UTRAN access type" (20.5a.7, 20.5a.8). Gmb's and SGmb's RAA, the
+session start's answer, holds a Failed-AVP with DIAMETER_ERROR_START_INDICATION
+(17.8.2), whose "must contain the missing AVP" is read as a requirement, as
+3GPP documents' lower case is, read on the Experimental-Result so that RFC
+6733's every-answer Failed-AVP still holds there, and clause 20.6's SGmb RAA no
+DIAMETER_ERROR_UNKNOWN_MBMS_BEARER_SERVICE (5122), each code held to the
+3GPP Vendor-Id beside it. Clause 16a.6's Experimental-Result "containing
 the Vendor-Id AVP set to the value of 3GPP's vendor identifier (10415)" is
-read in the ASA, Gi's one answer printing it, and clause 20.7's
-Supported-Features Vendor-Id in SGmb's RAR and RAA, as TS 29.336's are.
-Clause 20.3.4's heading Release 19 and 18 print as a paragraph of clause
-20.3.3, whose text it is read as.
+read in the ASA, Gi's one answer printing it, which RFC 7155's ASA does not
+print, so a NASREQ ASA of another vendor's Experimental-Result is held to
+that print; clause 20.7's Supported-Features Vendor-Id in SGmb's RAR and
+RAA, as TS 29.336's are. Clause 20.3.4's heading Release 19 and 18 print as
+a paragraph of clause 20.3.3, whose text it is read as.
 
 The text-only rules are mostly conditions on the node, the procedure or an
 earlier message (a re-authorization's AUTHORIZE_ONLY with the initial
-request's Session-Id, an interim record for a deferred IPv4 address, an AAR
-modifying an MBMS UE context, a trace session's deactivation, a changed list
-of downstream nodes or service area, the BM-SC's use of local MBMS
+request's Session-Id, an interim record for a deferred IPv4 address's
+allocation or release, a Gmb AAR's new Session-Id but where it modifies an
+MBMS UE context, the home PLMN's realm Mz's AAR and STR carry from the
+visited one, a trace session's deactivation, a changed list of downstream
+nodes, service area or cell list, the BM-SC's use of local MBMS
 information, a detected path failure, the initial RAR and RAA, which a
 session start's or heartbeat's RAR need not be, since a broadcast service's
-later sessions keep the first one's Session-Id), and layouts no kind reads:
-3GPP-GPRS-Negotiated-QoS-Profile's release indicator and hexadecimal octets,
+later sessions keep the first one's Session-Id, an MBMS GW's Rel-11
+support, the features negotiated for the session), and layouts no kind
+reads: 3GPP-GPRS-Negotiated-QoS-Profile's release indicator and
+hexadecimal octets, its GBR and non-GBR layouts and its Release 15 format,
 3GPP-User-Location-Info's location, coded by the node and the type in its
-first octet, MBMS-Required-QoS's octets in a UTF8String, MBMS-Session-
-Duration's seconds and days, at most 86400 and 18, a field of the three
-octets, and MBMS-Service-Area's codes each present once. The values a
-document's own Gi and SGi messages do not carry, 3GPP-User-Location-Info's
-5GS types (which "shall not apply for the present specification"), are an
-octet of an OctetString, which no kind reads under a scope, and a
-session update's MBMS-Time-To-Data-Transfer "with the value set to 0" is
-read as its presence alone. 3GPP-UE-Local-IP-Address's 5 or 17 octets are
-read as their bounds, no kind saying a length is one of two.
+first octet, MBMS-Required-QoS's octets in a UTF8String, TMGI's MCC and MNC
+in an element whose header octets the AVP may or may not carry, a session
+update's MBMS-Time-To-Data-Transfer "with the value set to 0", an
+OctetString's octet no rule holds under a condition, and MBMS-Service-Area's
+codes each present once. A session start's QoS-Information members (20.4.1)
+would need a `members only` of one procedure's RAR. An update's RAR holding
+an MBMS-Cell-List is not held to its MBMS-Service-Area: the clause has "the
+other bold marked AVPs", the cell list among them, included as the session
+start gave them, so an update may repeat an unchanged list.
 
 The document is wrong in places the corpus reads around: clause 16.4.7.2
 prints 3GPP-Secondary-RAT-Usage with "Length=28" and its Usage Data UL in
 octets 20 to 28, nine octets where TS 29.274 clause 8.132's is eight, so no
 length is read; it prints the bounds of 3GPP-IMSI, 3GPP-IPv6-DNS-Servers and
 External-Identifier with "<=" and ">=" in a symbol font the extraction drops
-("Length: m 17"), so no bound is quoted from such a line; and clause
-17.6.3 names Additional-MBMS-Trace-Info Additonal-MBMS-Trace-Info. Left
-unread: table 7's presence column (3GPP-PDP-Type "mandatory if attribute 7 is
-present"), which names RADIUS messages and no Diameter command; 3GPP-PDP-
-Type's values, which the clause says a PDP type "may have", and the
-sentences saying values "do not apply" or are "only applicable", with no
-shall (PDP types 5 and 6, a P-GW's "0", "2", "3" and "4", RAT types 51 to
-58, the Secondary RAT Usage's RAT values); 3GPP-Session-Stop-Indicator,
-which table 9a does not list as a Diameter AVP, and 3GPP-Teardown-Indicator,
-which it has no AVP for; clause 16a.5's P-GW not sending an AVP whose
-information is not up to date, a node's; the "should" and "may" sentences
-(the GGSN's NSAPI values 05 to 0F, Alternative-APN "only includes it if");
-the lower-case "must" of DIAMETER_ERROR_START_INDICATION's Failed-AVP
-(clause 17.8.2), as RFC 4005's lower case is; MBMS-GW-SSM-IPv6-Address's
+("Length: m 17"), so no bound is quoted from such a line; clause 17.7.16
+types MBMS-Required-QoS UTF8String and fills it with a binary priority
+octet and TS 24.008's QoS octets, with no UTF-8 spelling of them, which
+some values cannot be, as clause 17.7.3 does Required-MBMS-Bearer-
+Capabilities; and clause 17.6.3 names Additional-MBMS-Trace-Info
+Additonal-MBMS-Trace-Info. Left unread: table 7's presence column
+(3GPP-PDP-Type "mandatory if attribute 7 is present"), which names RADIUS
+messages and no Diameter command; a P-GW's 3GPP-PDP-Type "0", "2", "3" and
+"4", the node's; 3GPP-Allocate-IP-Type's values 4 to 255, "Reserved for
+future use", which the clause does not say are not sent; 3GPP-Session-Stop-
+Indicator, which table 9a does not list as a Diameter AVP, and
+3GPP-Teardown-Indicator, which it has no AVP for; clause 16a.5's P-GW not
+sending an AVP whose information is not up to date, a node's, which names
+no AVP; the "should" and "may" sentences (the GGSN's NSAPI values 05 to
+0F, Alternative-APN "only includes it if"); MBMS-GW-SSM-IPv6-Address's
 "IPv6 prefix" and the UDP ports, which the clauses give no length; the
-sentences saying what a value or AVP means or is "only valid for"
-(MBMS-Counting-Information, MBMS-Data-Transfer-Start); clause 20.4.1's
-QoS-Information members that "are applicable", TS 29.212's AVP; clause
-17.6.5's "other bold marked AVPs ... as given by the previous, corresponding
-MBMS Session Start procedure", which names no AVP; the routing, session and
-capabilities-exchange sentences; and the procedures' result codes, which
-are what a node answers with.
+sentences saying what a value or AVP means (MBMS-Counting-Information's
+"only valid for UTRAN access type", which no command printing it carries an
+access indicator beside); clauses 17.8.0's and 19.5's note of RFC 6733's
+one Result-Code or one Experimental-Result, which RFC 6733's own reading
+holds (Result-Code where there is no Experimental-Result) and does not read
+as excluding both; clause 17.6.5's "other bold marked AVPs ... as given by
+the previous, corresponding MBMS Session Start procedure", which names no
+AVP; the routing, session and capabilities-exchange sentences; and the
+procedures' other result codes, which are what a node answers with.
 
 ## TS 29.154
 

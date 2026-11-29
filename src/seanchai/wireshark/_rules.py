@@ -572,9 +572,7 @@ def _element(entry: elements.Element) -> str:
                 patterns = ",".join(
                     lua_string(shape.lua(each)) for each in shape.templates
                 )
-                said = "not " + " or ".join(
-                    shape.shown(each) for each in shape.templates
-                )
+                said = "not " + shape.forms()
                 shapes.append(f"{{s='fqdn',p={{{patterns}}},t={lua_string(said)}}}")
     read = ", ".join(dict.fromkeys(source.read() for source in entry.sources))
     return (

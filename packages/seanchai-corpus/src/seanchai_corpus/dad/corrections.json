@@ -68,7 +68,7 @@
     },
     "TS29.061.dadx#acr-deferred-ipv4-address": {
      "kind": "interpret",
-     "reason": "interpreted from clause 16a.2: 'For PDN/PDP type IPv4v6 and deferred IPv4 address allocation, when the IPv4 address is allocated or re-allocated, the accounting session that was established for the IPv6 prefix allocation shall be used to inform the accounting server about the allocated IPv4 address by sending Diameter Accounting-Request Interim-Update with Framed-IP-Address AVP and its value field containing the allocated IPv4 address.'"
+     "reason": "interpreted from clause 16a.2: 'For PDN/PDP type IPv4v6 and deferred IPv4 address allocation, when the IPv4 address is allocated or re-allocated, the accounting session that was established for the IPv6 prefix allocation shall be used to inform the accounting server about the allocated IPv4 address by sending Diameter Accounting-Request Interim-Update with Framed-IP-Address AVP and its value field containing the allocated IPv4 address.'; 'Similarly, the release of IPv4 address shall be indicated to the accounting server by sending Diameter Accounting-Request Interim-Update without the Framed-IP-Address AVP.'"
     },
     "TS29.061.dadx#additional-mbms-trace-info-element": {
      "kind": "interpret",
@@ -126,6 +126,34 @@
      "kind": "interpret",
      "reason": "interpreted from clause 16.4.7.2: 'In accordance with 3GPP TS 23.003 [40] and 3GPP TS 29.060 [24] the MCC shall be 3 digits and the MNC shall be either 2 or 3 digits. There shall be no padding characters between the MCC and MNC.'"
     },
+    "TS29.061.dadx#gi-aar-pdp-type-values": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 16.4.7.2: 'The value 5 Unstructured and 6 Ethernet of PDP type does not apply for the present specification.'"
+    },
+    "TS29.061.dadx#gi-aar-rat-type-values": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 16.4.7.2: 'The value 51-58 does not apply for the present specification.'"
+    },
+    "TS29.061.dadx#gi-aar-user-location-info-types": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 16.4.7.2: 'The Geographic Location Type values \"NCGI\", \"5GS TAI\", \"5GS TAI and NCGI\", \"NG-RAN Node ID\" and \"5GS TAI and NG-RAN Node ID\" are only introduced to extend the 3GPP-User-Location-Info AVP derived from the 3GPP Vendor-Specific RADIUS attributes and shall not apply for the present specification.'"
+    },
+    "TS29.061.dadx#gi-acr-pdp-type-values": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 16.4.7.2: 'The value 5 Unstructured and 6 Ethernet of PDP type does not apply for the present specification.'"
+    },
+    "TS29.061.dadx#gi-acr-rat-type-values": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 16.4.7.2: 'The value 51-58 does not apply for the present specification.'"
+    },
+    "TS29.061.dadx#gi-acr-secondary-rat-usage-values": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 16.4.7.2: 'Octet 3 is Octet String type. The encoding of RAT field (bit 1 to bit 4) is:'; 'The values 1, 2 and 3 of RAT field and SESS field do not apply for the present specification.'"
+    },
+    "TS29.061.dadx#gi-acr-user-location-info-types": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 16.4.7.2: 'The Geographic Location Type values \"NCGI\", \"5GS TAI\", \"5GS TAI and NCGI\", \"NG-RAN Node ID\" and \"5GS TAI and NG-RAN Node ID\" are only introduced to extend the 3GPP-User-Location-Info AVP derived from the 3GPP Vendor-Specific RADIUS attributes and shall not apply for the present specification.'"
+    },
     "TS29.061.dadx#gmb-aaa-auth-application-id": {
      "kind": "interpret",
      "reason": "interpreted from clause 17: 'The Gmb application identifier value shall be included in the Auth-Application-Id AVP.'"
@@ -154,6 +182,10 @@
      "kind": "interpret",
      "reason": "interpreted from clause 17.6.1: 'When the AAR command is used by the GGSN to modify an MBMS UE context in the BM-SC, it shall include all the parameters that have been changed according to the triggering Update MBMS Context Request, ref. fig. 35.'; 'The Called-Station-Id AVP, Calling-Station-Id AVP, Framed-IP-Address AVP, Framed-IPv6-Prefix AVP and Framed-Interface-Id AVP shall not be included,'"
     },
+    "TS29.061.dadx#gmb-aar-session-id": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 17.6.1: 'The GGSN shall allocate a new Session-Id each time an AAR command is sent, except for the case when the AAR is sent to modify an existing MBMS UE Context in the BM-SC.'"
+    },
     "TS29.061.dadx#gmb-aar-trace-activation": {
      "kind": "interpret",
      "reason": "interpreted from clause 17.6.1: 'When used for these purposes, the Additional-MBMS-Trace-Info AVP shall not be included.'; 'The AAR command is also used when the GGSN needs to activate a Trace Session in the BM-SC. In this case the Called-Station-Id AVP, Calling-Station-Id AVP, Framed-IP-Address AVP, Framed-IPv6-Prefix AVP, Framed-Interface-Id AVP, and RAI AVP shall not be included.'"
@@ -161,6 +193,10 @@
     "TS29.061.dadx#gmb-asr-auth-application-id": {
      "kind": "interpret",
      "reason": "interpreted from clause 17: 'The Gmb application identifier value shall be included in the Auth-Application-Id AVP.'"
+    },
+    "TS29.061.dadx#gmb-raa-start-indication-failed-avp": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 17.8.2: 'DIAMETER_ERROR_START_INDICATION (5120)'; 'This error covers the case when a MBMS Session Start procedure could not be performed due to some of the required session attributes that are necessary to activate the bearer resources are missing (QoS, MBMS Service Area…). The Failed-AVP AVP must contain the missing AVP.'"
     },
     "TS29.061.dadx#gmb-rar-auth-application-id": {
      "kind": "interpret",
@@ -188,7 +224,7 @@
     },
     "TS29.061.dadx#gmb-rar-update-time-to-data-transfer": {
      "kind": "interpret",
-     "reason": "interpreted from clause 17.6.5: 'The MBMS-StartStop-Indication AVP with the value UPDATE shall be included. The MBMS-Time-To-Data-Transfer with the value set to 0 shall be included.'"
+     "reason": "interpreted from clause 17.6.5: 'The MBMS-StartStop-Indication AVP with the value UPDATE shall be included. The MBMS-Time-To-Data-Transfer with the value set to 0 shall be included.'; 'The MBMS-Time-To-Data-Transfer with the value set to 0 shall be included.'"
     },
     "TS29.061.dadx#gmb-str-auth-application-id": {
      "kind": "interpret",
@@ -213,6 +249,10 @@
     "TS29.061.dadx#imsi-mcc-mnc-digits": {
      "kind": "interpret",
      "reason": "interpreted from clause 16.4.7.2: 'In accordance with 3GPP TS 29.060 [24] (for GGSN), 3GPP TS 29.274 [81] (for P-GW) and 3GPP TS 23.003 [40], the MCC shall be 3 digits and the MNC shall be either 2 or 3 digits. There shall be no padding characters between the MCC and MNC.'"
+    },
+    "TS29.061.dadx#ipv6-dns-servers-octets": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 16.4.7.2: 'Length: m = n × 16 + 2'; 'IPv6 DNS Server value: IPv6 Address.'; 'The 3GPP- IPv6-DNS-Servers sub-attribute provides a list of one or more (‘n’) IPv6 addresses of Domain Name Server (DNS) servers for an APN.'"
     },
     "TS29.061.dadx#mbms-cell-list-octets": {
      "kind": "interpret",
@@ -254,13 +294,21 @@
      "kind": "interpret",
      "reason": "interpreted from clause 16.4.7.2: 'Length=4'; 'For GGSN, both fields are coded as specified in 3GPP TS 29.060 [24] and represented as Octet String type. For, P-GW, both fields are coded as specified in 3GPP TS 29.274 [81] in UE-Time Zone IE and represented as Octet String type.'"
     },
+    "TS29.061.dadx#mz-aar-destination-realm": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 19.3: 'The derived realm of the home PLMN shall be filled in the Destination-Realm AVP of messages sent from the visited PLMN to the home PLMN, i.e. AAR command, STR command.'"
+    },
+    "TS29.061.dadx#mz-str-destination-realm": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 19.3: 'The derived realm of the home PLMN shall be filled in the Destination-Realm AVP of messages sent from the visited PLMN to the home PLMN, i.e. AAR command, STR command.'"
+    },
     "TS29.061.dadx#negotiated-dscp-octet": {
      "kind": "interpret",
      "reason": "interpreted from clause 16.4.7.2: 'Length: 3'; 'Negotiated DSCP value: Octet String'"
     },
     "TS29.061.dadx#negotiated-qos-profile-text": {
      "kind": "interpret",
-     "reason": "interpreted from clause 16.4.7.2: 'The UTF-8 encoding of a QoS IE is defined as follows: each octet is described by 2 UTF-8 encoded characters, defining its hexadecimal representation.'"
+     "reason": "interpreted from clause 16.4.7.2: 'The UTF-8 encoding of a QoS IE is defined as follows: each octet is described by 2 UTF-8 encoded characters, defining its hexadecimal representation.'; 'For non-GBR QCIs, the UL/DL MBR and UL/DL GBR fields shall not be present; UL APN-AMBR and DL APN-AMBR fields shall be encoded (in UTF-8 encoded format) respectively after the QCI field.'; 'The above structures for encoding the QoS profile of Release indicator \"15\" do not apply for the present specification.'"
     },
     "TS29.061.dadx#nsapi-character": {
      "kind": "interpret",
@@ -268,11 +316,11 @@
     },
     "TS29.061.dadx#packet-filter-all-or-none": {
      "kind": "interpret",
-     "reason": "interpreted from clause 16.4.7.2: 'When the GGSN/P-GW sends the packet filter information, the RADIUS message shall carry ALL (or none) of the packet filters.'"
+     "reason": "interpreted from clause 16.4.7.2: 'Each 3GPP-Packet-Filter sub-attribute contains only one packet filter.'; 'Direction Value:'; '00000000: Downlink'; '00000001: Uplink'; '00000010: Bidirectional'; 'When the GGSN/P-GW sends the packet filter information, the RADIUS message shall carry ALL (or none) of the packet filters.'"
     },
     "TS29.061.dadx#rai-octets": {
      "kind": "interpret",
-     "reason": "interpreted from clause 17.7.12: 'Its value shall be encoded as a UTF-8 string on either 11 (if the MNC contains two digits) or 12 (if the MNC contains three digits) octets as follows:'"
+     "reason": "interpreted from clause 17.7.12: 'Its value shall be encoded as a UTF-8 string on either 11 (if the MNC contains two digits) or 12 (if the MNC contains three digits) octets as follows:'; '- The MCC shall be encoded first using three UTF-8 characters on three octets, each character representing a decimal digit starting with the first MCC digit.'; '- Then, the MNC shall be encoded as either two or three UTF-8 characters on two or three octets, each character representing a decimal digit starting with the first MNC digit.'; '- The Location Area Code (LAC) is encoded next using four UTF-8 characters on four octets, each character representing a hexadecimal digit of the LAC which is two binary octets long.'; '- The Routing Area Code (RAC) is encoded last using two UTF-8 characters on two octets, each character representing a hexadecimal digit of the RAC which is one binary octet long.'"
     },
     "TS29.061.dadx#rat-type-octet": {
      "kind": "interpret",
@@ -302,9 +350,17 @@
      "kind": "interpret",
      "reason": "interpreted from clause 20.4.2: 'For the MBMS Heartbeat procedure, RAA is sent by the BM-SC to the MBMS GW, or vice-versa. The RAA message shall contain the following AVPs:'; 'the Restart-Counter AVP set to the local restart counter of the sender.'"
     },
+    "TS29.061.dadx#sgmb-raa-start-indication-failed-avp": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 17.8.2: 'DIAMETER_ERROR_START_INDICATION (5120)'; 'This error covers the case when a MBMS Session Start procedure could not be performed due to some of the required session attributes that are necessary to activate the bearer resources are missing (QoS, MBMS Service Area…). The Failed-AVP AVP must contain the missing AVP.'"
+    },
     "TS29.061.dadx#sgmb-raa-supported-features-vendor": {
      "kind": "interpret",
-     "reason": "interpreted from clause 20.7: 'On the SGmb reference point, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415).'; 'If the RAR command contains the Supported-Features AVP, the MBMS GW shall include the Supported-Features AVP in the RAA command, with the ‘M’ bit cleared, indicating only the features that both the BM-SC and MBMS GW support.'"
+     "reason": "interpreted from clause 20.7: 'On the SGmb reference point, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415).'; 'If the RAR command does not contain any Supported-Features AVP(s) and the MBMS GW supports Rel-11 SGmb functionality, the RAA command shall not include the Supported-Features AVP.'; 'If the RAR command contains the Supported-Features AVP, the MBMS GW shall include the Supported-Features AVP in the RAA command, with the ‘M’ bit cleared, indicating only the features that both the BM-SC and MBMS GW support.'; 'Once the BM-SC and MBMS GW have negotiated the set of supported features during session establishment, the set of common features shall be used during the lifetime of the Diameter session.'"
+    },
+    "TS29.061.dadx#sgmb-raa-unknown-bearer-service": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 20.6: 'The same codes specified in clause 17.8 apply here except DIAMETER_ERROR_UNKNOWN_MBMS_BEARER_SERVICE (5122)'"
     },
     "TS29.061.dadx#sgmb-rar-auth-application-id": {
      "kind": "interpret",
@@ -314,6 +370,14 @@
      "kind": "interpret",
      "reason": "interpreted from clause 20.4.1: 'If the MBMS Cell List feature is supported and the MBMS cell list needs to be changed, the MBMS-Cell-List AVP shall also be included.'"
     },
+    "TS29.061.dadx#sgmb-rar-data-transfer-start-access": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 20.5a.7: 'This AVP is only valid for E-UTRAN access type.'"
+    },
+    "TS29.061.dadx#sgmb-rar-data-transfer-stop-access": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 20.5a.8: 'This AVP is only valid for E-UTRAN access type.'"
+    },
     "TS29.061.dadx#sgmb-rar-heartbeat-restart-counter": {
      "kind": "interpret",
      "reason": "interpreted from clause 20.4.1: 'For the MBMS Heartbeat procedure, RAR is sent by the BM-SC to the MBMS GW, or vice-versa. The RAR message shall contain the following AVPs:'; 'the MBMS-StartStop-Indication AVP set to the value \"heartbeat\";'; 'the Restart-Counter AVP set to the local restart counter of the sender.'"
@@ -321,6 +385,10 @@
     "TS29.061.dadx#sgmb-rar-local-m1-information": {
      "kind": "interpret",
      "reason": "interpreted from clause 20.4.1: 'The RAR message shall also contain the Local-M1-Information AVP if the BM-SC determines to use the local MBMS information as specified in 3GPP TS 23.285 [112].'"
+    },
+    "TS29.061.dadx#sgmb-rar-qos-information-members": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 20.4.1: 'For the MBMS Session Start procedure, the Qos-Information AVP indicates the QoS that is required for the MBMS bearer service for the actual MBMS session. Only the QoS-Class-Identifier AVP, Max-Requested-Bandwidth-DL AVP, Guaranteed-Bitrate-DL AVP and Allocation-Retention-Priority AVP within the QoS-Information AVP are applicable for the MBMS bearer service.'"
     },
     "TS29.061.dadx#sgmb-rar-service-area": {
      "kind": "interpret",
@@ -332,7 +400,7 @@
     },
     "TS29.061.dadx#sgmb-rar-time-to-data-transfer": {
      "kind": "interpret",
-     "reason": "interpreted from clause 20.4.1: 'For the MBMS Session Start procedure, RAR is sent by the BM-SC to the MBMS GW(s) that will deliver the MBMS service when it is ready to send data.'; 'The MBMS-Time-to-Data-Transfer AVP shall be included to indicate the expected time between the reception of the MBMS Session Start and the transmission of MBMS data flows.'; 'For the MBMS Session Update procedure, RAR is sent by the BM-SC in order for the MBMS GW(s) to update their session attributes.'; 'The MBMS-StartStop-Indication AVP with the value UPDATE shall be included. The MBMS-Time-To-Data-Transfer with AVP the value set to 0 shall be included.'"
+     "reason": "interpreted from clause 20.4.1: 'For the MBMS Session Start procedure, RAR is sent by the BM-SC to the MBMS GW(s) that will deliver the MBMS service when it is ready to send data.'; 'The MBMS-Time-to-Data-Transfer AVP shall be included to indicate the expected time between the reception of the MBMS Session Start and the transmission of MBMS data flows.'; 'For the MBMS Session Update procedure, RAR is sent by the BM-SC in order for the MBMS GW(s) to update their session attributes.'; 'The MBMS-StartStop-Indication AVP with the value UPDATE shall be included. The MBMS-Time-To-Data-Transfer with AVP the value set to 0 shall be included.'; 'The MBMS-Time-To-Data-Transfer with AVP the value set to 0 shall be included.'"
     },
     "TS29.061.dadx#sgmb-rar-update-session-duration": {
      "kind": "interpret",
@@ -364,7 +432,7 @@
     },
     "TS29.061.dadx#tmgi-element": {
      "kind": "interpret",
-     "reason": "interpreted from clause 17.7.2: 'The encoding of TMGI is specified in 3GPP TS 24.008 [54].'"
+     "reason": "interpreted from clause 17.7.2: 'The encoding of TMGI is specified in 3GPP TS 24.008 [54].'; 'When allocating the TMGI, BM-SC shall always include the MCC and MNC in the TMGI.'"
     },
     "TS29.061.dadx#twan-identifier-element": {
      "kind": "interpret",
@@ -372,11 +440,11 @@
     },
     "TS29.061.dadx#ue-local-ip-address-octets": {
      "kind": "interpret",
-     "reason": "interpreted from clause 16.4.7.2: 'Length=7 or 19'; 'UE local IP address field: It is encoded in Octet String type, with 4 octets when the IP Type is UE local IPv4 address, or with 16 octets when the IP Type is UE local IPv6 address.'"
+     "reason": "interpreted from clause 16.4.7.2: 'Length=7 or 19'; '1 UE local IPv4 address 2 UE local IPv6 address'; 'UE local IP address field: It is encoded in Octet String type, with 4 octets when the IP Type is UE local IPv4 address, or with 16 octets when the IP Type is UE local IPv6 address.'"
     },
     "TS29.061.dadx#ue-source-port-octets": {
      "kind": "interpret",
-     "reason": "interpreted from clause 16.4.7.2: 'Length=5'; 'Port Number field: It is encoded in Octet String type, with bit 8 of Octet 4 represents the most significant bit of the port number and bit 1 of Octet 5 represents the least significant bit.'"
+     "reason": "interpreted from clause 16.4.7.2: 'Length=5'; '1 UDP Source Port 2 TCP Source Port'; 'Port Number field: It is encoded in Octet String type, with bit 8 of Octet 4 represents the most significant bit of the port number and bit 1 of Octet 5 represents the least significant bit.'"
     },
     "TS29.061.dadx#user-data-mode-default": {
      "kind": "interpret",
@@ -544,7 +612,7 @@
     },
     "TS29.061.dadx#acr-deferred-ipv4-address": {
      "kind": "interpret",
-     "reason": "interpreted from clause 16a.2: 'For PDN/PDP type IPv4v6 and deferred IPv4 address allocation, when the IPv4 address is allocated or re-allocated, the accounting session that was established for the IPv6 prefix allocation shall be used to inform the accounting server about the allocated IPv4 address by sending Diameter Accounting-Request Interim-Update with Framed-IP-Address AVP and its value field containing the allocated IPv4 address.'"
+     "reason": "interpreted from clause 16a.2: 'For PDN/PDP type IPv4v6 and deferred IPv4 address allocation, when the IPv4 address is allocated or re-allocated, the accounting session that was established for the IPv6 prefix allocation shall be used to inform the accounting server about the allocated IPv4 address by sending Diameter Accounting-Request Interim-Update with Framed-IP-Address AVP and its value field containing the allocated IPv4 address.'; 'Similarly, the release of IPv4 address shall be indicated to the accounting server by sending Diameter Accounting-Request Interim-Update without the Framed-IP-Address AVP.'"
     },
     "TS29.061.dadx#additional-mbms-trace-info-element": {
      "kind": "interpret",
@@ -602,6 +670,34 @@
      "kind": "interpret",
      "reason": "interpreted from clause 16.4.7.2: 'In accordance with 3GPP TS 23.003 [40] and 3GPP TS 29.060 [24] the MCC shall be 3 digits and the MNC shall be either 2 or 3 digits. There shall be no padding characters between the MCC and MNC.'"
     },
+    "TS29.061.dadx#gi-aar-pdp-type-values": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 16.4.7.2: 'The value 5 Unstructured and 6 Ethernet of PDP type does not apply for the present specification.'"
+    },
+    "TS29.061.dadx#gi-aar-rat-type-values": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 16.4.7.2: 'The value 51-58 does not apply for the present specification.'"
+    },
+    "TS29.061.dadx#gi-aar-user-location-info-types": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 16.4.7.2: 'The Geographic Location Type values \"NCGI\", \"5GS TAI\", \"5GS TAI and NCGI\", \"NG-RAN Node ID\" and \"5GS TAI and NG-RAN Node ID\" are only introduced to extend the 3GPP-User-Location-Info AVP derived from the 3GPP Vendor-Specific RADIUS attributes and shall not apply for the present specification.'"
+    },
+    "TS29.061.dadx#gi-acr-pdp-type-values": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 16.4.7.2: 'The value 5 Unstructured and 6 Ethernet of PDP type does not apply for the present specification.'"
+    },
+    "TS29.061.dadx#gi-acr-rat-type-values": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 16.4.7.2: 'The value 51-58 does not apply for the present specification.'"
+    },
+    "TS29.061.dadx#gi-acr-secondary-rat-usage-values": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 16.4.7.2: 'Octet 3 is Octet String type. The encoding of RAT field (bit 1 to bit 4) is:'; 'The values 1, 2 and 3 of RAT field and SESS field do not apply for the present specification.'"
+    },
+    "TS29.061.dadx#gi-acr-user-location-info-types": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 16.4.7.2: 'The Geographic Location Type values \"NCGI\", \"5GS TAI\", \"5GS TAI and NCGI\", \"NG-RAN Node ID\" and \"5GS TAI and NG-RAN Node ID\" are only introduced to extend the 3GPP-User-Location-Info AVP derived from the 3GPP Vendor-Specific RADIUS attributes and shall not apply for the present specification.'"
+    },
     "TS29.061.dadx#gmb-aaa-auth-application-id": {
      "kind": "interpret",
      "reason": "interpreted from clause 17: 'The Gmb application identifier value shall be included in the Auth-Application-Id AVP.'"
@@ -630,6 +726,10 @@
      "kind": "interpret",
      "reason": "interpreted from clause 17.6.1: 'When the AAR command is used by the GGSN to modify an MBMS UE context in the BM-SC, it shall include all the parameters that have been changed according to the triggering Update MBMS Context Request, ref. fig. 35.'; 'The Called-Station-Id AVP, Calling-Station-Id AVP, Framed-IP-Address AVP, Framed-IPv6-Prefix AVP and Framed-Interface-Id AVP shall not be included,'"
     },
+    "TS29.061.dadx#gmb-aar-session-id": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 17.6.1: 'The GGSN shall allocate a new Session-Id each time an AAR command is sent, except for the case when the AAR is sent to modify an existing MBMS UE Context in the BM-SC.'"
+    },
     "TS29.061.dadx#gmb-aar-trace-activation": {
      "kind": "interpret",
      "reason": "interpreted from clause 17.6.1: 'When used for these purposes, the Additional-MBMS-Trace-Info AVP shall not be included.'; 'The AAR command is also used when the GGSN needs to activate a Trace Session in the BM-SC. In this case the Called-Station-Id AVP, Calling-Station-Id AVP, Framed-IP-Address AVP, Framed-IPv6-Prefix AVP, Framed-Interface-Id AVP, and RAI AVP shall not be included.'"
@@ -637,6 +737,10 @@
     "TS29.061.dadx#gmb-asr-auth-application-id": {
      "kind": "interpret",
      "reason": "interpreted from clause 17: 'The Gmb application identifier value shall be included in the Auth-Application-Id AVP.'"
+    },
+    "TS29.061.dadx#gmb-raa-start-indication-failed-avp": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 17.8.2: 'DIAMETER_ERROR_START_INDICATION (5120)'; 'This error covers the case when a MBMS Session Start procedure could not be performed due to some of the required session attributes that are necessary to activate the bearer resources are missing (QoS, MBMS Service Area…). The Failed-AVP AVP must contain the missing AVP.'"
     },
     "TS29.061.dadx#gmb-rar-auth-application-id": {
      "kind": "interpret",
@@ -664,7 +768,7 @@
     },
     "TS29.061.dadx#gmb-rar-update-time-to-data-transfer": {
      "kind": "interpret",
-     "reason": "interpreted from clause 17.6.5: 'The MBMS-StartStop-Indication AVP with the value UPDATE shall be included. The MBMS-Time-To-Data-Transfer with the value set to 0 shall be included.'"
+     "reason": "interpreted from clause 17.6.5: 'The MBMS-StartStop-Indication AVP with the value UPDATE shall be included. The MBMS-Time-To-Data-Transfer with the value set to 0 shall be included.'; 'The MBMS-Time-To-Data-Transfer with the value set to 0 shall be included.'"
     },
     "TS29.061.dadx#gmb-str-auth-application-id": {
      "kind": "interpret",
@@ -689,6 +793,10 @@
     "TS29.061.dadx#imsi-mcc-mnc-digits": {
      "kind": "interpret",
      "reason": "interpreted from clause 16.4.7.2: 'In accordance with 3GPP TS 29.060 [24] (for GGSN), 3GPP TS 29.274 [81] (for P-GW) and 3GPP TS 23.003 [40], the MCC shall be 3 digits and the MNC shall be either 2 or 3 digits. There shall be no padding characters between the MCC and MNC.'"
+    },
+    "TS29.061.dadx#ipv6-dns-servers-octets": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 16.4.7.2: 'Length: m = n × 16 + 2'; 'IPv6 DNS Server value: IPv6 Address.'; 'The 3GPP- IPv6-DNS-Servers sub-attribute provides a list of one or more (‘n’) IPv6 addresses of Domain Name Server (DNS) servers for an APN.'"
     },
     "TS29.061.dadx#mbms-cell-list-octets": {
      "kind": "interpret",
@@ -730,13 +838,21 @@
      "kind": "interpret",
      "reason": "interpreted from clause 16.4.7.2: 'Length=4'; 'For GGSN, both fields are coded as specified in 3GPP TS 29.060 [24] and represented as Octet String type. For, P-GW, both fields are coded as specified in 3GPP TS 29.274 [81] in UE-Time Zone IE and represented as Octet String type.'"
     },
+    "TS29.061.dadx#mz-aar-destination-realm": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 19.3: 'The derived realm of the home PLMN shall be filled in the Destination-Realm AVP of messages sent from the visited PLMN to the home PLMN, i.e. AAR command, STR command.'"
+    },
+    "TS29.061.dadx#mz-str-destination-realm": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 19.3: 'The derived realm of the home PLMN shall be filled in the Destination-Realm AVP of messages sent from the visited PLMN to the home PLMN, i.e. AAR command, STR command.'"
+    },
     "TS29.061.dadx#negotiated-dscp-octet": {
      "kind": "interpret",
      "reason": "interpreted from clause 16.4.7.2: 'Length: 3'; 'Negotiated DSCP value: Octet String'"
     },
     "TS29.061.dadx#negotiated-qos-profile-text": {
      "kind": "interpret",
-     "reason": "interpreted from clause 16.4.7.2: 'The UTF-8 encoding of a QoS IE is defined as follows: each octet is described by 2 UTF-8 encoded characters, defining its hexadecimal representation.'"
+     "reason": "interpreted from clause 16.4.7.2: 'The UTF-8 encoding of a QoS IE is defined as follows: each octet is described by 2 UTF-8 encoded characters, defining its hexadecimal representation.'; 'For non-GBR QCIs, the UL/DL MBR and UL/DL GBR fields shall not be present; UL APN-AMBR and DL APN-AMBR fields shall be encoded (in UTF-8 encoded format) respectively after the QCI field.'; 'The above structures for encoding the QoS profile of Release indicator \"15\" do not apply for the present specification.'"
     },
     "TS29.061.dadx#nsapi-character": {
      "kind": "interpret",
@@ -744,11 +860,11 @@
     },
     "TS29.061.dadx#packet-filter-all-or-none": {
      "kind": "interpret",
-     "reason": "interpreted from clause 16.4.7.2: 'When the GGSN/P-GW sends the packet filter information, the RADIUS message shall carry ALL (or none) of the packet filters.'"
+     "reason": "interpreted from clause 16.4.7.2: 'Each 3GPP-Packet-Filter sub-attribute contains only one packet filter.'; 'Direction Value:'; '00000000: Downlink'; '00000001: Uplink'; '00000010: Bidirectional'; 'When the GGSN/P-GW sends the packet filter information, the RADIUS message shall carry ALL (or none) of the packet filters.'"
     },
     "TS29.061.dadx#rai-octets": {
      "kind": "interpret",
-     "reason": "interpreted from clause 17.7.12: 'Its value shall be encoded as a UTF-8 string on either 11 (if the MNC contains two digits) or 12 (if the MNC contains three digits) octets as follows:'"
+     "reason": "interpreted from clause 17.7.12: 'Its value shall be encoded as a UTF-8 string on either 11 (if the MNC contains two digits) or 12 (if the MNC contains three digits) octets as follows:'; '- The MCC shall be encoded first using three UTF-8 characters on three octets, each character representing a decimal digit starting with the first MCC digit.'; '- Then, the MNC shall be encoded as either two or three UTF-8 characters on two or three octets, each character representing a decimal digit starting with the first MNC digit.'; '- The Location Area Code (LAC) is encoded next using four UTF-8 characters on four octets, each character representing a hexadecimal digit of the LAC which is two binary octets long.'; '- The Routing Area Code (RAC) is encoded last using two UTF-8 characters on two octets, each character representing a hexadecimal digit of the RAC which is one binary octet long.'"
     },
     "TS29.061.dadx#rat-type-octet": {
      "kind": "interpret",
@@ -778,9 +894,17 @@
      "kind": "interpret",
      "reason": "interpreted from clause 20.4.2: 'For the MBMS Heartbeat procedure, RAA is sent by the BM-SC to the MBMS GW, or vice-versa. The RAA message shall contain the following AVPs:'; 'the Restart-Counter AVP set to the local restart counter of the sender.'"
     },
+    "TS29.061.dadx#sgmb-raa-start-indication-failed-avp": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 17.8.2: 'DIAMETER_ERROR_START_INDICATION (5120)'; 'This error covers the case when a MBMS Session Start procedure could not be performed due to some of the required session attributes that are necessary to activate the bearer resources are missing (QoS, MBMS Service Area…). The Failed-AVP AVP must contain the missing AVP.'"
+    },
     "TS29.061.dadx#sgmb-raa-supported-features-vendor": {
      "kind": "interpret",
-     "reason": "interpreted from clause 20.7: 'On the SGmb reference point, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415).'; 'If the RAR command contains the Supported-Features AVP, the MBMS GW shall include the Supported-Features AVP in the RAA command, with the ‘M’ bit cleared, indicating only the features that both the BM-SC and MBMS GW support.'"
+     "reason": "interpreted from clause 20.7: 'On the SGmb reference point, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415).'; 'If the RAR command does not contain any Supported-Features AVP(s) and the MBMS GW supports Rel-11 SGmb functionality, the RAA command shall not include the Supported-Features AVP.'; 'If the RAR command contains the Supported-Features AVP, the MBMS GW shall include the Supported-Features AVP in the RAA command, with the ‘M’ bit cleared, indicating only the features that both the BM-SC and MBMS GW support.'; 'Once the BM-SC and MBMS GW have negotiated the set of supported features during session establishment, the set of common features shall be used during the lifetime of the Diameter session.'"
+    },
+    "TS29.061.dadx#sgmb-raa-unknown-bearer-service": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 20.6: 'The same codes specified in clause 17.8 apply here except DIAMETER_ERROR_UNKNOWN_MBMS_BEARER_SERVICE (5122)'"
     },
     "TS29.061.dadx#sgmb-rar-auth-application-id": {
      "kind": "interpret",
@@ -790,6 +914,14 @@
      "kind": "interpret",
      "reason": "interpreted from clause 20.4.1: 'If the MBMS Cell List feature is supported and the MBMS cell list needs to be changed, the MBMS-Cell-List AVP shall also be included.'"
     },
+    "TS29.061.dadx#sgmb-rar-data-transfer-start-access": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 20.5a.7: 'This AVP is only valid for E-UTRAN access type.'"
+    },
+    "TS29.061.dadx#sgmb-rar-data-transfer-stop-access": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 20.5a.8: 'This AVP is only valid for E-UTRAN access type.'"
+    },
     "TS29.061.dadx#sgmb-rar-heartbeat-restart-counter": {
      "kind": "interpret",
      "reason": "interpreted from clause 20.4.1: 'For the MBMS Heartbeat procedure, RAR is sent by the BM-SC to the MBMS GW, or vice-versa. The RAR message shall contain the following AVPs:'; 'the MBMS-StartStop-Indication AVP set to the value \"heartbeat\";'; 'the Restart-Counter AVP set to the local restart counter of the sender.'"
@@ -797,6 +929,10 @@
     "TS29.061.dadx#sgmb-rar-local-m1-information": {
      "kind": "interpret",
      "reason": "interpreted from clause 20.4.1: 'The RAR message shall also contain the Local-M1-Information AVP if the BM-SC determines to use the local MBMS information as specified in 3GPP TS 23.285 [112].'"
+    },
+    "TS29.061.dadx#sgmb-rar-qos-information-members": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 20.4.1: 'For the MBMS Session Start procedure, the Qos-Information AVP indicates the QoS that is required for the MBMS bearer service for the actual MBMS session. Only the QoS-Class-Identifier AVP, Max-Requested-Bandwidth-DL AVP, Guaranteed-Bitrate-DL AVP and Allocation-Retention-Priority AVP within the QoS-Information AVP are applicable for the MBMS bearer service.'"
     },
     "TS29.061.dadx#sgmb-rar-service-area": {
      "kind": "interpret",
@@ -808,7 +944,7 @@
     },
     "TS29.061.dadx#sgmb-rar-time-to-data-transfer": {
      "kind": "interpret",
-     "reason": "interpreted from clause 20.4.1: 'For the MBMS Session Start procedure, RAR is sent by the BM-SC to the MBMS GW(s) that will deliver the MBMS service when it is ready to send data.'; 'The MBMS-Time-to-Data-Transfer AVP shall be included to indicate the expected time between the reception of the MBMS Session Start and the transmission of MBMS data flows.'; 'For the MBMS Session Update procedure, RAR is sent by the BM-SC in order for the MBMS GW(s) to update their session attributes.'; 'The MBMS-StartStop-Indication AVP with the value UPDATE shall be included. The MBMS-Time-To-Data-Transfer with AVP the value set to 0 shall be included.'"
+     "reason": "interpreted from clause 20.4.1: 'For the MBMS Session Start procedure, RAR is sent by the BM-SC to the MBMS GW(s) that will deliver the MBMS service when it is ready to send data.'; 'The MBMS-Time-to-Data-Transfer AVP shall be included to indicate the expected time between the reception of the MBMS Session Start and the transmission of MBMS data flows.'; 'For the MBMS Session Update procedure, RAR is sent by the BM-SC in order for the MBMS GW(s) to update their session attributes.'; 'The MBMS-StartStop-Indication AVP with the value UPDATE shall be included. The MBMS-Time-To-Data-Transfer with AVP the value set to 0 shall be included.'; 'The MBMS-Time-To-Data-Transfer with AVP the value set to 0 shall be included.'"
     },
     "TS29.061.dadx#sgmb-rar-update-session-duration": {
      "kind": "interpret",
@@ -840,7 +976,7 @@
     },
     "TS29.061.dadx#tmgi-element": {
      "kind": "interpret",
-     "reason": "interpreted from clause 17.7.2: 'The encoding of TMGI is specified in 3GPP TS 24.008 [54].'"
+     "reason": "interpreted from clause 17.7.2: 'The encoding of TMGI is specified in 3GPP TS 24.008 [54].'; 'When allocating the TMGI, BM-SC shall always include the MCC and MNC in the TMGI.'"
     },
     "TS29.061.dadx#twan-identifier-element": {
      "kind": "interpret",
@@ -848,11 +984,11 @@
     },
     "TS29.061.dadx#ue-local-ip-address-octets": {
      "kind": "interpret",
-     "reason": "interpreted from clause 16.4.7.2: 'Length=7 or 19'; 'UE local IP address field: It is encoded in Octet String type, with 4 octets when the IP Type is UE local IPv4 address, or with 16 octets when the IP Type is UE local IPv6 address.'"
+     "reason": "interpreted from clause 16.4.7.2: 'Length=7 or 19'; '1 UE local IPv4 address 2 UE local IPv6 address'; 'UE local IP address field: It is encoded in Octet String type, with 4 octets when the IP Type is UE local IPv4 address, or with 16 octets when the IP Type is UE local IPv6 address.'"
     },
     "TS29.061.dadx#ue-source-port-octets": {
      "kind": "interpret",
-     "reason": "interpreted from clause 16.4.7.2: 'Length=5'; 'Port Number field: It is encoded in Octet String type, with bit 8 of Octet 4 represents the most significant bit of the port number and bit 1 of Octet 5 represents the least significant bit.'"
+     "reason": "interpreted from clause 16.4.7.2: 'Length=5'; '1 UDP Source Port 2 TCP Source Port'; 'Port Number field: It is encoded in Octet String type, with bit 8 of Octet 4 represents the most significant bit of the port number and bit 1 of Octet 5 represents the least significant bit.'"
     },
     "TS29.061.dadx#user-data-mode-default": {
      "kind": "interpret",

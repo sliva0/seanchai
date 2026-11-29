@@ -17,10 +17,16 @@
 ;; and the sub-attribute's "Length" counts the 3GPP Type and Length octets
 ;; too ("the Length field ... indicates the length of this Attribute
 ;; including the Type, Length and Value fields"), so "Length: 6" is an AVP of
-;; 4 octets. The blocks have no scope, and hold wherever a document reads the
-;; AVP, TS 29.212's, 29.214's and 32.299's among them. The clause prints its
-;; "<=" and ">=" in a symbol font the extraction drops ("Length: m 17"),
-;; and no bound is read from such a line.
+;; 4 octets. RFC 7155 keeps the attributes' value formats but no longer
+;; prints the translation; RFC 4005 section 9.6.2, which it obsoletes, did
+;; ("Diameter Data = RADIUS VSA vendor data"), and is read as corroborating
+;; it, not for the AVP flags, which the clauses set themselves. The blocks
+;; with no scope hold wherever a document reads the AVP, TS 29.212's,
+;; 29.214's and 32.299's among them; the values the clause says do not
+;; apply for the present specification are read in the document's own Gi
+;; and SGi commands alone, a referencing specification being free to endorse
+;; them. The clause prints its "<=" and ">=" in a symbol font the extraction
+;; drops ("Length: m 17"), and no bound is read from such a line.
 ; Type: Interpreted Constraints
 ; Id: imsi-digits
 ; AVP: 3GPP-IMSI
@@ -41,6 +47,31 @@
     length 4 octets
 
 
+;; The PDP types 5 and 6 in the document's own AA-Request and
+;; Accounting-Request, which print the AVP; a P-GW's "only the values ...
+;; applicable" is the node's.
+; Type: Interpreted Constraints
+; Id: gi-aar-pdp-type-values
+; AVP: 3GPP-PDP-Type
+; Command: AA-Request
+; Application-ID: 1
+; Section: 16.4.7.2
+; Versions: 18.1.0..19.1.0
+"The value 5 Unstructured and 6 Ethernet of PDP type does not apply for the present specification."
+    exclude 5, 6
+
+
+; Type: Interpreted Constraints
+; Id: gi-acr-pdp-type-values
+; AVP: 3GPP-PDP-Type
+; Command: AC-Request
+; Application-ID: 1
+; Section: 16.4.7.2
+; Versions: 18.1.0..19.1.0
+"The value 5 Unstructured and 6 Ethernet of PDP type does not apply for the present specification."
+    exclude 5, 6
+
+
 ; Type: Interpreted Constraints
 ; Id: cg-address-octets
 ; AVP: 3GPP-CG-Address
@@ -53,13 +84,19 @@
 
 
 ;; The QoS profile's release indicator and hexadecimal octets are a text no
-;; codec reads.
+;; codec reads, its length and fields turning on the release and, for a
+;; P-GW, on whether the QCI is a GBR one; which release formats apply is
+;; each interface's.
 ; Type: Interpreted Constraints
 ; Id: negotiated-qos-profile-text
 ; AVP: 3GPP-GPRS-Negotiated-QoS-Profile
 ; Section: 16.4.7.2
 ; Versions: 18.1.0..19.1.0
 "The UTF-8 encoding of a QoS IE is defined as follows: each octet is described by 2 UTF-8 encoded characters, defining its hexadecimal representation."
+    text-only
+"For non-GBR QCIs, the UL/DL MBR and UL/DL GBR fields shall not be present; UL APN-AMBR and DL APN-AMBR fields shall be encoded (in UTF-8 encoded format) respectively after the QCI field."
+    text-only
+"The above structures for encoding the QoS profile of Release indicator \"15\" do not apply for the present specification."
     text-only
 
 
@@ -105,7 +142,8 @@
     length 5..6 digits
 
 
-;; One hexadecimal character, which no codec reads: its octet alone.
+;; One hexadecimal character, an entry of the element registry; the GGSN's
+;; range 05 to 0F is a "should".
 ; Type: Interpreted Constraints
 ; Id: nsapi-character
 ; AVP: 3GPP-NSAPI
@@ -114,6 +152,7 @@
 "Length: 3"
 "It is encoded as its hexadecimal representation, using one UTF-8 encoded character."
     length 1 octets
+    encoding element TS29.061 16.4.7.2 "3GPP-NSAPI"
 
 
 ; Type: Interpreted Constraints
@@ -126,7 +165,7 @@
     length 1 digits
 
 
-;; Four hexadecimal characters, which no codec reads: their octets alone.
+;; Four hexadecimal characters, an entry of the element registry.
 ; Type: Interpreted Constraints
 ; Id: charging-characteristics-characters
 ; AVP: 3GPP-Charging-Characteristics
@@ -136,6 +175,7 @@
 "The charging characteristics is value of the 2 octets."
 "Each octet of this IE field value is represented via 2 UTF-8 encoded character, defining its hexadecimal representation."
     length 4 octets
+    encoding element TS29.061 16.4.7.2 "3GPP-Charging-Characteristics"
 
 
 ; Type: Interpreted Constraints
@@ -166,6 +206,20 @@
 "Length: 18"
 "GGSN IPv6 address value: IPv6 Address."
     length 16 octets
+
+
+;; One or more 16-octet addresses: the lower bound, the line's "n >= 1 and
+;; n <= 15" printed in the symbol font the extraction drops, and no kind
+;; saying a length is a multiple of 16.
+; Type: Interpreted Constraints
+; Id: ipv6-dns-servers-octets
+; AVP: 3GPP-IPv6-DNS-Servers
+; Section: 16.4.7.2
+; Versions: 18.1.0..19.1.0
+"Length: m = n × 16 + 2"
+"IPv6 DNS Server value: IPv6 Address."
+"The 3GPP- IPv6-DNS-Servers sub-attribute provides a list of one or more (‘n’) IPv6 addresses of Domain Name Server (DNS) servers for an APN."
+    length 16..* octets
 
 
 ; Type: Interpreted Constraints
@@ -203,9 +257,36 @@
     length 1 octets
 
 
+;; RAT types 51 to 58 in the document's own AA-Request and
+;; Accounting-Request, an entry of the element registry naming the octet's
+;; values: TS 29.060's for a GGSN, which reach no 51, and the clause's own
+;; for a P-GW.
+; Type: Interpreted Constraints
+; Id: gi-aar-rat-type-values
+; AVP: 3GPP-RAT-Type
+; Command: AA-Request
+; Application-ID: 1
+; Section: 16.4.7.2
+; Versions: 18.1.0..19.1.0
+"The value 51-58 does not apply for the present specification."
+    encoding element TS29.061 16.4.7.2 "3GPP-RAT-Type"
+
+
+; Type: Interpreted Constraints
+; Id: gi-acr-rat-type-values
+; AVP: 3GPP-RAT-Type
+; Command: AC-Request
+; Application-ID: 1
+; Section: 16.4.7.2
+; Versions: 18.1.0..19.1.0
+"The value 51-58 does not apply for the present specification."
+    encoding element TS29.061 16.4.7.2 "3GPP-RAT-Type"
+
+
 ;; The location's coding turns on the node and on the Geographic Location
-;; Type in its first octet, which no kind reads; the values no Gi or SGi
-;; message carries are the first octet's.
+;; Type in its first octet, which no kind reads; the types no Gi or SGi
+;; message carries, which a referencing specification may endorse, are read
+;; in the document's own commands below.
 ; Type: Interpreted Constraints
 ; Id: user-location-info-coding
 ; AVP: 3GPP-User-Location-Info
@@ -214,6 +295,31 @@
 "Geographic Location field is used to convey the actual geographic information as indicated in the Geographic Location Type. For GGSN, the coding of this field is as specified in 3GPP TS 29.060 [24]. For P-GW, the coding of this field shall be as follows:"
 "The Geographic Location Type values \"NCGI\", \"5GS TAI\", \"5GS TAI and NCGI\", \"NG-RAN Node ID\" and \"5GS TAI and NG-RAN Node ID\" are only introduced to extend the 3GPP-User-Location-Info AVP derived from the 3GPP Vendor-Specific RADIUS attributes and shall not apply for the present specification."
     text-only
+
+
+;; The 5GS types, 135 to 139, in the document's own AA-Request and
+;; Accounting-Request, an entry of the element registry naming the first
+;; octet's values; TS 29.060's types for a GGSN reach no 135.
+; Type: Interpreted Constraints
+; Id: gi-aar-user-location-info-types
+; AVP: 3GPP-User-Location-Info
+; Command: AA-Request
+; Application-ID: 1
+; Section: 16.4.7.2
+; Versions: 18.1.0..19.1.0
+"The Geographic Location Type values \"NCGI\", \"5GS TAI\", \"5GS TAI and NCGI\", \"NG-RAN Node ID\" and \"5GS TAI and NG-RAN Node ID\" are only introduced to extend the 3GPP-User-Location-Info AVP derived from the 3GPP Vendor-Specific RADIUS attributes and shall not apply for the present specification."
+    encoding element TS29.061 16.4.7.2 "3GPP-User-Location-Info"
+
+
+; Type: Interpreted Constraints
+; Id: gi-acr-user-location-info-types
+; AVP: 3GPP-User-Location-Info
+; Command: AC-Request
+; Application-ID: 1
+; Section: 16.4.7.2
+; Versions: 18.1.0..19.1.0
+"The Geographic Location Type values \"NCGI\", \"5GS TAI\", \"5GS TAI and NCGI\", \"NG-RAN Node ID\" and \"5GS TAI and NG-RAN Node ID\" are only introduced to extend the 3GPP-User-Location-Info AVP derived from the 3GPP Vendor-Specific RADIUS attributes and shall not apply for the present specification."
+    encoding element TS29.061 16.4.7.2 "3GPP-User-Location-Info"
 
 
 ;; The two fields are TS 29.060's for a GGSN and TS 29.274's UE Time Zone's
@@ -237,12 +343,20 @@
     encoding element TS29.060 7.7.54 "CAMEL Charging Information Container"
 
 
-;; Which packet filters a node holds the message does not show.
+;; One packet filter, its four octets of header from the Packet Filter Value
+;; figure, an entry of the element registry; which packet filters a node
+;; holds the message does not show.
 ; Type: Interpreted Constraints
 ; Id: packet-filter-all-or-none
 ; AVP: 3GPP-Packet-Filter
 ; Section: 16.4.7.2
 ; Versions: 18.1.0..19.1.0
+"Each 3GPP-Packet-Filter sub-attribute contains only one packet filter."
+"Direction Value:"
+"00000000: Downlink"
+"00000001: Uplink"
+"00000010: Bidirectional"
+    encoding element TS29.061 16.4.7.2 "3GPP-Packet-Filter"
 "When the GGSN/P-GW sends the packet filter information, the RADIUS message shall carry ALL (or none) of the packet filters."
     text-only
 
@@ -291,16 +405,34 @@
     length 4 octets
 
 
-;; An IP Type octet and a 4- or 16-octet address: only the bounds, which no
-;; kind narrows to the two lengths.
+;; The RAT values 1 to 3 and the SESS bit in the document's own
+;; Accounting-Request, the one command printing the AVP, an entry of the
+;; element registry; the report's length is in doubt (constraints.md).
+; Type: Interpreted Constraints
+; Id: gi-acr-secondary-rat-usage-values
+; AVP: 3GPP-Secondary-RAT-Usage
+; Command: AC-Request
+; Application-ID: 1
+; Section: 16.4.7.2
+; Versions: 18.1.0..19.1.0
+"Octet 3 is Octet String type. The encoding of RAT field (bit 1 to bit 4) is:"
+"The values 1, 2 and 3 of RAT field and SESS field do not apply for the present specification."
+    encoding element TS29.061 16.4.7.2 "3GPP-Secondary-RAT-Usage"
+
+
+;; An IP Type octet and a 4- or 16-octet address, an entry of the element
+;; registry: the IP Type 1 or 2, and only the length's bounds, no shape
+;; tying the two lengths to the type.
 ; Type: Interpreted Constraints
 ; Id: ue-local-ip-address-octets
 ; AVP: 3GPP-UE-Local-IP-Address
 ; Section: 16.4.7.2
 ; Versions: 18.1.0..19.1.0
 "Length=7 or 19"
+"1 UE local IPv4 address 2 UE local IPv6 address"
 "UE local IP address field: It is encoded in Octet String type, with 4 octets when the IP Type is UE local IPv4 address, or with 16 octets when the IP Type is UE local IPv6 address."
     length 5..17 octets
+    encoding element TS29.061 16.4.7.2 "3GPP-UE-Local-IP-Address"
 
 
 ; Type: Interpreted Constraints
@@ -309,12 +441,15 @@
 ; Section: 16.4.7.2
 ; Versions: 18.1.0..19.1.0
 "Length=5"
+"1 UDP Source Port 2 TCP Source Port"
 "Port Number field: It is encoded in Octet String type, with bit 8 of Octet 4 represents the most significant bit of the port number and bit 1 of Octet 5 represents the least significant bit."
     length 3 octets
+    encoding element TS29.061 16.4.7.2 "3GPP-UE-Source-Port"
 
 
 ;; Clauses 16a.2 and 16a.3.1: whether an interim record follows a deferred
-;; IPv4 address's allocation or release the record does not show.
+;; IPv4 address's allocation or release the record does not show, and an
+;; interim record without a Framed-IP-Address may as well carry no change.
 ; Type: Interpreted Constraints
 ; Id: acr-deferred-ipv4-address
 ; AVP: Framed-IP-Address
@@ -323,6 +458,8 @@
 ; Section: 16a.2
 ; Versions: 18.1.0..19.1.0
 "For PDN/PDP type IPv4v6 and deferred IPv4 address allocation, when the IPv4 address is allocated or re-allocated, the accounting session that was established for the IPv6 prefix allocation shall be used to inform the accounting server about the allocated IPv4 address by sending Diameter Accounting-Request Interim-Update with Framed-IP-Address AVP and its value field containing the allocated IPv4 address."
+    text-only
+"Similarly, the release of IPv4 address shall be indicated to the accounting server by sending Diameter Accounting-Request Interim-Update without the Framed-IP-Address AVP."
     text-only
 
 
@@ -434,6 +571,19 @@
     text-only
 
 
+;; A new Session-Id is one no earlier message carried, and the modifying
+;; AAR the one exception, which the AAR does not show either.
+; Type: Interpreted Constraints
+; Id: gmb-aar-session-id
+; AVP: Session-Id
+; Command: AA-Request
+; Application-ID: 16777223
+; Section: 17.6.1
+; Versions: 18.1.0..19.1.0
+"The GGSN shall allocate a new Session-Id each time an AAR command is sent, except for the case when the AAR is sent to modify an existing MBMS UE Context in the BM-SC."
+    text-only
+
+
 ;; Clause 17.6.2: of table 10's Gmb specific AVPs the AAA prints
 ;; Alternative-APN, 3GPP-IMSI, TMGI and Required-MBMS-Bearer-Capabilities;
 ;; the trace session's AAR is the one carrying Additional-MBMS-Trace-Info.
@@ -496,7 +646,8 @@
 
 ;; Clause 17.6.5: a session update's RAR, its MBMS-StartStop-Indication
 ;; UPDATE. The Time to MBMS Data Transfer's value 0 is an OctetString's,
-;; which no condition holds.
+;; which no rule holds under a condition: its octet's bits clear in an
+;; update alone, a start's time being any.
 ; Type: Interpreted Constraints
 ; Id: gmb-rar-update-service-area
 ; AVP: MBMS-Service-Area
@@ -517,6 +668,8 @@
 ; Versions: 18.1.0..19.1.0
 "The MBMS-StartStop-Indication AVP with the value UPDATE shall be included. The MBMS-Time-To-Data-Transfer with the value set to 0 shall be included."
     present-if MBMS-StartStop-Indication = UPDATE
+"The MBMS-Time-To-Data-Transfer with the value set to 0 shall be included."
+    text-only
 
 
 ; Type: Interpreted Constraints
@@ -544,7 +697,9 @@
 
 
 ;; Clause 17.7: Gmb's AVPs, read wherever the document reads them, SGmb's
-;; RAR and TS 29.468's and 32.299's re-use among them.
+;; RAR and TS 29.468's and 32.299's re-use among them. Where the TMGI's
+;; MCC and MNC sit turns on whether the AVP carries the element's IEI and
+;; length octets, which neither document says (the registry's entry).
 ; Type: Interpreted Constraints
 ; Id: tmgi-element
 ; AVP: TMGI
@@ -552,6 +707,8 @@
 ; Versions: 18.1.0..19.1.0
 "The encoding of TMGI is specified in 3GPP TS 24.008 [54]."
     encoding element TS24.008 10.5.6.13 "Temporary Mobile Group Identity"
+"When allocating the TMGI, BM-SC shall always include the MCC and MNC in the TMGI."
+    text-only
 
 
 ; Type: Interpreted Constraints
@@ -579,8 +736,9 @@
     text-only
 
 
-;; The seconds' and days' maxima are fields of the three octets, which no
-;; kind bounds.
+;; The seconds' and days' maxima, fields of the three octets, are an entry
+;; of the element registry; all zeros, an indefinite duration, is within
+;; both.
 ; Type: Interpreted Constraints
 ; Id: mbms-session-duration-octets
 ; AVP: MBMS-Session-Duration
@@ -589,7 +747,7 @@
 "The MBMS-Session-Duration AVP (AVP code 904) is of type OctetString with a length of three octets and indicates the estimated session duration (MBMS Service data transmission)."
     length 3 octets
 "Bit 8 of octet 1 to bit 8 of octet 3 (17 bits) express seconds, for which the maximum allowed value is 86400 seconds. Bits 7 to 1 of octet 3 (7 bits) express days, for which the maximum allowed value is 18 days."
-    text-only
+    encoding element TS29.061 17.7.7 "MBMS-Session-Duration"
 
 
 ; Type: Interpreted Constraints
@@ -601,8 +759,9 @@
     length 1 octets
 
 
-;; The MCC's and MNC's digits and the LAC's and RAC's hexadecimal ones are
-;; a text no codec reads: its octets alone.
+;; The MCC's and MNC's digits and the LAC's and RAC's hexadecimal ones, an
+;; entry of the element registry: a text of two templates, by the MNC's
+;; width.
 ; Type: Interpreted Constraints
 ; Id: rai-octets
 ; AVP: RAI
@@ -610,6 +769,11 @@
 ; Versions: 18.1.0..19.1.0
 "Its value shall be encoded as a UTF-8 string on either 11 (if the MNC contains two digits) or 12 (if the MNC contains three digits) octets as follows:"
     length 11..12 octets
+"- The MCC shall be encoded first using three UTF-8 characters on three octets, each character representing a decimal digit starting with the first MCC digit."
+"- Then, the MNC shall be encoded as either two or three UTF-8 characters on two or three octets, each character representing a decimal digit starting with the first MNC digit."
+"- The Location Area Code (LAC) is encoded next using four UTF-8 characters on four octets, each character representing a hexadecimal digit of the LAC which is two binary octets long."
+"- The Routing Area Code (RAC) is encoded last using two UTF-8 characters on two octets, each character representing a hexadecimal digit of the RAC which is one binary octet long."
+    encoding element TS29.061 17.7.12 "RAI"
 
 
 ; Type: Interpreted Constraints
@@ -665,7 +829,8 @@
 
 
 ;; An ARP octet and TS 24.008's QoS octets in a UTF8String, which no kind
-;; reads.
+;; reads: binary octets the clause gives no UTF-8 spelling of, some of which
+;; are no UTF-8 (constraints.md).
 ; Type: Interpreted Constraints
 ; Id: mbms-required-qos-octets
 ; AVP: MBMS-Required-QoS
@@ -727,6 +892,62 @@
 ; Versions: 18.1.0..19.1.0
 "The MBMS-Flow-Identifier AVP (AVP code 920) is of type OctetString. Its length is two octets."
     length 2 octets
+
+
+;; Clause 17.8.2: an answer with DIAMETER_ERROR_START_INDICATION holds the
+;; Failed-AVP the clause's lower-case "must" requires, which AVP was missing
+;; the answer alone not saying; the RAA, the session start's answer, is
+;; Gmb's one answer printing both, and clause 20.6 has SGmb's RAA answer
+;; with the codes of clause 17.8 too. Read on the Experimental-Result, so
+;; that RFC 6733's Failed-AVP of every answer still holds there, which a
+;; block of the document's own on the RAA's Failed-AVP would set aside.
+; Type: Interpreted Constraints
+; Id: gmb-raa-start-indication-failed-avp
+; AVP: Experimental-Result
+; Command: Re-Auth-Answer
+; Application-ID: 16777223
+; Section: 17.8.2
+; Versions: 18.1.0..19.1.0
+"DIAMETER_ERROR_START_INDICATION (5120)"
+"This error covers the case when a MBMS Session Start procedure could not be performed due to some of the required session attributes that are necessary to activate the bearer resources are missing (QoS, MBMS Service Area…). The Failed-AVP AVP must contain the missing AVP."
+    excludes Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code = 5120 and not Failed-AVP
+
+
+; Type: Interpreted Constraints
+; Id: sgmb-raa-start-indication-failed-avp
+; AVP: Experimental-Result
+; Command: Re-Auth-Answer
+; Application-ID: 16777292
+; Section: 17.8.2
+; Versions: 18.1.0..19.1.0
+"DIAMETER_ERROR_START_INDICATION (5120)"
+"This error covers the case when a MBMS Session Start procedure could not be performed due to some of the required session attributes that are necessary to activate the bearer resources are missing (QoS, MBMS Service Area…). The Failed-AVP AVP must contain the missing AVP."
+    excludes Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code = 5120 and not Failed-AVP
+
+
+;; Clause 19.3: Mz's messages are Gmb's, and its AAR and STR from the
+;; visited PLMN carry the home PLMN's realm the IMSI derives; neither the
+;; PLMNs nor Mz's use of Gmb's commands is shown by a message.
+; Type: Interpreted Constraints
+; Id: mz-aar-destination-realm
+; AVP: Destination-Realm
+; Command: AA-Request
+; Application-ID: 16777223
+; Section: 19.3
+; Versions: 18.1.0..19.1.0
+"The derived realm of the home PLMN shall be filled in the Destination-Realm AVP of messages sent from the visited PLMN to the home PLMN, i.e. AAR command, STR command."
+    text-only
+
+
+; Type: Interpreted Constraints
+; Id: mz-str-destination-realm
+; AVP: Destination-Realm
+; Command: ST-Request
+; Application-ID: 16777223
+; Section: 19.3
+; Versions: 18.1.0..19.1.0
+"The derived realm of the home PLMN shall be filled in the Destination-Realm AVP of messages sent from the visited PLMN to the home PLMN, i.e. AAR command, STR command."
+    text-only
 
 
 ;; Clause 20.1, every SGmb command printing Auth-Application-Id.
@@ -792,6 +1013,8 @@
 "For the MBMS Session Update procedure, RAR is sent by the BM-SC in order for the MBMS GW(s) to update their session attributes."
 "The MBMS-StartStop-Indication AVP with the value UPDATE shall be included. The MBMS-Time-To-Data-Transfer with AVP the value set to 0 shall be included."
     present-if MBMS-StartStop-Indication = UPDATE
+"The MBMS-Time-To-Data-Transfer with AVP the value set to 0 shall be included."
+    text-only
 
 
 ;; Whether the service area or cell list of an update changed the RAR does
@@ -829,6 +1052,20 @@
 ; Section: 20.4.1
 ; Versions: 18.1.0..19.1.0
 "If the MBMS Cell List feature is supported and the MBMS cell list needs to be changed, the MBMS-Cell-List AVP shall also be included."
+    text-only
+
+
+;; A session start's QoS-Information: which members apply for the MBMS
+;; bearer service no `members only` holds of one procedure's RAR, and one
+;; for every RAR would bind TS 29.212's AVP elsewhere.
+; Type: Interpreted Constraints
+; Id: sgmb-rar-qos-information-members
+; AVP: QoS-Information
+; Command: Re-Auth-Request
+; Application-ID: 16777292
+; Section: 20.4.1
+; Versions: 18.1.0..19.1.0
+"For the MBMS Session Start procedure, the Qos-Information AVP indicates the QoS that is required for the MBMS bearer service for the actual MBMS session. Only the QoS-Class-Identifier AVP, Max-Requested-Bandwidth-DL AVP, Guaranteed-Bitrate-DL AVP and Allocation-Retention-Priority AVP within the QoS-Information AVP are applicable for the MBMS bearer service."
     text-only
 
 
@@ -895,6 +1132,31 @@
     length 4 octets
 
 
+;; The absolute time stamps of E-UTRAN access, refused beside an
+;; MBMS-Access-Indicator of UTRAN alone; a RAR without one may rest on the
+;; session's earlier access, and UTRAN-AND-E-UTRAN holds E-UTRAN.
+; Type: Interpreted Constraints
+; Id: sgmb-rar-data-transfer-start-access
+; AVP: MBMS-Data-Transfer-Start
+; Command: Re-Auth-Request
+; Application-ID: 16777292
+; Section: 20.5a.7
+; Versions: 18.1.0..19.1.0
+"This AVP is only valid for E-UTRAN access type."
+    excludes MBMS-Access-Indicator = UTRAN
+
+
+; Type: Interpreted Constraints
+; Id: sgmb-rar-data-transfer-stop-access
+; AVP: MBMS-Data-Transfer-Stop
+; Command: Re-Auth-Request
+; Application-ID: 16777292
+; Section: 20.5a.8
+; Versions: 18.1.0..19.1.0
+"This AVP is only valid for E-UTRAN access type."
+    excludes MBMS-Access-Indicator = UTRAN
+
+
 ; Type: Interpreted Constraints
 ; Id: mbms-flags-undefined-bits
 ; AVP: MBMS-Flags
@@ -916,7 +1178,9 @@
 
 
 ;; Two octets counting the cells, 0 for one to 4095 for 4096, then a 7-octet
-;; ECGI a cell: whether the count matches the cells no kind reads.
+;; ECGI a cell, an entry of the element registry: the count's four high
+;; bits clear and the first cell's PLMN identity; whether the count matches
+;; the cells no shape reads.
 ; Type: Interpreted Constraints
 ; Id: mbms-cell-list-octets
 ; AVP: MBMS-Cell-List
@@ -926,6 +1190,20 @@
 "Number N of ECGI codes coded as: 1 binary value is ‘0000 0000 0000 0000’ 4096 binary value is '0000 1111 1111 1111'"
 "A consecutive list of N ECGI codes, each encoded according to subclause 8.21.5 of 3GPP TS 29.274 [81]."
     length 9..28674 octets
+    encoding element TS29.061 20.5a.12 "MBMS-Cell-List"
+
+
+;; Clause 20.6: SGmb answers with clause 17.8's codes but 5122, its RAA
+;; being the one SGmb answer printing Experimental-Result.
+; Type: Interpreted Constraints
+; Id: sgmb-raa-unknown-bearer-service
+; AVP: Experimental-Result
+; Command: Re-Auth-Answer
+; Application-ID: 16777292
+; Section: 20.6
+; Versions: 18.1.0..19.1.0
+"The same codes specified in clause 17.8 apply here except DIAMETER_ERROR_UNKNOWN_MBMS_BEARER_SERVICE (5122)"
+    excludes Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code = 5122
 
 
 ;; Clause 20.7, in the RAR and RAA, the commands printing
@@ -933,7 +1211,8 @@
 ;; is, TS 29.229 clause 6.3.29 having a vendor's own features carry its own
 ;; Vendor-Id; the initial RAR and RAA the
 ;; session's first exchange, which a session start's or heartbeat's RAR need
-;; not be.
+;; not be; the MBMS GW's Rel-11 support is the node's, and the negotiated
+;; set the session's.
 ; Type: Interpreted Constraints
 ; Id: sgmb-rar-supported-features-vendor
 ; AVP: Supported-Features
@@ -954,5 +1233,9 @@
 ; Versions: 18.1.0..19.1.0
 "On the SGmb reference point, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415)."
     text-only
+"If the RAR command does not contain any Supported-Features AVP(s) and the MBMS GW supports Rel-11 SGmb functionality, the RAA command shall not include the Supported-Features AVP."
+    text-only
 "If the RAR command contains the Supported-Features AVP, the MBMS GW shall include the Supported-Features AVP in the RAA command, with the ‘M’ bit cleared, indicating only the features that both the BM-SC and MBMS GW support."
+    text-only
+"Once the BM-SC and MBMS GW have negotiated the set of supported features during session establishment, the set of common features shall be used during the lifetime of the Diameter session."
     text-only

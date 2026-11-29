@@ -253,17 +253,26 @@ class Fqdn:
     def shown(self, template: str) -> str:
         return _SLOT.sub(lambda match: f"<{match['name']}>", template)
 
+    def forms(self) -> str:
+        """The templates as shown, each once: RAI's two, which differ only in
+        the MNC's width, read as one."""
+        return " or ".join(dict.fromkeys(self.shown(each) for each in self.templates))
+
     def said(self) -> str:
-        slots = {
-            match["name"]: (match["kind"], int(match["count"]))
-            for template in self.templates
-            for match in _SLOT.finditer(template)
-        }
+        # A field the templates give different widths, as RAI's MNC of 2 or 3
+        # digits, says each: "MNC 2 or 3 digits".
+        slots: dict[str, tuple[str, list[int]]] = {}
+        for template in self.templates:
+            for match in _SLOT.finditer(template):
+                counts = slots.setdefault(match["name"], (match["kind"], []))[1]
+                if int(match["count"]) not in counts:
+                    counts.append(int(match["count"]))
         sizes = ", ".join(
-            f"{name} {count} {'hexadecimal digits' if kind == 'hex' else 'digits'}"
-            for name, (kind, count) in slots.items()
+            f"{name} {' or '.join(map(str, counts))}"
+            f" {'hexadecimal digits' if kind == 'hex' else 'digits'}"
+            for name, (kind, counts) in slots.items()
         )
-        forms = " or ".join(self.shown(each) for each in self.templates)
+        forms = self.forms()
         return f"{forms} ({sizes}), in any case"
 
     def regex(self, template: str) -> re.Pattern[str]:
@@ -418,7 +427,7 @@ def _shape_problem(
                 return "not UTF-8 text"
             if any(shape.regex(each).fullmatch(text) for each in shape.templates):
                 return None
-            return "not " + " or ".join(shape.shown(each) for each in shape.templates)
+            return "not " + shape.forms()
     raise AssertionError(shape)
 
 
@@ -510,7 +519,10 @@ def breaking(element: Element, good: bytes, data_type: ast.DataType) -> list[byt
                 if len(good) > first:
                     found.append(good[: first - 1] + b"\xff" + good[first:])
             case Fqdn():
-                found.append(b"x" + good)
+                # Of the same length, so that a length rule beside the
+                # entry still holds: "x" is no template's first character,
+                # a field's digit or a domain name's literal text.
+                found.append(b"x" + good[1:])
     return found + lengths
 
 
@@ -2006,6 +2018,269 @@ REGISTRY: tuple[Element, ...] = (
         (),
         Depth.FULL,
         valid="a 32-bit charging identifier: every value of the Unsigned32",
+    ),
+    # TS 29.061's own layouts of clause 16.4.7.2's sub-attributes, the AVP
+    # carrying the value field: the sub-attribute's octet 3 is the payload's
+    # octet 1.
+    Element(
+        "TS29.061",
+        "16.4.7.2",
+        "3GPP-NSAPI",
+        "the NSAPI, or a P-GW's EPS Bearer ID, as one hexadecimal character",
+        (
+            _source(
+                _GI,
+                "16.4.7.2",
+                "sub-attribute 10, 3GPP-NSAPI: 'Length: 3', 'It is encoded as"
+                " its hexadecimal representation, using one UTF-8 encoded"
+                " character.'",
+            ),
+        ),
+        (Fqdn(("<NSAPI:hex:1>",)),),
+        Depth.FULL,
+        "the GGSN's range 05 to 0F is a 'should', not checked",
+        example=b"5",
+    ),
+    Element(
+        "TS29.061",
+        "16.4.7.2",
+        "3GPP-Charging-Characteristics",
+        "the 2 octets of the charging characteristics as four hexadecimal characters",
+        (
+            _source(
+                _GI,
+                "16.4.7.2",
+                "sub-attribute 13, 3GPP-Charging-Characteristics: 'Length: 6',"
+                " 'Each octet of this IE field value is represented via 2 UTF-8"
+                " encoded character, defining its hexadecimal representation.'",
+            ),
+        ),
+        (Fqdn(("<CC:hex:4>",)),),
+        Depth.FULL,
+        "the characteristics take any value: they are TS 29.060's and TS 29.274's IE's",
+        example=b"0800",
+    ),
+    Element(
+        "TS29.061",
+        "16.4.7.2",
+        "3GPP-UE-Local-IP-Address",
+        "an IP Type octet and the UE's local IPv4 or IPv6 address",
+        (
+            _source(
+                _GI,
+                "16.4.7.2",
+                "sub-attribute 32, 3GPP-UE-Local-IP-Address: 'Length=7 or 19',"
+                " IP Type '1 UE local IPv4 address 2 UE local IPv6 address',"
+                " the address 'with 4 octets when the IP Type is UE local IPv4"
+                " address, or with 16 octets when the IP Type is UE local IPv6"
+                " address'",
+            ),
+        ),
+        (Octets(5, 17), Field("IP Type", 1, 8, 1, _codes(1, 2))),
+        Depth.PARTIAL,
+        "that the address takes 4 octets with IP Type 1 and 16 with IP Type 2,"
+        " and no length between, is not checked: no shape ties a length to a"
+        " field's value",
+        example=b"\x01\xc0\x00\x02\x01",
+    ),
+    Element(
+        "TS29.061",
+        "16.4.7.2",
+        "3GPP-UE-Source-Port",
+        "a Source Port Type octet and the UE's two-octet source port",
+        (
+            _source(
+                _GI,
+                "16.4.7.2",
+                "sub-attribute 33, 3GPP-UE-Source-Port: 'Length=5', Source Port"
+                " Type '1 UDP Source Port 2 TCP Source Port', the Port Number"
+                " in octets 4 and 5",
+            ),
+        ),
+        (Octets(3, 3), Field("Source Port Type", 1, 8, 1, _codes(1, 2))),
+        Depth.FULL,
+        "the port number takes any value",
+        example=b"\x01\x11\x94",
+    ),
+    Element(
+        "TS29.061",
+        "16.4.7.2",
+        "3GPP-Packet-Filter",
+        "one packet filter: its identifier, evaluation precedence, contents'"
+        " length and direction, then its contents",
+        (
+            _source(
+                _GI,
+                "16.4.7.2",
+                "sub-attribute 25, 3GPP-Packet-Filter: the Packet Filter Value"
+                " figure, octets 1 to 4 the packet filter identifier,"
+                " evaluation precedence, length of packet filter contents and"
+                " direction, the contents from octet 5; 'Direction Value:"
+                " 00000000: Downlink 00000001: Uplink 00000010: Bidirectional'",
+            ),
+        ),
+        (Octets(4, None), Field("Direction", 4, 8, 1, ((0, 2),))),
+        Depth.PARTIAL,
+        "the contents are not checked: no shape walks a list of typed"
+        " components, nor ties octet 3's length to the octets after it",
+        example=b"\x01\x00\x09\x01\x01\xc0\x00\x02\x01\xff\xff\xff\xff",
+    ),
+    # The RAT, location and secondary RAT values clause 16.4.7.2 says do not
+    # apply for the present specification: held in the document's own Gi and
+    # SGi messages alone, the specifications referencing the sub-attribute
+    # being free to endorse them.
+    Element(
+        "TS29.061",
+        "16.4.7.2",
+        "3GPP-RAT-Type",
+        "the RAT field as the document's own Gi and SGi messages carry it",
+        (
+            _source(
+                _GI,
+                "16.4.7.2",
+                "sub-attribute 21, 3GPP-RAT-Type: '3GPP Length= 3', 'The value"
+                " 51-58 does not apply for the present specification.'",
+            ),
+        ),
+        (Octets(1, 1), Field("RAT", 1, 8, 1, ((0, 50), (59, 255)))),
+        Depth.FULL,
+        "the values the clause marks spare are not refused, since it does not"
+        " say they are not sent",
+        example=b"\x06",
+    ),
+    Element(
+        "TS29.061",
+        "16.4.7.2",
+        "3GPP-User-Location-Info",
+        "the Geographic Location Type and the location, as the document's own"
+        " Gi and SGi messages carry them",
+        (
+            _source(
+                _GI,
+                "16.4.7.2",
+                "sub-attribute 22, 3GPP-User-Location-Info: the Geographic"
+                " Location Type values 'NCGI', '5GS TAI', '5GS TAI and NCGI',"
+                " 'NG-RAN Node ID' and '5GS TAI and NG-RAN Node ID' (135 to"
+                " 139) 'shall not apply for the present specification'",
+            ),
+        ),
+        (
+            Octets(1, None),
+            Field("Geographic Location Type", 1, 8, 1, ((0, 134), (140, 255))),
+        ),
+        Depth.PARTIAL,
+        "the location is not checked: its coding turns on the node and on the"
+        " type, which no shape reads; the spare types are not refused, since"
+        " the clause does not say they are not sent",
+        example=b"\x80\x21\xf3\x54\x00\x01",
+    ),
+    Element(
+        "TS29.061",
+        "16.4.7.2",
+        "3GPP-Secondary-RAT-Usage",
+        "the RAT and SESS fields of octet 3 as the document's own SGi messages"
+        " carry them, then the usage data report",
+        (
+            _source(
+                _GI,
+                "16.4.7.2",
+                "sub-attribute 31, 3GPP-Secondary-RAT-Usage: the RAT field bits"
+                " 1 to 4, SESS bit 5, 'The values 1, 2 and 3 of RAT field and"
+                " SESS field do not apply for the present specification.'",
+            ),
+        ),
+        (
+            Octets(1, None),
+            Field("RAT", 1, 4, 1, _codes(0, (4, 15))),
+            Field("SESS", 1, 5, 5, _SPARE_ZERO),
+        ),
+        Depth.PARTIAL,
+        "the usage data report after octet 1 is not checked: the clause's"
+        " 'Length=28' and TS 29.274 clause 8.132's report disagree by an"
+        " octet; the RAT values 5 to 15 and bits 6 to 8, spare and reserved,"
+        " are not refused, since the clause does not say they are not sent",
+        example=b"\x00" + bytes(25),
+    ),
+    # Gmb's and SGmb's own layouts.
+    Element(
+        "TS29.061",
+        "17.7.7",
+        "MBMS-Session-Duration",
+        "the estimated session duration: 17 bits of seconds and 7 of days",
+        (
+            _source(
+                _GI,
+                "17.7.7",
+                "'Bit 8 of octet 1 to bit 8 of octet 3 (17 bits) express"
+                " seconds, for which the maximum allowed value is 86400"
+                " seconds. Bits 7 to 1 of octet 3 (7 bits) express days, for"
+                " which the maximum allowed value is 18 days.'",
+            ),
+        ),
+        (
+            Octets(3, 3),
+            Field("seconds", 1, 8, 8, ((0, 86400),), last=3, meaning="0 to 86400"),
+            Field("days", 3, 7, 1, ((0, 18),), meaning="0 to 18"),
+        ),
+        Depth.FULL,
+        "all zeros, an indefinite duration, is among the values",
+        example=b"\x07\x08\x00",
+    ),
+    Element(
+        "TS29.061",
+        "17.7.12",
+        "RAI",
+        "the Routing Area Identity as UTF-8 text: the MCC's and MNC's decimal"
+        " digits, then the LAC's and RAC's hexadecimal ones",
+        (
+            _source(
+                _GI,
+                "17.7.12",
+                "'either 11 (if the MNC contains two digits) or 12 (if the MNC"
+                " contains three digits) octets': the MCC three characters each"
+                " a decimal digit, the MNC two or three, the LAC four each a"
+                " hexadecimal digit, the RAC two",
+            ),
+        ),
+        (
+            Fqdn(
+                (
+                    "<MCC:digit:3><MNC:digit:2><LAC:hex:4><RAC:hex:2>",
+                    "<MCC:digit:3><MNC:digit:3><LAC:hex:4><RAC:hex:2>",
+                )
+            ),
+        ),
+        Depth.FULL,
+        "the codes take any value",
+        example=b"12345A2C10A",
+    ),
+    Element(
+        "TS29.061",
+        "20.5a.12",
+        "MBMS-Cell-List",
+        "a count of cells, 0 for one to 4095 for 4096, then an ECGI a cell",
+        (
+            _source(
+                _GI,
+                "20.5a.12",
+                "bits 1-16 'Number N of ECGI codes coded as: 1 binary value is"
+                " '0000 0000 0000 0000' 4096 binary value is '0000 1111 1111"
+                " 1111'', then 'A consecutive list of N ECGI codes, each"
+                " encoded according to subclause 8.21.5 of 3GPP TS 29.274'",
+            ),
+            _source(_GTPV2, "8.21.5", "ECGI: the MCC and MNC in octets 1 to 3"),
+        ),
+        (
+            Octets(9, 28674),
+            Field("Number of ECGI codes", 1, 8, 5, _SPARE_ZERO),
+            Plmn(3),
+        ),
+        Depth.PARTIAL,
+        "that the count matches the cells, and the PLMN identities of the cells"
+        " after the first, are not checked: no shape ties a length to a field"
+        " or walks a list; each ECGI's spare bits are the ones TS 29.274"
+        " clause 8.1 says are sent as 0 and not evaluated by the receiver",
+        example=b"\x00\x00\x21\xf3\x54\x00\x00\x00\x01",
     ),
     Element(
         "TS23.003",

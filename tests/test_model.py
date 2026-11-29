@@ -278,6 +278,30 @@ def test_the_id_on_the_wire_is_the_headers_or_its_application_scopes(built):
             assert message.application_id == application.application_id
 
 
+def test_a_block_on_a_bare_headers_command_names_its_scopes_application(built):
+    """A block's `; Application-ID:` names the print's application, the
+    scope's where the header prints none: TS 29.061's Gmb and SGmb RAR and
+    TS 29.212's Gx CCR hold their documents' blocks on them."""
+    own = {
+        (message.application_id, message.abbreviation): {
+            each.avp for each in message.constraints if each.messages is None
+        }
+        for message in built.messages("TS29.061")
+    }
+    gx = {
+        each.avp
+        for each in _message(built, "TS29.212", "CCR").constraints
+        if each.messages is None
+    }
+
+    assert {"MBMS-Session-Repetition-Number", "MBMS-Service-Area"} <= own[
+        (16777223, "RAR")
+    ]
+    assert "Restart-Counter" in own[(16777292, "RAR")]
+    assert {"3GPP-PDP-Type", "3GPP-RAT-Type"} <= own[(1, "AAR")]
+    assert "Subscription-Id" in gx
+
+
 @pytest.mark.parametrize(
     ("reference", "command", "name", "bounds"),
     [
