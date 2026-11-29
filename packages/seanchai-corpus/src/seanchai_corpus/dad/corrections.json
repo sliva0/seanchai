@@ -3205,6 +3205,106 @@
   },
   "29209-680": {
    "edits": {
+    "TS29.209.dadx#aaa-auth-application-id": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.1: 'The Gq application is defined as an IETF vendor specific Diameter application with application ID 16777222, where the vendor is 3GPP.'; 'Therefore the Gq application identifier shall be included in the Auth-Application-Id AVP.'"
+    },
+    "TS29.209.dadx#aaa-authorization-token": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.1.1: 'The PDF sends the allocated token in the Authorization-Token AVP to the AF in the AA-Answer message.'"
+    },
+    "TS29.209.dadx#aaa-flow-status-charging-identifier": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.1.3: 'The PDF shall reply with an AA-Answer and shall include the Access-Network-Charging-Identifier(s) available at this moment.'"
+    },
+    "TS29.209.dadx#aaa-modification-charging-identifier": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.1.4: 'The PDF shall acknowledge the session modification by issuing an AA-Answer back to the AF and shall include the Access-Network-Charging-Identifier(s) and may include the Access-Network-Charging-Address, if they are available at this moment and have not yet been supplied earlier to the AF.'"
+    },
+    "TS29.209.dadx#aar-auth-application-id": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.1: 'The Gq application is defined as an IETF vendor specific Diameter application with application ID 16777222, where the vendor is 3GPP.'; 'Therefore the Gq application identifier shall be included in the Auth-Application-Id AVP.'"
+    },
+    "TS29.209.dadx#aar-final-response-sip-forking": {
+     "kind": "interpret",
+     "reason": "interpreted from clause A.1.2: 'When receiving the first final SIP response, the P-CSCF shall send an AA request without the SIP-Forking-Indication AVP and include the service information derived from the SDP corresponding to the dialogue of the final response.'"
+    },
+    "TS29.209.dadx#aar-media-component-description": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2.1: 'The AF shall include the corresponding Media-Component-Description AVP(s) into the message if the SDI is already available at the AF.'"
+    },
+    "TS29.209.dadx#aar-several-dialogues": {
+     "kind": "interpret",
+     "reason": "interpreted from clause A.1.1: 'For this, and any subsequent provisional response, the P-CSCF shall use an AA request within the existing Diameter session containing the SIP-Forking-Indication AVP with value SEVERAL_DIALOGUES and include the service information derived from the latest provisional response.'"
+    },
+    "TS29.209.dadx#aar-specific-action-establishment": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.5.14: 'This value is not used by the Gq Protocol.'"
+    },
+    "TS29.209.dadx#asr-auth-application-id": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.1: 'The Gq application is defined as an IETF vendor specific Diameter application with application ID 16777222, where the vendor is 3GPP.'; 'Therefore the Gq application identifier shall be included in the Auth-Application-Id AVP.'"
+    },
+    "TS29.209.dadx#flow-description-restrictions": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.5.8: 'Only the Action \"permit\" shall be used.'; 'No \"options\" shall be used.'; 'The invert modifier \"!\" for addresses shall not be used.'; 'The keyword \"assigned\" shall not be used.'; 'The destination port(s) shall be supplied for the Rx and Gq interfaces. Similarly, for the Rx and Gq interfaces source ports shall be supplied if available. For the Gq interface, lists or ranges shall not be used for source and destination ports.'; 'For the Gq interface, the Flow description AVP shall be used to describe a single IP flow.'"
+    },
+    "TS29.209.dadx#flow-grouping-empty-alone": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.5.9: 'A Flow-Grouping AVP containing no Flows AVP shall not be supplied together with other Flow-Grouping AVP(s).'; 'If earlier service information has already been provided, flow grouping information in subsequent service information shall not restrict the flow grouping further for IP flows already described in the previous service information.'"
+    },
+    "TS29.209.dadx#flow-usage-default": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.5.13: 'NO_INFORMATION is the default value.'"
+    },
+    "TS29.209.dadx#media-component-single-flow": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.5.18: 'Within one Diameter message, a single IP flow shall not be described by more than one Media-Component-Description AVP.'"
+    },
+    "TS29.209.dadx#raa-media-component-description": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2.2: 'The PDF may contact the AF at the UE resource reservation by sending the Re-Auth-Request message with a request for the service information. The AF shall respond with the Re-Auth-Answer message containing the Media-Component-Description AVP(s).'"
+    },
+    "TS29.209.dadx#rar-abort-cause-release": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.1.7: 'If the AF has requested a notification at the release of a bearer, and the PDF receives a notification that a PDP context is released via the Go interface, but not all IP flows within the corresponding AF session are affected by the PDP context release, the PDF shall send a Re-Auth_Request with the value for the Specific-Action AVP set to INDICATION_OF_RELEASE_OF_BEARER and shall indicate the affected IP flows with the Flows AVP(s) and the appropriate Abort-Cause AVP value.'"
+    },
+    "TS29.209.dadx#rar-auth-application-id": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.1: 'The Gq application is defined as an IETF vendor specific Diameter application with application ID 16777222, where the vendor is 3GPP.'; 'Therefore the Gq application identifier shall be included in the Auth-Application-Id AVP.'"
+    },
+    "TS29.209.dadx#rar-charging-correlation-identifier": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.5.14: 'Within a RAR, this value shall be used when the server reports the access network charging identifier to the AF. The Access-Network-Charging-Identifier AVP shall be included within the request.'"
+    },
+    "TS29.209.dadx#rar-flows-loss-recovery": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.1.5: 'If the AF has requested a notification at the loss of a bearer, and the PDF receives a notification that a PDP context is modified to the bandwidth of 0 kbit via the Go interface, the PDF shall send a Re-Auth_Request with the value for the Specific-Action AVP set to INDICATION_OF_LOSS_OF_BEARER and shall indicate the affected IP flows with the Flows AVP(s) if not all IP flows within an AF session are affected.'; 'If the AF has requested a notification at the recovery of a bearer, and the PDF receives a notification that a PDP context is modified from the bandwidth of 0 kbit to a higher value via the Go interface, the PDF shall send a Re-Auth_Request with the value for the Specific-Action AVP set to INDICATION_OF_RECOVERY_OF_BEARER and shall indicate the affected IP flows with the Flows AVP(s) if not all IP flows within an AF session are affected.'"
+    },
+    "TS29.209.dadx#rar-flows-release": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.1.7: 'If the AF has requested a notification at the release of a bearer, and the PDF receives a notification that a PDP context is released via the Go interface, but not all IP flows within the corresponding AF session are affected by the PDP context release, the PDF shall send a Re-Auth_Request with the value for the Specific-Action AVP set to INDICATION_OF_RELEASE_OF_BEARER and shall indicate the affected IP flows with the Flows AVP(s) and the appropriate Abort-Cause AVP value.'"
+    },
+    "TS29.209.dadx#rar-specific-action-establishment": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.5.14: 'This value is not used by the Gq Protocol.'"
+    },
+    "TS29.209.dadx#rar-specific-actions-not-combined": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.3.3: 'The values INDICATION_OF_LOSS_OF_BEARER, INDICATION_OF_RECOVERY_OF_BEARER and INDICATION_OF_RELEASE_OF_BEARER of the Specific-Action AVP shall not be combined with each other in an Re-Auth-Request.'"
+    },
+    "TS29.209.dadx#sdp-flow-description-source-port": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.3.1: 'An uplink Flow-Description AVP shall be formed as follows: The destination address and port number shall be taken from the connection information parameter of the SDP sent by the P-CSCF in downlink direction, while the source IP address may be formed from the address present in the SDP received by the P-CSCF in uplink direction (taking into account only the 64 bit prefix of the IPv6 address), and the source port number shall be wildcarded.'"
+    },
+    "TS29.209.dadx#sip-forking-indication-default": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.5.24: 'This is the default value applicable if the AVP is omitted.'"
+    },
+    "TS29.209.dadx#str-auth-application-id": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.1: 'The Gq application is defined as an IETF vendor specific Diameter application with application ID 16777222, where the vendor is 3GPP.'; 'Therefore the Gq application identifier shall be included in the Auth-Application-Id AVP.'"
+    },
     "TS29.209.py#asa-redirect-host": {
      "kind": "correction",
      "reason": "the ASA (clause 6.3.8) prints Redirected-Host, which nothing defines; the STA (6.3.6) and RFC 6733's ASA (8.5.2) carry Redirect-Host"

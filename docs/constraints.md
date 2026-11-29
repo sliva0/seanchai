@@ -3256,6 +3256,106 @@ translation agent's RADIUS side, RFC 4005 section 9, its prohibited RADIUS
 attributes, which have no AVP of their name); and the authorization AVPs
 a successful answer carries "relevant to the service", the server's.
 
+## TS 29.209
+
+TS 29.209 V6.8.0, Release 6's Gq and the document's last version, the one
+copy the corpus holds, is read completely: clause 5's procedures of the PDF
+and the AF for what they state of one message, clause 6.1's use of the base
+protocol, clause 6.3's commands and 6.4's result codes, every AVP clause of
+clause 6.5, and Annex A's SIP forking. Each command prints once under Gq's
+16777222, which `Model.precedence` puts first of the three documents
+printing Gq's commands, before ETSI TS 183 017 and ES 283 026, so a Gq
+message is held to this document's print on a tie. Its AVPs are re-used by
+TS 29.210's Gx and TS 29.211's Rx, both Release 6's, and by ETSI TS 183
+017, ES 283 026, ES 283 034 and ES 283 035, which name it their origin: a
+block with no scope holds wherever one of them reads the AVP, but where it
+reads the AVP itself (ETSI TS 183 017's Flow-Description, Flow-Usage and
+SIP-Forking-Indication), and a block within one of its grouped AVPs would
+reach their prints of it ([Precedence](#precedence)), so a sentence about
+Gq's messages alone is read on Gq's commands, or left `text-only` where no
+command holds the AVP.
+
+| | |
+|---|---|
+| AVP clauses (clause 6.5, not its table and Void clause 6.5.15) | 23 |
+| with something to declare | 6, in 8 blocks |
+| with nothing to declare | 17 |
+| procedure clauses (5.1.1, 5.1.3, 5.1.4, 5.1.5, 5.1.7, 5.2.1, 5.2.2, 5.3.1) | 9 blocks |
+| clause 6.1's application, 6.3.3's RAR | 5, 1 blocks |
+| Annex A.1.1's and A.1.2's forking | 2 blocks |
+| blocks | 25: 12 within a command, 13 on an AVP wherever read |
+| readings | 28 |
+
+| Rules | |
+|---|---|
+| `encoding`, a codec | 1: `ip-filter from any to any` (Flow-Description) |
+| `range` | 5: Auth-Application-Id 16777222 in the AAR, AAA, RAR, STR and ASR, the commands printing it |
+| `exclude` | 2: Specific-Action's INDICATION_OF_ESTABLISHMENT_OF_BEARER, "not used by the Gq Protocol", in the AAR and RAR |
+| `present-if` | 4: the RAR's Flows and Abort-Cause with INDICATION_OF_RELEASE_OF_BEARER, its Access-Network-Charging-Identifier with CHARGING_CORRELATION_EXCHANGE, and a success's RAA's Media-Component-Description answering SERVICE_INFORMATION_REQUEST |
+| `excludes` | 1: no two of the RAR's loss, recovery and release of a bearer together |
+| `default` | 2: Flow-Usage NO_INFORMATION, SIP-Forking-Indication SINGLE_DIALOGUE |
+| reading the request | 1: the RAA's Media-Component-Description |
+| `text-only` | 13 |
+
+Clause 6.1's "the Gq application identifier shall be included in the
+Auth-Application-Id AVP" is read in each command printing it, the AAA among
+them, where ETSI TS 183 017's AAA prints none. Clause 5.1.7 sends a RAR for
+a bearer's release only where not all IP flows of the AF session are
+affected, an ASR where all are, so the RAR's INDICATION_OF_RELEASE_OF_BEARER
+carries the affected Flows and the Abort-Cause; clause 5.1.5's loss and
+recovery carry them only "if not all IP flows within an AF session are
+affected", which the RAR does not show, so they are `text-only`, where TS
+29.214's Rx has the flows present with each (clause 5.3.13). Clause
+6.5.14's CHARGING_CORRELATION_EXCHANGE carries Access-Network-Charging-
+Identifier, as TS 29.214 reads it, and INDICATION_OF_ESTABLISHMENT_OF_BEARER
+is "not used by the Gq Protocol", read as TS 29.229's "not used in the Cx
+protocol" is, an `exclude` in the two Gq commands carrying the AVP, so that
+TS 29.211's Rx, which re-uses it, keeps it. Clause 5.2.2 has the AF answer a
+RAR requesting the service information with Media-Component-Description,
+read of a success's RAA. Clause 6.3.3's three values are not combined, as
+ETSI TS 183 017 clause 7.1.3 has five, a condition for each pair.
+Flow-Description is `ip-filter from any to any`, the restrictions of the
+IPFilterRule type the clause sets for Rx and Gq alike, as ETSI TS 183 017
+clause 7.3.17 reads them, and so holds in TS 29.211's Rx and TS 29.210's
+Gx, which re-use the AVP; Gq's own "lists or ranges shall not be used for
+source and destination ports", where ETSI TS 183 017 allows them and TS
+29.214 refuses a source port's, and its "destination port(s) shall be
+supplied", stand in Media-Sub-Component, which ETSI TS 183 017 and ES 283
+026 print again naming this document the origin, so a block within it for
+Gq's application would hold in their Gq' messages too: they are `text-only`,
+and an end whose port must be there is no form the codec has.
+
+The text-only rules are conditions on the node, the session or an earlier
+message (an initial AA-Request's Authorization-Token, the identifiers
+available and not yet supplied, the SDI's being available at the AF, a
+loss's or recovery's flows), the P-CSCF's SDP and SIP (an uplink filter's
+source port wildcarded, the SEVERAL_DIALOGUES of a provisional response and
+the AA-Request of the first final one without SIP-Forking-Indication), and
+what no kind says: a Flow-Grouping without Flows alone, a later
+Flow-Grouping restricting no earlier flow, one IP flow in one
+Media-Component-Description, and a filter describing a single IP flow,
+which the filters tell and the Flow-Number, a component's own, does not.
+
+The document names its AVPs otherwise than its tables do: clause 6.5.1
+opens "The Session-Abort-Cause AVP (AVP code 500)" for Abort-Cause, 6.5.17
+"The Max -Bandwidth-UL AVP" for Max-Requested-Bandwidth-UL, 6.5.24 "The
+SIP_Forking AVP" for SIP-Forking-Indication, 6.5.12 "Flow_Usage" and 6.4
+"Flow_Description"; table 6.5.1 and clause 6.5.20 print "Media-Sub-Component
+AVP" and clause 6.5.11's format an AVP code `x`, which
+`edits/sources/TS29.209.toml` patches. Clause 6.3.6's STA prints `[ AVP ]`
+where every other command prints `*[ AVP ]`. Left unread: clause 6.1.1's
+Capabilities-Exchange advertising, RFC 3588's commands', which this file
+does not print; the "may" and "should" sentences (the PDF's
+Access-Network-Charging-Address, the charging identifiers "should not be
+sent over an inter-operator interface", clause 5.3.2's early media); clause
+6.4's result codes, which the PDF answers with, and their vendor, which the
+clause does not state; clause 6.5's descriptions of what an AVP means or
+what the PDF does with it (Flow-Status' values, an absent
+Media-Component-Description's or Media-Sub-Component's previous information
+remaining valid, REMOVED); Media-Sub-Component's `0*2[ Flow-Description ]
+; UL and/or DL`, a comment of the ABNF; and Annex A.1.1's PDF, which
+authorizes the highest QoS any forked response asks.
+
 ## ETSI TS 183 017
 
 ETSI TS 183 017 V3.2.1 is read for Gq': the procedures of clause 5 for what
@@ -3266,9 +3366,10 @@ document is a hand transcription, so its quotes are held to the text of the
 PDF it was copied from ([above](#the-interpretations-file)), and every block
 is `quoted_from_pdf`. Each command prints once, under Gq's 16777222. Most of
 its AVPs are TS 29.209's, which clause 7.3 prints again with bodies and
-values of its own, and Codec-Data TS 29.214's. TS 29.214 and ES 283 026
-re-use its Reservation-Priority, whose blocks here are the AAR's and the
-Media-Component-Description's this document prints, which neither shares;
+values of its own ([above](#ts-29209)), and Codec-Data TS 29.214's. TS
+29.214 and ES 283 026 re-use its Reservation-Priority, whose blocks here are
+the AAR's and the Media-Component-Description's this document prints, which
+neither shares;
 the blocks with no scope hold where a document reading the AVP from this
 one reads it, TS 183 020, built on it, among them.
 

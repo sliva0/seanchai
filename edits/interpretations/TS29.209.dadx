@@ -1,0 +1,299 @@
+; Interprets: 3GPP TS 29.209
+;; What TS 29.209's clauses state in prose about an AVP's value or presence,
+;; read by hand and pinned to the sentences read (docs/constraints.md), in
+;; clause order: clause 5's procedures of the PDF and the AF, clause 6's
+;; use of the base protocol, commands, result codes and AVPs, and Annex A's
+;; SIP forking. The document is Release 6's Gq, V6.8.0 its last version,
+;; and prints each command once under 16777222. Its AVPs are re-used by TS
+;; 29.210's Gx and TS 29.211's Rx, by ETSI TS 183 017, ES 283 026, ES 283
+;; 034 and ES 283 035, which name it their origin: a block with no scope
+;; holds wherever one of them reads the AVP, and a block within one of its
+;; grouped AVPs reaches their prints of it too, so a sentence about Gq's
+;; messages alone is read on Gq's commands, or left `text-only` where no
+;; command holds the AVP. A rule depending on the node, the AF session, the
+;; SDP or an earlier message is `text-only`.
+
+
+;; Clause 5.1.1: an initial AA-Request is not told apart from a later one.
+; Type: Interpreted Constraints
+; Id: aaa-authorization-token
+; AVP: Authorization-Token
+; Section: 5.1.1
+; Versions: 6.8.0
+"The PDF sends the allocated token in the Authorization-Token AVP to the AF in the AA-Answer message."
+    text-only
+
+
+;; Clauses 5.1.3 and 5.1.4: which identifiers are available, and which were
+;; supplied before, is the PDF's.
+; Type: Interpreted Constraints
+; Id: aaa-flow-status-charging-identifier
+; AVP: Access-Network-Charging-Identifier
+; Section: 5.1.3
+; Versions: 6.8.0
+"The PDF shall reply with an AA-Answer and shall include the Access-Network-Charging-Identifier(s) available at this moment."
+    text-only
+
+
+; Type: Interpreted Constraints
+; Id: aaa-modification-charging-identifier
+; AVP: Access-Network-Charging-Identifier
+; Section: 5.1.4
+; Versions: 6.8.0
+"The PDF shall acknowledge the session modification by issuing an AA-Answer back to the AF and shall include the Access-Network-Charging-Identifier(s) and may include the Access-Network-Charging-Address, if they are available at this moment and have not yet been supplied earlier to the AF."
+    text-only
+
+
+;; Clause 5.1.5: whether all IP flows of the AF session are affected the
+;; RAR does not show.
+; Type: Interpreted Constraints
+; Id: rar-flows-loss-recovery
+; AVP: Flows
+; Section: 5.1.5
+; Versions: 6.8.0
+"If the AF has requested a notification at the loss of a bearer, and the PDF receives a notification that a PDP context is modified to the bandwidth of 0 kbit via the Go interface, the PDF shall send a Re-Auth_Request with the value for the Specific-Action AVP set to INDICATION_OF_LOSS_OF_BEARER and shall indicate the affected IP flows with the Flows AVP(s) if not all IP flows within an AF session are affected."
+"If the AF has requested a notification at the recovery of a bearer, and the PDF receives a notification that a PDP context is modified from the bandwidth of 0 kbit to a higher value via the Go interface, the PDF shall send a Re-Auth_Request with the value for the Specific-Action AVP set to INDICATION_OF_RECOVERY_OF_BEARER and shall indicate the affected IP flows with the Flows AVP(s) if not all IP flows within an AF session are affected."
+    text-only
+
+
+;; Clause 5.1.7: the RAR reports a release where not all IP flows are
+;; affected, all of them going in an ASR, so a RAR's release always names
+;; the flows and the cause.
+; Type: Interpreted Constraints
+; Id: rar-flows-release
+; AVP: Flows
+; Command: RA-Request
+; Section: 5.1.7
+; Versions: 6.8.0
+"If the AF has requested a notification at the release of a bearer, and the PDF receives a notification that a PDP context is released via the Go interface, but not all IP flows within the corresponding AF session are affected by the PDP context release, the PDF shall send a Re-Auth_Request with the value for the Specific-Action AVP set to INDICATION_OF_RELEASE_OF_BEARER and shall indicate the affected IP flows with the Flows AVP(s) and the appropriate Abort-Cause AVP value."
+    present-if Specific-Action = INDICATION_OF_RELEASE_OF_BEARER
+
+
+; Type: Interpreted Constraints
+; Id: rar-abort-cause-release
+; AVP: Abort-Cause
+; Command: RA-Request
+; Section: 5.1.7
+; Versions: 6.8.0
+"If the AF has requested a notification at the release of a bearer, and the PDF receives a notification that a PDP context is released via the Go interface, but not all IP flows within the corresponding AF session are affected by the PDP context release, the PDF shall send a Re-Auth_Request with the value for the Specific-Action AVP set to INDICATION_OF_RELEASE_OF_BEARER and shall indicate the affected IP flows with the Flows AVP(s) and the appropriate Abort-Cause AVP value."
+    present-if Specific-Action = INDICATION_OF_RELEASE_OF_BEARER
+
+
+;; Clause 5.2.1: whether the SDI is available is the AF's.
+; Type: Interpreted Constraints
+; Id: aar-media-component-description
+; AVP: Media-Component-Description
+; Section: 5.2.1
+; Versions: 6.8.0
+"The AF shall include the corresponding Media-Component-Description AVP(s) into the message if the SDI is already available at the AF."
+    text-only
+
+
+;; Clause 5.2.2: a RAR requesting the service information is answered with
+;; it, a success's answer; an error's carries none.
+; Type: Interpreted Constraints
+; Id: raa-media-component-description
+; AVP: Media-Component-Description
+; Command: RA-Answer
+; Section: 5.2.2
+; Versions: 6.8.0
+"The PDF may contact the AF at the UE resource reservation by sending the Re-Auth-Request message with a request for the service information. The AF shall respond with the Re-Auth-Answer message containing the Media-Component-Description AVP(s)."
+    present-if Result-Code = DIAMETER_SUCCESS and request/Specific-Action = SERVICE_INFORMATION_REQUEST
+
+
+;; Clause 5.3.1, the P-CSCF's: a Flow-Description of another AF need not
+;; be derived from SDP, and which the AF is the message does not show.
+; Type: Interpreted Constraints
+; Id: sdp-flow-description-source-port
+; AVP: Flow-Description
+; Section: 5.3.1
+; Versions: 6.8.0
+"An uplink Flow-Description AVP shall be formed as follows: The destination address and port number shall be taken from the connection information parameter of the SDP sent by the P-CSCF in downlink direction, while the source IP address may be formed from the address present in the SDP received by the P-CSCF in uplink direction (taking into account only the 64 bit prefix of the IPv6 address), and the source port number shall be wildcarded."
+    text-only
+
+
+;; Clause 6.1, in each command printing Auth-Application-Id: the AAR, AAA,
+;; RAR, STR and ASR, the RAA, STA and ASA leaving it out.
+; Type: Interpreted Constraints
+; Id: aar-auth-application-id
+; AVP: Auth-Application-Id
+; Command: AA-Request
+; Section: 6.1
+; Versions: 6.8.0
+"The Gq application is defined as an IETF vendor specific Diameter application with application ID 16777222, where the vendor is 3GPP."
+"Therefore the Gq application identifier shall be included in the Auth-Application-Id AVP."
+    range 16777222
+
+
+; Type: Interpreted Constraints
+; Id: aaa-auth-application-id
+; AVP: Auth-Application-Id
+; Command: AA-Answer
+; Section: 6.1
+; Versions: 6.8.0
+"The Gq application is defined as an IETF vendor specific Diameter application with application ID 16777222, where the vendor is 3GPP."
+"Therefore the Gq application identifier shall be included in the Auth-Application-Id AVP."
+    range 16777222
+
+
+; Type: Interpreted Constraints
+; Id: rar-auth-application-id
+; AVP: Auth-Application-Id
+; Command: RA-Request
+; Section: 6.1
+; Versions: 6.8.0
+"The Gq application is defined as an IETF vendor specific Diameter application with application ID 16777222, where the vendor is 3GPP."
+"Therefore the Gq application identifier shall be included in the Auth-Application-Id AVP."
+    range 16777222
+
+
+; Type: Interpreted Constraints
+; Id: str-auth-application-id
+; AVP: Auth-Application-Id
+; Command: ST-Request
+; Section: 6.1
+; Versions: 6.8.0
+"The Gq application is defined as an IETF vendor specific Diameter application with application ID 16777222, where the vendor is 3GPP."
+"Therefore the Gq application identifier shall be included in the Auth-Application-Id AVP."
+    range 16777222
+
+
+; Type: Interpreted Constraints
+; Id: asr-auth-application-id
+; AVP: Auth-Application-Id
+; Command: AS-Request
+; Section: 6.1
+; Versions: 6.8.0
+"The Gq application is defined as an IETF vendor specific Diameter application with application ID 16777222, where the vendor is 3GPP."
+"Therefore the Gq application identifier shall be included in the Auth-Application-Id AVP."
+    range 16777222
+
+
+;; Clause 6.3.3: no two of the three in one RAR, a condition for each pair,
+;; which any two of its Specific-Action AVPs meet.
+; Type: Interpreted Constraints
+; Id: rar-specific-actions-not-combined
+; AVP: Specific-Action
+; Command: RA-Request
+; Section: 6.3.3
+; Versions: 6.8.0
+"The values INDICATION_OF_LOSS_OF_BEARER, INDICATION_OF_RECOVERY_OF_BEARER and INDICATION_OF_RELEASE_OF_BEARER of the Specific-Action AVP shall not be combined with each other in an Re-Auth-Request."
+    excludes Specific-Action = INDICATION_OF_LOSS_OF_BEARER and Specific-Action in INDICATION_OF_RECOVERY_OF_BEARER,
+        INDICATION_OF_RELEASE_OF_BEARER or Specific-Action = INDICATION_OF_RECOVERY_OF_BEARER and Specific-Action = INDICATION_OF_RELEASE_OF_BEARER
+
+
+;; Clause 6.5.8, wherever a document reads the AVP: the restrictions of the
+;; IPFilterRule type, which the clause sets for Rx and Gq alike. Gq's
+;; ports, one each and the destination's supplied, stand in Media-Sub-
+;; Component, which ETSI TS 183 017 and ES 283 026 print again naming this
+;; document its origin and whose Gq' prints allow lists and ranges (ETSI TS
+;; 183 017 clause 7.3.17): a block within it for Gq's application would
+;; reach them, so they are `text-only`, as is "a single IP flow", which a
+;; filter's ports do not count.
+; Type: Interpreted Constraints
+; Id: flow-description-restrictions
+; AVP: Flow-Description
+; Section: 6.5.8
+; Versions: 6.8.0
+"Only the Action \"permit\" shall be used."
+"No \"options\" shall be used."
+"The invert modifier \"!\" for addresses shall not be used."
+"The keyword \"assigned\" shall not be used."
+    encoding ip-filter from any to any
+"The destination port(s) shall be supplied for the Rx and Gq interfaces. Similarly, for the Rx and Gq interfaces source ports shall be supplied if available. For the Gq interface, lists or ranges shall not be used for source and destination ports."
+    text-only
+"For the Gq interface, the Flow description AVP shall be used to describe a single IP flow."
+    text-only
+
+
+;; Which Flow-Grouping AVPs a message holds no kind counts.
+; Type: Interpreted Constraints
+; Id: flow-grouping-empty-alone
+; AVP: Flow-Grouping
+; Section: 6.5.9
+; Versions: 6.8.0
+"A Flow-Grouping AVP containing no Flows AVP shall not be supplied together with other Flow-Grouping AVP(s)."
+    text-only
+"If earlier service information has already been provided, flow grouping information in subsequent service information shall not restrict the flow grouping further for IP flows already described in the previous service information."
+    text-only
+
+
+; Type: Interpreted Constraints
+; Id: flow-usage-default
+; AVP: Flow-Usage
+; Section: 6.5.13
+; Versions: 6.8.0
+"NO_INFORMATION is the default value."
+    default NO_INFORMATION
+
+
+; Type: Interpreted Constraints
+; Id: rar-charging-correlation-identifier
+; AVP: Access-Network-Charging-Identifier
+; Command: RA-Request
+; Section: 6.5.14
+; Versions: 6.8.0
+"Within a RAR, this value shall be used when the server reports the access network charging identifier to the AF. The Access-Network-Charging-Identifier AVP shall be included within the request."
+    present-if Specific-Action = CHARGING_CORRELATION_EXCHANGE
+
+
+;; INDICATION_OF_ESTABLISHMENT_OF_BEARER (5), read in Gq's two commands
+;; carrying the AVP: TS 29.211's Rx re-uses it.
+; Type: Interpreted Constraints
+; Id: aar-specific-action-establishment
+; AVP: Specific-Action
+; Command: AA-Request
+; Section: 6.5.14
+; Versions: 6.8.0
+"This value is not used by the Gq Protocol."
+    exclude 5
+
+
+; Type: Interpreted Constraints
+; Id: rar-specific-action-establishment
+; AVP: Specific-Action
+; Command: RA-Request
+; Section: 6.5.14
+; Versions: 6.8.0
+"This value is not used by the Gq Protocol."
+    exclude 5
+
+
+;; Which IP flow a Media-Component-Description describes the filters tell,
+;; and the Flow-Number, a component's own, does not.
+; Type: Interpreted Constraints
+; Id: media-component-single-flow
+; AVP: Media-Component-Description
+; Section: 6.5.18
+; Versions: 6.8.0
+"Within one Diameter message, a single IP flow shall not be described by more than one Media-Component-Description AVP."
+    text-only
+
+
+; Type: Interpreted Constraints
+; Id: sip-forking-indication-default
+; AVP: SIP-Forking-Indication
+; Section: 6.5.24
+; Versions: 6.8.0
+"This is the default value applicable if the AVP is omitted."
+    default SINGLE_DIALOGUE
+
+
+;; Annex A, the P-CSCF's SIP forking: which provisional or final response
+;; an AA-Request follows the SIP signalling tells.
+; Type: Interpreted Constraints
+; Id: aar-several-dialogues
+; AVP: SIP-Forking-Indication
+; Section: A.1.1
+; Versions: 6.8.0
+"For this, and any subsequent provisional response, the P-CSCF shall use an AA request within the existing Diameter session containing the SIP-Forking-Indication AVP with value SEVERAL_DIALOGUES and include the service information derived from the latest provisional response."
+    text-only
+
+
+; Type: Interpreted Constraints
+; Id: aar-final-response-sip-forking
+; AVP: SIP-Forking-Indication
+; Section: A.1.2
+; Versions: 6.8.0
+"When receiving the first final SIP response, the P-CSCF shall send an AA request without the SIP-Forking-Indication AVP and include the service information derived from the SDP corresponding to the dialogue of the final response."
+    text-only
