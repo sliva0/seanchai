@@ -2054,12 +2054,13 @@ TS 29.173 V19.0.0 is read completely for SLh: the information-element
 tables of clause 5.2.1.1, with the procedure clause 5.2.1.2 for what it
 states of one message, clause 6.1's common aspects, 6.2.2's commands, 6.3's
 result codes and every AVP clause of 6.4. Release 18's copy, V18.0.0,
-prints every sentence read and holds all 30 blocks. RIR and RIA print once
+prints every sentence read and holds all 36 blocks. RIR and RIA print once
 under 16777291. The document defines Serving-Node and
 Additional-Serving-Node, which TS 29.336 and TS 29.338 re-use with bodies of
 their own: a block within them reaches those prints too
-([Precedence](#precedence)), but for a member a document reads itself, and
-no print but this one's holds an LCS-Capabilities-Sets.
+([Precedence](#precedence)), but for a member a document reads itself or
+one naming SLh's application, and no print but this one's holds an
+LCS-Capabilities-Sets.
 
 | | |
 |---|---|
@@ -2067,58 +2068,77 @@ no print but this one's holds an LCS-Capabilities-Sets.
 | with something to declare | 6, in 6 blocks |
 | with nothing to declare | 8 |
 | information-element C rows | 9, of which 8 state a condition with shall, the LMSI's with should |
-| the tables' blocks (clause 5.2.1.1), the answer's Result among them | 9 |
-| procedure clause 5.2.1.2 | 6 blocks |
-| clause 6.1.4's sessions, 6.2.2's commands, 6.3.3's result codes | 6, 2, 1 blocks |
-| blocks | 30: 20 within a command, 4 within a grouped AVP, 6 on an AVP wherever read |
-| readings | 31 |
+| the tables' blocks (clause 5.2.1.1), the answer's Result among them | 10 |
+| procedure clause 5.2.1.2 | 10 blocks |
+| clause 6.1.4's sessions, 6.1.6's routing, 6.2.2's commands, 6.3.3's result codes | 6, 1, 2, 1 blocks |
+| blocks | 36: 23 within a command, 8 within a grouped AVP, 5 on an AVP wherever read |
+| readings | 45 |
 
 | Rules | |
 |---|---|
-| `encoding`, a codec | 3: `e164-tbcd` (MSC-Number), `ip-address` 2 (GMLC-Address, PPR-Address) |
+| `encoding`, a codec | 5: `e164-tbcd` (MSC-Number), `ip-address` 2 (GMLC-Address, PPR-Address), `digits` 2 (the RIR's and RIA's User-Name, the IMSI) |
 | `encoding element` | 1: LMSI, TS 23.003's ([above](#elements)) |
+| `length` | 2: the RIR's and RIA's User-Name, 6 to 15 digits |
 | `range` | 2: Auth-Session-State NO_STATE_MAINTAINED in both commands |
 | `exclude` | 1: the RIA's Result-Code, not 5490 |
-| `values` | 1: Feature-List-ID 1 within a 3GPP Supported-Features |
-| `requires`, `present-if`, `absent-if` | 1, 5, 7 |
+| `values` | 1: Feature-List-ID 1 within a 3GPP Supported-Features of SLh's messages |
+| `requires`, `present-if`, `absent-if` | 5, 8, 8 |
+| reading the request | 2: the successful RIA's User-Name and MSISDN where the RIR held none |
 | `absent` | 4: Authorization-Lifetime and Session-Timeout in both commands |
 | `bits` | 1, `only`: RIA-Flags |
-| `text-only` | 7, 2 of them Vendor-Specific-Application-Id's in both commands |
+| `members` | 2, each `at-least-one`: the RIA's Serving-Node's and Additional-Serving-Node's node name or number |
+| `text-only` | 9, 2 of them Vendor-Specific-Application-Id's in both commands |
 
 Clause 6.1.4's session handling and clause 6.2.2's Vendor-Specific-
 Application-Id are read in both commands as TS 29.338's clauses 4.5 and
 5.3.2.2 are, and clause 6.3.3's "the Result-Code AVP shall be absent" beside
 one of its two codes in the answer, TS 29.229's DIAMETER_ERROR_USER_UNKNOWN
 (5001) among them; the RIA's Result row holds the Experimental-Result to the
-3GPP vendor. An RIR without an MSISDN carries the IMSI, its User-Name, and
-one without an IMSI its MSISDN, and a successful RIA likewise; the RIA's
-Serving-Node is present on success and absent otherwise, and its
-Additional-Serving-Node, GMLC-Address and PPR-Address absent but on success.
-A serving node is an MME, whose LCS-Capabilities-Sets clause 5.2.1.2 keeps
-off SLh, where it holds an MME-Name and no other node's identity (SGSN-Number,
+3GPP vendor, a Result-Code where there is no Experimental-Result, the
+document's own blocks on the RIA's Result-Code setting RFC 6733's
+every-answer reading aside there, and none beside clause 6.3.4's
+DIAMETER_ERROR_ABSENT_USER, an SLh error, which "shall be used" in
+Experimental-Result; both are not refused, as RFC 6733's reading does not
+refuse them. An RIR without an MSISDN carries the IMSI, its User-Name, and
+one without an IMSI its MSISDN, and a successful RIA likewise; the User-Name
+is the IMSI's digits, 6 to 15 (TS 23.003 clause 2.2), as TS 29.273's and TS
+29.336's are. A successful RIA returns "whichever of the IMSI and MSISDN
+that was not provided" (5.2.1.2), the MSISDN a dummy one where the
+subscription has none, read through the request, either or both where the
+RIR held both. The RIA's Serving-Node is present on success and absent
+otherwise, and its Additional-Serving-Node, GMLC-Address and PPR-Address
+absent but on success; each serving node holds its node's name or number,
+an MME's, an SGSN's, a 3GPP AAA server's or an MSC's, read in the RIA, where
+TS 29.336's and TS 29.338's bodies of the AVPs hold other nodes'. A serving
+node is an MME, whose LCS-Capabilities-Sets clause 5.2.1.2 keeps off SLh,
+where it holds an MME-Name and no other node's identity (SGSN-Number,
 SGSN-Name, MSC-Number, 3GPP-AAA-Server-Name), read within Serving-Node and
 Additional-Serving-Node: a node holding more might be a combined MME/SGSN.
-The LMSI is TS 23.003's four octets, which the VLR "shall not allocate the
-value zero".
+An SGSN's Diameter Identity is its SGSN-Name and SGSN-Realm together, read
+within both in SLh's messages alone (`; Application-ID: 16777291`), as is
+clause 6.4.10's Feature-List-ID 1. The LMSI is TS 23.003's four octets,
+which the VLR "shall not allocate the value zero".
 
-The text-only rules are conditions on the subscription and on what the HSS
-has received or registered ("the subscription is MSISDN-less", "if and only
-if the HSS has received an indication that the Lgd interface is supported",
-"except if the HSS has received an indication that the Lg interface is not
-supported", the combined MME/SGSN's optimized LCS procedure, an S4-SGSN's
-Capability Set 5). Left unread: the "should" and "may" rows (the RIA's LMSI,
-GMLC-Address and PPR-Address "should be present if"); the procedure's
-"returns" sentences, with no shall, which the table rows read (the IMSI or
-MSISDN not provided, either or both when both were); the rows saying only
-what an AVP holds when present (the GMLC Number's E.164 number, TS 29.272's
-AVP); LCS-Capabilities-Sets' bits, whose meaning clause 6.4.6 gives TS
-29.002; Feature-List's null value, "no feature used by the application", and
-its NOTE; clause 6.1.3's accounting and 6.1.5's SCTP; the routing clause
-6.1.6, which says what a GMLC that knows the HSS puts in Destination-Host;
-clause 6.1.7's Capabilities-Exchange AVPs, RFC 6733's commands'; the
-header's Application-ID of clause 6.2.2, which no rule reads; clause
-5.2.1.3's receiver preferring the serving node; and the procedure's result
-codes, which are what the HSS answers with.
+The text-only rules are conditions on the subscription, on what the HSS
+has received or registered and on what the GMLC knows ("the subscription is
+MSISDN-less", "if and only if the HSS has received an indication that the
+Lgd interface is supported", "except if the HSS has received an indication
+that the Lg interface is not supported", the combined MME/SGSN's optimized
+LCS procedure, an S4-SGSN's Capability Set 5, "If GMLC knows the
+address/name of the HSS"), and clause 6.1.4's re-authorization and
+termination requests the client does not send, RFC 6733's commands, which
+no block of the document binds for SLh alone. Left unread: the "should"
+and "may" rows (the RIA's LMSI, GMLC-Address and PPR-Address "should be
+present if"); the rows saying only what an AVP holds when present (the GMLC
+Number's E.164 number, TS 29.272's AVP); LCS-Capabilities-Sets' bits, whose
+meaning clause 6.4.6 gives TS 29.002; Feature-List's null value, "no
+feature used by the application", and its NOTE; clause 6.1.3's accounting
+and 6.1.5's SCTP; clause 6.1.7's Capabilities-Exchange AVPs, RFC 6733's
+commands'; the header's Application-ID of clause 6.2.2, which no rule
+reads; clause 5.2.1.3's receiver preferring the serving node; and the
+procedure's result codes, which are what the HSS answers with, step 2a's
+DIAMETER_CONTRADICTING_AVPS among them, an RFC 6733 code a contradiction of
+other AVPs may raise too.
 
 ## RFC 6733
 

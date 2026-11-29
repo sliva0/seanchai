@@ -123,6 +123,9 @@ LMSI                                            LMSI                            
 ; Table: 5.2.1.1/1
 ; Page: 9
 ; Versions: 18.0.0..19.0.0
+"This information element shall contain the IMSI of the targeted user."
+    encoding digits
+    length 6..15 digits
 "This IE shall be present if the MSISDN is absent."
     present-if not MSISDN
 
@@ -136,6 +139,20 @@ LMSI                                            LMSI                            
 ; Versions: 18.0.0..19.0.0
 "This IE shall be present if the IMSI is absent."
     present-if not User-Name
+
+
+; Type: Interpreted Constraints ;; interpreted: (TS29.173.dadx#ria-result)
+; AVP: Result-Code
+; Command: LCS-Routing-Info-Answer
+; Section: 5.2.1.1
+; Table: 5.2.1.1/2
+; Page: 9
+; Versions: 18.0.0..19.0.0
+"Result of the request."
+"Result-Code AVP shall be used for errors defined in the Diameter base protocol (see IETF RFC 6733 [17])."
+    present-if not Experimental-Result
+"Experimental-Result AVP shall be used for SLh errors."
+    absent-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code = DIAMETER_ERROR_ABSENT_USER
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.173.dadx#ria-experimental-result-vendor)
@@ -156,6 +173,9 @@ LMSI                                            LMSI                            
 ; Table: 5.2.1.1/2
 ; Page: 9
 ; Versions: 18.0.0..19.0.0
+"This information element shall contain the IMSI of the targeted user."
+    encoding digits
+    length 6..15 digits
 "This IE shall be present if Result-Code is DIAMETER_SUCCESS and the MSISDN is absent."
     present-if Result-Code = DIAMETER_SUCCESS and not MSISDN
 
@@ -181,6 +201,8 @@ LMSI                                            LMSI                            
 "This IE shall be present if the Result- Code is DIAMETER_SUCCESS; otherwise it shall be absent."
     present-if Result-Code = DIAMETER_SUCCESS
     absent-if not Result-Code = DIAMETER_SUCCESS
+"This information element shall contain the information about the network node serving the targeted user i.e. the name/number of the serving node (MME, SGSN, 3GPP AAA server or MSC/MSC server)"
+    members at-least-one MME-Name SGSN-Number SGSN-Name MSC-Number 3GPP-AAA-Server-Name
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.173.dadx#ria-additional-serving-node)
@@ -192,6 +214,8 @@ LMSI                                            LMSI                            
 ; Versions: 18.0.0..19.0.0
 "This IE may be present if Result- Code is DIAMETER_SUCCESS; otherwise it shall be absent."
     absent-if not Result-Code = DIAMETER_SUCCESS
+"This information element shall contain the information about another network node serving the targeted user."
+    members at-least-one MME-Name SGSN-Number SGSN-Name MSC-Number 3GPP-AAA-Server-Name
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.173.dadx#ria-gmlc-address)
@@ -222,18 +246,66 @@ LMSI                                            LMSI                            
 ; Section: 5.2.1.2
 ; Page: 11
 ; Versions: 18.0.0..19.0.0
+"Otherwise, the requested operation shall take place and the HSS shall return the Result-Code AVP set to DIAMETER_SUCCESS. The HSS returns one or several of the network addresses of the current MME, SGSN, 3GPP AAA server and/or VMSC/MSC server, the LCS capabilities of the serving nodes if available, the V-GMLC address associated with the serving nodes, if available, and whichever of the IMSI and MSISDN that was not provided in the Send Routing Info for LCS request."
+    present-if Result-Code = DIAMETER_SUCCESS and not request/MSISDN
 "If MSISDN was not provided in the Send Routing Info for LCS request and the subscription is MSISDN-less, the HSS shall return the dummy MSISDN value (see 3GPP TS 23.003 [10])."
     text-only
+
+
+; Type: Interpreted Constraints ;; interpreted: (TS29.173.dadx#ria-imsi-not-provided)
+; AVP: User-Name
+; Command: LCS-Routing-Info-Answer
+; Section: 5.2.1.2
+; Page: 11
+; Versions: 18.0.0..19.0.0
+"Otherwise, the requested operation shall take place and the HSS shall return the Result-Code AVP set to DIAMETER_SUCCESS. The HSS returns one or several of the network addresses of the current MME, SGSN, 3GPP AAA server and/or VMSC/MSC server, the LCS capabilities of the serving nodes if available, the V-GMLC address associated with the serving nodes, if available, and whichever of the IMSI and MSISDN that was not provided in the Send Routing Info for LCS request."
+    present-if Result-Code = DIAMETER_SUCCESS and not request/User-Name
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.173.dadx#serving-node-sgsn-name)
 ; AVP: SGSN-Name
 ; Within: Serving-Node
+; Application-ID: 16777291
 ; Section: 5.2.1.2
 ; Page: 11
 ; Versions: 18.0.0..19.0.0
 "The HSS shall include the Diameter Identity of the SGSN (i.e. SGSN-Name and SGSN-Realm), within the Serving-Node AVP or within an Additional-Serving-Node AVP, if and only if the HSS has received an indication that the Lgd interface is supported by the SGSN (see 3GPP TS 29.272 [12])."
+    requires SGSN-Realm
+"The HSS shall include the Diameter Identity of the SGSN (i.e. SGSN-Name and SGSN-Realm), within the Serving-Node AVP or within an Additional-Serving-Node AVP, if and only if the HSS has received an indication that the Lgd interface is supported by the SGSN (see 3GPP TS 29.272 [12])."
     text-only
+
+
+; Type: Interpreted Constraints ;; interpreted: (TS29.173.dadx#serving-node-sgsn-realm)
+; AVP: SGSN-Realm
+; Within: Serving-Node
+; Application-ID: 16777291
+; Section: 5.2.1.2
+; Page: 11
+; Versions: 18.0.0..19.0.0
+"The HSS shall include the Diameter Identity of the SGSN (i.e. SGSN-Name and SGSN-Realm), within the Serving-Node AVP or within an Additional-Serving-Node AVP, if and only if the HSS has received an indication that the Lgd interface is supported by the SGSN (see 3GPP TS 29.272 [12])."
+    requires SGSN-Name
+
+
+; Type: Interpreted Constraints ;; interpreted: (TS29.173.dadx#additional-serving-node-sgsn-name)
+; AVP: SGSN-Name
+; Within: Additional-Serving-Node
+; Application-ID: 16777291
+; Section: 5.2.1.2
+; Page: 11
+; Versions: 18.0.0..19.0.0
+"The HSS shall include the Diameter Identity of the SGSN (i.e. SGSN-Name and SGSN-Realm), within the Serving-Node AVP or within an Additional-Serving-Node AVP, if and only if the HSS has received an indication that the Lgd interface is supported by the SGSN (see 3GPP TS 29.272 [12])."
+    requires SGSN-Realm
+
+
+; Type: Interpreted Constraints ;; interpreted: (TS29.173.dadx#additional-serving-node-sgsn-realm)
+; AVP: SGSN-Realm
+; Within: Additional-Serving-Node
+; Application-ID: 16777291
+; Section: 5.2.1.2
+; Page: 11
+; Versions: 18.0.0..19.0.0
+"The HSS shall include the Diameter Identity of the SGSN (i.e. SGSN-Name and SGSN-Realm), within the Serving-Node AVP or within an Additional-Serving-Node AVP, if and only if the HSS has received an indication that the Lgd interface is supported by the SGSN (see 3GPP TS 29.272 [12])."
+    requires SGSN-Name
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.173.dadx#serving-node-sgsn-number)
@@ -284,6 +356,8 @@ LMSI                                            LMSI                            
 ; Section: 6.1.4
 ; Page: 13
 ; Versions: 18.0.0..19.0.0
+"The client shall not send any re-authorization or session termination requests to the server."
+    text-only
 "The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [17]."
     range 1
 
@@ -336,6 +410,16 @@ LMSI                                            LMSI                            
 ; Versions: 18.0.0..19.0.0
 "Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
     absent
+
+
+; Type: Interpreted Constraints ;; interpreted: (TS29.173.dadx#rir-destination-host)
+; AVP: Destination-Host
+; Command: LCS-Routing-Info-Request
+; Section: 6.1.6
+; Page: 13
+; Versions: 18.0.0..19.0.0
+"If GMLC knows the address/name of the HSS for a certain user, both the Destination-Realm AVP and the Destination-Host AVP shall be present in the request. Otherwise, only the Destination-Realm AVP shall be present and the command shall be routed to the next Diameter node."
+    text-only
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.173.dadx#rir-vendor-specific-application-id)
@@ -455,6 +539,7 @@ Additional-Serving-Node ::= < AVP header: 2406 10415 >
 ; Type: Interpreted Constraints ;; interpreted: (TS29.173.dadx#feature-list-id)
 ; AVP: Feature-List-ID
 ; Within: Supported-Features
+; Application-ID: 16777291
 ; Section: 6.4.10
 ; Page: 19
 ; Versions: 18.0.0..19.0.0
