@@ -3027,6 +3027,55 @@ REGISTRY: tuple[Element, ...] = (
         example=b"\x00\x01US\x01\x02CA",
     ),
     Element(
+        "RFC3344",
+        "3.3",
+        "Registration Request",
+        "a Mobile IPv4 Registration Request: its type, flags, lifetime,"
+        " addresses, identification and extensions",
+        (
+            Source(
+                "RFC3344",
+                "(August 2002)",
+                "3.3",
+                "Type (8 bits) '1 (Registration Request)', the S, B, D, M, G, r,"
+                " T and x flags (8 bits), Lifetime (16 bits), Home Address,"
+                " Home Agent and Care-of Address (32 bits each), Identification"
+                " (64 bits), then 'one or more of the Extensions', 'An"
+                " authorization-enabling extension MUST be included in all"
+                " Registration Requests'",
+            ),
+        ),
+        (Octets(24, None), Field("Type", 1, 8, 1, ((1, 1),))),
+        Depth.PARTIAL,
+        "the extensions are not walked: no shape reads a list of typed"
+        " extensions; the r and x bits are 'Sent as zero; ignored on"
+        " reception', not refused; the other fields take any value",
+        example=b"\x01\x00\x07\x08" + bytes(20) + b"\x20\x00",
+    ),
+    Element(
+        "RFC3344",
+        "3.4",
+        "Registration Reply",
+        "a Mobile IPv4 Registration Reply: its type, code, lifetime,"
+        " addresses, identification and extensions",
+        (
+            Source(
+                "RFC3344",
+                "(August 2002)",
+                "3.4",
+                "Type (8 bits) '3 (Registration Reply)', Code (8 bits),"
+                " Lifetime (16 bits), Home Address and Home Agent (32 bits"
+                " each), Identification (64 bits), then the extensions",
+            ),
+        ),
+        (Octets(20, None), Field("Type", 1, 8, 1, ((3, 3),))),
+        Depth.PARTIAL,
+        "the extensions are not walked: no shape reads a list of typed"
+        " extensions; the Code is not refused, a value the section's lists do"
+        " not name being one to come; the other fields take any value",
+        example=b"\x03\x00\x07\x08" + bytes(16),
+    ),
+    Element(
         "RFC5580",
         "4.4",
         "Basic-Location-Policy-Rules",

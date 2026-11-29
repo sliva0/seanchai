@@ -500,6 +500,15 @@ above):
 | Location-Capable | RFC 5580 4.6 Location-Capable | RFC 5580 (August 2009) 4.6 | 4 octets | full | a bit the section does not name is a capability the IANA registry (section 8.3) may add, not refused |
 | Requested-Location-Info | RFC 5580 4.7 Requested-Location-Info | RFC 5580 (August 2009) 4.7 | 4 octets | full | a bit the section does not name is one the IANA registry (section 8.6) may add, not refused |
 
+RFC 4004's 2 name 2 entries, both of which check something, RFC 3344's
+Mobile IPv4 messages, the document's [MOBILEIP], which MIP-Reg-Request and
+MIP-Reg-Reply carry:
+
+| AVP | Element | Read | Checked | Depth | Not checked |
+|---|---|---|---|---|---|
+| MIP-Reg-Request | RFC 3344 3.3 Registration Request | RFC 3344 (August 2002) 3.3 | at least 24 octets; octet 1 (Type) 1 | partial | the extensions are not walked: no shape reads a list of typed extensions; the r and x bits are "Sent as zero; ignored on reception", not refused; the other fields take any value |
+| MIP-Reg-Reply | RFC 3344 3.4 Registration Reply | RFC 3344 (August 2002) 3.4 | at least 20 octets; octet 1 (Type) 3 | partial | the extensions are not walked: no shape reads a list of typed extensions; the Code is not refused, a value the section's lists do not name being one to come; the other fields take any value |
+
 ## Reading them
 
 - The model: `Avp.constraints` holds what the reading document read of the
@@ -3307,6 +3316,89 @@ guidelines, a node's (the policy rules a client passes on with location,
 what a proxy follows), but for section 7.2.1's echo of the policy rules,
 read `text-only`; and section 8's registries, which section 4's entries name
 and do not close.
+
+## RFC 4004
+
+RFC 4004 is read for what it says of the Mobile IPv4 AVPs and its own
+commands: sections 4 to 9 and section 11.1's occurrence table. It prints
+AA-Mobile-Node-Request and -Answer (AMR, AMA) and Home-Agent-MIP-Request and
+-Answer (HAR, HAA) under Diameter Mobile IPv4 (2), which no other document's
+print shares, so a block on a command binds that print; a block with no
+scope, or within one of its grouped AVPs, holds wherever a document reading
+the AVP reads it, and so says only what holds there too: RFC 5447's
+MIP6-Agent-Info, which TS 29.272, TS 29.273 and RFC 5779 re-use, holds
+MIP-Home-Agent-Address, and RFC 5778's bootstrapping MIP-Mobile-Node-Address,
+each read by those documents as either address family, as here. An RFC has
+one edition, so no block names `; Versions:`.
+
+| | |
+|---|---|
+| sections read | 4 to 9, 11.1 |
+| table 11.1's "0" cells, each an AVP the command's body admits only through `* [ AVP ]` | 67: 17 in the AMR, 13 in the AMA, 16 in the HAR, 21 in the HAA |
+| blocks | 111: 96 within a command, 2 within a grouped AVP, 13 on an AVP wherever read |
+| readings | 116: 93 rules, 23 `text-only` |
+
+| Rules | |
+|---|---|
+| `encoding`, a codec | 5: `ip-address`, MIP-Mobile-Node-Address wherever read and MIP-Home-Agent-Address in the four commands |
+| `encoding element` | 2: MIP-Reg-Request and MIP-Reg-Reply, RFC 3344's Registration Request and Reply ([above](#elements)) |
+| `length` | 2: the FA-HA session key's 128 bits, MIP-Session-Key within MIP-FA-to-HA-MSA and MIP-HA-to-FA-MSA (section 8.2) |
+| `range` | 7: Auth-Application-Id 2 in the AMR, AMA, HAR and HAA (section 4); MIP-FA-to-MN-SPI, MIP-FA-to-HA-SPI and MIP-HA-to-FA-SPI from 256, 0 to 255 the reserved namespace (sections 9.10, 9.11, 9.14) |
+| `present`, `present-if`, `absent-if`, `requires` | 1, 6, 2, 2: the AMR's MIP-Feature-Vector (section 7.5's SHOULD), and its MN-HA-Key-Request beside Mobile-Node-Home-Address-Requested or Home-Agent-Requested, but a co-located node's; a successful AMA's MIP-Home-Agent-Address and MIP-Mobile-Node-Address, its MIP-Reg-Reply if and only if the AMR's Co-Located-Mobile-Node bit is clear, and its MIP-MN-to-HA-MSA and MIP-HA-to-MN-MSA after the AMR's MN-HA-Key-Request beside that bit (section 5.2); the AMR's MIP-HA-to-FA-SPI with its FA-HA-Key-Request (section 8.5); the AMA's and HAA's User-Name after the request's (sections 5.2, 5.4) |
+| `absent` | 67: table 11.1's "0" cells |
+| reading the request | 5 rules, in the AMA and HAA |
+| `text-only` | 23 |
+
+MIP-Feature-Vector's flags, which section 7.5 lists by value, "1
+Mobile-Node-Home-Address-Requested" to "256 Co-Located-Mobile-Node", and the
+corpus reads as no bit table, are named by bit in the rules, 0 to 8. The
+Co-Located-Mobile-Node bit an AMA's MIP-Reg-Reply turns on "was not set in
+the MIP-Feature-Vector AVP", the AMR's, which the home agent sets for a
+co-located node; the keys an AMA carries follow a success (section 8), so
+an error's answer is not held to them. Section 4's "Application-Id" is read
+as the Auth-Application-Id each body requires, as RFC 4005's section 1.3 is.
+The addresses are read as either family: that Mobile IPv4's are IPv4 is RFC
+3344's, which the AVPs' clauses do not say. Of the session keys and nonces,
+only the FA-HA key's 128 bits are read: the nonces' are a lower-case "must"
+of [MIPKEYS] in section 8.2 that section 13 calls "strongly recommended".
+
+The text-only rules are what the Registration Request inside MIP-Reg-Request
+holds (a home address or home agent field zero or all ones, which keeps the
+AMR's MIP-Mobile-Node-Address or MIP-Home-Agent-Address out or sets it to
+all ones, the mobile node's NAIs, its RADIUS-style MN-AAA computation and
+MIP-FA-Challenge, the flags the FA sets by them), which node set a flag,
+the FA or the AAAF forwarding its AMR (the Foreign-Home-Agent-Available and
+Home-Agent-In-Foreign-Network flags, which only the AAAF may set and the FA
+not both), an earlier exchange (the HAR's Session-Id unlike the AMR's, the
+same Acct-Multi-Session-Id in every HAA of a session and the first when the
+HA is allocated, the AMR's MIP-Originating-Foreign-AAA and
+MIP-Home-Agent-Host copied into the HAR, the AMA's FA MSAs where the HAR
+held them, the keys the HAR carries after the AMR asked for them, the
+SPI the HAA conveys), the HA's allocation of a home address, two values
+compared (MIP-MSA-Lifetime at least the Authorization-Lifetime), a key's
+lifetime, and the base protocol's commands: section 4's Application-Id 2 in
+RFC 6733's ACR and ACA and 0 in its STR, STA, ASR and ASA, and section 10's
+accounting AVPs and section 11.2's table, which read RFC 6733's
+Accounting-Request, which the document does not print.
+
+The document disagrees with itself where the corpus reads around it: table
+11.1 gives the AMR's MIP-HA-to-FA-SPI and the AMA's MIP-MN-to-FA-MSA "0",
+where their bodies print them and section 8.5 has the FA include the SPI in
+the AMR, and the AMR's MIP-MN-to-HA-MSA "0", which section 9.6 has conveyed
+"in an AMR for collocated Mobile IPv4", where section 5.2 and the AMA's body
+carry it in the AMA, so no block reads the three cells; the table gives the
+HAA "0-1" of the SPIs its body leaves to `* [ AVP ]`, MIP-HA-to-FA-SPI among
+them, and lists MIP-MN-to-FA-SPI, MIP-HA-to-MN-SPI and MIP-MN-to-HA-SPI, the
+MSAs' members no clause defines, which no block reads either, an AVP with no
+code being none a message can hold; section 7.6 calls MIP-MN-AAA-Auth
+"MN-AAA-Auth", and section 9.6 has the mobile node create "the MN-FA
+authentication extension" with the MN-HA key. Left unread: RAR and RAA,
+which "MUST NOT be sent for Diameter Mobile IPv4 sessions" (section 4), no
+message's rule; sections 4.1 and 4.1.3's session state and termination,
+section 8.3's DIAMETER_ERROR_END_TO_END_MIP_KEY_ENCRYPTION and section 6's
+result codes, what a node answers; section 8's key derivation and section
+8.5's choice of security association; and sections 12 and 13, the IANA
+assignments and security considerations.
 
 ## RFC 4005, RFC 7155 and RFC 4072
 

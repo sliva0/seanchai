@@ -26456,6 +26456,450 @@
   },
   "rfc4004": {
    "edits": {
+    "RFC4004.dadx#ama-auth-application-id": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 4: 'The value of two (2) MUST be used as the Application-Id in all AMR/AMA and HAR/HAA commands.'"
+    },
+    "RFC4004.dadx#ama-co-located-mip-ha-to-mn-msa": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2: 'The MIP-MN-to-HA-MSA and MIP-HA-to-MN-MSA AVPs MUST be present if the session keys were requested in the AMR and the Co-Located-Mobile-Node bit was set in the MIP-Feature-Vector AVP.'"
+    },
+    "RFC4004.dadx#ama-co-located-mip-mn-to-ha-msa": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2: 'The MIP-MN-to-HA-MSA and MIP-HA-to-MN-MSA AVPs MUST be present if the session keys were requested in the AMR and the Co-Located-Mobile-Node bit was set in the MIP-Feature-Vector AVP.'"
+    },
+    "RFC4004.dadx#ama-destination-host-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'Destination-Host | 0-1 | 0 | 0-1 | 0 |'"
+    },
+    "RFC4004.dadx#ama-destination-realm-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'Destination-Realm | 1 | 0 | 1 | 0 |'"
+    },
+    "RFC4004.dadx#ama-fa-msas": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2: 'The AMA message MUST contain the MIP-FA-to-HA-MSA and MIP-FA-to-MN-MSA if they were requested in the AMR and were present in the HAR.'"
+    },
+    "RFC4004.dadx#ama-mip-candidate-home-agent-host-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-Candidate-Home-Agent-Host | 0-1 | 0 | 0-1 | 0 |'"
+    },
+    "RFC4004.dadx#ama-mip-fa-challenge-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-FA-Challenge | 0-1 | 0 | 0 | 0 |'"
+    },
+    "RFC4004.dadx#ama-mip-fa-to-ha-spi-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-FA-to-HA-SPI | 0 | 0 | 0 | 0-1 |'"
+    },
+    "RFC4004.dadx#ama-mip-fa-to-mn-spi-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-FA-to-MN-SPI | 0 | 0 | 0 | 0-1 |'"
+    },
+    "RFC4004.dadx#ama-mip-ha-to-fa-msa-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-HA-to-FA-MSA | 0 | 0 | 0-1 | 0 |'"
+    },
+    "RFC4004.dadx#ama-mip-ha-to-fa-spi-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-HA-to-FA-SPI | 0 | 0 | 0 | 0-1 |'"
+    },
+    "RFC4004.dadx#ama-mip-home-agent-address-family": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.4: 'The MIP-Home-Agent-Address AVP (AVP Code 334) is of type Address and contains the mobile node's home agent IP address.'"
+    },
+    "RFC4004.dadx#ama-mip-home-agent-host-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-Home-Agent-Host | 0-1 | 0 | 0-1 | 0 |'"
+    },
+    "RFC4004.dadx#ama-mip-mn-aaa-auth-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-MN-AAA-Auth | 1 | 0 | 0 | 0 |'"
+    },
+    "RFC4004.dadx#ama-mip-originating-foreign-aaa-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-Originating-Foreign-AAA | 0-1 | 0 | 0-1 | 0 |'"
+    },
+    "RFC4004.dadx#ama-mip-reg-request-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-Reg-Request | 1 | 0 | 1 | 0 |'"
+    },
+    "RFC4004.dadx#ama-route-record-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'Route-Record | 0+ | 0 | 0+ | 0 |'"
+    },
+    "RFC4004.dadx#ama-success-mip-home-agent-address": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2: 'An AMA message with the Result-Code AVP set to DIAMETER_SUCCESS MUST include the MIP-Home-Agent-Address AVP, MUST include the MIP-Mobile-Node-Address AVP, and includes the MIP-Reg-Reply AVP if and only if the Co-Located-Mobile-Node bit was not set in the MIP-Feature-Vector AVP.'"
+    },
+    "RFC4004.dadx#ama-success-mip-mobile-node-address": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2: 'An AMA message with the Result-Code AVP set to DIAMETER_SUCCESS MUST include the MIP-Home-Agent-Address AVP, MUST include the MIP-Mobile-Node-Address AVP, and includes the MIP-Reg-Reply AVP if and only if the Co-Located-Mobile-Node bit was not set in the MIP-Feature-Vector AVP.'"
+    },
+    "RFC4004.dadx#ama-success-mip-reg-reply": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2: 'An AMA message with the Result-Code AVP set to DIAMETER_SUCCESS MUST include the MIP-Home-Agent-Address AVP, MUST include the MIP-Mobile-Node-Address AVP, and includes the MIP-Reg-Reply AVP if and only if the Co-Located-Mobile-Node bit was not set in the MIP-Feature-Vector AVP.'"
+    },
+    "RFC4004.dadx#ama-user-name": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2: 'The User-Name MAY be included in the AMA if it is present in the AMR.'"
+    },
+    "RFC4004.dadx#amr-auth-application-id": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 4: 'The value of two (2) MUST be used as the Application-Id in all AMR/AMA and HAR/HAA commands.'"
+    },
+    "RFC4004.dadx#amr-error-message-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'Error-Message | 0 | 0-1 | 0 | 0-1 |'"
+    },
+    "RFC4004.dadx#amr-error-reporting-host-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'Error-Reporting-Host | 0 | 0-1 | 0 | 0-1 |'"
+    },
+    "RFC4004.dadx#amr-mip-fa-challenge": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.7: 'This AVP MUST be present in the AMR if the mobile node used the RADIUS-style MN-AAA computation algorithm [MIPCHAL].'"
+    },
+    "RFC4004.dadx#amr-mip-fa-to-ha-msa-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-FA-to-HA-MSA | 0 | 0-1 | 0 | 0 |'"
+    },
+    "RFC4004.dadx#amr-mip-fa-to-ha-spi-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-FA-to-HA-SPI | 0 | 0 | 0 | 0-1 |'"
+    },
+    "RFC4004.dadx#amr-mip-fa-to-mn-msa-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-FA-to-MN-MSA | 0 | 0-1 | 0 | 0 |'"
+    },
+    "RFC4004.dadx#amr-mip-fa-to-mn-spi-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-FA-to-MN-SPI | 0 | 0 | 0 | 0-1 |'"
+    },
+    "RFC4004.dadx#amr-mip-feature-vector": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.5: 'The foreign agent SHOULD include MIP-Feature-Vector AVP within the AMR message it sends to the AAAF.'; 'Whenever the foreign agent sets either the Mobile-Node-Home-Address-Requested flag or the Home-Agent-Requested flag to one, it MUST set the MN-HA-Key-Request flag to one.'"
+    },
+    "RFC4004.dadx#amr-mip-filter-rule-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-Filter-Rule | 0 | 0+ | 0+ | 0 |'"
+    },
+    "RFC4004.dadx#amr-mip-ha-to-fa-msa-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-HA-to-FA-MSA | 0 | 0 | 0-1 | 0 |'"
+    },
+    "RFC4004.dadx#amr-mip-ha-to-fa-spi": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 8.5: 'If the foreign agent requests an FA-HA session key, it also includes a MIP-HA-to-FA-SPI AVP in the AMR to convey the SPI to be used by the home agent for this purpose.'"
+    },
+    "RFC4004.dadx#amr-mip-ha-to-mn-msa-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-HA-to-MN-MSA | 0 | 0-1 | 0-1 | 0 |'"
+    },
+    "RFC4004.dadx#amr-mip-home-agent-address": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.1: 'If the home agent address is zero or all ones, the MIP-Home-Agent-Address AVP MUST NOT be present in the AMR.'"
+    },
+    "RFC4004.dadx#amr-mip-home-agent-address-family": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.4: 'The MIP-Home-Agent-Address AVP (AVP Code 334) is of type Address and contains the mobile node's home agent IP address.'"
+    },
+    "RFC4004.dadx#amr-mip-home-agent-host": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.1: 'If the mobile node includes the home agent NAI and the home AAA server NAI [AAANAI], the foreign agent MUST include the MIP-Home-Agent-Host AVP and the Destination-Host AVP in the AMR.'"
+    },
+    "RFC4004.dadx#amr-mip-mn-to-fa-msa-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-MN-to-FA-MSA | 0 | 0 | 0-1 | 0 |'"
+    },
+    "RFC4004.dadx#amr-mip-mobile-node-address": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.1: 'If the mobile node's home address is zero, the foreign or home agent MUST NOT include a MIP-Mobile-Node-Address AVP in the AMR.'; 'If the mobile node's home address is all ones, the foreign or home agent MUST include a MIP-Mobile-Node-Address AVP, set to all ones.'"
+    },
+    "RFC4004.dadx#amr-mip-msa-lifetime-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-MSA-Lifetime | 0 | 0-1 | 0-1 | 0 |'"
+    },
+    "RFC4004.dadx#amr-mip-reg-reply-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-Reg-Reply | 0 | 0-1 | 0 | 0-1 |'"
+    },
+    "RFC4004.dadx#amr-re-auth-request-type-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'Re-Auth-Request-Type | 0 | 0-1 | 0 | 0 |'"
+    },
+    "RFC4004.dadx#amr-redirect-host-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'Redirect-Host | 0 | 0+ | 0 | 0+ |'"
+    },
+    "RFC4004.dadx#amr-redirect-host-usage-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'Redirect-Host-Usage | 0 | 0-1 | 0 | 0-1 |'"
+    },
+    "RFC4004.dadx#amr-redirect-max-cache-time-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'Redirect-Max-Cache-Time | 0 | 0-1 | 0 | 0-1 |'"
+    },
+    "RFC4004.dadx#amr-result-code-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'Result-Code | 0 | 1 | 0 | 1 |'"
+    },
+    "RFC4004.dadx#base-commands-application-id": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 4: 'The value of two (2) MUST be used as the Application-Id in all ACR/ACA commands, as this application defines new, mandatory AVPs for accounting. The value of zero (0) SHOULD be used as the Application-Id in all STR/STA and ASR/ASA commands, as these are defined in the Diameter base protocol and no additional mandatory AVPs for those commands are defined in this document.'"
+    },
+    "RFC4004.dadx#fa-to-ha-msa-session-key": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 8.2: 'The FA-HA and HA-FA session key is shared between the FA and HA. The AAAH generates a random [RANDOM] value of at least 128 bits for use as this session key.'"
+    },
+    "RFC4004.dadx#ha-to-fa-msa-session-key": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 8.2: 'The FA-HA and HA-FA session key is shared between the FA and HA. The AAAH generates a random [RANDOM] value of at least 128 bits for use as this session key.'"
+    },
+    "RFC4004.dadx#haa-acct-multi-session-id-first": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 4.1.1: 'When the HA is first allocated, it MUST create and include an Acct-Multi-Session-Id AVP in the HAA returned to the AAAH.'"
+    },
+    "RFC4004.dadx#haa-acct-multi-session-id-same": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 4.1.2: 'Therefore, the home agent MUST send the same Acct-Multi-Session-Id AVP value in all HAAs for the mobile's session.'"
+    },
+    "RFC4004.dadx#haa-auth-application-id": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 4: 'The value of two (2) MUST be used as the Application-Id in all AMR/AMA and HAR/HAA commands.'"
+    },
+    "RFC4004.dadx#haa-auth-session-state-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'Auth-Session-State | 0-1 | 0-1 | 1 | 0 |'"
+    },
+    "RFC4004.dadx#haa-authorization-lifetime-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'Authorization-Lifetime | 0-1 | 0-1 | 1 | 0 |'"
+    },
+    "RFC4004.dadx#haa-destination-host-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'Destination-Host | 0-1 | 0 | 0-1 | 0 |'"
+    },
+    "RFC4004.dadx#haa-destination-realm-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'Destination-Realm | 1 | 0 | 1 | 0 |'"
+    },
+    "RFC4004.dadx#haa-mip-candidate-home-agent-host-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-Candidate-Home-Agent-Host | 0-1 | 0 | 0-1 | 0 |'"
+    },
+    "RFC4004.dadx#haa-mip-fa-challenge-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-FA-Challenge | 0-1 | 0 | 0 | 0 |'"
+    },
+    "RFC4004.dadx#haa-mip-fa-to-ha-msa-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-FA-to-HA-MSA | 0 | 0-1 | 0 | 0 |'"
+    },
+    "RFC4004.dadx#haa-mip-fa-to-ha-spi": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 8.5: 'The HA conveys the SPI that the FA MUST use in the HAA; this is similar to the way in which the FA conveys that the SPI that the HA MUST use in the AMR.'"
+    },
+    "RFC4004.dadx#haa-mip-fa-to-mn-msa-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-FA-to-MN-MSA | 0 | 0-1 | 0 | 0 |'"
+    },
+    "RFC4004.dadx#haa-mip-feature-vector-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-Feature-Vector | 0-1 | 0-1 | 1 | 0 |'"
+    },
+    "RFC4004.dadx#haa-mip-filter-rule-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-Filter-Rule | 0 | 0+ | 0+ | 0 |'"
+    },
+    "RFC4004.dadx#haa-mip-ha-to-fa-msa-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-HA-to-FA-MSA | 0 | 0 | 0-1 | 0 |'"
+    },
+    "RFC4004.dadx#haa-mip-ha-to-mn-msa-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-HA-to-MN-MSA | 0 | 0-1 | 0-1 | 0 |'"
+    },
+    "RFC4004.dadx#haa-mip-home-agent-address-family": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.4: 'The MIP-Home-Agent-Address AVP (AVP Code 334) is of type Address and contains the mobile node's home agent IP address.'"
+    },
+    "RFC4004.dadx#haa-mip-home-agent-host-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-Home-Agent-Host | 0-1 | 0 | 0-1 | 0 |'"
+    },
+    "RFC4004.dadx#haa-mip-mn-aaa-auth-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-MN-AAA-Auth | 1 | 0 | 0 | 0 |'"
+    },
+    "RFC4004.dadx#haa-mip-mn-to-fa-msa-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-MN-to-FA-MSA | 0 | 0 | 0-1 | 0 |'"
+    },
+    "RFC4004.dadx#haa-mip-mn-to-ha-msa-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-MN-to-HA-MSA | 0 | 0-1 | 0-1 | 0 |'"
+    },
+    "RFC4004.dadx#haa-mip-mobile-node-address": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.4: 'If the home agent allocated a home address for the mobile node, the address MUST be included in the MIP-Mobile-Node-Address AVP.'"
+    },
+    "RFC4004.dadx#haa-mip-msa-lifetime-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-MSA-Lifetime | 0 | 0-1 | 0-1 | 0 |'"
+    },
+    "RFC4004.dadx#haa-mip-originating-foreign-aaa-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-Originating-Foreign-AAA | 0-1 | 0 | 0-1 | 0 |'"
+    },
+    "RFC4004.dadx#haa-mip-reg-request-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-Reg-Request | 1 | 0 | 1 | 0 |'"
+    },
+    "RFC4004.dadx#haa-re-auth-request-type-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'Re-Auth-Request-Type | 0 | 0-1 | 0 | 0 |'"
+    },
+    "RFC4004.dadx#haa-route-record-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'Route-Record | 0+ | 0 | 0+ | 0 |'"
+    },
+    "RFC4004.dadx#haa-user-name": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.4: 'The User-Name MAY be included in the HAA if it is present in the HAR.'"
+    },
+    "RFC4004.dadx#har-acct-multi-session-id-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'Acct-Multi-Session-Id | 0-1 | 0-1 | 0 | 0-1 |'"
+    },
+    "RFC4004.dadx#har-auth-application-id": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 4: 'The value of two (2) MUST be used as the Application-Id in all AMR/AMA and HAR/HAA commands.'"
+    },
+    "RFC4004.dadx#har-error-message-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'Error-Message | 0 | 0-1 | 0 | 0-1 |'"
+    },
+    "RFC4004.dadx#har-error-reporting-host-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'Error-Reporting-Host | 0 | 0-1 | 0 | 0-1 |'"
+    },
+    "RFC4004.dadx#har-mip-fa-challenge-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-FA-Challenge | 0-1 | 0 | 0 | 0 |'"
+    },
+    "RFC4004.dadx#har-mip-fa-to-ha-msa-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-FA-to-HA-MSA | 0 | 0-1 | 0 | 0 |'"
+    },
+    "RFC4004.dadx#har-mip-fa-to-ha-spi-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-FA-to-HA-SPI | 0 | 0 | 0 | 0-1 |'"
+    },
+    "RFC4004.dadx#har-mip-fa-to-mn-msa-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-FA-to-MN-MSA | 0 | 0-1 | 0 | 0 |'"
+    },
+    "RFC4004.dadx#har-mip-fa-to-mn-spi-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-FA-to-MN-SPI | 0 | 0 | 0 | 0-1 |'"
+    },
+    "RFC4004.dadx#har-mip-ha-to-fa-spi-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-HA-to-FA-SPI | 0 | 0 | 0 | 0-1 |'"
+    },
+    "RFC4004.dadx#har-mip-home-agent-address-family": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.4: 'The MIP-Home-Agent-Address AVP (AVP Code 334) is of type Address and contains the mobile node's home agent IP address.'"
+    },
+    "RFC4004.dadx#har-mip-mn-aaa-auth-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-MN-AAA-Auth | 1 | 0 | 0 | 0 |'"
+    },
+    "RFC4004.dadx#har-mip-mobile-node-address": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.3: 'If the HAR message does not include a MIP-Mobile-Node-Address AVP, the Registration Request has 0.0.0.0 for the home address, and the HAR is successfully processed, the Home Agent MUST allocate the mobile nodes address. If, on the other hand, the home agent's local AAA server allocates the mobile node's home address, the local AAA server MUST include the assigned address in a MIP-Mobile-Node-Address AVP.'"
+    },
+    "RFC4004.dadx#har-mip-reg-reply-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-Reg-Reply | 0 | 0-1 | 0 | 0-1 |'"
+    },
+    "RFC4004.dadx#har-re-auth-request-type-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'Re-Auth-Request-Type | 0 | 0-1 | 0 | 0 |'"
+    },
+    "RFC4004.dadx#har-redirect-host-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'Redirect-Host | 0 | 0+ | 0 | 0+ |'"
+    },
+    "RFC4004.dadx#har-redirect-host-usage-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'Redirect-Host-Usage | 0 | 0-1 | 0 | 0-1 |'"
+    },
+    "RFC4004.dadx#har-redirect-max-cache-time-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'Redirect-Max-Cache-Time | 0 | 0-1 | 0 | 0-1 |'"
+    },
+    "RFC4004.dadx#har-result-code-table-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'Result-Code | 0 | 1 | 0 | 1 |'"
+    },
+    "RFC4004.dadx#har-session-id": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 4.1.1: 'During the creation of the HAR, the AAAH MUST use a different session identifier than that used in the AMR/AMA. If the AAAH is session-stateful, it MUST send the same session identifier for all HARs initiated on behalf of a given mobile node's session.'"
+    },
+    "RFC4004.dadx#har-session-keys": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.3: 'When session keys are requested for use by the mobile node, the AAAH MUST create them and include them in the HAR message.'"
+    },
+    "RFC4004.dadx#mip-fa-to-ha-spi-range": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 9.11: 'The HA allocates the SPI, and it MUST NOT have a value between zero (0) and 255, which is the reserved namespace defined in [MOBILEIP].'"
+    },
+    "RFC4004.dadx#mip-fa-to-mn-spi-range": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 9.10: 'The MN allocates the SPI, and it MUST NOT have a value between zero (0) and 255, which is the reserved namespace defined in [MOBILEIP].'"
+    },
+    "RFC4004.dadx#mip-feature-vector-flags": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.5: 'If the mobile node includes a valid home address (i.e., one not equal to 0.0.0.0 or 255.255.255.255) in its Registration Request, the foreign agent sets the Mobile-Node-Home-Address-Requested flag in the MIP-Feature-Vector AVP to zero.'; 'If the mobile node requests a home agent in the foreign network either by setting the home address field to all ones, or by specifying a home agent in the foreign network, and the AAAF authorizes the request, the AAAF MUST set the Home-Agent-In-Foreign-Network bit to one.'; 'The foreign agent MUST NOT set the Foreign-Home-Agent-Available and Home-Agent-In-Foreign-Network flag both to one.'; 'Only the AAAF may set the Foreign-Home-Agent-Available and Home-Agent-In-Foreign-Network flags to one.'"
+    },
+    "RFC4004.dadx#mip-ha-to-fa-spi-range": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 9.14: 'The FA allocates the SPI, and it MUST NOT have a value between zero (0) and 255, which is the reserved namespace defined in [MOBILEIP].'"
+    },
+    "RFC4004.dadx#mip-home-agent-host-copy": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.11: 'If the MIP-Home-Agent-Host AVP is present in the AMR, the AAAH MUST copy it into the HAR.'"
+    },
+    "RFC4004.dadx#mip-mobile-node-address-family": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.3: 'The MIP-Mobile-Node-Address AVP (AVP Code 333) is of type Address and contains the mobile node's home IP address.'"
+    },
+    "RFC4004.dadx#mip-msa-lifetime-authorization-lifetime": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 8.1: 'If not zero, the value of the MIP-MSA-Lifetime AVP MUST be at least equal to the value in the Authorization Lifetime AVP.'"
+    },
+    "RFC4004.dadx#mip-msa-lifetime-expiry": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 9.13: 'The associated session key or nonce, as the case may be, MUST NOT be used if the lifetime has expired; if the session key or nonce lifetime expires while the session to which it applies is still active, either the session key or nonce MUST be changed or the association Mobile IPv4 session MUST be terminated.'"
+    },
+    "RFC4004.dadx#mip-nonce-random": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 8.2: 'To provide the nonces, the AAAH must generate a random [RANDOM] value of at least 128 bits [MIPKEYS].'"
+    },
+    "RFC4004.dadx#mip-originating-foreign-aaa-use": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.10: 'The MIP-Originating-Foreign-AAA AVP MUST only be used in cases when the home agent is or may be allocated in a foreign domain. If the MIP-Originating-Foreign-AAA AVP is present in the AMR, the AAAH MUST copy it into the HAR.'"
+    },
+    "RFC4004.dadx#mip-reg-reply-layout": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.2: 'The MIP-Reg-Reply AVP (AVP Code 321) is of type OctetString and contains the Mobile IPv4 Registration Reply [MOBILEIP] sent by the home agent to the foreign agent.'"
+    },
+    "RFC4004.dadx#mip-reg-request-layout": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.1: 'The MIP-Reg-Request AVP (AVP Code 320) is of type OctetString and contains the Mobile IPv4 Registration Request [MOBILEIP] sent by the mobile node to the foreign agent.'"
+    },
     "RFC4004.py#amr-session-id-case": {
      "kind": "correction",
      "reason": "the AMR ABNF (clause 5.1) capitalizes the D; the AVP is the base protocol's Session-Id (code 263), spelled Session-Id in this document's every other ABNF"
