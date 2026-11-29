@@ -11,11 +11,14 @@
 ;; are written once, here, and section 6.1.2's same sentences of an agent's
 ;; report are recorded below, read by these rules. Whose DiameterIdentity
 ;; the SourceID holds, and the Load-Type, HOST for an endpoint and PEER for
-;; an agent, are the sender's role, which the message does not show.
+;; an agent, are the sender's role, which the message does not show, and
+;; which answers carry a report, the node's.
 ; Type: Interpreted Constraints
 ; Id: load-endpoint-members
 ; AVP: Load
 ; Section: 6.1.1
+"A Diameter endpoint that supports the Diameter Load mechanism MUST include a load report of type \"HOST\" in sufficient answer messages to ensure that all consumers of the load information receive timely updates."
+    text-only
 "The Diameter endpoint MUST include its own DiameterIdentity in the SourceID AVP included in the Load AVP."
     members at-least-one SourceID
 "The Diameter endpoint MUST include a Load-Type AVP of type \"HOST\" in the Load AVP."
@@ -24,16 +27,33 @@
     members at-least-one Load-Value
 
 
-;; Read by section 6.1.1's block, whose rules hold of every Load.
+;; Read by section 6.1.1's block, whose rules hold of every Load; which
+;; answers carry the agent's report is the agent's.
 ; Type: Interpreted Constraints
 ; Id: load-agent-members
 ; AVP: Load
 ; Section: 6.1.2
+"A Diameter Agent that supports the Diameter Load mechanism MUST include a peer-load report in sufficient answer messages to ensure that all users of the load information receive timely updates."
+    text-only
 "The Diameter Agent MUST include its own DiameterIdentity in the SourceID AVP included in the Load AVP."
     text-only
 "The Diameter Agent MUST include a Load-Type AVP of type \"PEER\" in the Load AVP."
     text-only
 "The Diameter Agent MUST include its Load value in the Load-Value AVP in the Load AVP."
+    text-only
+
+
+;; The agent's role, and the answer it received. The note's one PEER report
+;; is at most one: section 6.1.2 has the agent report only in sufficient
+;; answers, so an answer it sends may hold none. No kind counts the Loads
+;; of one Load-Type an answer holds.
+; Type: Interpreted Constraints
+; Id: load-peer-reports-stripped
+; AVP: Load
+; Section: 6.2
+"In all cases, a Diameter Agent MUST strip all load reports of type \"PEER\" received in answer messages."
+    text-only
+"This ensures that there will be precisely one load report of type \"PEER\", e.g., that of the Diameter node sending the message, in any answer messages sent by the Diameter Agent."
     text-only
 
 

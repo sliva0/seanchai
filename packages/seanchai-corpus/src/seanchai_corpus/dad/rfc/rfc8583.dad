@@ -8,6 +8,8 @@
 ; AVP: Load
 ; Section: 6.1.1
 ; Page: 11
+"A Diameter endpoint that supports the Diameter Load mechanism MUST include a load report of type \"HOST\" in sufficient answer messages to ensure that all consumers of the load information receive timely updates."
+    text-only
 "The Diameter endpoint MUST include its own DiameterIdentity in the SourceID AVP included in the Load AVP."
     members at-least-one SourceID
 "The Diameter endpoint MUST include a Load-Type AVP of type \"HOST\" in the Load AVP."
@@ -20,11 +22,23 @@
 ; AVP: Load
 ; Section: 6.1.2
 ; Page: 12
+"A Diameter Agent that supports the Diameter Load mechanism MUST include a peer-load report in sufficient answer messages to ensure that all users of the load information receive timely updates."
+    text-only
 "The Diameter Agent MUST include its own DiameterIdentity in the SourceID AVP included in the Load AVP."
     text-only
 "The Diameter Agent MUST include a Load-Type AVP of type \"PEER\" in the Load AVP."
     text-only
 "The Diameter Agent MUST include its Load value in the Load-Value AVP in the Load AVP."
+    text-only
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC8583.dadx#load-peer-reports-stripped)
+; AVP: Load
+; Section: 6.2
+; Page: 13
+"In all cases, a Diameter Agent MUST strip all load reports of type \"PEER\" received in answer messages."
+    text-only
+"This ensures that there will be precisely one load report of type \"PEER\", e.g., that of the Diameter node sending the message, in any answer messages sent by the Diameter Agent."
     text-only
 
 

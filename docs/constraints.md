@@ -2370,8 +2370,8 @@ has one edition, so no block names `; Versions:`.
 | | RFC 7683 | RFC 8581 | RFC 8583 | RFC 7944 |
 |---|---|---|---|---|
 | sections read | 5 to 8 | 2, 6 and 7 | 6 and 7 | 8 and 9 |
-| blocks | 15: 11 on an AVP wherever read, 4 within a grouped AVP | 11: 8 within a grouped AVP, 3 on an AVP wherever read | 3, on an AVP wherever read | 1, on an AVP wherever read |
-| readings | 28 | 14 | 7 | 5 |
+| blocks | 15: 11 on an AVP wherever read, 4 within a grouped AVP | 11: 8 within a grouped AVP, 3 on an AVP wherever read | 4, on an AVP wherever read | 1, on an AVP wherever read |
+| readings | 28 | 14 | 11 | 5 |
 
 | Rules | |
 |---|---|
@@ -2380,7 +2380,7 @@ has one edition, so no block names `; Versions:`.
 | `default` | 2: OC-Validity-Duration 30 (RFC 7683 section 7.5), OC-Feature-Vector 1, the loss algorithm alone (section 7.2) |
 | `present-if` | 2: a peer report's SourceID, within an OC-OLR whose OC-Report-Type is PEER_REPORT (RFC 8581 sections 6.2.4, 7.2) |
 | `members` | 3: a Load's SourceID, Load-Type and Load-Value, which an endpoint's report and an agent's carry alike (RFC 8583 section 6.1.1, section 6.1.2's same sentences of an agent's recorded `text-only` beside them) |
-| `text-only` | 42: RFC 7683's 23, RFC 8581's 11, RFC 8583's 3, RFC 7944's 5 |
+| `text-only` | 46: RFC 7683's 23, RFC 8581's 11, RFC 8583's 7, RFC 7944's 5 |
 
 A receiver reads an OC-Validity-Duration above the maximum as the default
 and ignores an OC-Reduction-Percentage above 100 (RFC 7683 sections 7.5,
@@ -2428,14 +2428,24 @@ configuration sets (section 8), the AVP's scope telling no request from an
 answer and an absent DRMP no value `default` could name. Whose
 DiameterIdentity a SourceID holds, and a Load's Load-Type, HOST for an
 endpoint and PEER for an agent (RFC 8583 sections 6.1.1, 6.1.2), are the
-sender's role, which the message does not show. RFC 8581 section 7.1 cites
-RFC 7683 for the Capabilities Exchange, RFC 6733's (section 5.3), whose
-Diameter identity the SourceID "should" be. Left unread: RFC 7683 section
-8's DIAMETER_TOO_BUSY and DIAMETER_UNABLE_TO_COMPLY for a request rejected
-for overload, SHOULDs on RFC 6733's Result-Code, which the file does not
-print, and the reason for a rejection, which the answer does not show; and
-what a node does on receipt (the OCS entries, abatement, stripping reports
-from untrusted peers, RFC 7944's priority handling).
+sender's role, which the message does not show, and which answers carry a
+report, "sufficient answer messages" for timely updates, is the node's; an
+agent's strip of the PEER reports it receives (section 6.2) is the agent's
+role and the answer it received. RFC 8581 section 7.1 cites RFC 7683 for
+the Capabilities Exchange, RFC 6733's (section 5.3), whose Diameter
+identity the SourceID "should" be. Left unread: RFC 7683 section 8's
+DIAMETER_TOO_BUSY and DIAMETER_UNABLE_TO_COMPLY for a request rejected for
+overload, SHOULDs on RFC 6733's Result-Code, which the file does not print,
+and the reason for a rejection, which the answer does not show; and what a
+node does on receipt (the OCS entries, abatement, stripping reports from
+untrusted peers, RFC 7944's priority handling).
+
+RFC 8583 disagrees with itself: section 6.2's note has the strip leave
+"precisely one" PEER load report in any answer an agent sends,
+where section 6.1.2 has the agent report only in "sufficient answer
+messages" and lets it leave the report out while its Load value holds, so
+an answer may carry none; the note is read as at most one, which no kind
+counting the Loads of one Load-Type expresses, so it is `text-only`.
 
 ## RFC 5447, RFC 5777, RFC 5778 and RFC 5779
 

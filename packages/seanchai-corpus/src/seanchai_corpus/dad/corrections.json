@@ -29286,11 +29286,15 @@
    "edits": {
     "RFC8583.dadx#load-agent-members": {
      "kind": "interpret",
-     "reason": "interpreted from clause 6.1.2: 'The Diameter Agent MUST include its own DiameterIdentity in the SourceID AVP included in the Load AVP.'; 'The Diameter Agent MUST include a Load-Type AVP of type \"PEER\" in the Load AVP.'; 'The Diameter Agent MUST include its Load value in the Load-Value AVP in the Load AVP.'"
+     "reason": "interpreted from clause 6.1.2: 'A Diameter Agent that supports the Diameter Load mechanism MUST include a peer-load report in sufficient answer messages to ensure that all users of the load information receive timely updates.'; 'The Diameter Agent MUST include its own DiameterIdentity in the SourceID AVP included in the Load AVP.'; 'The Diameter Agent MUST include a Load-Type AVP of type \"PEER\" in the Load AVP.'; 'The Diameter Agent MUST include its Load value in the Load-Value AVP in the Load AVP.'"
     },
     "RFC8583.dadx#load-endpoint-members": {
      "kind": "interpret",
-     "reason": "interpreted from clause 6.1.1: 'The Diameter endpoint MUST include its own DiameterIdentity in the SourceID AVP included in the Load AVP.'; 'The Diameter endpoint MUST include a Load-Type AVP of type \"HOST\" in the Load AVP.'; 'The Diameter endpoint MUST include its Load value in the Load-Value AVP in the Load AVP.'"
+     "reason": "interpreted from clause 6.1.1: 'A Diameter endpoint that supports the Diameter Load mechanism MUST include a load report of type \"HOST\" in sufficient answer messages to ensure that all consumers of the load information receive timely updates.'; 'The Diameter endpoint MUST include its own DiameterIdentity in the SourceID AVP included in the Load AVP.'; 'The Diameter endpoint MUST include a Load-Type AVP of type \"HOST\" in the Load AVP.'; 'The Diameter endpoint MUST include its Load value in the Load-Value AVP in the Load AVP.'"
+    },
+    "RFC8583.dadx#load-peer-reports-stripped": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.2: 'In all cases, a Diameter Agent MUST strip all load reports of type \"PEER\" received in answer messages.'; 'This ensures that there will be precisely one load report of type \"PEER\", e.g., that of the Diameter node sending the message, in any answer messages sent by the Diameter Agent.'"
     },
     "RFC8583.dadx#load-value-range": {
      "kind": "interpret",
