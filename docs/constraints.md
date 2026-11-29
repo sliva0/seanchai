@@ -2768,10 +2768,11 @@ a successful answer carries "relevant to the service", the server's.
 
 ETSI TS 183 017 V3.2.1 is read for Gq': the procedures of clause 5 for what
 they state of one message, clause 6's use of the base protocol and clause
-7's commands, result codes and every AVP clause of 7.3. The document is a
-hand transcription, so its quotes are held to the text of the PDF it was
-copied from ([above](#the-interpretations-file)), and every block is
-`quoted_from_pdf`. Each command prints once, under Gq's 16777222. Most of
+7's commands, result codes and every AVP clause of 7.3, and Annex A's SIP
+forking and Annex B's SDP mapping for what they say of a message. The
+document is a hand transcription, so its quotes are held to the text of the
+PDF it was copied from ([above](#the-interpretations-file)), and every block
+is `quoted_from_pdf`. Each command prints once, under Gq's 16777222. Most of
 its AVPs are TS 29.209's, which clause 7.3 prints again with bodies and
 values of its own, and Codec-Data TS 29.214's. TS 29.214 and ES 283 026
 re-use its Reservation-Priority, whose blocks here are the AAR's and the
@@ -2782,43 +2783,62 @@ one reads it, TS 183 020, built on it, among them.
 | | |
 |---|---|
 | AVP clauses (clause 7.3, not its General clause) | 39 |
-| with something to declare | 7, in 7 blocks |
-| with nothing to declare | 32 |
-| procedure clauses (5.1.1, 5.1.2) | 4 blocks |
-| clause 6.5's routing, 7.1.3's RAR | 2, 1 blocks |
-| blocks | 14: 7 within a command, 2 within a grouped AVP, 5 on an AVP wherever read |
-| readings | 14 |
+| with something to declare | 8, in 9 blocks |
+| with nothing to declare | 31 |
+| procedure clauses (5.1.1, 5.1.2, 5.2.1) | 8 blocks |
+| clause 6.3's sessions, 6.5's routing, 7's application, 7.1.3's RAR | 1, 2, 5, 1 blocks |
+| Annex A.1.2's forking, Annex B.1's SDP mapping | 1, 2 blocks |
+| blocks | 29: 16 within a command, 5 within a grouped AVP, 8 on an AVP wherever read |
+| readings | 30 |
 
 | Rules | |
 |---|---|
 | `encoding`, a codec | 1: `ip-filter from any to any` (Flow-Description) |
+| `range` | 5: Auth-Application-Id 16777222 in the AAR, AAA, RAR, STR and ASR, the commands printing it |
 | `present-if` | 2: the AF's AAR and STR's Destination-Host beside the Destination-Realm both require |
+| `excludes` | 1: no two of the RAR's five Specific-Action values together |
 | `default` | 4: Reservation-Priority DEFAULT in the AAR and in a Media-Component-Description, Flow-Usage NO_INFORMATION, SIP-Forking-Indication SINGLE_DIALOGUE |
-| `text-only` | 7 |
+| `text-only` | 17 |
 
 Clause 6.5's "Both the Destination-Realm and Destination-Host AVPs shall be
 present in the request" is read on the AF's requests, the AAR and STR, as
 the Destination-Host present beside the Destination-Realm their bodies
-require; the SPDF's RAR and ASR require both already. Flow-Description is
-`ip-filter from any to any`: "permit", no options, no "!" and no
-"assigned" at either end, the ports any list or range, as clause 7.3.17's
-"Source and destination port (list or ranges)" allows.
+require; the SPDF's RAR and ASR require both already. Clause 7's "the Gq
+application identifier shall be included in the Auth-Application-Id AVP",
+16777222, is read in each command printing Auth-Application-Id, the
+answers but the AAA leaving it out. A RAR holds no two of clause 7.1.3's
+values, a condition for each pair, which any two of its Specific-Action AVPs
+meet; the clause prints INDICATION_OF_RELEASE_OF_BEARER twice, and the five
+it names are every value the AVP has. Flow-Description is `ip-filter from
+any to any`: "permit", no options, no "!" and no "assigned" at either end,
+the ports any list or range, as clause 7.3.17's "Source and destination
+port (list or ranges)" allows. A RAR's RAA holds the RAR's Session-Id, as
+RFC 6733 section 6.2 holds in every answer.
 
 The text-only rules are conditions on the procedure or an earlier message
 (a hard-state reservation's Authorization-Lifetime, the initial AAR's
-correlation identifier, a Reservation-Priority not modified) and counts no
-kind makes: a RAR's Specific-Action values not combined, the
-Binding-Input-List's pairs for each Media-Component-Description, a
-Flow-Grouping without Flows alone, at most two Codec-Data AVPs, an offer
-and an answer. The PDF prints words split by a space ("va lues",
+correlation identifier, the two-phase method's initial and first modifying
+AAR's Flow-Status DISABLED, a Reservation-Priority not modified, an RAA
+that modifies nothing, though its format prints Media-Component-
+Description, a Binding-Output-List from the Ia interface, a RAR's
+Session-Id new to every established session, an SDP offer's answer in a
+later message), the P-CSCF's SIP and SDP (the first final response's AAR
+without SIP-Forking-Indication, an SDP flow's source ports not supplied and
+its Flow-Usage RTCP), and what no kind says: the Binding-Input-List's and
+Binding-Output-List's pairs for each Media-Component-Description and their
+order, a Flow-Grouping without Flows alone, at most two Codec-Data AVPs, an
+offer and an answer, and one IP flow in one Media-Component-Description,
+which the flows' filters tell and the Flow-Number, a component's own, does
+not. The PDF prints words split by a space ("va lues",
 "AF-Charging-Id entifier"), as a quote must print them, and none is quoted
 here. Left unread: the "may" and "is used" sentences (the Gq
 Auth-Application-Id "is used together with the command code", Specific-
 Action's other values "not relevant ... and are not used"); clause 5.1.2's
 AVPs that "shall have the same value" as the initial AAR's, six AVPs of an
-earlier message; the SPDF's result codes (clauses 5.2.1, 7.2), which are
-what a node answers with, and the vendor of each code, which clause 7.2
-states and an Experimental-Result-Code's number alone does not tell;
-Codec-Data's coding, TS 29.214's AVP, as that document reads it; the
-capabilities exchange and transport of clauses 6.4 and 6.6; and Annex A's
-SIP forking and Annex B's SDP mapping, what a P-CSCF does.
+earlier message; the
+SPDF's result codes (clauses 5.2.1, 7.2), which are what a node answers
+with, and the vendor of each code, which clause 7.2 states and an
+Experimental-Result-Code's number alone does not tell, another vendor's
+code of the number being no breach; Codec-Data's coding, TS 29.214's AVP,
+as that document reads it; and the capabilities exchange and transport of
+clauses 6.4 and 6.6, RFC 3588's commands.

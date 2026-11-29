@@ -33,6 +33,18 @@
     text-only
 
 
+;; The two-phase method, whose initial AAR's Flow-Status is DISABLED, the
+;; AAR does not tell from a one-phase reservation, which commits it.
+; Type: Interpreted Constraints
+; Id: media-component-two-phase-initial
+; AVP: Flow-Status
+; Within: Media-Component-Description
+; Section: 5.1.1
+; Versions: 3.2.1
+"When using the two phases method, the Flow-Status AVP value of the initial AA-Request message shall be set to DISABLED."
+    text-only
+
+
 ;; A media component's priority, as the request's (clause 7.3.9).
 ; Type: Interpreted Constraints
 ; Id: media-component-reservation-priority-default
@@ -44,7 +56,30 @@
     default DEFAULT
 
 
-;; Clause 5.1.2: what the initial AAR held is an earlier message.
+;; Clause 5.1.2: which AAR is a two-phase modification's first, and what
+;; the initial AAR held, are earlier messages; an RAA's Media-Component-
+;; Description, which its format prints, is no modification by itself.
+; Type: Interpreted Constraints
+; Id: media-component-two-phase-modification
+; AVP: Flow-Status
+; Within: Media-Component-Description
+; Section: 5.1.2
+; Versions: 3.2.1
+"When using the two phases method, the Flow-Status-AVP value of the first AA-Request message for modifications shall be set to DISABLED."
+    text-only
+
+
+; Type: Interpreted Constraints
+; Id: raa-no-modification
+; AVP: Media-Component-Description
+; Command: RA-Answer
+; Section: 5.1.2
+; Versions: 3.2.1
+"The AF SHALL NOT use the RAA to modify the session service information."
+    text-only
+
+
+;; What the initial AAR held is an earlier message.
 ; Type: Interpreted Constraints
 ; Id: aar-reservation-priority-unmodified
 ; AVP: Reservation-Priority
@@ -52,6 +87,31 @@
 ; Section: 5.1.2
 ; Versions: 3.2.1
 "If present, the Reservation-Priority AVP associated with a reservation request or a media component shall not be modified by the AF."
+    text-only
+
+
+;; Clause 5.2.1: whether the binding came over the Ia interface the AAA
+;; does not show.
+; Type: Interpreted Constraints
+; Id: aaa-binding-output-list
+; AVP: Binding-Output-List
+; Within: Binding-Information
+; Section: 5.2.1
+; Versions: 3.2.1
+"If the resource reservation procedure succeeds and if the requested binding information was received via the Ia interface, the AA-Answer message sent by the SPDF to the AF shall contain the Binding-Output-List AVP"
+    text-only
+
+
+;; Clause 6.3: a RAR of no established session takes a new Session-Id,
+;; which no message shows; its RAA's is the RAR's, as RFC 6733 section 6.2
+;; holds in every answer.
+; Type: Interpreted Constraints
+; Id: rar-unestablished-session-id
+; AVP: Session-Id
+; Command: RA-Request
+; Section: 6.3
+; Versions: 3.2.1
+"Otherwise (e.g. in case of a failure multicast notification which has no corresponding Gq' established session), a session-id different from the session-ids of all the established Gq' sessions shall be allocated by the SPDF for the RAR command and also for the corresponding RAA command."
     text-only
 
 
@@ -77,8 +137,67 @@
     present-if Destination-Realm
 
 
-;; Clause 7.1.3: which of a RAR's Specific-Action AVPs hold the values no
-;; kind compares.
+;; Clause 7: Gq's application id in each command printing
+;; Auth-Application-Id, the answers but the AAA leaving it out.
+; Type: Interpreted Constraints
+; Id: aar-auth-application-id
+; AVP: Auth-Application-Id
+; Command: AA-Request
+; Section: 7
+; Versions: 3.2.1
+"The Gq Diameter application is defined as an IETF vendor specific Diameter application with application ID 16777222, where the vendor is 3GPP."
+"Due to the definition of the commands used over the Gq' interface, there is no possibility to skip the Auth-Application-Id AVP and use the Vendor-Specific-Application-Id AVP instead. Therefore the Gq application identifier shall be included in the Auth-Application-Id AVP."
+    range 16777222
+
+
+; Type: Interpreted Constraints
+; Id: aaa-auth-application-id
+; AVP: Auth-Application-Id
+; Command: AA-Answer
+; Section: 7
+; Versions: 3.2.1
+"The Gq Diameter application is defined as an IETF vendor specific Diameter application with application ID 16777222, where the vendor is 3GPP."
+"Due to the definition of the commands used over the Gq' interface, there is no possibility to skip the Auth-Application-Id AVP and use the Vendor-Specific-Application-Id AVP instead. Therefore the Gq application identifier shall be included in the Auth-Application-Id AVP."
+    range 16777222
+
+
+; Type: Interpreted Constraints
+; Id: rar-auth-application-id
+; AVP: Auth-Application-Id
+; Command: RA-Request
+; Section: 7
+; Versions: 3.2.1
+"The Gq Diameter application is defined as an IETF vendor specific Diameter application with application ID 16777222, where the vendor is 3GPP."
+"Due to the definition of the commands used over the Gq' interface, there is no possibility to skip the Auth-Application-Id AVP and use the Vendor-Specific-Application-Id AVP instead. Therefore the Gq application identifier shall be included in the Auth-Application-Id AVP."
+    range 16777222
+
+
+; Type: Interpreted Constraints
+; Id: str-auth-application-id
+; AVP: Auth-Application-Id
+; Command: ST-Request
+; Section: 7
+; Versions: 3.2.1
+"The Gq Diameter application is defined as an IETF vendor specific Diameter application with application ID 16777222, where the vendor is 3GPP."
+"Due to the definition of the commands used over the Gq' interface, there is no possibility to skip the Auth-Application-Id AVP and use the Vendor-Specific-Application-Id AVP instead. Therefore the Gq application identifier shall be included in the Auth-Application-Id AVP."
+    range 16777222
+
+
+; Type: Interpreted Constraints
+; Id: asr-auth-application-id
+; AVP: Auth-Application-Id
+; Command: AS-Request
+; Section: 7
+; Versions: 3.2.1
+"The Gq Diameter application is defined as an IETF vendor specific Diameter application with application ID 16777222, where the vendor is 3GPP."
+"Due to the definition of the commands used over the Gq' interface, there is no possibility to skip the Auth-Application-Id AVP and use the Vendor-Specific-Application-Id AVP instead. Therefore the Gq application identifier shall be included in the Auth-Application-Id AVP."
+    range 16777222
+
+
+;; Clause 7.1.3: no two of the five values in one RAR, each pair a
+;; condition any two of its Specific-Action AVPs meet; the clause prints
+;; INDICATION_OF_RELEASE_OF_BEARER twice, every value of the AVP among the
+;; five.
 ; Type: Interpreted Constraints
 ; Id: rar-specific-actions-not-combined
 ; AVP: Specific-Action
@@ -86,10 +205,17 @@
 ; Section: 7.1.3
 ; Versions: 3.2.1
 "The values INDICATION_OF_RELEASE_OF_BEARER, INDICATION_OF_SUBSCRIBER_DETACHMENT, INDICATION_OF_RESERVATION_EXPIRATION and INDICATION_OF_LOSS_OF_BEARER, INDICATION_OF_RECOVERY_OF_BEARER and INDICATION_OF_RELEASE_OF_BEARER of the Specific-Action AVP shall not be combined with each other in an Re-Auth-Request."
-    text-only
+    excludes Specific-Action = INDICATION_OF_LOSS_OF_BEARER and Specific-Action in INDICATION_OF_RECOVERY_OF_BEARER,
+        INDICATION_OF_RELEASE_OF_BEARER, INDICATION_OF_SUBSCRIBER_DETACHMENT,
+        INDICATION_OF_RESERVATION_EXPIRATION or Specific-Action = INDICATION_OF_RECOVERY_OF_BEARER and Specific-Action in INDICATION_OF_RELEASE_OF_BEARER,
+        INDICATION_OF_SUBSCRIBER_DETACHMENT,
+        INDICATION_OF_RESERVATION_EXPIRATION or Specific-Action = INDICATION_OF_RELEASE_OF_BEARER and Specific-Action in INDICATION_OF_SUBSCRIBER_DETACHMENT,
+        INDICATION_OF_RESERVATION_EXPIRATION or Specific-Action = INDICATION_OF_SUBSCRIBER_DETACHMENT and Specific-Action = INDICATION_OF_RESERVATION_EXPIRATION
 
 
-;; Clause 7.3: the AVPs, read wherever the document reads them.
+;; Clause 7.3: the AVPs, read wherever the document reads them. The
+;; pairs a list holds for each Media-Component-Description, and their order,
+;; no kind counts, and an AAA's output list answers its AAR's components.
 ; Type: Interpreted Constraints
 ; Id: binding-input-list-pairs
 ; AVP: Binding-Input-List
@@ -97,6 +223,16 @@
 ; Versions: 3.2.1
 "In case one of the V4-Transport-Address AVP or V6-Transport-Address AVP is such pair is unknown, an even number of list elements shall be still provided with the unknown V4-Transport-Address AVP or V6-Transport-Address AVP wild-carded."
 "It shall be one pair of V4-Transport-Address AVP or V6-Transport-Address list elements in the Binding-Input-List AVP for each single Media-Component-Description AVP in an AAR."
+"The list of such pairs shall be given in the same order as the list of Media-Component-Description AVPs."
+    text-only
+
+
+; Type: Interpreted Constraints
+; Id: binding-output-list-pairs
+; AVP: Binding-Output-List
+; Section: 7.3.3
+; Versions: 3.2.1
+"The rules for how to populate the Binding-Output-List AVP are the same rules as for how to populate the Binding-Input-list AVP given in clause 7.3.2 provided that Binding-Input-List AVP is replaced by Binding-Output-List AVP."
     text-only
 
 
@@ -143,7 +279,8 @@
 
 
 ;; How many Codec-Data AVPs a body holds no kind counts, and an offer from
-;; an answer no kind reads.
+;; an answer no kind reads; the one offer's sentence is quoted from its
+;; "and", the PDF printing "contains on e Codec-Data AVP".
 ; Type: Interpreted Constraints
 ; Id: media-component-codec-data
 ; AVP: Codec-Data
@@ -152,6 +289,20 @@
 ; Versions: 3.2.1
 "Each Media-Component-Description AVP shall contain either zero, or one, or two Codec-Data AVPs."
 "If the Media-Component-Description AVP contains two Codec-Data AVPs, one of them shall represent an SDP offer and the other one the corresponding SDP answer."
+    text-only
+"and this AVP represents an SDP offer, the AF shall provision the corresponding SDP answer information in a Codec-Data AVP within a subsequent Gq' message."
+    text-only
+
+
+;; Which IP flow a media component describes its flows' filters tell, the
+;; Flow-Number naming it within the component alone.
+; Type: Interpreted Constraints
+; Id: aar-single-flow-description
+; AVP: Media-Component-Description
+; Command: AA-Request
+; Section: 7.3.26
+; Versions: 3.2.1
+"Within one Diameter message, a single IP flow shall not be described by more than one Media-Component-Description AVP."
     text-only
 
 
@@ -162,3 +313,37 @@
 ; Versions: 3.2.1
 "SINGLE_DIALOGUE (0) - This value is used to indicate that the Diameter session relates to a single SIP dialogue. This is the default value applicable if the AVP is omitted."
     default SINGLE_DIALOGUE
+
+
+;; Annex A.1.2: the first final SIP response, which the AAR does not show.
+; Type: Interpreted Constraints
+; Id: aar-final-response-sip-forking
+; AVP: SIP-Forking-Indication
+; Command: AA-Request
+; Section: A.1.2
+; Versions: 3.2.1
+"When receiving the first final SIP response, the P-CSCF shall send an AA request without the SIP-Forking-Indication AVP and include the service information derived from the SDP corresponding to the dialogue of the final response."
+    text-only
+
+
+;; Annex B.1: a P-CSCF's Flow-Description derived from SDP, which a
+;; Flow-Description of another AF need not be, and its RTCP flows, which
+;; the SDP tells.
+; Type: Interpreted Constraints
+; Id: sdp-flow-description-source-ports
+; AVP: Flow-Description
+; Section: B.1
+; Table: B.1.2
+; Versions: 3.2.1
+"Uplink and downlink source addresses shall either be derived from the prefix of the destination address or be wildcarded by setting to \"any\", as specified in the present document. Source ports shall not be supplied."
+    text-only
+
+
+; Type: Interpreted Constraints
+; Id: sdp-flow-usage-rtcp
+; AVP: Flow-Usage
+; Section: B.1
+; Table: B.1.2
+; Versions: 3.2.1
+"The Flow-Usage AVP shall be supplied with value \"RTCP\" if the IP flow(s) described in the Media-Sub-Component AVP are used to transport RTCP. Otherwise the Flow-Usage AVP shall not be supplied."
+    text-only

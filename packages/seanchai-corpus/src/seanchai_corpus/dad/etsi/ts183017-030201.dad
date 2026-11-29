@@ -24,6 +24,15 @@
     text-only
 
 
+; Type: Interpreted Constraints ;; interpreted: (ETSI-TS183.017.dadx#media-component-two-phase-initial), quoted from the PDF
+; AVP: Flow-Status
+; Within: Media-Component-Description
+; Section: 5.1.1
+; Versions: 3.2.1
+"When using the two phases method, the Flow-Status AVP value of the initial AA-Request message shall be set to DISABLED."
+    text-only
+
+
 ; Type: Interpreted Constraints ;; interpreted: (ETSI-TS183.017.dadx#media-component-reservation-priority-default), quoted from the PDF
 ; AVP: Reservation-Priority
 ; Within: Media-Component-Description
@@ -33,12 +42,48 @@
     default DEFAULT
 
 
+; Type: Interpreted Constraints ;; interpreted: (ETSI-TS183.017.dadx#media-component-two-phase-modification), quoted from the PDF
+; AVP: Flow-Status
+; Within: Media-Component-Description
+; Section: 5.1.2
+; Versions: 3.2.1
+"When using the two phases method, the Flow-Status-AVP value of the first AA-Request message for modifications shall be set to DISABLED."
+    text-only
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-TS183.017.dadx#raa-no-modification), quoted from the PDF
+; AVP: Media-Component-Description
+; Command: RA-Answer
+; Section: 5.1.2
+; Versions: 3.2.1
+"The AF SHALL NOT use the RAA to modify the session service information."
+    text-only
+
+
 ; Type: Interpreted Constraints ;; interpreted: (ETSI-TS183.017.dadx#aar-reservation-priority-unmodified), quoted from the PDF
 ; AVP: Reservation-Priority
 ; Command: AA-Request
 ; Section: 5.1.2
 ; Versions: 3.2.1
 "If present, the Reservation-Priority AVP associated with a reservation request or a media component shall not be modified by the AF."
+    text-only
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-TS183.017.dadx#aaa-binding-output-list), quoted from the PDF
+; AVP: Binding-Output-List
+; Within: Binding-Information
+; Section: 5.2.1
+; Versions: 3.2.1
+"If the resource reservation procedure succeeds and if the requested binding information was received via the Ia interface, the AA-Answer message sent by the SPDF to the AF shall contain the Binding-Output-List AVP"
+    text-only
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-TS183.017.dadx#rar-unestablished-session-id), quoted from the PDF
+; AVP: Session-Id
+; Command: RA-Request
+; Section: 6.3
+; Versions: 3.2.1
+"Otherwise (e.g. in case of a failure multicast notification which has no corresponding Gq' established session), a session-id different from the session-ids of all the established Gq' sessions shall be allocated by the SPDF for the RAR command and also for the corresponding RAA command."
     text-only
 
 
@@ -66,6 +111,61 @@
 ; Page: 16
 ; Application-ID: 16777222
 ; Applies-To: 7.*
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-TS183.017.dadx#aar-auth-application-id), quoted from the PDF
+; AVP: Auth-Application-Id
+; Command: AA-Request
+; Section: 7
+; Page: 16
+; Versions: 3.2.1
+"The Gq Diameter application is defined as an IETF vendor specific Diameter application with application ID 16777222, where the vendor is 3GPP."
+"Due to the definition of the commands used over the Gq' interface, there is no possibility to skip the Auth-Application-Id AVP and use the Vendor-Specific-Application-Id AVP instead. Therefore the Gq application identifier shall be included in the Auth-Application-Id AVP."
+    range 16777222
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-TS183.017.dadx#aaa-auth-application-id), quoted from the PDF
+; AVP: Auth-Application-Id
+; Command: AA-Answer
+; Section: 7
+; Page: 16
+; Versions: 3.2.1
+"The Gq Diameter application is defined as an IETF vendor specific Diameter application with application ID 16777222, where the vendor is 3GPP."
+"Due to the definition of the commands used over the Gq' interface, there is no possibility to skip the Auth-Application-Id AVP and use the Vendor-Specific-Application-Id AVP instead. Therefore the Gq application identifier shall be included in the Auth-Application-Id AVP."
+    range 16777222
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-TS183.017.dadx#rar-auth-application-id), quoted from the PDF
+; AVP: Auth-Application-Id
+; Command: RA-Request
+; Section: 7
+; Page: 16
+; Versions: 3.2.1
+"The Gq Diameter application is defined as an IETF vendor specific Diameter application with application ID 16777222, where the vendor is 3GPP."
+"Due to the definition of the commands used over the Gq' interface, there is no possibility to skip the Auth-Application-Id AVP and use the Vendor-Specific-Application-Id AVP instead. Therefore the Gq application identifier shall be included in the Auth-Application-Id AVP."
+    range 16777222
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-TS183.017.dadx#str-auth-application-id), quoted from the PDF
+; AVP: Auth-Application-Id
+; Command: ST-Request
+; Section: 7
+; Page: 16
+; Versions: 3.2.1
+"The Gq Diameter application is defined as an IETF vendor specific Diameter application with application ID 16777222, where the vendor is 3GPP."
+"Due to the definition of the commands used over the Gq' interface, there is no possibility to skip the Auth-Application-Id AVP and use the Vendor-Specific-Application-Id AVP instead. Therefore the Gq application identifier shall be included in the Auth-Application-Id AVP."
+    range 16777222
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-TS183.017.dadx#asr-auth-application-id), quoted from the PDF
+; AVP: Auth-Application-Id
+; Command: AS-Request
+; Section: 7
+; Page: 16
+; Versions: 3.2.1
+"The Gq Diameter application is defined as an IETF vendor specific Diameter application with application ID 16777222, where the vendor is 3GPP."
+"Due to the definition of the commands used over the Gq' interface, there is no possibility to skip the Auth-Application-Id AVP and use the Vendor-Specific-Application-Id AVP instead. Therefore the Gq application identifier shall be included in the Auth-Application-Id AVP."
+    range 16777222
 
 
 ; Type: Message
@@ -150,7 +250,12 @@
 ; Page: 18
 ; Versions: 3.2.1
 "The values INDICATION_OF_RELEASE_OF_BEARER, INDICATION_OF_SUBSCRIBER_DETACHMENT, INDICATION_OF_RESERVATION_EXPIRATION and INDICATION_OF_LOSS_OF_BEARER, INDICATION_OF_RECOVERY_OF_BEARER and INDICATION_OF_RELEASE_OF_BEARER of the Specific-Action AVP shall not be combined with each other in an Re-Auth-Request."
-    text-only
+    excludes Specific-Action = INDICATION_OF_LOSS_OF_BEARER and Specific-Action in INDICATION_OF_RECOVERY_OF_BEARER,
+        INDICATION_OF_RELEASE_OF_BEARER, INDICATION_OF_SUBSCRIBER_DETACHMENT,
+        INDICATION_OF_RESERVATION_EXPIRATION or Specific-Action = INDICATION_OF_RECOVERY_OF_BEARER and Specific-Action in INDICATION_OF_RELEASE_OF_BEARER,
+        INDICATION_OF_SUBSCRIBER_DETACHMENT,
+        INDICATION_OF_RESERVATION_EXPIRATION or Specific-Action = INDICATION_OF_RELEASE_OF_BEARER and Specific-Action in INDICATION_OF_SUBSCRIBER_DETACHMENT,
+        INDICATION_OF_RESERVATION_EXPIRATION or Specific-Action = INDICATION_OF_SUBSCRIBER_DETACHMENT and Specific-Action = INDICATION_OF_RESERVATION_EXPIRATION
 
 
 ; Type: Message
@@ -368,6 +473,7 @@ Binding-Input-List ::= < AVP header: 451 13019 >
 ; Versions: 3.2.1
 "In case one of the V4-Transport-Address AVP or V6-Transport-Address AVP is such pair is unknown, an even number of list elements shall be still provided with the unknown V4-Transport-Address AVP or V6-Transport-Address AVP wild-carded."
 "It shall be one pair of V4-Transport-Address AVP or V6-Transport-Address list elements in the Binding-Input-List AVP for each single Media-Component-Description AVP in an AAR."
+"The list of such pairs shall be given in the same order as the list of Media-Component-Description AVPs."
     text-only
 
 
@@ -378,6 +484,15 @@ Binding-Input-List ::= < AVP header: 451 13019 >
 Binding-Output-List ::= < AVP header: 452 13019 >
       * [ V6-Transport-Address ]
       * [ V4-Transport-Address ]
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-TS183.017.dadx#binding-output-list-pairs), quoted from the PDF
+; AVP: Binding-Output-List
+; Section: 7.3.3
+; Page: 23
+; Versions: 3.2.1
+"The rules for how to populate the Binding-Output-List AVP are the same rules as for how to populate the Binding-Input-list AVP given in clause 7.3.2 provided that Binding-Input-List AVP is replaced by Binding-Output-List AVP."
+    text-only
 
 
 ; Type: Grouped AVP
@@ -569,6 +684,18 @@ Media-Component-Description ::= < AVP header: 517 10415 > ;; corrected: (ETSI-TS
 "Each Media-Component-Description AVP shall contain either zero, or one, or two Codec-Data AVPs."
 "If the Media-Component-Description AVP contains two Codec-Data AVPs, one of them shall represent an SDP offer and the other one the corresponding SDP answer."
     text-only
+"and this AVP represents an SDP offer, the AF shall provision the corresponding SDP answer information in a Codec-Data AVP within a subsequent Gq' message."
+    text-only
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-TS183.017.dadx#aar-single-flow-description), quoted from the PDF
+; AVP: Media-Component-Description
+; Command: AA-Request
+; Section: 7.3.26
+; Page: 29
+; Versions: 3.2.1
+"Within one Diameter message, a single IP flow shall not be described by more than one Media-Component-Description AVP."
+    text-only
 
 
 ; Type: Grouped AVP
@@ -624,3 +751,30 @@ SIP-Forking-Indication ::= < Enumerated AVP header: 523 10415 > ;; corrected: (E
 Overbooking-indicator ::= < Enumerated AVP header: 460 13019 >
         "no overbooking mode is required" = 0 ; means that no overbooking mode is required ;; corrected: (ETSI-TS183.017.py#overbooking-indicator-value-0-name)
         "overbooking is mode required"    = 1 ; means that overbooking is mode required ;; corrected: (ETSI-TS183.017.py#overbooking-indicator-value-1-name)
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-TS183.017.dadx#aar-final-response-sip-forking), quoted from the PDF
+; AVP: SIP-Forking-Indication
+; Command: AA-Request
+; Section: A.1.2
+; Versions: 3.2.1
+"When receiving the first final SIP response, the P-CSCF shall send an AA request without the SIP-Forking-Indication AVP and include the service information derived from the SDP corresponding to the dialogue of the final response."
+    text-only
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-TS183.017.dadx#sdp-flow-description-source-ports), quoted from the PDF
+; AVP: Flow-Description
+; Section: B.1
+; Table: B.1.2
+; Versions: 3.2.1
+"Uplink and downlink source addresses shall either be derived from the prefix of the destination address or be wildcarded by setting to \"any\", as specified in the present document. Source ports shall not be supplied."
+    text-only
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-TS183.017.dadx#sdp-flow-usage-rtcp), quoted from the PDF
+; AVP: Flow-Usage
+; Section: B.1
+; Table: B.1.2
+; Versions: 3.2.1
+"The Flow-Usage AVP shall be supplied with value \"RTCP\" if the IP flow(s) described in the Media-Sub-Component AVP are used to transport RTCP. Otherwise the Flow-Usage AVP shall not be supplied."
+    text-only

@@ -29806,6 +29806,18 @@
   },
   "ts183017-030201": {
    "edits": {
+    "ETSI-TS183.017.dadx#aaa-auth-application-id": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7: 'The Gq Diameter application is defined as an IETF vendor specific Diameter application with application ID 16777222, where the vendor is 3GPP.'; 'Due to the definition of the commands used over the Gq' interface, there is no possibility to skip the Auth-Application-Id AVP and use the Vendor-Specific-Application-Id AVP instead. Therefore the Gq application identifier shall be included in the Auth-Application-Id AVP.'"
+    },
+    "ETSI-TS183.017.dadx#aaa-binding-output-list": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2.1: 'If the resource reservation procedure succeeds and if the requested binding information was received via the Ia interface, the AA-Answer message sent by the SPDF to the AF shall contain the Binding-Output-List AVP'"
+    },
+    "ETSI-TS183.017.dadx#aar-auth-application-id": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7: 'The Gq Diameter application is defined as an IETF vendor specific Diameter application with application ID 16777222, where the vendor is 3GPP.'; 'Due to the definition of the commands used over the Gq' interface, there is no possibility to skip the Auth-Application-Id AVP and use the Vendor-Specific-Application-Id AVP instead. Therefore the Gq application identifier shall be included in the Auth-Application-Id AVP.'"
+    },
     "ETSI-TS183.017.dadx#aar-correlation-identifier": {
      "kind": "interpret",
      "reason": "interpreted from clause 5.1.1: 'For the purpose of access profile correlation in the A-RACF, the AF shall include within the AA-Request a correlation identifier in the form: • either of the User-Name AVP; and/or • the Globally-Unique-Address AVP.'"
@@ -29813,6 +29825,10 @@
     "ETSI-TS183.017.dadx#aar-destination-host": {
      "kind": "interpret",
      "reason": "interpreted from clause 6.5: 'The AF obtains the contact address of the SPDF for a given user via the e2 interface (ES 283 035 [13]). Both the Destination-Realm and Destination-Host AVPs shall be present in the request.'"
+    },
+    "ETSI-TS183.017.dadx#aar-final-response-sip-forking": {
+     "kind": "interpret",
+     "reason": "interpreted from clause A.1.2: 'When receiving the first final SIP response, the P-CSCF shall send an AA request without the SIP-Forking-Indication AVP and include the service information derived from the SDP corresponding to the dialogue of the final response.'"
     },
     "ETSI-TS183.017.dadx#aar-hard-state-authorization-lifetime": {
      "kind": "interpret",
@@ -29826,9 +29842,21 @@
      "kind": "interpret",
      "reason": "interpreted from clause 5.1.2: 'If present, the Reservation-Priority AVP associated with a reservation request or a media component shall not be modified by the AF.'"
     },
+    "ETSI-TS183.017.dadx#aar-single-flow-description": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.3.26: 'Within one Diameter message, a single IP flow shall not be described by more than one Media-Component-Description AVP.'"
+    },
+    "ETSI-TS183.017.dadx#asr-auth-application-id": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7: 'The Gq Diameter application is defined as an IETF vendor specific Diameter application with application ID 16777222, where the vendor is 3GPP.'; 'Due to the definition of the commands used over the Gq' interface, there is no possibility to skip the Auth-Application-Id AVP and use the Vendor-Specific-Application-Id AVP instead. Therefore the Gq application identifier shall be included in the Auth-Application-Id AVP.'"
+    },
     "ETSI-TS183.017.dadx#binding-input-list-pairs": {
      "kind": "interpret",
-     "reason": "interpreted from clause 7.3.2: 'In case one of the V4-Transport-Address AVP or V6-Transport-Address AVP is such pair is unknown, an even number of list elements shall be still provided with the unknown V4-Transport-Address AVP or V6-Transport-Address AVP wild-carded.'; 'It shall be one pair of V4-Transport-Address AVP or V6-Transport-Address list elements in the Binding-Input-List AVP for each single Media-Component-Description AVP in an AAR.'"
+     "reason": "interpreted from clause 7.3.2: 'In case one of the V4-Transport-Address AVP or V6-Transport-Address AVP is such pair is unknown, an even number of list elements shall be still provided with the unknown V4-Transport-Address AVP or V6-Transport-Address AVP wild-carded.'; 'It shall be one pair of V4-Transport-Address AVP or V6-Transport-Address list elements in the Binding-Input-List AVP for each single Media-Component-Description AVP in an AAR.'; 'The list of such pairs shall be given in the same order as the list of Media-Component-Description AVPs.'"
+    },
+    "ETSI-TS183.017.dadx#binding-output-list-pairs": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.3.3: 'The rules for how to populate the Binding-Output-List AVP are the same rules as for how to populate the Binding-Input-list AVP given in clause 7.3.2 provided that Binding-Input-List AVP is replaced by Binding-Output-List AVP.'"
     },
     "ETSI-TS183.017.dadx#flow-description-restrictions": {
      "kind": "interpret",
@@ -29844,19 +29872,51 @@
     },
     "ETSI-TS183.017.dadx#media-component-codec-data": {
      "kind": "interpret",
-     "reason": "interpreted from clause 7.3.26: 'Each Media-Component-Description AVP shall contain either zero, or one, or two Codec-Data AVPs.'; 'If the Media-Component-Description AVP contains two Codec-Data AVPs, one of them shall represent an SDP offer and the other one the corresponding SDP answer.'"
+     "reason": "interpreted from clause 7.3.26: 'Each Media-Component-Description AVP shall contain either zero, or one, or two Codec-Data AVPs.'; 'If the Media-Component-Description AVP contains two Codec-Data AVPs, one of them shall represent an SDP offer and the other one the corresponding SDP answer.'; 'and this AVP represents an SDP offer, the AF shall provision the corresponding SDP answer information in a Codec-Data AVP within a subsequent Gq' message.'"
     },
     "ETSI-TS183.017.dadx#media-component-reservation-priority-default": {
      "kind": "interpret",
      "reason": "interpreted from clause 5.1.1: 'The AF may further specify the Reservation-Priority AVP in Media-Component-Description AVP(s) in order to assign priority to individual media. If the Reservation-Priority AVP is not specified the requested priority is DEFAULT (0).'"
     },
+    "ETSI-TS183.017.dadx#media-component-two-phase-initial": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.1.1: 'When using the two phases method, the Flow-Status AVP value of the initial AA-Request message shall be set to DISABLED.'"
+    },
+    "ETSI-TS183.017.dadx#media-component-two-phase-modification": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.1.2: 'When using the two phases method, the Flow-Status-AVP value of the first AA-Request message for modifications shall be set to DISABLED.'"
+    },
+    "ETSI-TS183.017.dadx#raa-no-modification": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.1.2: 'The AF SHALL NOT use the RAA to modify the session service information.'"
+    },
+    "ETSI-TS183.017.dadx#rar-auth-application-id": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7: 'The Gq Diameter application is defined as an IETF vendor specific Diameter application with application ID 16777222, where the vendor is 3GPP.'; 'Due to the definition of the commands used over the Gq' interface, there is no possibility to skip the Auth-Application-Id AVP and use the Vendor-Specific-Application-Id AVP instead. Therefore the Gq application identifier shall be included in the Auth-Application-Id AVP.'"
+    },
     "ETSI-TS183.017.dadx#rar-specific-actions-not-combined": {
      "kind": "interpret",
      "reason": "interpreted from clause 7.1.3: 'The values INDICATION_OF_RELEASE_OF_BEARER, INDICATION_OF_SUBSCRIBER_DETACHMENT, INDICATION_OF_RESERVATION_EXPIRATION and INDICATION_OF_LOSS_OF_BEARER, INDICATION_OF_RECOVERY_OF_BEARER and INDICATION_OF_RELEASE_OF_BEARER of the Specific-Action AVP shall not be combined with each other in an Re-Auth-Request.'"
     },
+    "ETSI-TS183.017.dadx#rar-unestablished-session-id": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.3: 'Otherwise (e.g. in case of a failure multicast notification which has no corresponding Gq' established session), a session-id different from the session-ids of all the established Gq' sessions shall be allocated by the SPDF for the RAR command and also for the corresponding RAA command.'"
+    },
+    "ETSI-TS183.017.dadx#sdp-flow-description-source-ports": {
+     "kind": "interpret",
+     "reason": "interpreted from table B.1.2: 'Uplink and downlink source addresses shall either be derived from the prefix of the destination address or be wildcarded by setting to \"any\", as specified in the present document. Source ports shall not be supplied.'"
+    },
+    "ETSI-TS183.017.dadx#sdp-flow-usage-rtcp": {
+     "kind": "interpret",
+     "reason": "interpreted from table B.1.2: 'The Flow-Usage AVP shall be supplied with value \"RTCP\" if the IP flow(s) described in the Media-Sub-Component AVP are used to transport RTCP. Otherwise the Flow-Usage AVP shall not be supplied.'"
+    },
     "ETSI-TS183.017.dadx#sip-forking-indication-default": {
      "kind": "interpret",
      "reason": "interpreted from clause 7.3.32: 'SINGLE_DIALOGUE (0) - This value is used to indicate that the Diameter session relates to a single SIP dialogue. This is the default value applicable if the AVP is omitted.'"
+    },
+    "ETSI-TS183.017.dadx#str-auth-application-id": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7: 'The Gq Diameter application is defined as an IETF vendor specific Diameter application with application ID 16777222, where the vendor is 3GPP.'; 'Due to the definition of the commands used over the Gq' interface, there is no possibility to skip the Auth-Application-Id AVP and use the Vendor-Specific-Application-Id AVP instead. Therefore the Gq application identifier shall be included in the Auth-Application-Id AVP.'"
     },
     "ETSI-TS183.017.dadx#str-destination-host": {
      "kind": "interpret",
@@ -29910,7 +29970,7 @@
      "targets": [
       [
        "sections",
-       40
+       51
       ]
      ]
     },
