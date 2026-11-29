@@ -15,8 +15,13 @@
 ;; (edits/sources/TS29.328.toml) and are read here not at all. A C row's
 ;; condition is read where the row or the procedure states it; clause 6's
 ;; "If those conditions are not fulfilled, the Information Element shall be
-;; absent" is not read into every row, the clause having the receiver
-;; ignore such an element ("it shall not cause an application error").
+;; absent" is read, as TS 29.228's file reads it, where a C row's
+;; conditions, or the part of them a message shows, are all the procedure
+;; sends the element under: the request's keys, by the Data-References
+;; whose access key in table 7.6.1 names them. That the clause has the
+;; receiver ignore such an element ("it shall not cause an application
+;; error") leaves the sender's "shall be absent" standing; it is not read
+;; into a row whose conditions the message does not show.
 
 
 ;; Clause 6.1.1, the UDR (table 6.1.1.1) and UDA (table 6.1.1.2). The AS's
@@ -45,7 +50,8 @@
 
 
 ;; Location Information is Data-Reference LocationInformation (14), of any
-;; Data-Reference the request holds.
+;; Data-Reference the request holds, the only one whose access key in table
+;; 7.6.1 names Current Location.
 ; Type: Interpreted Constraints
 ; Id: udr-current-location
 ; AVP: Current-Location
@@ -55,6 +61,82 @@
 ; Versions: 18.2.0..19.2.0
 "It shall be present if Location Information is requested."
     present-if Data-Reference = LocationInformation
+"If those conditions are not fulfilled, the Information Element shall be absent."
+    absent-if not Data-Reference = LocationInformation
+
+
+;; The C rows that "Check table 7.6.1": an element stands where one of the
+;; request's Data-References has it in its access key, Requested Domain in
+;; LocationInformation's (14) and UserState's (15), Service Indication in
+;; RepositoryData's (0), Application Server Name in InitialFilterCriteria's
+;; (13) and DSAI's (19), DSAI Tag in DSAI's, the Private Identity in
+;; LocationInformation's, UserState's, MSISDN's (17), SMSRegistrationInfo's
+;; (24), UE reachability's (25), T-ADS's (26), STN-SR's (27),
+;; UE-SRVCC-Capability's (28), CSRN's (30), Reference Location's (31),
+;; IMSI's (32), IMEISV's (34) and UE-5G-SRVCC-Capability's (35); with none,
+;; clause 6 has it absent. Where it must stand is read below and at clause
+;; 7.6.
+; Type: Interpreted Constraints
+; Id: udr-requested-domain-keys
+; AVP: Requested-Domain
+; Command: User-Data-Request
+; Section: 6.1.1
+; Table: 6.1.1.1
+; Versions: 18.2.0..19.2.0
+"This information element indicates the domain to which the operation is applicable. Check table 7.6.1 to see when it is applicable."
+"If those conditions are not fulfilled, the Information Element shall be absent."
+    absent-if not Data-Reference in LocationInformation, UserState
+
+
+; Type: Interpreted Constraints
+; Id: udr-service-indication-keys
+; AVP: Service-Indication
+; Command: User-Data-Request
+; Section: 6.1.1
+; Table: 6.1.1.1
+; Versions: 18.2.0..19.2.0
+"IE that identifies, together with the User Identity included in the User-Identity AVP and Data-Reference, the set of service related transparent data that is being requested. Check table 7.6.1 to see when it is applicable."
+"If those conditions are not fulfilled, the Information Element shall be absent."
+    absent-if not Data-Reference = RepositoryData
+
+
+; Type: Interpreted Constraints
+; Id: udr-server-name-keys
+; AVP: Server-Name
+; Command: User-Data-Request
+; Section: 6.1.1
+; Table: 6.1.1.1
+; Versions: 18.2.0..19.2.0
+"IE that is used, together with the User Identity included in the User-Identity AVP and Data-Reference, as key to identify the filter criteria. Check table 7.6.1 to see when it is applicable."
+"If those conditions are not fulfilled, the Information Element shall be absent."
+    absent-if not Data-Reference in InitialFilterCriteria, DSAI
+
+
+; Type: Interpreted Constraints
+; Id: udr-dsai-tag-keys
+; AVP: DSAI-Tag
+; Command: User-Data-Request
+; Section: 6.1.1
+; Table: 6.1.1.1
+; Versions: 18.2.0..19.2.0
+"IE that is used, together with the User Identity included in the User-Identity AVP and Data-Reference, as key to identify the instance of Dynamic Service Activation Info (DSAI) requested. Check table 7.6.1 to see when it is applicable."
+"If those conditions are not fulfilled, the Information Element shall be absent."
+    absent-if not Data-Reference = DSAI
+
+
+;; When the Private Identity must stand, Note 5's specific Private Identity,
+;; is the AS's (clause 7.6).
+; Type: Interpreted Constraints
+; Id: udr-user-name-keys
+; AVP: User-Name
+; Command: User-Data-Request
+; Section: 6.1.1
+; Table: 6.1.1.1
+; Versions: 18.2.0..19.2.0
+"Private Identity of the user for whom the data is required. Check table 7.6.1 to see when it is applicable."
+"If those conditions are not fulfilled, the Information Element shall be absent."
+    absent-if not Data-Reference in 14, 15, 17, 24, 25, 26, 27, 28, 30, 31, 32,
+        34, 35
 
 
 ;; Each answer's Result row, as TS 29.228's: which codes are the base
@@ -125,18 +207,45 @@
 
 
 ;; Every error of the steps stops the HSS before step 5 includes the data;
-;; Notif-Eff's empty elements are a success's.
+;; Notif-Eff's empty elements are a success's. Whether the data is
+;; available, and which features both nodes support, the answer does not
+;; show.
 ; Type: Interpreted Constraints
-; Id: uda-user-data-success
+; Id: uda-user-data-success-rel18
 ; AVP: User-Data
 ; Command: User-Data-Answer
 ; Section: 6.1.1.1
-; Versions: 18.2.0..19.2.0
+; Versions: 18.2.0
 "The HSS shall include the data pertinent to the requested Data Reference in the User-Data AVP. The HSS shall set the Result-Code to DIAMETER_SUCCESS."
 "If there is an error in any of the above steps, then the HSS shall stop processing and shall return the error code specified in the respective step (see 3GPP TS 29.329 [5] and 3GPP TS 29.229 [7] for an explanation of the error codes)."
 "If the HSS cannot fulfil the received request for reasons not stated in the above steps, e.g. due to a database error or empty mandatory data elements, it shall stop processing the request and set Result-Code to DIAMETER_UNABLE_TO_COMPLY."
     absent-if not Result-Code = DIAMETER_SUCCESS
 "If both the AS and the HSS have determined via mutual feature evaluation to not support the Notif-Eff feature and in the case that requested data is not available to the HSS, the HSS shall not include the User-Data AVP in the Sh-Pull Response."
+    text-only
+"If none of the requested data is available to the HSS, the HSS shall not include the User-Data AVP in the Sh-Pull Response."
+    text-only
+
+
+;; Release 19's Note 2 at step 2 has an Experimental-Result of one domain
+;; stand beside another domain's data, so an answer whose result is in
+;; Experimental-Result may carry User-Data; which result is a domain's the
+;; answer does not show but in the User-Data's XML. A Result-Code other
+;; than DIAMETER_SUCCESS, DIAMETER_UNABLE_TO_COMPLY's among them, still
+;; stops the HSS before step 5.
+; Type: Interpreted Constraints
+; Id: uda-user-data-success
+; AVP: User-Data
+; Command: User-Data-Answer
+; Section: 6.1.1.1
+; Versions: 19.2.0
+"The HSS shall include the data pertinent to the requested Data Reference in the User-Data AVP. The HSS shall set the Result-Code to DIAMETER_SUCCESS."
+"If the HSS cannot fulfil the received request for reasons not stated in the above steps, e.g. due to a database error or empty mandatory data elements, it shall stop processing the request and set Result-Code to DIAMETER_UNABLE_TO_COMPLY."
+    absent-if Result-Code and not Result-Code = DIAMETER_SUCCESS
+"NOTE 2: If the requested data pertains to a specific domain (e.g., 5G User State), the corresponding Experimental Result shall apply only to that domain, irrespective of the presence of User Data in other domains."
+    text-only
+"If both the AS and the HSS have determined via mutual feature evaluation to not support the Notif-Eff feature and in the case that requested data is not available to the HSS, the HSS shall not include the User-Data AVP in the Sh-Pull Response."
+    text-only
+"If none of the requested data is available to the HSS, the HSS shall not include the User-Data AVP in the Sh-Pull Response."
     text-only
 
 
@@ -151,6 +260,21 @@
 "If this information element is present, Wildcarded Public User Identity shall not be present."
 "If this information element is present, Wildcarded PSI shall not be present."
     excludes Wildcarded-IMPU
+
+
+;; As the UDR's: of the Data-References an Sh-Update may carry, the
+;; Private Identity stands in SMSRegistrationInfo's (24) and STN-SR's (27)
+;; access keys alone.
+; Type: Interpreted Constraints
+; Id: pur-user-name-keys
+; AVP: User-Name
+; Command: Profile-Update-Request
+; Section: 6.1.2
+; Table: 6.1.2.1
+; Versions: 18.2.0..19.2.0
+"Private Identity of the user for whom the data is required. Check table 7.6.1 to see when it is applicable."
+"If those conditions are not fulfilled, the Information Element shall be absent."
+    absent-if not Data-Reference in SMSRegistrationInfo, STN-SR
 
 
 ; Type: Interpreted Constraints
@@ -197,15 +321,32 @@
 
 
 ;; Clause 6.1.2.1: the keys and Sequence Numbers stand in the User-Data's
-;; XML, which no rule reads.
+;; XML, which no rule reads, and a number's step is against the one the
+;; HSS stored, an earlier exchange's.
 ; Type: Interpreted Constraints
 ; Id: pur-user-data-sequence-number
 ; AVP: User-Data
 ; Section: 6.1.2.1
 ; Versions: 18.2.0..19.2.0
-"Newly added transparent data shall be associated with a Sequence Number of 0 in the Sh-Update Request."
-"Modified and removed transparent data shall be associated within the Sh-Update Request with a Sequence Number of n+1 where n is the original Sequence Number associated with the transparent data before modification or removal."
+"When data in the repository is updated (i.e. added, modified or removed) Service-Indication and Sequence-Number are also sent as part of the information element Data."
     text-only
+"Newly added transparent data shall be associated with a Sequence Number of 0 in the Sh-Update Request."
+"Sequence Number value 0 is reserved exclusively for indication of newly added transparent data."
+"Modified and removed transparent data shall be associated within the Sh-Update Request with a Sequence Number of n+1 where n is the original Sequence Number associated with the transparent data before modification or removal."
+"If n equals 65535, then the next modification or deletion of that transparent data shall be associated with a Sequence Number of 1."
+    text-only
+
+
+;; The failed instance is one the request holds; which one failed first,
+;; and whether both nodes support the feature, the answer does not show.
+; Type: Interpreted Constraints
+; Id: pua-data-reference-the-requests
+; AVP: Data-Reference
+; Command: Profile-Update-Answer
+; Section: 6.1.2.1
+; Versions: 18.2.0..19.2.0
+"If an error occurs during the steps 5 or 6 with any of the data instance in the request, the Sh Update response shall contain the corresponding Data Reference indicating the first data instance for which an error occurred."
+    requires Data-Reference = request/Data-Reference
 
 
 ;; Clause 6.1.3, the SNR (table 6.1.3.1) and SNA (table 6.1.3.2).
@@ -243,6 +384,8 @@
 ; Versions: 18.2.0..19.2.0
 "If Data-Reference indicates that IMS Public Identities is the requested data set, this information element shall be included and it indicates the information to be subscribed to (and optionally to be downloaded)."
     present-if Data-Reference = IMSPublicIdentity
+"If those conditions are not fulfilled, the Information Element shall be absent."
+    absent-if not Data-Reference = IMSPublicIdentity
 
 
 ;; TS 29.329 clause 6.3.22 reads the AVP only beside UEReachabilityForIP
@@ -256,6 +399,44 @@
 ; Versions: 18.2.0..19.2.0
 "This IE shall be present for UE reachability for IP."
     present-if Data-Reference = UEReachabilityForIP
+
+
+;; The SNR's keys, as the UDR's above. One-Time-Notification's absence
+;; beside any other Data-Reference TS 29.329's file reads (clause 6.3.22).
+; Type: Interpreted Constraints
+; Id: snr-service-indication-keys
+; AVP: Service-Indication
+; Command: Subscribe-Notifications-Request
+; Section: 6.1.3
+; Table: 6.1.3.1
+; Versions: 18.2.0..19.2.0
+"IE that identifies, together with the User Identity and Data-Reference, the set of service related transparent data for which notifications of changes are requested. Check table 7.6.1 to see when it is applicable."
+"If those conditions are not fulfilled, the Information Element shall be absent."
+    absent-if not Data-Reference = RepositoryData
+
+
+; Type: Interpreted Constraints
+; Id: snr-server-name-keys
+; AVP: Server-Name
+; Command: Subscribe-Notifications-Request
+; Section: 6.1.3
+; Table: 6.1.3.1
+; Versions: 18.2.0..19.2.0
+"IE that is used, together with the User Identity and Data-Reference, as key to identify the filter criteria. Check table 7.6.1 to see when it is applicable."
+"If those conditions are not fulfilled, the Information Element shall be absent."
+    absent-if not Data-Reference in InitialFilterCriteria, DSAI
+
+
+; Type: Interpreted Constraints
+; Id: snr-dsai-tag-keys
+; AVP: DSAI-Tag
+; Command: Subscribe-Notifications-Request
+; Section: 6.1.3
+; Table: 6.1.3.1
+; Versions: 18.2.0..19.2.0
+"IE that identifies, together with the User Identity and Data-Reference, the instance of Dynamic Service Activation Info (DSAI) requested. Check table 7.6.1 to see when it is applicable."
+"If those conditions are not fulfilled, the Information Element shall be absent."
+    absent-if not Data-Reference = DSAI
 
 
 ; Type: Interpreted Constraints
@@ -346,7 +527,9 @@
     absent-if not Result-Code = DIAMETER_SUCCESS
 
 
-;; Clause 6.1.4, the PNR (table 6.1.4.1) and PNA (table 6.1.4.2).
+;; Clause 6.1.4, the PNR (table 6.1.4.1) and PNA (table 6.1.4.2). Whether
+;; the subscription's identity is a wildcarded one is the HSS's, the
+;; User-Identity carrying any identity matching it.
 ; Type: Interpreted Constraints
 ; Id: pnr-wildcarded-identities
 ; AVP: Wildcarded-Public-Identity
@@ -357,6 +540,18 @@
 "If this information element is present, Wildcarded Public User Identity shall not be present."
 "If this information element is present, Wildcarded PSI shall not be present."
     excludes Wildcarded-IMPU
+"If the request refers to a Wildcarded PSI, the HSS shall include the corresponding Wildcarded PSI in this information element."
+    text-only
+
+
+; Type: Interpreted Constraints
+; Id: pnr-wildcarded-impu
+; AVP: Wildcarded-IMPU
+; Section: 6.1.4
+; Table: 6.1.4.1
+; Versions: 18.2.0..19.2.0
+"If the request refers to a Wildcarded Public User Identity, the HSS shall include the corresponding Wildcarded Public User Identity in this information element."
+    text-only
 
 
 ;; The subscription's SNR, an earlier exchange.
@@ -413,10 +608,27 @@
     text-only
 
 
+;; A subscription's end, after the notification an earlier SNR's flag asked
+;; for: no message shows it.
+; Type: Interpreted Constraints
+; Id: pnr-one-time-notification
+; AVP: One-Time-Notification
+; Section: 6.1.4.1
+; Versions: 18.2.0..19.2.0
+"If One-Time-Notification AVP was included by the AS in Sh-Subs-Notif, the HSS shall remove the related subscription information after sending Sh-Notif, i.e. no subsequent notifications shall be sent to AS."
+    text-only
+
+
 ;; Clause 7.1's table 7.1.1: an MSISDN or an External Identifier stands
 ;; only beside a Data-Reference whose access key in table 7.6.1 admits it
 ;; (clause 7.6); a Public Identity every Data-Reference but Reserved (20)
-;; admits. MSISDN: 10, 14 to 17, 21, 23 to 30, 32, 34, 35; External
+;; admits, an IMS Public User Identity or a Public Service Identity, which
+;; the Public-Identity's text does not tell apart, but beside a Wildcarded
+;; PSI, a Public Service Identity's (clause 7.1A, the tables' "If the
+;; request refers to a Wildcarded PSI"): RepositoryData (0),
+;; IMSPublicIdentity (10), S-CSCFName (12), InitialFilterCriteria (13),
+;; Charging information (16), PSIActivation (18) and DSAI (19), table
+;; 7.6.1's Note 2 having its identities stand for the wildcarded ones. MSISDN: 10, 14 to 17, 21, 23 to 30, 32, 34, 35; External
 ;; Identifier: 10, 14 to 17, 21, 23 to 25, 29, 32, 34. Each Data-Reference
 ;; the request holds is read; Release 18's table differs only by
 ;; ASRegistrationInfo (36), which admits neither.
@@ -431,6 +643,8 @@
     values 10, 14, 15, 16, 17, 21, 23, 24, 25, 26, 27, 28, 29, 30, 32, 34, 35 if User-Identity/MSISDN and not User-Identity/Public-Identity and not User-Identity/External-Identifier
 "If the Public-Identity AVP and MSISDN are not included in the User-Identity AVP, the External Identifier AVP shall be included in the Sh-Pull or Sh-Subs-Notif or Sh-Update messages only for allowed Data References as described in Table 7.6.1."
     values 10, 14, 15, 16, 17, 21, 23, 24, 25, 29, 32, 34 if User-Identity/External-Identifier and not User-Identity/Public-Identity and not User-Identity/MSISDN
+"If the MSISDNand External Identifier are is not included in the User-Identity AVP, the Public-Identity AVP shall be included in Sh messages only for allowed Data References as described in Table 7.6.1."
+    values 0, 10, 12, 13, 16, 18, 19 if Wildcarded-Public-Identity and User-Identity/Public-Identity and not User-Identity/MSISDN and not User-Identity/External-Identifier
 
 
 ; Type: Interpreted Constraints
@@ -444,6 +658,8 @@
     values 10, 14, 15, 16, 17, 21, 23, 24, 25, 26, 27, 28, 29, 30, 32, 34, 35 if User-Identity/MSISDN and not User-Identity/Public-Identity and not User-Identity/External-Identifier
 "If the Public-Identity AVP and MSISDN are not included in the User-Identity AVP, the External Identifier AVP shall be included in the Sh-Pull or Sh-Subs-Notif or Sh-Update messages only for allowed Data References as described in Table 7.6.1."
     values 10, 14, 15, 16, 17, 21, 23, 24, 25, 29, 32, 34 if User-Identity/External-Identifier and not User-Identity/Public-Identity and not User-Identity/MSISDN
+"If the MSISDNand External Identifier are is not included in the User-Identity AVP, the Public-Identity AVP shall be included in Sh messages only for allowed Data References as described in Table 7.6.1."
+    values 0, 10, 12, 13, 16, 18, 19 if Wildcarded-Public-Identity and User-Identity/Public-Identity and not User-Identity/MSISDN and not User-Identity/External-Identifier
 
 
 ; Type: Interpreted Constraints
@@ -457,6 +673,54 @@
     values 10, 14, 15, 16, 17, 21, 23, 24, 25, 26, 27, 28, 29, 30, 32, 34, 35 if User-Identity/MSISDN and not User-Identity/Public-Identity and not User-Identity/External-Identifier
 "If the Public-Identity AVP and MSISDN are not included in the User-Identity AVP, the External Identifier AVP shall be included in the Sh-Pull or Sh-Subs-Notif or Sh-Update messages only for allowed Data References as described in Table 7.6.1."
     values 10, 14, 15, 16, 17, 21, 23, 24, 25, 29, 32, 34 if User-Identity/External-Identifier and not User-Identity/Public-Identity and not User-Identity/MSISDN
+"If the MSISDNand External Identifier are is not included in the User-Identity AVP, the Public-Identity AVP shall be included in Sh messages only for allowed Data References as described in Table 7.6.1."
+    values 0, 10, 12, 13, 16, 18, 19 if Wildcarded-Public-Identity and User-Identity/Public-Identity and not User-Identity/MSISDN and not User-Identity/External-Identifier
+
+
+;; Beside a Wildcarded Public User Identity the Public Identity is an IMS
+;; Public User Identity, which every access key but PSIActivation's (18),
+;; "IMS Public Service Identity" alone, and Reserved's admits.
+; Type: Interpreted Constraints
+; Id: udr-wildcarded-impu-data-reference
+; AVP: Wildcarded-IMPU
+; Command: User-Data-Request
+; Section: 7.1
+; Table: 7.1.1
+; Versions: 18.2.0..19.2.0
+"If the MSISDNand External Identifier are is not included in the User-Identity AVP, the Public-Identity AVP shall be included in Sh messages only for allowed Data References as described in Table 7.6.1."
+    excludes Data-Reference = PSIActivation
+
+
+; Type: Interpreted Constraints
+; Id: pur-wildcarded-impu-data-reference
+; AVP: Wildcarded-IMPU
+; Command: Profile-Update-Request
+; Section: 7.1
+; Table: 7.1.1
+; Versions: 18.2.0..19.2.0
+"If the MSISDNand External Identifier are is not included in the User-Identity AVP, the Public-Identity AVP shall be included in Sh messages only for allowed Data References as described in Table 7.6.1."
+    excludes Data-Reference = PSIActivation
+
+
+; Type: Interpreted Constraints
+; Id: snr-wildcarded-impu-data-reference
+; AVP: Wildcarded-IMPU
+; Command: Subscribe-Notifications-Request
+; Section: 7.1
+; Table: 7.1.1
+; Versions: 18.2.0..19.2.0
+"If the MSISDNand External Identifier are is not included in the User-Identity AVP, the Public-Identity AVP shall be included in Sh messages only for allowed Data References as described in Table 7.6.1."
+    excludes Data-Reference = PSIActivation
+
+
+;; Clause 7.1.1: no codec reads a SIP or tel URI.
+; Type: Interpreted Constraints
+; Id: public-identity-uri
+; AVP: Public-Identity
+; Section: 7.1.1
+; Versions: 18.2.0..19.2.0
+"This information element contains an IMS Public User Identity / Public Service Identity (either SIP URI or tel URI)."
+    text-only
 
 
 ;; Clause 7.2B.
@@ -650,6 +914,37 @@
 ; Versions: 18.2.0..19.2.0
 "The MSISDN and External Identifier within the User-Identity AVP are not applicable for this value."
 "The MSISDN, the Public Service Identity and the External Identifier within the User-Identity AVP are not applicable for this value."
+    text-only
+
+
+;; Clauses 7.6.9 and 7.6.27: elements of the User-Data's XML, which no
+;; rule reads; the MSISDNs' count turns on whether the identity is shared,
+;; the HSS's.
+; Type: Interpreted Constraints
+; Id: user-data-msisdn-instances
+; AVP: User-Data
+; Section: 7.6.9
+; Versions: 18.2.0..19.2.0
+"Multiple instances of this information element shall only occur if the Public User Identity is shared and no Private Identity was included in the request, otherwise only one instance shall be included in the message."
+    text-only
+
+
+; Type: Interpreted Constraints
+; Id: user-data-as-instance-identifier
+; AVP: User-Data
+; Section: 7.6.27
+; Versions: 19.2.0
+"The AS Instance Identifier contains the NF Instance Id of the IMS AS. The format of the NF Instance ID shall be a Universally Unique Identifier (UUID) version 4, as described in IETF RFC 9562 [x]."
+    text-only
+
+
+;; Clause 7.10: no codec reads a SIP URI.
+; Type: Interpreted Constraints
+; Id: server-name-sip-uri
+; AVP: Server-Name
+; Section: 7.10
+; Versions: 18.2.0..19.2.0
+"This information element indicates application server's SIP URI."
     text-only
 
 

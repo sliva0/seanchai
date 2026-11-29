@@ -1856,17 +1856,70 @@ def test_a_negative_leaves_out_what_its_breaking_keeps_out(sh):
 
 
 def test_a_condition_made_to_fail_takes_a_value_breaking_nothing_else(sh):
-    """A UDR's Serving-Node-Indication stands beside a LocationInformation
-    Data-Reference alone (TS 29.328 clause 7.2B), and an External
-    Identifier's Data-Reference is one table 7.6.1 gives it a key for
-    (table 7.1.1): the negative's Data-Reference is none of the two's
-    refused values, so that it breaks the one rule."""
+    """An SNR's Identity-Set stands beside an IMSPublicIdentity
+    Data-Reference alone (TS 29.328 clause 6, table 6.1.3.1), and an
+    External Identifier's Data-Reference is one table 7.6.1 gives it a key
+    for (table 7.1.1): the negative keeps one of the maximal SNR's two
+    Data-References, either meeting the condition, and gives it Charging
+    information (16), which asks for no other AVP, so that it breaks the one
+    rule."""
+    vector = next(
+        v
+        for v in sh.vectors
+        if v.id == "16777217/SNR/negative/constraint-absent-if/Identity-Set/6.1.3"
+    )
+    assert [
+        int(node.data or "", 16)
+        for node in vector.tree
+        if node.name == "Data-Reference"
+    ] == [16]
+    assert vector.expected == (
+        vectors.Expected(rule="constraint-absent-if", severity="note"),
+    )
+
+
+def test_a_values_rule_is_broken_by_a_value_keeping_the_others(sh):
+    """An SNR's Data-Reference beside an MSISDN is one table 7.6.1 gives
+    the MSISDN a key for (TS 29.328 table 7.1.1): of the values it refuses,
+    RepositoryData would ask for a Service-Indication, so the negative takes
+    IMSUserState (11), leaving out the Identity-Set the maximal SNR holds
+    for IMSPublicIdentity, and breaks the one rule."""
+    vector = next(
+        v
+        for v in sh.vectors
+        if v.id == "16777217/SNR/negative/constraint-values/Data-Reference/7.1"
+        and v.breaks is not None
+        and "if User-Identity/MSISDN" in v.breaks.rule
+    )
+    names = [node.name for node in vector.tree]
+    assert "Identity-Set" not in names
+    assert [
+        int(node.data or "", 16)
+        for node in vector.tree
+        if node.name == "Data-Reference"
+    ] == [11]
+    assert vector.expected == (
+        vectors.Expected(rule="constraint-values", severity="note"),
+    )
+
+
+def test_a_condition_made_to_fail_places_what_a_present_if_asks_for(sh):
+    """A UDR's Serving-Node-Indication stands beside a Current-Location
+    of DoNotNeedInitiateActiveLocationRetrieval alone (TS 29.328 table
+    7.6.1, Note 6), and a LocationInformation Data-Reference asks for a
+    Current-Location (table 6.1.1.1): the negative places it, with
+    InitiateActiveLocationRetrieval (1), rather than leave it out."""
     vector = next(
         v
         for v in sh.vectors
         if v.id
-        == "16777217/UDR/negative/constraint-requires/Serving-Node-Indication/7.2B"
+        == "16777217/UDR/negative/constraint-requires/Serving-Node-Indication/7.6"
     )
+    assert [
+        int(node.data or "", 16)
+        for node in vector.tree
+        if node.name == "Current-Location"
+    ] == [1]
     assert vector.expected == (
         vectors.Expected(rule="constraint-requires", severity="note"),
     )

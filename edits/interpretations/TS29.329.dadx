@@ -33,15 +33,18 @@
 
 ;; Clause 6.2: an answer carrying one of the clause's result codes, its
 ;; own and those it lists from TS 29.229, carries it in
-;; Experimental-Result and no Result-Code.
+;; Experimental-Result and no Result-Code. Read on Experimental-Result in
+;; each answer, as TS 29.229's file reads Cx's, so that RFC 6733's reading
+;; of Result-Code in every answer (section 7.6), which a block here on the
+;; answer's Result-Code would set aside, still holds in Sh's.
 ; Type: Interpreted Constraints
 ; Id: uda-result-code-absent-with-experimental-result
-; AVP: Result-Code
+; AVP: Experimental-Result
 ; Command: User-Data-Answer
 ; Section: 6.2
 ; Versions: 18.0.0..19.1.0
 "When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and Result-Code AVP shall be absent."
-    absent-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code in DIAMETER_ERROR_USER_DATA_NOT_RECOGNIZED,
+    excludes Result-Code and Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code in DIAMETER_ERROR_USER_DATA_NOT_RECOGNIZED,
         DIAMETER_ERROR_OPERATION_NOT_ALLOWED,
         DIAMETER_ERROR_USER_DATA_CANNOT_BE_READ,
         DIAMETER_ERROR_USER_DATA_CANNOT_BE_MODIFIED,
@@ -52,17 +55,16 @@
         DIAMETER_ERROR_NO_SUBSCRIPTION_TO_DATA,
         DIAMETER_ERROR_DSAI_NOT_AVAILABLE, DIAMETER_ERROR_IDENTITIES_DONT_MATCH,
         DIAMETER_USER_DATA_NOT_AVAILABLE, DIAMETER_PRIOR_UPDATE_IN_PROGRESS
-    exclude 4100, 4101, 5100, 5101, 5102, 5103, 5104, 5105, 5106, 5107, 5108
 
 
 ; Type: Interpreted Constraints
 ; Id: pua-result-code-absent-with-experimental-result
-; AVP: Result-Code
+; AVP: Experimental-Result
 ; Command: Profile-Update-Answer
 ; Section: 6.2
 ; Versions: 18.0.0..19.1.0
 "When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and Result-Code AVP shall be absent."
-    absent-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code in DIAMETER_ERROR_USER_DATA_NOT_RECOGNIZED,
+    excludes Result-Code and Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code in DIAMETER_ERROR_USER_DATA_NOT_RECOGNIZED,
         DIAMETER_ERROR_OPERATION_NOT_ALLOWED,
         DIAMETER_ERROR_USER_DATA_CANNOT_BE_READ,
         DIAMETER_ERROR_USER_DATA_CANNOT_BE_MODIFIED,
@@ -73,17 +75,16 @@
         DIAMETER_ERROR_NO_SUBSCRIPTION_TO_DATA,
         DIAMETER_ERROR_DSAI_NOT_AVAILABLE, DIAMETER_ERROR_IDENTITIES_DONT_MATCH,
         DIAMETER_USER_DATA_NOT_AVAILABLE, DIAMETER_PRIOR_UPDATE_IN_PROGRESS
-    exclude 4100, 4101, 5100, 5101, 5102, 5103, 5104, 5105, 5106, 5107, 5108
 
 
 ; Type: Interpreted Constraints
 ; Id: sna-result-code-absent-with-experimental-result
-; AVP: Result-Code
+; AVP: Experimental-Result
 ; Command: Subscribe-Notifications-Answer
 ; Section: 6.2
 ; Versions: 18.0.0..19.1.0
 "When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and Result-Code AVP shall be absent."
-    absent-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code in DIAMETER_ERROR_USER_DATA_NOT_RECOGNIZED,
+    excludes Result-Code and Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code in DIAMETER_ERROR_USER_DATA_NOT_RECOGNIZED,
         DIAMETER_ERROR_OPERATION_NOT_ALLOWED,
         DIAMETER_ERROR_USER_DATA_CANNOT_BE_READ,
         DIAMETER_ERROR_USER_DATA_CANNOT_BE_MODIFIED,
@@ -94,17 +95,16 @@
         DIAMETER_ERROR_NO_SUBSCRIPTION_TO_DATA,
         DIAMETER_ERROR_DSAI_NOT_AVAILABLE, DIAMETER_ERROR_IDENTITIES_DONT_MATCH,
         DIAMETER_USER_DATA_NOT_AVAILABLE, DIAMETER_PRIOR_UPDATE_IN_PROGRESS
-    exclude 4100, 4101, 5100, 5101, 5102, 5103, 5104, 5105, 5106, 5107, 5108
 
 
 ; Type: Interpreted Constraints
 ; Id: pna-result-code-absent-with-experimental-result
-; AVP: Result-Code
+; AVP: Experimental-Result
 ; Command: Push-Notification-Answer
 ; Section: 6.2
 ; Versions: 18.0.0..19.1.0
 "When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and Result-Code AVP shall be absent."
-    absent-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code in DIAMETER_ERROR_USER_DATA_NOT_RECOGNIZED,
+    excludes Result-Code and Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code in DIAMETER_ERROR_USER_DATA_NOT_RECOGNIZED,
         DIAMETER_ERROR_OPERATION_NOT_ALLOWED,
         DIAMETER_ERROR_USER_DATA_CANNOT_BE_READ,
         DIAMETER_ERROR_USER_DATA_CANNOT_BE_MODIFIED,
@@ -115,6 +115,19 @@
         DIAMETER_ERROR_NO_SUBSCRIPTION_TO_DATA,
         DIAMETER_ERROR_DSAI_NOT_AVAILABLE, DIAMETER_ERROR_IDENTITIES_DONT_MATCH,
         DIAMETER_USER_DATA_NOT_AVAILABLE, DIAMETER_PRIOR_UPDATE_IN_PROGRESS
+
+
+;; And wherever the document reads Result-Code, its four answers: no
+;; Result-Code holds one of the codes' numbers RFC 6733 and the other IETF
+;; documents the corpus holds do not give a code of their own (4100, 4101,
+;; 5100 to 5108); 5002, 5008 and 5011 are DIAMETER_UNKNOWN_SESSION_ID,
+;; DIAMETER_AVP_NOT_ALLOWED and DIAMETER_UNSUPPORTED_VERSION there.
+; Type: Interpreted Constraints
+; Id: result-code-not-an-sh-code
+; AVP: Result-Code
+; Section: 6.2
+; Versions: 18.0.0..19.1.0
+"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and Result-Code AVP shall be absent."
     exclude 4100, 4101, 5100, 5101, 5102, 5103, 5104, 5105, 5106, 5107, 5108
 
 

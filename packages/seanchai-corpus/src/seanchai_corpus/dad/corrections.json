@@ -18128,6 +18128,10 @@
      "kind": "interpret",
      "reason": "interpreted from clause 6.1.4.1: 'Table 6.1.4.1 details the valid result codes that the AS can return in the response.'"
     },
+    "TS29.328.dadx#pnr-one-time-notification": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.1.4.1: 'If One-Time-Notification AVP was included by the AS in Sh-Subs-Notif, the HSS shall remove the related subscription information after sending Sh-Notif, i.e. no subsequent notifications shall be sent to AS.'"
+    },
     "TS29.328.dadx#pnr-user-data-keys": {
      "kind": "interpret",
      "reason": "interpreted from clause 6.1.4.1: 'When data repository is updated Service-Indication and Sequence Number shall also be part of the information element User-Data.'"
@@ -18138,7 +18142,11 @@
     },
     "TS29.328.dadx#pnr-wildcarded-identities": {
      "kind": "interpret",
-     "reason": "interpreted from table 6.1.4.1: 'If this information element is present, Wildcarded Public User Identity shall not be present.'; 'If this information element is present, Wildcarded PSI shall not be present.'"
+     "reason": "interpreted from table 6.1.4.1: 'If this information element is present, Wildcarded Public User Identity shall not be present.'; 'If this information element is present, Wildcarded PSI shall not be present.'; 'If the request refers to a Wildcarded PSI, the HSS shall include the corresponding Wildcarded PSI in this information element.'"
+    },
+    "TS29.328.dadx#pnr-wildcarded-impu": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.4.1: 'If the request refers to a Wildcarded Public User Identity, the HSS shall include the corresponding Wildcarded Public User Identity in this information element.'"
     },
     "TS29.328.dadx#private-identity-access-key": {
      "kind": "interpret",
@@ -18147,6 +18155,10 @@
     "TS29.328.dadx#pua-data-reference": {
      "kind": "interpret",
      "reason": "interpreted from table 6.1.2.2: 'If the HSS and the AS support the Update-Eff-Enhance feature and if an Sh-Update Request with multiple data references fails, this information element shall include the Data reference for the data instance that has generated the error.'"
+    },
+    "TS29.328.dadx#pua-data-reference-the-requests": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.1.2.1: 'If an error occurs during the steps 5 or 6 with any of the data instance in the request, the Sh Update response shall contain the corresponding Data Reference indicating the first data instance for which an error occurred.'"
     },
     "TS29.328.dadx#pua-experimental-result-vendor": {
      "kind": "interpret",
@@ -18160,9 +18172,13 @@
      "kind": "interpret",
      "reason": "interpreted from table 6.1.2.2: 'Result-Code AVP shall be used for errors defined in the Diameter base protocol (see IETF RFC 6733 [44]).'"
     },
+    "TS29.328.dadx#public-identity-uri": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.1.1: 'This information element contains an IMS Public User Identity / Public Service Identity (either SIP URI or tel URI).'"
+    },
     "TS29.328.dadx#pur-data-reference-identity": {
      "kind": "interpret",
-     "reason": "interpreted from table 7.1.1: 'If the Public-Identity AVP and External Identifier are not included in the User-Identity AVP, the MSISDN AVP shall be included in the Sh-Pull or Sh-Subs-Notif or Sh-Update messages only for allowed Data References as described in Table 7.6.1.'; 'If the Public-Identity AVP and MSISDN are not included in the User-Identity AVP, the External Identifier AVP shall be included in the Sh-Pull or Sh-Subs-Notif or Sh-Update messages only for allowed Data References as described in Table 7.6.1.'"
+     "reason": "interpreted from table 7.1.1: 'If the Public-Identity AVP and External Identifier are not included in the User-Identity AVP, the MSISDN AVP shall be included in the Sh-Pull or Sh-Subs-Notif or Sh-Update messages only for allowed Data References as described in Table 7.6.1.'; 'If the Public-Identity AVP and MSISDN are not included in the User-Identity AVP, the External Identifier AVP shall be included in the Sh-Pull or Sh-Subs-Notif or Sh-Update messages only for allowed Data References as described in Table 7.6.1.'; 'If the MSISDNand External Identifier are is not included in the User-Identity AVP, the Public-Identity AVP shall be included in Sh messages only for allowed Data References as described in Table 7.6.1.'"
     },
     "TS29.328.dadx#pur-data-reference-operations": {
      "kind": "interpret",
@@ -18170,11 +18186,23 @@
     },
     "TS29.328.dadx#pur-user-data-sequence-number": {
      "kind": "interpret",
-     "reason": "interpreted from clause 6.1.2.1: 'Newly added transparent data shall be associated with a Sequence Number of 0 in the Sh-Update Request.'; 'Modified and removed transparent data shall be associated within the Sh-Update Request with a Sequence Number of n+1 where n is the original Sequence Number associated with the transparent data before modification or removal.'"
+     "reason": "interpreted from clause 6.1.2.1: 'When data in the repository is updated (i.e. added, modified or removed) Service-Indication and Sequence-Number are also sent as part of the information element Data.'; 'Newly added transparent data shall be associated with a Sequence Number of 0 in the Sh-Update Request.'; 'Sequence Number value 0 is reserved exclusively for indication of newly added transparent data.'; 'Modified and removed transparent data shall be associated within the Sh-Update Request with a Sequence Number of n+1 where n is the original Sequence Number associated with the transparent data before modification or removal.'; 'If n equals 65535, then the next modification or deletion of that transparent data shall be associated with a Sequence Number of 1.'"
+    },
+    "TS29.328.dadx#pur-user-name-keys": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.2.1: 'Private Identity of the user for whom the data is required. Check table 7.6.1 to see when it is applicable.'; 'If those conditions are not fulfilled, the Information Element shall be absent.'"
     },
     "TS29.328.dadx#pur-wildcarded-identities": {
      "kind": "interpret",
      "reason": "interpreted from table 6.1.2.1: 'If this information element is present, Wildcarded Public User Identity shall not be present.'; 'If this information element is present, Wildcarded PSI shall not be present.'"
+    },
+    "TS29.328.dadx#pur-wildcarded-impu-data-reference": {
+     "kind": "interpret",
+     "reason": "interpreted from table 7.1.1: 'If the MSISDNand External Identifier are is not included in the User-Identity AVP, the Public-Identity AVP shall be included in Sh messages only for allowed Data References as described in Table 7.6.1.'"
+    },
+    "TS29.328.dadx#server-name-sip-uri": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.10: 'This information element indicates application server's SIP URI.'"
     },
     "TS29.328.dadx#sna-experimental-result-vendor": {
      "kind": "interpret",
@@ -18198,7 +18226,7 @@
     },
     "TS29.328.dadx#snr-data-reference-identity": {
      "kind": "interpret",
-     "reason": "interpreted from table 7.1.1: 'If the Public-Identity AVP and External Identifier are not included in the User-Identity AVP, the MSISDN AVP shall be included in the Sh-Pull or Sh-Subs-Notif or Sh-Update messages only for allowed Data References as described in Table 7.6.1.'; 'If the Public-Identity AVP and MSISDN are not included in the User-Identity AVP, the External Identifier AVP shall be included in the Sh-Pull or Sh-Subs-Notif or Sh-Update messages only for allowed Data References as described in Table 7.6.1.'"
+     "reason": "interpreted from table 7.1.1: 'If the Public-Identity AVP and External Identifier are not included in the User-Identity AVP, the MSISDN AVP shall be included in the Sh-Pull or Sh-Subs-Notif or Sh-Update messages only for allowed Data References as described in Table 7.6.1.'; 'If the Public-Identity AVP and MSISDN are not included in the User-Identity AVP, the External Identifier AVP shall be included in the Sh-Pull or Sh-Subs-Notif or Sh-Update messages only for allowed Data References as described in Table 7.6.1.'; 'If the MSISDNand External Identifier are is not included in the User-Identity AVP, the Public-Identity AVP shall be included in Sh messages only for allowed Data References as described in Table 7.6.1.'"
     },
     "TS29.328.dadx#snr-data-reference-operations-rel18": {
      "kind": "interpret",
@@ -18208,9 +18236,13 @@
      "kind": "interpret",
      "reason": "interpreted from clause 6.1.3.1: 'If notifications on changes of DSAI are requested, the DSAI-Tag AVP shall be used as key of the DSAI whose changes are to be monitored.'"
     },
+    "TS29.328.dadx#snr-dsai-tag-keys": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.3.1: 'IE that identifies, together with the User Identity and Data-Reference, the instance of Dynamic Service Activation Info (DSAI) requested. Check table 7.6.1 to see when it is applicable.'; 'If those conditions are not fulfilled, the Information Element shall be absent.'"
+    },
     "TS29.328.dadx#snr-identity-set": {
      "kind": "interpret",
-     "reason": "interpreted from table 6.1.3.1: 'If Data-Reference indicates that IMS Public Identities is the requested data set, this information element shall be included and it indicates the information to be subscribed to (and optionally to be downloaded).'"
+     "reason": "interpreted from table 6.1.3.1: 'If Data-Reference indicates that IMS Public Identities is the requested data set, this information element shall be included and it indicates the information to be subscribed to (and optionally to be downloaded).'; 'If those conditions are not fulfilled, the Information Element shall be absent.'"
     },
     "TS29.328.dadx#snr-identity-set-default": {
      "kind": "interpret",
@@ -18232,13 +18264,25 @@
      "kind": "interpret",
      "reason": "interpreted from clause 6.1.3.1: 'If notifications on changes of filter criteria are requested, the Server-Name AVP shall be used as key to the filter criteria.'; 'The Server-Name AVP shall contain the SIP URL of the AS sending the request.'"
     },
+    "TS29.328.dadx#snr-server-name-keys": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.3.1: 'IE that is used, together with the User Identity and Data-Reference, as key to identify the filter criteria. Check table 7.6.1 to see when it is applicable.'; 'If those conditions are not fulfilled, the Information Element shall be absent.'"
+    },
     "TS29.328.dadx#snr-service-indication": {
      "kind": "interpret",
      "reason": "interpreted from clause 6.1.3.1: 'If notifications on changes of repository data are requested, Service-Indication shall be present in the request.'"
     },
+    "TS29.328.dadx#snr-service-indication-keys": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.3.1: 'IE that identifies, together with the User Identity and Data-Reference, the set of service related transparent data for which notifications of changes are requested. Check table 7.6.1 to see when it is applicable.'; 'If those conditions are not fulfilled, the Information Element shall be absent.'"
+    },
     "TS29.328.dadx#snr-wildcarded-identities": {
      "kind": "interpret",
      "reason": "interpreted from table 6.1.3.1: 'If this information element is present, Wildcarded Public User Identity shall not be present.'; 'If this information element is present, Wildcarded PSI shall not be present.'"
+    },
+    "TS29.328.dadx#snr-wildcarded-impu-data-reference": {
+     "kind": "interpret",
+     "reason": "interpreted from table 7.1.1: 'If the MSISDNand External Identifier are is not included in the User-Identity AVP, the Public-Identity AVP shall be included in Sh messages only for allowed Data References as described in Table 7.6.1.'"
     },
     "TS29.328.dadx#uda-experimental-result-vendor": {
      "kind": "interpret",
@@ -18252,17 +18296,17 @@
      "kind": "interpret",
      "reason": "interpreted from table 6.1.1.2: 'Requested data. This information element shall be present if the requested data exists in the HSS and the AS has permissions to read it.'"
     },
-    "TS29.328.dadx#uda-user-data-success": {
+    "TS29.328.dadx#uda-user-data-success-rel18": {
      "kind": "interpret",
-     "reason": "interpreted from clause 6.1.1.1: 'The HSS shall include the data pertinent to the requested Data Reference in the User-Data AVP. The HSS shall set the Result-Code to DIAMETER_SUCCESS.'; 'If there is an error in any of the above steps, then the HSS shall stop processing and shall return the error code specified in the respective step (see 3GPP TS 29.329 [5] and 3GPP TS 29.229 [7] for an explanation of the error codes).'; 'If the HSS cannot fulfil the received request for reasons not stated in the above steps, e.g. due to a database error or empty mandatory data elements, it shall stop processing the request and set Result-Code to DIAMETER_UNABLE_TO_COMPLY.'; 'If both the AS and the HSS have determined via mutual feature evaluation to not support the Notif-Eff feature and in the case that requested data is not available to the HSS, the HSS shall not include the User-Data AVP in the Sh-Pull Response.'"
+     "reason": "interpreted from clause 6.1.1.1: 'The HSS shall include the data pertinent to the requested Data Reference in the User-Data AVP. The HSS shall set the Result-Code to DIAMETER_SUCCESS.'; 'If there is an error in any of the above steps, then the HSS shall stop processing and shall return the error code specified in the respective step (see 3GPP TS 29.329 [5] and 3GPP TS 29.229 [7] for an explanation of the error codes).'; 'If the HSS cannot fulfil the received request for reasons not stated in the above steps, e.g. due to a database error or empty mandatory data elements, it shall stop processing the request and set Result-Code to DIAMETER_UNABLE_TO_COMPLY.'; 'If both the AS and the HSS have determined via mutual feature evaluation to not support the Notif-Eff feature and in the case that requested data is not available to the HSS, the HSS shall not include the User-Data AVP in the Sh-Pull Response.'; 'If none of the requested data is available to the HSS, the HSS shall not include the User-Data AVP in the Sh-Pull Response.'"
     },
     "TS29.328.dadx#udr-current-location": {
      "kind": "interpret",
-     "reason": "interpreted from table 6.1.1.1: 'It shall be present if Location Information is requested.'"
+     "reason": "interpreted from table 6.1.1.1: 'It shall be present if Location Information is requested.'; 'If those conditions are not fulfilled, the Information Element shall be absent.'"
     },
     "TS29.328.dadx#udr-data-reference-identity": {
      "kind": "interpret",
-     "reason": "interpreted from table 7.1.1: 'If the Public-Identity AVP and External Identifier are not included in the User-Identity AVP, the MSISDN AVP shall be included in the Sh-Pull or Sh-Subs-Notif or Sh-Update messages only for allowed Data References as described in Table 7.6.1.'; 'If the Public-Identity AVP and MSISDN are not included in the User-Identity AVP, the External Identifier AVP shall be included in the Sh-Pull or Sh-Subs-Notif or Sh-Update messages only for allowed Data References as described in Table 7.6.1.'"
+     "reason": "interpreted from table 7.1.1: 'If the Public-Identity AVP and External Identifier are not included in the User-Identity AVP, the MSISDN AVP shall be included in the Sh-Pull or Sh-Subs-Notif or Sh-Update messages only for allowed Data References as described in Table 7.6.1.'; 'If the Public-Identity AVP and MSISDN are not included in the User-Identity AVP, the External Identifier AVP shall be included in the Sh-Pull or Sh-Subs-Notif or Sh-Update messages only for allowed Data References as described in Table 7.6.1.'; 'If the MSISDNand External Identifier are is not included in the User-Identity AVP, the Public-Identity AVP shall be included in Sh messages only for allowed Data References as described in Table 7.6.1.'"
     },
     "TS29.328.dadx#udr-data-reference-operations-rel18": {
      "kind": "interpret",
@@ -18271,6 +18315,10 @@
     "TS29.328.dadx#udr-dsai-tag": {
      "kind": "interpret",
      "reason": "interpreted from clause 6.1.1.1: 'If DSAI information is requested, the DSAI-Tag AVP shall be present.'"
+    },
+    "TS29.328.dadx#udr-dsai-tag-keys": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.1.1: 'IE that is used, together with the User Identity included in the User-Identity AVP and Data-Reference, as key to identify the instance of Dynamic Service Activation Info (DSAI) requested. Check table 7.6.1 to see when it is applicable.'; 'If those conditions are not fulfilled, the Information Element shall be absent.'"
     },
     "TS29.328.dadx#udr-flags-location-information": {
      "kind": "interpret",
@@ -18296,6 +18344,10 @@
      "kind": "interpret",
      "reason": "interpreted from table 7.6.1: 'An access key between square brackets is considered as optional, while when more than one access key is separated by logical OR and included between brackets, it means that one (and only one) of these access keys is mandatory.'; 'Data Reference + ( IMS Public User Identity OR MSISDN OR External Identifier ) + [ Private Identity ] + Requested Domain + Current Location + [ Serving Node Indication ] + [ Requested Nodes ] + [ Local Time Zone Indication ] + [ RAT-Type Requested ]'; 'Data Reference + ( IMS Public User Identity OR MSISDN OR External Identifier ) + [ Private Identity ] + Requested Domain + [ Requested Nodes ]'"
     },
+    "TS29.328.dadx#udr-requested-domain-keys": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.1.1: 'This information element indicates the domain to which the operation is applicable. Check table 7.6.1 to see when it is applicable.'; 'If those conditions are not fulfilled, the Information Element shall be absent.'"
+    },
     "TS29.328.dadx#udr-requested-nodes-ps": {
      "kind": "interpret",
      "reason": "interpreted from table 7.6.1: 'Note 7: Requested Nodes is only applicable when Requested Domain is PS'"
@@ -18308,9 +18360,17 @@
      "kind": "interpret",
      "reason": "interpreted from clause 6.1.1.1: 'If initial filter criteria are requested, the Server-Name AVP shall contain the SIP URL of the AS that initiates the request; requests for initial filter criteria are limited to those initial filter criteria which are relevant to the requesting AS.'"
     },
+    "TS29.328.dadx#udr-server-name-keys": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.1.1: 'IE that is used, together with the User Identity included in the User-Identity AVP and Data-Reference, as key to identify the filter criteria. Check table 7.6.1 to see when it is applicable.'; 'If those conditions are not fulfilled, the Information Element shall be absent.'"
+    },
     "TS29.328.dadx#udr-service-indication": {
      "kind": "interpret",
      "reason": "interpreted from clause 6.1.1.1: 'If repository data is requested, Service-Indication shall be present in the request.'"
+    },
+    "TS29.328.dadx#udr-service-indication-keys": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.1.1: 'IE that identifies, together with the User Identity included in the User-Identity AVP and Data-Reference, the set of service related transparent data that is being requested. Check table 7.6.1 to see when it is applicable.'; 'If those conditions are not fulfilled, the Information Element shall be absent.'"
     },
     "TS29.328.dadx#udr-serving-node-indication-current-location": {
      "kind": "interpret",
@@ -18320,9 +18380,21 @@
      "kind": "interpret",
      "reason": "interpreted from clause 7.2B: 'This information element is only applicable to Location Information.'"
     },
+    "TS29.328.dadx#udr-user-name-keys": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.1.1: 'Private Identity of the user for whom the data is required. Check table 7.6.1 to see when it is applicable.'; 'If those conditions are not fulfilled, the Information Element shall be absent.'"
+    },
     "TS29.328.dadx#udr-wildcarded-identities": {
      "kind": "interpret",
      "reason": "interpreted from table 6.1.1.1: 'If this information element is present, Wildcarded Public User Identity shall not be present.'; 'If this information element is present, Wildcarded PSI shall not be present.'"
+    },
+    "TS29.328.dadx#udr-wildcarded-impu-data-reference": {
+     "kind": "interpret",
+     "reason": "interpreted from table 7.1.1: 'If the MSISDNand External Identifier are is not included in the User-Identity AVP, the Public-Identity AVP shall be included in Sh messages only for allowed Data References as described in Table 7.6.1.'"
+    },
+    "TS29.328.dadx#user-data-msisdn-instances": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.6.9: 'Multiple instances of this information element shall only occur if the Public User Identity is shared and no Private Identity was included in the request, otherwise only one instance shall be included in the message.'"
     },
     "TS29.328.py#sh-subs-notif-one-time-notification-avp": {
      "kind": "correction",
@@ -18340,7 +18412,7 @@
      "targets": [
       [
        "sections",
-       43
+       55
       ]
      ]
     }
@@ -18367,6 +18439,10 @@
      "kind": "interpret",
      "reason": "interpreted from clause 6.1.4.1: 'Table 6.1.4.1 details the valid result codes that the AS can return in the response.'"
     },
+    "TS29.328.dadx#pnr-one-time-notification": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.1.4.1: 'If One-Time-Notification AVP was included by the AS in Sh-Subs-Notif, the HSS shall remove the related subscription information after sending Sh-Notif, i.e. no subsequent notifications shall be sent to AS.'"
+    },
     "TS29.328.dadx#pnr-user-data-keys": {
      "kind": "interpret",
      "reason": "interpreted from clause 6.1.4.1: 'When data repository is updated Service-Indication and Sequence Number shall also be part of the information element User-Data.'"
@@ -18377,7 +18453,11 @@
     },
     "TS29.328.dadx#pnr-wildcarded-identities": {
      "kind": "interpret",
-     "reason": "interpreted from table 6.1.4.1: 'If this information element is present, Wildcarded Public User Identity shall not be present.'; 'If this information element is present, Wildcarded PSI shall not be present.'"
+     "reason": "interpreted from table 6.1.4.1: 'If this information element is present, Wildcarded Public User Identity shall not be present.'; 'If this information element is present, Wildcarded PSI shall not be present.'; 'If the request refers to a Wildcarded PSI, the HSS shall include the corresponding Wildcarded PSI in this information element.'"
+    },
+    "TS29.328.dadx#pnr-wildcarded-impu": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.4.1: 'If the request refers to a Wildcarded Public User Identity, the HSS shall include the corresponding Wildcarded Public User Identity in this information element.'"
     },
     "TS29.328.dadx#private-identity-access-key": {
      "kind": "interpret",
@@ -18386,6 +18466,10 @@
     "TS29.328.dadx#pua-data-reference": {
      "kind": "interpret",
      "reason": "interpreted from table 6.1.2.2: 'If the HSS and the AS support the Update-Eff-Enhance feature and if an Sh-Update Request with multiple data references fails, this information element shall include the Data reference for the data instance that has generated the error.'"
+    },
+    "TS29.328.dadx#pua-data-reference-the-requests": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.1.2.1: 'If an error occurs during the steps 5 or 6 with any of the data instance in the request, the Sh Update response shall contain the corresponding Data Reference indicating the first data instance for which an error occurred.'"
     },
     "TS29.328.dadx#pua-experimental-result-vendor": {
      "kind": "interpret",
@@ -18399,9 +18483,13 @@
      "kind": "interpret",
      "reason": "interpreted from table 6.1.2.2: 'Result-Code AVP shall be used for errors defined in the Diameter base protocol (see IETF RFC 6733 [44]).'"
     },
+    "TS29.328.dadx#public-identity-uri": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.1.1: 'This information element contains an IMS Public User Identity / Public Service Identity (either SIP URI or tel URI).'"
+    },
     "TS29.328.dadx#pur-data-reference-identity": {
      "kind": "interpret",
-     "reason": "interpreted from table 7.1.1: 'If the Public-Identity AVP and External Identifier are not included in the User-Identity AVP, the MSISDN AVP shall be included in the Sh-Pull or Sh-Subs-Notif or Sh-Update messages only for allowed Data References as described in Table 7.6.1.'; 'If the Public-Identity AVP and MSISDN are not included in the User-Identity AVP, the External Identifier AVP shall be included in the Sh-Pull or Sh-Subs-Notif or Sh-Update messages only for allowed Data References as described in Table 7.6.1.'"
+     "reason": "interpreted from table 7.1.1: 'If the Public-Identity AVP and External Identifier are not included in the User-Identity AVP, the MSISDN AVP shall be included in the Sh-Pull or Sh-Subs-Notif or Sh-Update messages only for allowed Data References as described in Table 7.6.1.'; 'If the Public-Identity AVP and MSISDN are not included in the User-Identity AVP, the External Identifier AVP shall be included in the Sh-Pull or Sh-Subs-Notif or Sh-Update messages only for allowed Data References as described in Table 7.6.1.'; 'If the MSISDNand External Identifier are is not included in the User-Identity AVP, the Public-Identity AVP shall be included in Sh messages only for allowed Data References as described in Table 7.6.1.'"
     },
     "TS29.328.dadx#pur-data-reference-operations": {
      "kind": "interpret",
@@ -18409,11 +18497,23 @@
     },
     "TS29.328.dadx#pur-user-data-sequence-number": {
      "kind": "interpret",
-     "reason": "interpreted from clause 6.1.2.1: 'Newly added transparent data shall be associated with a Sequence Number of 0 in the Sh-Update Request.'; 'Modified and removed transparent data shall be associated within the Sh-Update Request with a Sequence Number of n+1 where n is the original Sequence Number associated with the transparent data before modification or removal.'"
+     "reason": "interpreted from clause 6.1.2.1: 'When data in the repository is updated (i.e. added, modified or removed) Service-Indication and Sequence-Number are also sent as part of the information element Data.'; 'Newly added transparent data shall be associated with a Sequence Number of 0 in the Sh-Update Request.'; 'Sequence Number value 0 is reserved exclusively for indication of newly added transparent data.'; 'Modified and removed transparent data shall be associated within the Sh-Update Request with a Sequence Number of n+1 where n is the original Sequence Number associated with the transparent data before modification or removal.'; 'If n equals 65535, then the next modification or deletion of that transparent data shall be associated with a Sequence Number of 1.'"
+    },
+    "TS29.328.dadx#pur-user-name-keys": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.2.1: 'Private Identity of the user for whom the data is required. Check table 7.6.1 to see when it is applicable.'; 'If those conditions are not fulfilled, the Information Element shall be absent.'"
     },
     "TS29.328.dadx#pur-wildcarded-identities": {
      "kind": "interpret",
      "reason": "interpreted from table 6.1.2.1: 'If this information element is present, Wildcarded Public User Identity shall not be present.'; 'If this information element is present, Wildcarded PSI shall not be present.'"
+    },
+    "TS29.328.dadx#pur-wildcarded-impu-data-reference": {
+     "kind": "interpret",
+     "reason": "interpreted from table 7.1.1: 'If the MSISDNand External Identifier are is not included in the User-Identity AVP, the Public-Identity AVP shall be included in Sh messages only for allowed Data References as described in Table 7.6.1.'"
+    },
+    "TS29.328.dadx#server-name-sip-uri": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.10: 'This information element indicates application server's SIP URI.'"
     },
     "TS29.328.dadx#sna-experimental-result-vendor": {
      "kind": "interpret",
@@ -18437,7 +18537,7 @@
     },
     "TS29.328.dadx#snr-data-reference-identity": {
      "kind": "interpret",
-     "reason": "interpreted from table 7.1.1: 'If the Public-Identity AVP and External Identifier are not included in the User-Identity AVP, the MSISDN AVP shall be included in the Sh-Pull or Sh-Subs-Notif or Sh-Update messages only for allowed Data References as described in Table 7.6.1.'; 'If the Public-Identity AVP and MSISDN are not included in the User-Identity AVP, the External Identifier AVP shall be included in the Sh-Pull or Sh-Subs-Notif or Sh-Update messages only for allowed Data References as described in Table 7.6.1.'"
+     "reason": "interpreted from table 7.1.1: 'If the Public-Identity AVP and External Identifier are not included in the User-Identity AVP, the MSISDN AVP shall be included in the Sh-Pull or Sh-Subs-Notif or Sh-Update messages only for allowed Data References as described in Table 7.6.1.'; 'If the Public-Identity AVP and MSISDN are not included in the User-Identity AVP, the External Identifier AVP shall be included in the Sh-Pull or Sh-Subs-Notif or Sh-Update messages only for allowed Data References as described in Table 7.6.1.'; 'If the MSISDNand External Identifier are is not included in the User-Identity AVP, the Public-Identity AVP shall be included in Sh messages only for allowed Data References as described in Table 7.6.1.'"
     },
     "TS29.328.dadx#snr-data-reference-operations": {
      "kind": "interpret",
@@ -18447,9 +18547,13 @@
      "kind": "interpret",
      "reason": "interpreted from clause 6.1.3.1: 'If notifications on changes of DSAI are requested, the DSAI-Tag AVP shall be used as key of the DSAI whose changes are to be monitored.'"
     },
+    "TS29.328.dadx#snr-dsai-tag-keys": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.3.1: 'IE that identifies, together with the User Identity and Data-Reference, the instance of Dynamic Service Activation Info (DSAI) requested. Check table 7.6.1 to see when it is applicable.'; 'If those conditions are not fulfilled, the Information Element shall be absent.'"
+    },
     "TS29.328.dadx#snr-identity-set": {
      "kind": "interpret",
-     "reason": "interpreted from table 6.1.3.1: 'If Data-Reference indicates that IMS Public Identities is the requested data set, this information element shall be included and it indicates the information to be subscribed to (and optionally to be downloaded).'"
+     "reason": "interpreted from table 6.1.3.1: 'If Data-Reference indicates that IMS Public Identities is the requested data set, this information element shall be included and it indicates the information to be subscribed to (and optionally to be downloaded).'; 'If those conditions are not fulfilled, the Information Element shall be absent.'"
     },
     "TS29.328.dadx#snr-identity-set-default": {
      "kind": "interpret",
@@ -18471,13 +18575,25 @@
      "kind": "interpret",
      "reason": "interpreted from clause 6.1.3.1: 'If notifications on changes of filter criteria are requested, the Server-Name AVP shall be used as key to the filter criteria.'; 'The Server-Name AVP shall contain the SIP URL of the AS sending the request.'"
     },
+    "TS29.328.dadx#snr-server-name-keys": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.3.1: 'IE that is used, together with the User Identity and Data-Reference, as key to identify the filter criteria. Check table 7.6.1 to see when it is applicable.'; 'If those conditions are not fulfilled, the Information Element shall be absent.'"
+    },
     "TS29.328.dadx#snr-service-indication": {
      "kind": "interpret",
      "reason": "interpreted from clause 6.1.3.1: 'If notifications on changes of repository data are requested, Service-Indication shall be present in the request.'"
     },
+    "TS29.328.dadx#snr-service-indication-keys": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.3.1: 'IE that identifies, together with the User Identity and Data-Reference, the set of service related transparent data for which notifications of changes are requested. Check table 7.6.1 to see when it is applicable.'; 'If those conditions are not fulfilled, the Information Element shall be absent.'"
+    },
     "TS29.328.dadx#snr-wildcarded-identities": {
      "kind": "interpret",
      "reason": "interpreted from table 6.1.3.1: 'If this information element is present, Wildcarded Public User Identity shall not be present.'; 'If this information element is present, Wildcarded PSI shall not be present.'"
+    },
+    "TS29.328.dadx#snr-wildcarded-impu-data-reference": {
+     "kind": "interpret",
+     "reason": "interpreted from table 7.1.1: 'If the MSISDNand External Identifier are is not included in the User-Identity AVP, the Public-Identity AVP shall be included in Sh messages only for allowed Data References as described in Table 7.6.1.'"
     },
     "TS29.328.dadx#uda-experimental-result-vendor": {
      "kind": "interpret",
@@ -18493,15 +18609,15 @@
     },
     "TS29.328.dadx#uda-user-data-success": {
      "kind": "interpret",
-     "reason": "interpreted from clause 6.1.1.1: 'The HSS shall include the data pertinent to the requested Data Reference in the User-Data AVP. The HSS shall set the Result-Code to DIAMETER_SUCCESS.'; 'If there is an error in any of the above steps, then the HSS shall stop processing and shall return the error code specified in the respective step (see 3GPP TS 29.329 [5] and 3GPP TS 29.229 [7] for an explanation of the error codes).'; 'If the HSS cannot fulfil the received request for reasons not stated in the above steps, e.g. due to a database error or empty mandatory data elements, it shall stop processing the request and set Result-Code to DIAMETER_UNABLE_TO_COMPLY.'; 'If both the AS and the HSS have determined via mutual feature evaluation to not support the Notif-Eff feature and in the case that requested data is not available to the HSS, the HSS shall not include the User-Data AVP in the Sh-Pull Response.'"
+     "reason": "interpreted from clause 6.1.1.1: 'The HSS shall include the data pertinent to the requested Data Reference in the User-Data AVP. The HSS shall set the Result-Code to DIAMETER_SUCCESS.'; 'If the HSS cannot fulfil the received request for reasons not stated in the above steps, e.g. due to a database error or empty mandatory data elements, it shall stop processing the request and set Result-Code to DIAMETER_UNABLE_TO_COMPLY.'; 'NOTE 2: If the requested data pertains to a specific domain (e.g., 5G User State), the corresponding Experimental Result shall apply only to that domain, irrespective of the presence of User Data in other domains.'; 'If both the AS and the HSS have determined via mutual feature evaluation to not support the Notif-Eff feature and in the case that requested data is not available to the HSS, the HSS shall not include the User-Data AVP in the Sh-Pull Response.'; 'If none of the requested data is available to the HSS, the HSS shall not include the User-Data AVP in the Sh-Pull Response.'"
     },
     "TS29.328.dadx#udr-current-location": {
      "kind": "interpret",
-     "reason": "interpreted from table 6.1.1.1: 'It shall be present if Location Information is requested.'"
+     "reason": "interpreted from table 6.1.1.1: 'It shall be present if Location Information is requested.'; 'If those conditions are not fulfilled, the Information Element shall be absent.'"
     },
     "TS29.328.dadx#udr-data-reference-identity": {
      "kind": "interpret",
-     "reason": "interpreted from table 7.1.1: 'If the Public-Identity AVP and External Identifier are not included in the User-Identity AVP, the MSISDN AVP shall be included in the Sh-Pull or Sh-Subs-Notif or Sh-Update messages only for allowed Data References as described in Table 7.6.1.'; 'If the Public-Identity AVP and MSISDN are not included in the User-Identity AVP, the External Identifier AVP shall be included in the Sh-Pull or Sh-Subs-Notif or Sh-Update messages only for allowed Data References as described in Table 7.6.1.'"
+     "reason": "interpreted from table 7.1.1: 'If the Public-Identity AVP and External Identifier are not included in the User-Identity AVP, the MSISDN AVP shall be included in the Sh-Pull or Sh-Subs-Notif or Sh-Update messages only for allowed Data References as described in Table 7.6.1.'; 'If the Public-Identity AVP and MSISDN are not included in the User-Identity AVP, the External Identifier AVP shall be included in the Sh-Pull or Sh-Subs-Notif or Sh-Update messages only for allowed Data References as described in Table 7.6.1.'; 'If the MSISDNand External Identifier are is not included in the User-Identity AVP, the Public-Identity AVP shall be included in Sh messages only for allowed Data References as described in Table 7.6.1.'"
     },
     "TS29.328.dadx#udr-data-reference-operations": {
      "kind": "interpret",
@@ -18510,6 +18626,10 @@
     "TS29.328.dadx#udr-dsai-tag": {
      "kind": "interpret",
      "reason": "interpreted from clause 6.1.1.1: 'If DSAI information is requested, the DSAI-Tag AVP shall be present.'"
+    },
+    "TS29.328.dadx#udr-dsai-tag-keys": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.1.1: 'IE that is used, together with the User Identity included in the User-Identity AVP and Data-Reference, as key to identify the instance of Dynamic Service Activation Info (DSAI) requested. Check table 7.6.1 to see when it is applicable.'; 'If those conditions are not fulfilled, the Information Element shall be absent.'"
     },
     "TS29.328.dadx#udr-flags-location-information": {
      "kind": "interpret",
@@ -18535,6 +18655,10 @@
      "kind": "interpret",
      "reason": "interpreted from table 7.6.1: 'An access key between square brackets is considered as optional, while when more than one access key is separated by logical OR and included between brackets, it means that one (and only one) of these access keys is mandatory.'; 'Data Reference + ( IMS Public User Identity OR MSISDN OR External Identifier ) + [ Private Identity ] + Requested Domain + Current Location + [ Serving Node Indication ] + [ Requested Nodes ] + [ Local Time Zone Indication ] + [ RAT-Type Requested ]'; 'Data Reference + ( IMS Public User Identity OR MSISDN OR External Identifier ) + [ Private Identity ] + Requested Domain + [ Requested Nodes ]'"
     },
+    "TS29.328.dadx#udr-requested-domain-keys": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.1.1: 'This information element indicates the domain to which the operation is applicable. Check table 7.6.1 to see when it is applicable.'; 'If those conditions are not fulfilled, the Information Element shall be absent.'"
+    },
     "TS29.328.dadx#udr-requested-nodes-ps": {
      "kind": "interpret",
      "reason": "interpreted from table 7.6.1: 'Note 7: Requested Nodes is only applicable when Requested Domain is PS'"
@@ -18547,9 +18671,17 @@
      "kind": "interpret",
      "reason": "interpreted from clause 6.1.1.1: 'If initial filter criteria are requested, the Server-Name AVP shall contain the SIP URL of the AS that initiates the request; requests for initial filter criteria are limited to those initial filter criteria which are relevant to the requesting AS.'"
     },
+    "TS29.328.dadx#udr-server-name-keys": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.1.1: 'IE that is used, together with the User Identity included in the User-Identity AVP and Data-Reference, as key to identify the filter criteria. Check table 7.6.1 to see when it is applicable.'; 'If those conditions are not fulfilled, the Information Element shall be absent.'"
+    },
     "TS29.328.dadx#udr-service-indication": {
      "kind": "interpret",
      "reason": "interpreted from clause 6.1.1.1: 'If repository data is requested, Service-Indication shall be present in the request.'"
+    },
+    "TS29.328.dadx#udr-service-indication-keys": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.1.1: 'IE that identifies, together with the User Identity included in the User-Identity AVP and Data-Reference, the set of service related transparent data that is being requested. Check table 7.6.1 to see when it is applicable.'; 'If those conditions are not fulfilled, the Information Element shall be absent.'"
     },
     "TS29.328.dadx#udr-serving-node-indication-current-location": {
      "kind": "interpret",
@@ -18559,9 +18691,25 @@
      "kind": "interpret",
      "reason": "interpreted from clause 7.2B: 'This information element is only applicable to Location Information.'"
     },
+    "TS29.328.dadx#udr-user-name-keys": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.1.1.1: 'Private Identity of the user for whom the data is required. Check table 7.6.1 to see when it is applicable.'; 'If those conditions are not fulfilled, the Information Element shall be absent.'"
+    },
     "TS29.328.dadx#udr-wildcarded-identities": {
      "kind": "interpret",
      "reason": "interpreted from table 6.1.1.1: 'If this information element is present, Wildcarded Public User Identity shall not be present.'; 'If this information element is present, Wildcarded PSI shall not be present.'"
+    },
+    "TS29.328.dadx#udr-wildcarded-impu-data-reference": {
+     "kind": "interpret",
+     "reason": "interpreted from table 7.1.1: 'If the MSISDNand External Identifier are is not included in the User-Identity AVP, the Public-Identity AVP shall be included in Sh messages only for allowed Data References as described in Table 7.6.1.'"
+    },
+    "TS29.328.dadx#user-data-as-instance-identifier": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.6.27: 'The AS Instance Identifier contains the NF Instance Id of the IMS AS. The format of the NF Instance ID shall be a Universally Unique Identifier (UUID) version 4, as described in IETF RFC 9562 [x].'"
+    },
+    "TS29.328.dadx#user-data-msisdn-instances": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.6.9: 'Multiple instances of this information element shall only occur if the Public User Identity is shared and no Private Identity was included in the request, otherwise only one instance shall be included in the message.'"
     },
     "TS29.328.py#sh-subs-notif-one-time-notification-avp": {
      "kind": "correction",
@@ -18579,7 +18727,7 @@
      "targets": [
       [
        "sections",
-       43
+       55
       ]
      ]
     }
@@ -18621,6 +18769,10 @@
     "TS29.329.dadx#pur-data-reference-update-eff-enhance": {
      "kind": "interpret",
      "reason": "interpreted from clause 6.1.3: 'NOTE: More than one Data-Reference AVP may be present in the message only if both the AS and the HSS support the Update-Eff-Enhance feature.'"
+    },
+    "TS29.329.dadx#result-code-not-an-sh-code": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.2: 'When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and Result-Code AVP shall be absent.'"
     },
     "TS29.329.dadx#sna-result-code-absent-with-experimental-result": {
      "kind": "interpret",
@@ -18704,6 +18856,10 @@
     "TS29.329.dadx#pur-data-reference-update-eff-enhance": {
      "kind": "interpret",
      "reason": "interpreted from clause 6.1.3: 'NOTE: More than one Data-Reference AVP may be present in the message only if both the AS and the HSS support the Update-Eff-Enhance feature.'"
+    },
+    "TS29.329.dadx#result-code-not-an-sh-code": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.2: 'When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and Result-Code AVP shall be absent.'"
     },
     "TS29.329.dadx#sna-result-code-absent-with-experimental-result": {
      "kind": "interpret",

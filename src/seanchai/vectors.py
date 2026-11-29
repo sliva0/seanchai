@@ -3080,17 +3080,40 @@ class _Negatives:
             # no unnamed one beside (TS 29.128's TDA, its Result-Code
             # DIAMETER_SUCCESS beside the Acknowledged Delivery bit).
             candidates += sorted(self.builder.values.vendor_codes.get(0, ()))
+        # Each forbidden value in turn, the first breaking nothing else: TS
+        # 29.328's SNR, its Data-Reference beside an MSISDN no
+        # RepositoryData, whose Service-Indication the message leaves out
+        # (table 7.6.1), but IMSUserState.
+        # An optional AVP the value then keeps out is left out, one the rule
+        # names apart: an SNR's Identity-Set beside no IMSPublicIdentity.
+        named = {c.path[0] for c in _terms(rule) if c.root is None} | {member}
+        optional = {m.name for m in inner.members if m.min_occurs == 0} - named
+        held = list(children)
+        payload_held = subject.payload
         for value in candidates or [0, 1, 2]:
             if value in rule.values:
                 continue
             payload = _integer(subject.avp.data_type, value)
             if not self.keeps_rules(subject, inner, payload):
                 continue
+            children[:] = held
             subject.payload = payload
+            for _ in range(len(children)):
+                dropped = {
+                    n
+                    for n, k, _ in self.builder.broken(inner, children)
+                    if n in optional and k in ("absent-if", "excludes", "requires")
+                }
+                if not dropped:
+                    break
+                children[:] = [c for c in children if c.avp.name not in dropped]
             broken = self.builder.broken(inner, children)
-            return [(n, k) for n, k, _ in broken] == [(member, "values")] and (
+            if [(n, k) for n, k, _ in broken] == [(member, "values")] and (
                 self.inner_holds(_Scope(inner.members, {}, inner.name), children)
-            )
+            ):
+                return True
+        children[:] = held
+        subject.payload = payload_held
         return False
 
     def breaking(
@@ -3464,7 +3487,7 @@ class _Negatives:
                 ):
                     mended = True
                     break
-                if kind not in ("present-if", "absent-if", "excludes"):
+                if kind not in ("present-if", "absent-if", "excludes", "values"):
                     continue
                 before = {(n, k) for n, k, _ in others}
                 for condition in (c for each in broken.conditions for c in each):
@@ -4219,11 +4242,33 @@ class _Negatives:
                 return False
             nodes[:] = [n for n in nodes if n.avp.name != condition.avp]
             return True
-        node = next((n for n in nodes if n.avp.name == condition.avp), None)
-        if node is None:
+        held_by = [n for n in nodes if n.avp.name == condition.avp]
+        if not held_by and (condition.value is not None or condition.values):
+            # Absent, it meets no value, but where a present-if asks for it,
+            # it is placed with another value: TS 29.328's UDR, its
+            # Current-Location, which LocationInformation asks for,
+            # InitiateActiveLocationRetrieval beside a Serving-Node-Indication
+            # (table 7.6.1, Note 6).
+            asked = {(n, k) for n, k, _ in self.builder.broken(scope, nodes)}
+            if not asked & {(condition.avp, "present-if"), (condition.avp, "present")}:
+                return True
+            placed = self.sibling(nodes, condition.avp, scope)
+            if placed is None:
+                return True
+            held_by = [placed]
+        if not held_by:
             return True
+        node = held_by[0]
         if node.avp.data_type not in _FIXED:
             return False
+        if len(held_by) > 1:
+            # Any instance meeting the condition meets it, so none may: TS
+            # 29.328's SNR, its two Data-References no IMSPublicIdentity
+            # beside an Identity-Set (table 6.1.3.1). One is kept, where the
+            # body lets it hold one.
+            if member.min_occurs > 1:
+                return False
+            nodes[:] = [n for n in nodes if n.avp.name != condition.avp or n is node]
         if condition.value is not None or condition.values:
             if node.avp.name == "Result-Code":
                 # Another code a document names, and no protocol error, which
@@ -4259,11 +4304,21 @@ class _Negatives:
             # LocationInformation but one an External Identifier's access key
             # admits (table 7.1.1).
             before = {(n, k) for n, k, _ in self.builder.broken(scope, nodes)}
+            fewest: tuple[int, int] | None = None
             for value in others:
                 node.payload = _integer(node.avp.data_type, value)
-                if {(n, k) for n, k, _ in self.builder.broken(scope, nodes)} <= before:
+                now = {(n, k) for n, k, _ in self.builder.broken(scope, nodes)}
+                if now <= before:
                     return True
-            node.payload = _integer(node.avp.data_type, others[0])
+                # Else the one breaking fewest that held: the rule whose
+                # condition this is breaks with each, TS 29.328's SNR, its
+                # Identity-Set beside Charging information, which an
+                # External Identifier's access key admits, where
+                # RepositoryData would ask for a Service-Indication too.
+                if fewest is None or len(now - before) < fewest[0]:
+                    fewest = (len(now - before), value)
+            assert fewest is not None
+            node.payload = _integer(node.avp.data_type, fewest[1])
             return True
         bit = self.builder.values.bit(node.avp, condition.bit)
         held = constraints.integer_value(node.avp.data_type, node.payload or b"")

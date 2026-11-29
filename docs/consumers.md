@@ -546,10 +546,23 @@ the optional AVPs an `absent-if` or `excludes` keeps out once it is broken,
 a `present-if`'s, a `requires`' or a value rule's too: TS 29.328's UDA, its
 User-Data a success's alone, beside a Result-Code TS 29.329 refuses or no
 Failed-AVP. A condition made to fail takes, of the values it may, the first
-breaking no other rule, and a `values` rule mended gives the first of its
-values the AVP's own value rules keep: TS 29.328's UDR, its Data-Reference
-no LocationInformation but one an External Identifier's key admits, and its
-PUR's one Sh-Update may update too. A bit no
+breaking no other rule, or else the one breaking fewest, and a `values`
+rule mended gives the first of its values the AVP's own value rules keep:
+TS 29.328's UDR, its Data-Reference no LocationInformation but one an
+External Identifier's key admits, and its PUR's one Sh-Update may update
+too; its SNR, an Identity-Set beside Charging information. Of an AVP the
+message holds more than once, any instance meeting a condition meets it,
+so one made to fail keeps one instance, where the body lets it hold one,
+and an AVP the condition names that is absent, which a `present-if` asks
+for, is placed with another value: TS 29.328's UDR, its Current-Location
+InitiateActiveLocationRetrieval beside a Serving-Node-Indication (table
+7.6.1, Note 6). A `values` rule is broken by the first value it forbids
+that keeps the message's other rules, each optional AVP an `absent-if`,
+`excludes` or `requires` then refuses left out: TS 29.328's SNR, its
+Data-Reference beside an MSISDN IMSUserState, its Identity-Set left out,
+where RepositoryData would ask for a Service-Indication. A broken `values`
+rule beside a negative's own has one of its conditions made to fail, as a
+predicate's has. A bit no
 document names is set where a `bits only` rule leaves it out, as the table
 does, only where no other flags AVP of the command takes it, the negative
 expecting that rule's note too: the UAR-Flags of Cx's UAR, the one flags AVP
