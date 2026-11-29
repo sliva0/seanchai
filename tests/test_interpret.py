@@ -2106,3 +2106,36 @@ def test_a_features_name_is_read_in_the_feature_list_of_its_application():
         "Feature-List in Supported-Features: Feature-List names no feature"
         " 'Other' in the feature lists of the block's application",
     ]
+
+
+@pytest.mark.parametrize(
+    ("codecs", "contradiction"),
+    [
+        (("apn-ni", "labels"), False),
+        (("apn-ni", "apn"), False),
+        (("labels", "apn"), False),
+        (("apn-ni", "digits"), True),
+    ],
+)
+def test_a_codec_another_implies_is_no_contradiction(codecs, contradiction):
+    from seanchai import linter
+
+    text = _ASKED + "\n".join(
+        (
+            "",
+            "",
+            "; Type: Interpreted Constraints",
+            "; AVP: Example-Text",
+            "; Section: 6.3.2",
+            "; Versions: 19.0.0",
+            '"Q."',
+            *(f"    encoding {codec}" for codec in codecs),
+            "",
+        )
+    )
+    found = [
+        finding.message
+        for finding in linter.lint(parser.parse(text))
+        if finding.rule == "constraint-contradiction"
+    ]
+    assert bool(found) is contradiction, found

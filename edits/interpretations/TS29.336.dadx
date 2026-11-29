@@ -1749,8 +1749,9 @@
     bits only 0 1 2 3 4 5 6 7 8 9
 
 
-;; The APN Network Identifier's own rules (its labels, the names it may not
-;; end in) TS 23.003 states and no codec reads.
+;; The APN Network Identifier, its labels and the names it may not begin
+;; or end in, as TS 23.003 clauses 9.1 and 9.1.1 state them: `apn-ni`, of
+;; which the second sentence's labels are no more.
 ; Type: Interpreted Constraints
 ; Id: service-selection-labels
 ; AVP: Service-Selection
@@ -1758,7 +1759,7 @@
 ; Versions: 18.2.0..19.1.0
 "This AVP shall contain the APN Network Identifier (i.e. an APN without the Operator Identifier) per 3GPP TS 23.003 [11], clauses 9.1 & 9.1.1,)."
 "The contents of the Service-Selection AVP shall be formatted as a character string composed of one or more labels separated by dots (\".\")."
-    encoding labels
+    encoding apn-ni
 
 
 ; Type: Interpreted Constraints

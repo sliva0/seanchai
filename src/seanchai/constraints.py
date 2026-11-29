@@ -66,6 +66,7 @@ CODEC_TYPES: dict[ast.Codec, frozenset[ast.DataType]] = {
     ast.Codec.DIGITS: _TEXT,
     ast.Codec.LABELS: _TEXT,
     ast.Codec.APN: _TEXT,
+    ast.Codec.APN_NI: _TEXT,
     ast.Codec.PLMN_DOMAIN: _TEXT,
     ast.Codec.EPC_PLMN_DOMAIN: _TEXT,
     ast.Codec.TIME_ZONE: _TEXT,
@@ -83,6 +84,8 @@ _OCTETS: dict[ast.Codec, tuple[int, int | None]] = {
     ast.Codec.E164_TBCD: (1, 8),
     ast.Codec.PLMN_ID: (3, 3),
     ast.Codec.PLMN_ID_PREFIX: (3, None),
+    # 63 octets encoded, a length octet before each label (TS 23.003 9.1.1).
+    ast.Codec.APN_NI: (1, 62),
 }
 
 # The digits a digit-carrying codec allows.
@@ -90,6 +93,26 @@ _DIGITS: dict[ast.Codec, tuple[int, int | None]] = {
     ast.Codec.E164_TBCD: (1, 15),
     ast.Codec.DIGITS: (1, None),
 }
+
+
+def _apn_ni_problem(text: str) -> str | None:
+    """Why `text` is no APN Network Identifier (TS 23.003 clause 9.1.1), or
+    None."""
+    if text == "*":
+        return "the wild card '*', which a Network Identifier never is"
+    if not _APN_NI.fullmatch(text):
+        return (
+            "not labels of letters, digits and hyphens, each beginning and"
+            " ending with a letter or digit"
+        )
+    if len(text) > 62:
+        return f"{len(text) + 1} octets encoded, not at most 63"
+    folded = text.lower()
+    if folded.startswith(("rac", "lac", "sgsn", "rnc")):
+        return "begins with 'rac', 'lac', 'sgsn' or 'rnc'"
+    if folded.rsplit(".", 1)[-1] == "gprs":
+        return "ends in '.gprs'"
+    return None
 
 
 def codec_octets(codec: ast.Codec) -> tuple[int, int | None] | None:
@@ -142,6 +165,10 @@ def _text(payload: bytes) -> str | None:
 
 
 _LABELS = re.compile(r"[^.]+(?:\.[^.]+)*")
+# An APN's label (TS 23.003 clause 9.1): letters, digits and hyphens,
+# beginning and ending with a letter or digit.
+_APN_LABEL = r"[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?"
+_APN_NI = re.compile(rf"{_APN_LABEL}(?:\.{_APN_LABEL})*")
 _PLMN_DOMAIN = re.compile(r"mnc[0-9]{2,3}\.mcc[0-9]{3}\.3gppnetwork\.org", re.I)
 _EPC_PLMN_DOMAIN = re.compile(r"epc\." + _PLMN_DOMAIN.pattern, re.I)
 # Zero offset is positive: "ahead of or equal to UTC" takes "+".
@@ -311,6 +338,8 @@ def codec_problem(
         case ast.Codec.APN:
             ok = text == "*" or _LABELS.fullmatch(text)
             return None if ok else "neither labels separated by dots nor '*'"
+        case ast.Codec.APN_NI:
+            return _apn_ni_problem(text)
         case ast.Codec.PLMN_DOMAIN:
             ok = _PLMN_DOMAIN.fullmatch(text)
             return None if ok else "not mnc<MNC>.mcc<MCC>.3gppnetwork.org"

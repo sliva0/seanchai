@@ -1452,6 +1452,12 @@ class Codec(enum.StrEnum):
     - `labels`: one or more non-empty labels separated by dots, as text
       (TS 29.272 clause 7.3.32).
     - `apn`: `labels`, or the wild card APN `*` (TS 29.272 clause 7.3.36).
+    - `apn-ni`: an APN Network Identifier as text (TS 23.003 clauses 9.1
+      and 9.1.1): one or more labels separated by dots, each of letters,
+      digits and hyphens, beginning and ending with a letter or digit, 63
+      octets at most encoded (62 characters), not beginning with "rac",
+      "lac", "sgsn" or "rnc", its last label not "gprs", in any case, and
+      never the wild card `*`.
     - `plmn-domain`: `mnc<MNC>.mcc<MCC>.3gppnetwork.org` (TS 29.272 clause
       7.3.105), MNC two or three digits and MCC three.
     - `epc-plmn-domain`: `epc.mnc<MNC>.mcc<MCC>.3gppnetwork.org` (TS 29.272
@@ -1490,6 +1496,7 @@ class Codec(enum.StrEnum):
     DIGITS = "digits"
     LABELS = "labels"
     APN = "apn"
+    APN_NI = "apn-ni"
     PLMN_DOMAIN = "plmn-domain"
     EPC_PLMN_DOMAIN = "epc-plmn-domain"
     IP_ADDRESS = "ip-address"

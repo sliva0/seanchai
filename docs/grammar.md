@@ -714,7 +714,7 @@ rule-line     = 4SP rule        ; wrapped after an in-list's commas:
                                 ; NL 8SP and the rest, read as one line
 rule          = length / range / exclude / encoding / predicate / default
               / bits / members / "unique" / values / equals / "absent"
-              / "text-only"
+              / "present" / occurs / "text-only"
 length        = "length " bounds SP ("octets" / "digits" / "characters")
 range         = "range " bounds
 exclude       = "exclude " integer *(", " integer)
@@ -727,7 +727,7 @@ encoding      = "encoding " codec
               / "encoding ip-filter" [SP ("in" / "out")]
                 [" from" filter-end] [" to" filter-end]
 codec         = "e164-tbcd" / "plmn-id" / "plmn-id-prefix" / "digits"
-              / "labels" / "apn" / "plmn-domain" / "epc-plmn-domain"
+              / "labels" / "apn" / "apn-ni" / "plmn-domain" / "epc-plmn-domain"
               / "ip-address" / "time-zone" / "mac-address"
               / "ip-filter" / "session-id" / "base64"
 filter-end    = [" any"] [" assigned"]
@@ -746,7 +746,9 @@ value-ref     = integer / enum-name
 default       = "default " value-ref
 bits          = "bits " ("at-most-one" / "at-least-one") 2*(SP 1*DIGIT)
               / "bits " ("set" / "clear" / "only") 1*(SP 1*DIGIT)
-members       = "members " ("at-least-one" / "only") 1*(SP avp-name)
+members       = "members " ("at-least-one" / "only" / "at-most-one"
+                / "exactly-one") 1*(SP avp-name) [" if " conditions]
+occurs        = "occurs " 1*DIGIT [".." (1*DIGIT / "*")] [" if " conditions]
 values        = "values " integer *(", " integer) " if " conditions
 equals        = "equals " path
 ```

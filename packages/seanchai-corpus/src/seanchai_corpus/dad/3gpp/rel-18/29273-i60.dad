@@ -4988,6 +4988,7 @@ IMSI                                             User-Name                      
 ; Versions: 18.6.0..19.2.0
 "For non-emergency PDN connection establishment, this information element shall contain the Network Identifier part of the APN, and it shall be included if the Server-Assignment-Type is set to PGW_UPDATE."
     present-if Server-Assignment-Type = PGW_UPDATE and not Emergency-Services bit Emergency-Indication
+    encoding apn-ni
 "For emergency PDN connection establishment, this information element shall be left absent."
     absent-if Emergency-Services bit Emergency-Indication
 

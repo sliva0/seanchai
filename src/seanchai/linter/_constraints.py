@@ -390,12 +390,26 @@ def _empty(bounds: tuple[int | None, int | None]) -> bool:
     return bounds[0] is not None and bounds[1] is not None and bounds[0] > bounds[1]
 
 
+# The codecs every payload of a codec's layout also meets: an APN Network
+# Identifier is labels, and labels an APN.
+_IMPLIED = {
+    ast.Codec.APN_NI: frozenset({ast.Codec.LABELS, ast.Codec.APN}),
+    ast.Codec.LABELS: frozenset({ast.Codec.APN}),
+}
+
+
 def _contradictions(rules: Sequence[ast.ConstraintRule]) -> Iterable[str]:
     """Why `rules`, all holding of one AVP in one place, cannot all hold."""
-    codecs = {
+    named = {
         rule.codec
         for rule in rules
         if isinstance(rule, ast.EncodingRule) and rule.codec is not ast.Codec.ELEMENT
+    }
+    # A codec another's layout implies adds nothing that cannot hold beside it.
+    codecs = {
+        codec
+        for codec in named
+        if not any(codec in _IMPLIED.get(other, ()) for other in named)
     }
     if len(codecs) > 1:
         yield f"encodings {', '.join(sorted(codecs))} cannot both hold"

@@ -571,6 +571,39 @@ local function plmn_problem(s)
   return nil
 end
 
+-- Why `text` is no APN Network Identifier (TS 23.003 clauses 9.1, 9.1.1):
+-- labels of letters, digits and hyphens, each beginning and ending with a
+-- letter or digit, 63 octets at most encoded, not beginning with "rac",
+-- "lac", "sgsn" or "rnc", not ending in ".gprs", in any case, never "*".
+local function apn_ni_problem(text)
+  if text == "*" then
+    return "the wild card *, which a Network Identifier never is"
+  end
+  for label in (text .. "."):gmatch("(.-)%.") do
+    if not (label:match("^%w$") or label:match("^%w[%w-]*%w$")) then
+      return "not labels of letters, digits and hyphens, each beginning and"
+        .. " ending with a letter or digit"
+    end
+  end
+  if text == "" or text:sub(-1) == "." then
+    return "not labels of letters, digits and hyphens, each beginning and"
+      .. " ending with a letter or digit"
+  end
+  if #text > 62 then
+    return string.format("%d octets encoded, not at most 63", #text + 1)
+  end
+  local folded = text:lower()
+  for _, prefix in ipairs({ "rac", "lac", "sgsn", "rnc" }) do
+    if folded:sub(1, #prefix) == prefix then
+      return "begins with rac, lac, sgsn or rnc"
+    end
+  end
+  if folded == "gprs" or folded:sub(-5) == ".gprs" then
+    return "ends in .gprs"
+  end
+  return nil
+end
+
 -- One or more non-empty labels separated by dots.
 local function labels_ok(text)
   return text ~= "" and text:sub(1, 1) ~= "." and text:sub(-1) ~= "."
@@ -791,6 +824,8 @@ local function codec_problem(codec, s, f)
     if s ~= "*" and not labels_ok(s) then
       return "neither dot-separated labels nor *"
     end
+  elseif codec == "apn-ni" then
+    return apn_ni_problem(s)
   elseif codec == "plmn-domain" then
     if not s:lower():match("^mnc%d%d%d?%.mcc%d%d%d%.3gppnetwork%.org$") then
       return "not mnc<MNC>.mcc<MCC>.3gppnetwork.org"

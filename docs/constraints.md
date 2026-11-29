@@ -197,6 +197,7 @@ name. A layout no clause states is not here.
 | `digits` | decimal digits as text, a character each | TS 29.272 clauses 7.3.4, 7.3.5, 7.3.50 |
 | `labels` | one or more non-empty labels separated by dots | TS 29.272 clause 7.3.32 |
 | `apn` | `labels`, or the wild card `*` | TS 29.272 clause 7.3.36 |
+| `apn-ni` | an APN Network Identifier: labels of letters, digits and hyphens, each beginning and ending with a letter or digit, separated by dots, 63 octets at most encoded (62 characters), not beginning with `rac`, `lac`, `sgsn` or `rnc` nor ending in `.gprs`, in any case, and never `*` | TS 23.003 clauses 9.1 and 9.1.1, as TS 29.336 clause 8.4.49 and TS 29.273 table 8.1.2.2.2.1/1 name it |
 | `plmn-domain` | `mnc<MNC>.mcc<MCC>.3gppnetwork.org`, MNC 2 or 3 digits, MCC 3, in any case | TS 29.272 clause 7.3.105 |
 | `epc-plmn-domain` | `epc.mnc<MNC>.mcc<MCC>.3gppnetwork.org` | TS 29.272 clause 7.3.43 |
 | `ip-address` | an Address of family 1 (IPv4, 4 octets) or 2 (IPv6, 16) | RFC 6733 clause 4.3.1, as TS 29.272 clauses 7.3.98 and 7.3.109 restrict it |
@@ -910,7 +911,7 @@ from the value.
 
 | Rules | |
 |---|---|
-| `encoding`, a codec | 13: `digits` 5 (the IMSI in MAR, MAA, SAR, SAA and RTR), `plmn-domain` 3 (S6b's requests), `mac-address` 2 (HESSID, TWAG-UP-Address), `ip-address` 2 (TWAG-CP-Address, Served-Party-IP-Address), `labels` |
+| `encoding`, a codec | 14: `digits` 5 (the IMSI in MAR, MAA, SAR, SAA and RTR), `plmn-domain` 3 (S6b's requests), `mac-address` 2 (HESSID, TWAG-UP-Address), `ip-address` 2 (TWAG-CP-Address, Served-Party-IP-Address), `labels` (Service-Selection), `apn-ni` (the SWx SAR's Service-Selection, "the Network Identifier part of the APN") |
 | `encoding element` | 6, naming 6 entries of the registry; 4 rules checked, 2 not ([above](#elements)) |
 | `length` | 12: 7 in octets (SSID, HESSID, TWAG-UP-Address, SIP-Authenticate, S6b's Visited-Network-Identifier thrice), 5 in digits |
 | `range` | 32: Auth-Request-Type in 18 commands, Re-Auth-Request-Type in 3 RARs, Auth-Session-State NO_STATE_MAINTAINED in SWx's 8, SWa's AN-Trusted UNTRUSTED, PDN-Type in TWAN-Connectivity-Parameters, Server-Assignment-Type |
@@ -1718,7 +1719,7 @@ UE's identity.
 
 | Rules | |
 |---|---|
-| `encoding`, a codec | 5: `e164-tbcd` 2 (the SIR's SCS-Identity, IP-SM-GW-Number), `labels` (Service-Selection), `ip-address` (PDN-Connectivity-Status-Report's Served-Party-IP-Address), `digits` (User-Identifier's User-Name) |
+| `encoding`, a codec | 5: `e164-tbcd` 2 (the SIR's SCS-Identity, IP-SM-GW-Number), `apn-ni` (Service-Selection, "the APN Network Identifier ... per 3GPP TS 23.003"), `ip-address` (PDN-Connectivity-Status-Report's Served-Party-IP-Address), `digits` (User-Identifier's User-Name) |
 | `length` | 1: User-Identifier's User-Name, the IMSI, 6 to 15 digits |
 | `range` | 7: Auth-Session-State NO_STATE_MAINTAINED in each of the 6 S6t commands, PDN-Connectivity-Status-Report's Non-IP-PDN-Type-Indicator TRUE |
 | `exclude` | 5: PDN-Connectivity-Status-Report's PDN-Type IPv4_OR_IPv6, each answer's Result-Code none of the codes clauses 6.3.3 and 8.3.3 list but 5001 |
