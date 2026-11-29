@@ -3,7 +3,10 @@
 ;; read by hand and pinned to the sentences read (docs/constraints.md), in
 ;; clause order. The document defines no command, and reprints RFC 7683's
 ;; OC-Supported-Features and OC-OLR with its own members, so a block here
-;; is within one of them. Whether a node, or its peer, supports the
+;; is within one of them, or has no scope: on OC-OLR itself, which rides
+;; every application's answers, or on OC-Peer-Algo, so that it holds in
+;; RFC 7683's print of OC-Supported-Features too. Whether a node, or its
+;; peer, supports the
 ;; OC_PEER_REPORT feature, and what a request announced, neither the grouped
 ;; AVP's scope nor the answer alone shows, so a rule resting on them is
 ;; `text-only`.
@@ -62,6 +65,16 @@
     text-only
 
 
+;; The OCS entry is the reporting node's, and so is whether the peer an
+;; answer goes to supports the feature, which it recorded from the request.
+; Type: Interpreted Constraints
+; Id: oc-olr-peer-report-in-answers
+; AVP: OC-OLR
+; Section: 6.2.4
+"When there is an existing reporting-node peer-report OCS entry, the reporting node MUST include an OC-OLR AVP with a report type of \"PEER-REPORT\" using the contents of the reporting-node peer-report OCS entry in all answer messages sent by the reporting node to peers that support the OC_PEER_REPORT feature."
+    text-only
+
+
 ;; Section 6.2.4 is the reporting node's handling of a peer report: the
 ;; OC-OLR whose OC-Report-Type is PEER_REPORT (section 7.2.1). Whose
 ;; DiameterIdentity it holds is the sender's.
@@ -72,6 +85,48 @@
 ; Section: 6.2.4
 "The reporting node MUST include its DiameterIdentity in the SourceID AVP in the OC-OLR AVP."
     present-if OC-Report-Type = PEER_REPORT
+
+
+;; The agent's role, and the answer it received: the one it sends, after
+;; the strip, holds its own peer report, if any (section 6.2.4).
+; Type: Interpreted Constraints
+; Id: oc-olr-peer-report-agent-strip
+; AVP: OC-OLR
+; Section: 6.2.5
+"In all cases, if the reacting node is an agent, then it MUST strip the Peer-Report OC-OLR AVP from the message."
+    text-only
+
+
+;; Lower case, so no requirement (section 2), and sections 6.1.1 and 6.1.2
+;; state it in upper case, each for its node: an agent relaying an answer
+;; strips the SourceID it received (6.1.2) and inserts its own only for a
+;; peer supporting the feature, where the OC_PEER_REPORT bit of the vector
+;; it relays may stand, so the bit does not tell that a SourceID is there.
+;; The Capabilities Exchange is RFC 6733's (section 5.3), which the clause
+;; cites as RFC 7683's.
+; Type: Interpreted Constraints
+; Id: oc-supported-features-source-id-capability
+; AVP: SourceID
+; Within: OC-Supported-Features
+; Section: 7.1
+"A supporting node must also include the SourceID AVP in the OC-Supported-Features capability AVP."
+    text-only
+"The value of this AVP should be the same Diameter identity used as part of the Diameter Capabilities Exchange procedure defined in [RFC7683]."
+    text-only
+
+
+;; An OC-Peer-Algo indicates the algorithm the reporting node wants used
+;; for its peer reports (section 6.1.2), so the reserved zero, which
+;; indicates none, is not sent; which algorithm is the node's. Read with
+;; no scope: the AVP is a member of OC-Supported-Features alone, and so
+;; read in RFC 7683's print of it too, the one the applications re-use,
+;; which a block within this document's does not reach.
+; Type: Interpreted Constraints
+; Id: oc-peer-algo-reserved
+; AVP: OC-Peer-Algo
+; Section: 7.1.2
+"The value of zero (\"0\") is reserved."
+    exclude 0
 
 
 ; Type: Interpreted Constraints

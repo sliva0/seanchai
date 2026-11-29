@@ -53,6 +53,14 @@
     text-only
 
 
+; Type: Interpreted Constraints ;; interpreted: (RFC8581.dadx#oc-olr-peer-report-in-answers)
+; AVP: OC-OLR
+; Section: 6.2.4
+; Page: 13
+"When there is an existing reporting-node peer-report OCS entry, the reporting node MUST include an OC-OLR AVP with a report type of \"PEER-REPORT\" using the contents of the reporting-node peer-report OCS entry in all answer messages sent by the reporting node to peers that support the OC_PEER_REPORT feature."
+    text-only
+
+
 ; Type: Interpreted Constraints ;; interpreted: (RFC8581.dadx#oc-olr-peer-report-source-id)
 ; AVP: SourceID
 ; Within: OC-OLR
@@ -60,6 +68,14 @@
 ; Page: 13
 "The reporting node MUST include its DiameterIdentity in the SourceID AVP in the OC-OLR AVP."
     present-if OC-Report-Type = PEER_REPORT
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC8581.dadx#oc-olr-peer-report-agent-strip)
+; AVP: OC-OLR
+; Section: 6.2.5
+; Page: 13
+"In all cases, if the reacting node is an agent, then it MUST strip the Peer-Report OC-OLR AVP from the message."
+    text-only
 
 
 ; Type: AVP Table
@@ -81,12 +97,31 @@ OC-Supported-Features ::= < AVP header: 621 >
       * [ AVP ]
 
 
+; Type: Interpreted Constraints ;; interpreted: (RFC8581.dadx#oc-supported-features-source-id-capability)
+; AVP: SourceID
+; Within: OC-Supported-Features
+; Section: 7.1
+; Page: 14
+"A supporting node must also include the SourceID AVP in the OC-Supported-Features capability AVP."
+    text-only
+"The value of this AVP should be the same Diameter identity used as part of the Diameter Capabilities Exchange procedure defined in [RFC7683]."
+    text-only
+
+
 ; Type: Value Table
 ; AVP: OC-Feature-Vector
 ; Kind: bits
 ; Section: 7.1.1
 ; Page: 15
 OC_PEER_REPORT = 4
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC8581.dadx#oc-peer-algo-reserved)
+; AVP: OC-Peer-Algo
+; Section: 7.1.2
+; Page: 15
+"The value of zero (\"0\") is reserved."
+    exclude 0
 
 
 ; Type: Grouped AVP

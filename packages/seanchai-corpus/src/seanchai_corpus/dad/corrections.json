@@ -29230,6 +29230,14 @@
      "kind": "interpret",
      "reason": "interpreted from clause 7.2: 'The peer report MUST also include the Diameter identity of the agent that generated the report.'; 'The SourceID AVP is used in the OC-OLR AVP to carry this DiameterIdentity.'"
     },
+    "RFC8581.dadx#oc-olr-peer-report-agent-strip": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.2.5: 'In all cases, if the reacting node is an agent, then it MUST strip the Peer-Report OC-OLR AVP from the message.'"
+    },
+    "RFC8581.dadx#oc-olr-peer-report-in-answers": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.2.4: 'When there is an existing reporting-node peer-report OCS entry, the reporting node MUST include an OC-OLR AVP with a report type of \"PEER-REPORT\" using the contents of the reporting-node peer-report OCS entry in all answer messages sent by the reporting node to peers that support the OC_PEER_REPORT feature.'"
+    },
     "RFC8581.dadx#oc-olr-peer-report-source-id": {
      "kind": "interpret",
      "reason": "interpreted from clause 6.2.4: 'The reporting node MUST include its DiameterIdentity in the SourceID AVP in the OC-OLR AVP.'"
@@ -29238,9 +29246,17 @@
      "kind": "interpret",
      "reason": "interpreted from clause 6.1.2: 'If the peer supports the OC_PEER_REPORT feature, then the reporting node MUST insert the OC-Peer-Algo AVP in the OC-Supported-Features AVP. The OC-Peer-Algo AVP MUST indicate the overload abatement algorithm that the reporting node wants the reacting nodes to use should the reporting node send a Peer Overload report as a result of becoming overloaded.'"
     },
+    "RFC8581.dadx#oc-peer-algo-reserved": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.1.2: 'The value of zero (\"0\") is reserved.'"
+    },
     "RFC8581.dadx#oc-supported-features-source-id-answer": {
      "kind": "interpret",
      "reason": "interpreted from clause 6.1.2: 'When an agent relays an answer message, a reporting node that supports the OC_PEER_REPORT feature MUST strip any SourceID AVP from the OC-Supported-Features AVP.'; 'If the peer supports the OC_PEER_REPORT feature, then the reporting node MUST insert the SourceID AVP in the OC-Supported-Features AVP in the answer message.'"
+    },
+    "RFC8581.dadx#oc-supported-features-source-id-capability": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.1: 'A supporting node must also include the SourceID AVP in the OC-Supported-Features capability AVP.'; 'The value of this AVP should be the same Diameter identity used as part of the Diameter Capabilities Exchange procedure defined in [RFC7683].'"
     },
     "RFC8581.dadx#oc-supported-features-source-id-request": {
      "kind": "interpret",
