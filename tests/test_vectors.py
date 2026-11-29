@@ -1585,3 +1585,28 @@ def test_a_request_holding_an_empty_avp_is_built(built):
     assert pair.request is not None
     assert [n.data for n in pair.request.tree if n.name == "EAP-Key-Name"] == [""]
     assert any(n.name == "EAP-Key-Name" for n in pair.tree)
+
+
+def test_a_message_names_its_own_application(s6a, built):
+    """A valid message's Auth-Application-Id and Acct-Application-Id, at the
+    top and within Vendor-Specific-Application-Id, hold its application's
+    id, as ETSI TS 183 017 clause 7 holds Gq's commands to 16777222, so
+    that no other print of a command reads 0 there as broken."""
+
+    def named(tree: Sequence[vectors.Node]) -> list[str | None]:
+        found = []
+        for node in tree:
+            if node.name in ("Auth-Application-Id", "Acct-Application-Id"):
+                found.append(node.data)
+            if node.name == "Vendor-Specific-Application-Id":
+                found += named(node.children)
+        return found
+
+    for found, application in ((s6a, S6A), (_vectors(built, 16777222), 16777222)):
+        held = [
+            data
+            for v in found.vectors
+            if v.kind != "negative"
+            for data in named(v.tree)
+        ]
+        assert held and set(held) == {f"{application:08x}"}

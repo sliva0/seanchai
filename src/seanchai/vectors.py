@@ -411,11 +411,22 @@ def _opaque(avp: dictionary.Avp) -> bool:
     return avp.vendor_id == 0 and avp.code == _FAILED_AVP
 
 
+# The base protocol's AVPs naming an application (RFC 6733 sections 6.8,
+# 6.9), which a message holds its own application's id in.
+_APPLICATION_IDS = frozenset({258, 259})
+
+
 def _payload(
-    avp: dictionary.Avp, rules: Sequence[dictionary.Rule], values: _Values
+    avp: dictionary.Avp,
+    rules: Sequence[dictionary.Rule],
+    values: _Values,
+    application: int | None = None,
 ) -> bytes | None:
     """A valid payload for a non-grouped `avp` under its value `rules`, or
-    None where none satisfies them."""
+    None where none satisfies them. An Auth-Application-Id or
+    Acct-Application-Id holds `application`, the id of the message's own
+    application, where the rules allow it, as another document's rule on
+    the command holds it (ETSI TS 183 017's Gq commands, 16777222)."""
     rules = _value_rules(rules)
     codec = _codec_of(rules)
     data_type = avp.data_type
@@ -461,6 +472,8 @@ def _payload(
             # A value a table names before any other.
             numbers[:0] = sorted(values.named.get(_identity(avp), ()))
             numbers += [0, 1]
+            if avp.vendor_id == 0 and avp.code in _APPLICATION_IDS:
+                numbers.insert(0, application or 0)
         for rule in rules:
             entry = _element_of(rule)
             for shape in () if entry is None else entry.checks:
@@ -749,6 +762,7 @@ class _Builder:
             avp,
             self.rules_for(avp, scope, member.name if member else avp.name),
             self.values,
+            self.application,
         )
         if payload is None:
             raise _Unbuildable(f"no value of {avp.name} meets its rules")

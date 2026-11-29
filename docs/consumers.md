@@ -522,7 +522,11 @@ both 0), of two optional AVPs a predicate keeps apart the one fewer other
 AVPs' rules read left out (a maximal ULA keeps its Result-Code, which the
 subscription data's rules read, and leaves out the Experimental-Result whose
 code would set it aside, TS 29.272 clause 7.4.3), a distinct value of a
-`unique` member in each repeated grouped AVP. An AVP a predicate wants
+`unique` member in each repeated grouped AVP. An Auth-Application-Id or
+Acct-Application-Id, at the top or within Vendor-Specific-Application-Id,
+holds the message's own application's id where its rules allow it, as ETSI
+TS 183 017 clause 7 holds Gq's commands to 16777222, so that no other print
+of the command reads it as broken. An AVP a predicate wants
 present that only `* [ AVP ]` admits is built as the predicate's reading
 reads it, which the plugin holds it to (TS 32.299's CCA, its
 Supported-Features after an initial request it answers with
