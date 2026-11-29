@@ -1762,11 +1762,13 @@ def test_a_message_names_its_own_application(s6a, built):
 
 
 def test_a_value_rule_two_blocks_print_alike_is_broken_with_both(s6a):
-    """TS 29.229 reads Confidentiality-Key and Integrity-Key as 16 octets
-    wherever the AVPs are read (clauses 6.3.27, 6.3.28), and TS 29.272 within
-    its UTRAN-Vector (clauses 7.3.57, 7.3.58): no payload breaks one and
-    keeps the other, so the AIA's negative breaks both, expecting a note of
-    each, and neither is skipped."""
+    """TS 29.229 reads Integrity-Key as 16 octets wherever the AVP is read
+    (clause 6.3.28), and TS 29.272 within its UTRAN-Vector (clause 7.3.58):
+    no payload breaks one and keeps the other, so the AIA's negative breaks
+    both, expecting a note of each. Confidentiality-Key's 16 octets TS 29.229
+    reads in Cx's SIP-Auth-Data-Item alone (clause 6.3.27), Zh carrying a
+    2G GBA Kc there, so the AIA's breaks TS 29.272's alone. Neither is
+    skipped."""
     broken = {
         v.id.split("/")[-2]: v
         for v in s6a.vectors
@@ -1774,11 +1776,9 @@ def test_a_value_rule_two_blocks_print_alike_is_broken_with_both(s6a):
         and v.id.split("/")[-2] in ("Confidentiality-Key", "Integrity-Key")
     }
     assert set(broken) == {"Confidentiality-Key", "Integrity-Key"}
-    for vector in broken.values():
-        assert (
-            vector.expected
-            == (vectors.Expected(rule="constraint-length", severity="note"),) * 2
-        )
+    note = vectors.Expected(rule="constraint-length", severity="note")
+    assert broken["Integrity-Key"].expected == (note,) * 2
+    assert broken["Confidentiality-Key"].expected == (note,)
     assert not [
         s
         for s in s6a.skipped
@@ -1813,3 +1813,20 @@ def test_an_undefined_bit_a_bits_only_rule_leaves_out_is_still_sent(built):
             ("RTR", "RTR-Flags"),
         )
     }
+
+
+def test_two_rules_on_one_avp_are_each_broken_beside_the_other_kept(built):
+    """Cx's SAA carrying SCSCF-Restoration-Info indicates IMSRestorationInd
+    in its own Supported-Features and answers a SAR indicating it (TS 29.229
+    clause 7.2), two `requires` rules of one block: placing the AVP to keep
+    or break one would break the other, so each pair is built with the
+    other's conditions made to hold, and each negative breaks its own
+    alone."""
+    cx = _vectors(built, 16777216)
+    what = "constraint-requires/SCSCF-Restoration-Info/7.2"
+    built_ids = [v.id for v in cx.vectors if v.id.startswith("16777216/SAA/")]
+    assert built_ids.count(f"16777216/SAA/negative/{what}") == 2
+    assert "16777216/SAA/maximal/request/requires/SCSCF-Restoration-Info/7.2" in (
+        built_ids
+    )
+    assert not [s for s in cx.skipped if s.command == "16777216/SAA" and s.what == what]

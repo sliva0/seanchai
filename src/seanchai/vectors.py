@@ -3288,6 +3288,8 @@ class _Negatives:
                             self.builder.avps[member.avp], scope, member, False, ()
                         )
                     )
+                if top:
+                    self.keep_beside(message, name, rule)
                 if not all(
                     any(self.make_fail(nodes, c, scope) for c in conjunction)
                     for conjunction in rule.conditions
@@ -3582,6 +3584,23 @@ class _Negatives:
                 [Expected(rule=f"constraint-{rule.kind}", severity="note")] * twins,
             )
 
+    def keep_beside(self, message: _Message, name: str, rule: dictionary.Rule) -> None:
+        """Make hold, in `message` and its request, the conditions of the
+        command's other `requires` rules on `name` that placing the AVP to
+        keep or break `rule` breaks beside it: TS 29.229's SAA, its
+        SCSCF-Restoration-Info requiring IMSRestorationInd in its own
+        Supported-Features and in the SAR's (clause 7.2)."""
+        asked = message.asked
+        for other_name, kind, _, other in self.builder.broken_rules(
+            self.scope, message.nodes, asked
+        ):
+            if other_name != name or other == rule or kind != "requires":
+                continue
+            for condition in other.conditions[0]:
+                found = self.run_of(message, condition)
+                if found is not None:
+                    self.make_hold(found[0], condition, found[1])
+
     def run_of(
         self, message: _Message, reference: dictionary.Reference
     ) -> tuple[list[_Avp], _Scope] | None:
@@ -3701,6 +3720,7 @@ class _Negatives:
                 if rule.kind in ("present-if", "requires"):
                     if present(valid) is None:
                         return unmet
+                    self.keep_beside(valid, name, rule)
                 elif rule.kind in ("absent-if", "excludes"):
                     if not absent(valid):
                         return "the AVP is required, so never absent"

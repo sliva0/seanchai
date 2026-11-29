@@ -532,8 +532,12 @@ word on one AVP, which no message breaks apart, are broken together, the
 negative expecting a finding of each: RFC 8581's SourceID within OC-OLR,
 present-if a PEER_REPORT in sections 6.2.4 and 7.2, and TS 32.299's CCA, its
 CC-Request-Type the request's in clauses 6.3.4 and 6.3.5 alike; a value rule
-likewise, TS 29.229's Confidentiality-Key and Integrity-Key, 16 octets
-wherever read, and TS 29.272's within UTRAN-Vector, in S6a's AIA. A bit no
+likewise, TS 29.229's Integrity-Key, 16 octets wherever read, and TS
+29.272's within UTRAN-Vector, in S6a's AIA. Two rules of one block on one
+AVP, which placing the AVP to keep or break one would break both, are built
+with the other's conditions made to hold: TS 29.229's SAA, its
+SCSCF-Restoration-Info requiring IMSRestorationInd in its own
+Supported-Features and in the SAR's (clause 7.2). A bit no
 document names is set where a `bits only` rule leaves it out, as the table
 does, only where no other flags AVP of the command takes it, the negative
 expecting that rule's note too: the UAR-Flags of Cx's UAR, the one flags AVP

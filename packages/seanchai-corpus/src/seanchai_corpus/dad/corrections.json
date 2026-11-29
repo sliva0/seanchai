@@ -7824,6 +7824,10 @@
      "kind": "interpret",
      "reason": "interpreted from clause 6.3.72: 'The Alternate-Digest-Algorithm AVP contains algorithm values specified in IETF RFC 7616 [29].'; 'NOTE: The MD5 algorithm is only supported for backward compatibility and can only be provided within the Digest-Algorithm AVP.'"
     },
+    "TS29.229.dadx#alternate-digest-ha1-algorithm": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.0.1: 'If the Alternate-Digest-HA1 AVP is present, the Digest-HA1 AVP shall also be present and the Digest-HA1 AVP shall contain the MD5 hash.'; 'The algorithm of the Alternate-Digest-HA1 AVP shall be determined by the Alternate-Digest-Algorithm AVP.'"
+    },
     "TS29.229.dadx#confidentiality-key-octets": {
      "kind": "interpret",
      "reason": "interpreted from clause 6.3.27: 'The Confidentiality-Key is of type OctetString, and contains the Confidentiality Key (CK).'"
@@ -7839,6 +7843,10 @@
     "TS29.229.dadx#framed-ipv6-prefix-layout": {
      "kind": "interpret",
      "reason": "interpreted from clause 6.3.54: 'The Framed-IPv6-Prefix AVP is defined in IETF RFC 4005 [19], and it shall be encoded as defined in IETF RFC 3162 [22].'"
+    },
+    "TS29.229.dadx#initial-cseq-sequence-number": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.3.62: 'The Initial-CSeq-Sequence-Number AVP is of type Unsigned32, and it contains the sequence number of the CSeq header field contained in the initial successful REGISTER request, as defined in IETF RFC 3261 [11].'"
     },
     "TS29.229.dadx#integrity-key-octets": {
      "kind": "interpret",
@@ -7878,7 +7886,7 @@
     },
     "TS29.229.dadx#lir-destination-host": {
      "kind": "interpret",
-     "reason": "interpreted from clause 5.5: 'If an I-CSCF or S-CSCF knows the address/name of the HSS for a certain user, both the Destination-Realm and Destination-Host AVPs shall be present in the request.'; 'If the next Diameter node is an SLF, then once the SLF has returned the address or the destination HSS (using Redirect-Host AVP), the redirected request to the HSS shall include both Destination-Realm and Destination-Host AVPs.'"
+     "reason": "interpreted from clause 5.5: 'If an I-CSCF or S-CSCF knows the address/name of the HSS for a certain user, both the Destination-Realm and Destination-Host AVPs shall be present in the request.'; 'If the next Diameter node is an SLF, then once the SLF has returned the address or the destination HSS (using Redirect-Host AVP), the redirected request to the HSS shall include both Destination-Realm and Destination-Host AVPs.'; 'Otherwise, only the Destination-Realm AVP shall be present and the command shall be routed to the next Diameter node, e.g. the SLF or a Diameter Proxy Agent (see 3GPP TS 29.228 [1]), based on the Diameter routing table in the client.'; 'The Diameter Proxy Agent, based on the result of this determination of the destination HSS, shall modify the Destination-Realm AVP and Destination-Host AVP of the request appropriately.'"
     },
     "TS29.229.dadx#lir-no-authorization-lifetime": {
      "kind": "interpret",
@@ -7922,7 +7930,7 @@
     },
     "TS29.229.dadx#mar-destination-host": {
      "kind": "interpret",
-     "reason": "interpreted from clause 5.5: 'If an I-CSCF or S-CSCF knows the address/name of the HSS for a certain user, both the Destination-Realm and Destination-Host AVPs shall be present in the request.'; 'If the next Diameter node is an SLF, then once the SLF has returned the address or the destination HSS (using Redirect-Host AVP), the redirected request to the HSS shall include both Destination-Realm and Destination-Host AVPs.'"
+     "reason": "interpreted from clause 5.5: 'If an I-CSCF or S-CSCF knows the address/name of the HSS for a certain user, both the Destination-Realm and Destination-Host AVPs shall be present in the request.'; 'If the next Diameter node is an SLF, then once the SLF has returned the address or the destination HSS (using Redirect-Host AVP), the redirected request to the HSS shall include both Destination-Realm and Destination-Host AVPs.'; 'Otherwise, only the Destination-Realm AVP shall be present and the command shall be routed to the next Diameter node, e.g. the SLF or a Diameter Proxy Agent (see 3GPP TS 29.228 [1]), based on the Diameter routing table in the client.'; 'The Diameter Proxy Agent, based on the result of this determination of the destination HSS, shall modify the Destination-Realm AVP and Destination-Host AVP of the request appropriately.'"
     },
     "TS29.229.dadx#mar-no-authorization-lifetime": {
      "kind": "interpret",
@@ -8038,7 +8046,7 @@
     },
     "TS29.229.dadx#saa-restoration-info-feature": {
      "kind": "interpret",
-     "reason": "interpreted from clause 7.2: 'An answer application message shall be compliant with the features commonly supported by the sender of the request and answer application messages.'"
+     "reason": "interpreted from clause 7.2: 'Features that are not indicated in the Supported-Features AVPs within a given application message shall not be used to construct that message.'; 'An answer application message shall be compliant with the features commonly supported by the sender of the request and answer application messages.'"
     },
     "TS29.229.dadx#saa-result-code-absent-with-experimental-result": {
      "kind": "interpret",
@@ -8058,7 +8066,7 @@
     },
     "TS29.229.dadx#sar-destination-host": {
      "kind": "interpret",
-     "reason": "interpreted from clause 5.5: 'If an I-CSCF or S-CSCF knows the address/name of the HSS for a certain user, both the Destination-Realm and Destination-Host AVPs shall be present in the request.'; 'If the next Diameter node is an SLF, then once the SLF has returned the address or the destination HSS (using Redirect-Host AVP), the redirected request to the HSS shall include both Destination-Realm and Destination-Host AVPs.'"
+     "reason": "interpreted from clause 5.5: 'If an I-CSCF or S-CSCF knows the address/name of the HSS for a certain user, both the Destination-Realm and Destination-Host AVPs shall be present in the request.'; 'If the next Diameter node is an SLF, then once the SLF has returned the address or the destination HSS (using Redirect-Host AVP), the redirected request to the HSS shall include both Destination-Realm and Destination-Host AVPs.'; 'Otherwise, only the Destination-Realm AVP shall be present and the command shall be routed to the next Diameter node, e.g. the SLF or a Diameter Proxy Agent (see 3GPP TS 29.228 [1]), based on the Diameter routing table in the client.'; 'The Diameter Proxy Agent, based on the result of this determination of the destination HSS, shall modify the Destination-Realm AVP and Destination-Host AVP of the request appropriately.'"
     },
     "TS29.229.dadx#sar-flags-server-assignment-type": {
      "kind": "interpret",
@@ -8106,7 +8114,7 @@
     },
     "TS29.229.dadx#supported-features-discovery": {
      "kind": "interpret",
-     "reason": "interpreted from clause 7.2.1: 'When sending a request application message to a destination host whose supported features the sender does not know, the request application message shall include the Supported-Features AVP containing the set of features required to process the request and generate the answer.'; 'An answer application message shall always indicate in the Supported-Features AVPs the complete set of features supported by the sender of the answer application message.'"
+     "reason": "interpreted from clause 7.2.1: 'When sending a request application message to a destination host whose supported features the sender does not know, the request application message shall include the Supported-Features AVP containing the set of features required to process the request and generate the answer.'; 'An answer application message shall always indicate in the Supported-Features AVPs the complete set of features supported by the sender of the answer application message.'; 'An exception to this is where the origin host does not use any features to construct the request application message and it is not prepared to accept an answer application message which is constructed by making use of any features. For this exception the origin host need not include the Supported-Features AVP within the message.'; 'An exception to this is where the origin host does not use any supported feature to construct the request application message but is prepared to accept an answer application message which is constructed by making use of supported features. For this exception it is optional for the origin host to set the 'M' bit of the Supported-Features AVP within the request application message.'; 'If it supports all features indicated in the Supported-Features AVPs within the request message, the answer application message shall include Supported-Features AVPs identifying the complete set of features that it supports.'; 'If it does not support Supported-Features AVP and it receives a request application message containing Supported-Features AVPs with the 'M' bit set, it will return the answer application message with the Result-Code AVP set to DIAMETER_AVP_UNSUPPORTED and a Failed-AVP AVP containing at least one Supported-Features AVP as received in the request application message.'"
     },
     "TS29.229.dadx#supported-features-lists": {
      "kind": "interpret",
@@ -8142,7 +8150,7 @@
     },
     "TS29.229.dadx#uar-destination-host": {
      "kind": "interpret",
-     "reason": "interpreted from clause 5.5: 'If an I-CSCF or S-CSCF knows the address/name of the HSS for a certain user, both the Destination-Realm and Destination-Host AVPs shall be present in the request.'; 'If the next Diameter node is an SLF, then once the SLF has returned the address or the destination HSS (using Redirect-Host AVP), the redirected request to the HSS shall include both Destination-Realm and Destination-Host AVPs.'"
+     "reason": "interpreted from clause 5.5: 'If an I-CSCF or S-CSCF knows the address/name of the HSS for a certain user, both the Destination-Realm and Destination-Host AVPs shall be present in the request.'; 'If the next Diameter node is an SLF, then once the SLF has returned the address or the destination HSS (using Redirect-Host AVP), the redirected request to the HSS shall include both Destination-Realm and Destination-Host AVPs.'; 'Otherwise, only the Destination-Realm AVP shall be present and the command shall be routed to the next Diameter node, e.g. the SLF or a Diameter Proxy Agent (see 3GPP TS 29.228 [1]), based on the Diameter routing table in the client.'; 'The Diameter Proxy Agent, based on the result of this determination of the destination HSS, shall modify the Destination-Realm AVP and Destination-Host AVP of the request appropriately.'"
     },
     "TS29.229.dadx#uar-flags-undefined-bits": {
      "kind": "interpret",
@@ -8244,6 +8252,10 @@
      "kind": "interpret",
      "reason": "interpreted from clause 6.3.72: 'The Alternate-Digest-Algorithm AVP contains algorithm values specified in IETF RFC 7616 [29].'; 'NOTE: The MD5 algorithm is only supported for backward compatibility and can only be provided within the Digest-Algorithm AVP.'"
     },
+    "TS29.229.dadx#alternate-digest-ha1-algorithm": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.0.1: 'If the Alternate-Digest-HA1 AVP is present, the Digest-HA1 AVP shall also be present and the Digest-HA1 AVP shall contain the MD5 hash.'; 'The algorithm of the Alternate-Digest-HA1 AVP shall be determined by the Alternate-Digest-Algorithm AVP.'"
+    },
     "TS29.229.dadx#confidentiality-key-octets": {
      "kind": "interpret",
      "reason": "interpreted from clause 6.3.27: 'The Confidentiality-Key is of type OctetString, and contains the Confidentiality Key (CK).'"
@@ -8259,6 +8271,10 @@
     "TS29.229.dadx#framed-ipv6-prefix-layout": {
      "kind": "interpret",
      "reason": "interpreted from clause 6.3.54: 'The Framed-IPv6-Prefix AVP is defined in IETF RFC 4005 [19], and it shall be encoded as defined in IETF RFC 3162 [22].'"
+    },
+    "TS29.229.dadx#initial-cseq-sequence-number": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.3.62: 'The Initial-CSeq-Sequence-Number AVP is of type Unsigned32, and it contains the sequence number of the CSeq header field contained in the initial successful REGISTER request, as defined in IETF RFC 3261 [11].'"
     },
     "TS29.229.dadx#integrity-key-octets": {
      "kind": "interpret",
@@ -8298,7 +8314,7 @@
     },
     "TS29.229.dadx#lir-destination-host": {
      "kind": "interpret",
-     "reason": "interpreted from clause 5.5: 'If an I-CSCF or S-CSCF knows the address/name of the HSS for a certain user, both the Destination-Realm and Destination-Host AVPs shall be present in the request.'; 'If the next Diameter node is an SLF, then once the SLF has returned the address or the destination HSS (using Redirect-Host AVP), the redirected request to the HSS shall include both Destination-Realm and Destination-Host AVPs.'"
+     "reason": "interpreted from clause 5.5: 'If an I-CSCF or S-CSCF knows the address/name of the HSS for a certain user, both the Destination-Realm and Destination-Host AVPs shall be present in the request.'; 'If the next Diameter node is an SLF, then once the SLF has returned the address or the destination HSS (using Redirect-Host AVP), the redirected request to the HSS shall include both Destination-Realm and Destination-Host AVPs.'; 'Otherwise, only the Destination-Realm AVP shall be present and the command shall be routed to the next Diameter node, e.g. the SLF or a Diameter Proxy Agent (see 3GPP TS 29.228 [1]), based on the Diameter routing table in the client.'; 'The Diameter Proxy Agent, based on the result of this determination of the destination HSS, shall modify the Destination-Realm AVP and Destination-Host AVP of the request appropriately.'"
     },
     "TS29.229.dadx#lir-no-authorization-lifetime": {
      "kind": "interpret",
@@ -8342,7 +8358,7 @@
     },
     "TS29.229.dadx#mar-destination-host": {
      "kind": "interpret",
-     "reason": "interpreted from clause 5.5: 'If an I-CSCF or S-CSCF knows the address/name of the HSS for a certain user, both the Destination-Realm and Destination-Host AVPs shall be present in the request.'; 'If the next Diameter node is an SLF, then once the SLF has returned the address or the destination HSS (using Redirect-Host AVP), the redirected request to the HSS shall include both Destination-Realm and Destination-Host AVPs.'"
+     "reason": "interpreted from clause 5.5: 'If an I-CSCF or S-CSCF knows the address/name of the HSS for a certain user, both the Destination-Realm and Destination-Host AVPs shall be present in the request.'; 'If the next Diameter node is an SLF, then once the SLF has returned the address or the destination HSS (using Redirect-Host AVP), the redirected request to the HSS shall include both Destination-Realm and Destination-Host AVPs.'; 'Otherwise, only the Destination-Realm AVP shall be present and the command shall be routed to the next Diameter node, e.g. the SLF or a Diameter Proxy Agent (see 3GPP TS 29.228 [1]), based on the Diameter routing table in the client.'; 'The Diameter Proxy Agent, based on the result of this determination of the destination HSS, shall modify the Destination-Realm AVP and Destination-Host AVP of the request appropriately.'"
     },
     "TS29.229.dadx#mar-no-authorization-lifetime": {
      "kind": "interpret",
@@ -8458,7 +8474,7 @@
     },
     "TS29.229.dadx#saa-restoration-info-feature": {
      "kind": "interpret",
-     "reason": "interpreted from clause 7.2: 'An answer application message shall be compliant with the features commonly supported by the sender of the request and answer application messages.'"
+     "reason": "interpreted from clause 7.2: 'Features that are not indicated in the Supported-Features AVPs within a given application message shall not be used to construct that message.'; 'An answer application message shall be compliant with the features commonly supported by the sender of the request and answer application messages.'"
     },
     "TS29.229.dadx#saa-result-code-absent-with-experimental-result": {
      "kind": "interpret",
@@ -8478,7 +8494,7 @@
     },
     "TS29.229.dadx#sar-destination-host": {
      "kind": "interpret",
-     "reason": "interpreted from clause 5.5: 'If an I-CSCF or S-CSCF knows the address/name of the HSS for a certain user, both the Destination-Realm and Destination-Host AVPs shall be present in the request.'; 'If the next Diameter node is an SLF, then once the SLF has returned the address or the destination HSS (using Redirect-Host AVP), the redirected request to the HSS shall include both Destination-Realm and Destination-Host AVPs.'"
+     "reason": "interpreted from clause 5.5: 'If an I-CSCF or S-CSCF knows the address/name of the HSS for a certain user, both the Destination-Realm and Destination-Host AVPs shall be present in the request.'; 'If the next Diameter node is an SLF, then once the SLF has returned the address or the destination HSS (using Redirect-Host AVP), the redirected request to the HSS shall include both Destination-Realm and Destination-Host AVPs.'; 'Otherwise, only the Destination-Realm AVP shall be present and the command shall be routed to the next Diameter node, e.g. the SLF or a Diameter Proxy Agent (see 3GPP TS 29.228 [1]), based on the Diameter routing table in the client.'; 'The Diameter Proxy Agent, based on the result of this determination of the destination HSS, shall modify the Destination-Realm AVP and Destination-Host AVP of the request appropriately.'"
     },
     "TS29.229.dadx#sar-flags-server-assignment-type": {
      "kind": "interpret",
@@ -8526,7 +8542,7 @@
     },
     "TS29.229.dadx#supported-features-discovery": {
      "kind": "interpret",
-     "reason": "interpreted from clause 7.2.1: 'When sending a request application message to a destination host whose supported features the sender does not know, the request application message shall include the Supported-Features AVP containing the set of features required to process the request and generate the answer.'; 'An answer application message shall always indicate in the Supported-Features AVPs the complete set of features supported by the sender of the answer application message.'"
+     "reason": "interpreted from clause 7.2.1: 'When sending a request application message to a destination host whose supported features the sender does not know, the request application message shall include the Supported-Features AVP containing the set of features required to process the request and generate the answer.'; 'An answer application message shall always indicate in the Supported-Features AVPs the complete set of features supported by the sender of the answer application message.'; 'An exception to this is where the origin host does not use any features to construct the request application message and it is not prepared to accept an answer application message which is constructed by making use of any features. For this exception the origin host need not include the Supported-Features AVP within the message.'; 'An exception to this is where the origin host does not use any supported feature to construct the request application message but is prepared to accept an answer application message which is constructed by making use of supported features. For this exception it is optional for the origin host to set the 'M' bit of the Supported-Features AVP within the request application message.'; 'If it supports all features indicated in the Supported-Features AVPs within the request message, the answer application message shall include Supported-Features AVPs identifying the complete set of features that it supports.'; 'If it does not support Supported-Features AVP and it receives a request application message containing Supported-Features AVPs with the 'M' bit set, it will return the answer application message with the Result-Code AVP set to DIAMETER_AVP_UNSUPPORTED and a Failed-AVP AVP containing at least one Supported-Features AVP as received in the request application message.'"
     },
     "TS29.229.dadx#supported-features-lists": {
      "kind": "interpret",
@@ -8562,7 +8578,7 @@
     },
     "TS29.229.dadx#uar-destination-host": {
      "kind": "interpret",
-     "reason": "interpreted from clause 5.5: 'If an I-CSCF or S-CSCF knows the address/name of the HSS for a certain user, both the Destination-Realm and Destination-Host AVPs shall be present in the request.'; 'If the next Diameter node is an SLF, then once the SLF has returned the address or the destination HSS (using Redirect-Host AVP), the redirected request to the HSS shall include both Destination-Realm and Destination-Host AVPs.'"
+     "reason": "interpreted from clause 5.5: 'If an I-CSCF or S-CSCF knows the address/name of the HSS for a certain user, both the Destination-Realm and Destination-Host AVPs shall be present in the request.'; 'If the next Diameter node is an SLF, then once the SLF has returned the address or the destination HSS (using Redirect-Host AVP), the redirected request to the HSS shall include both Destination-Realm and Destination-Host AVPs.'; 'Otherwise, only the Destination-Realm AVP shall be present and the command shall be routed to the next Diameter node, e.g. the SLF or a Diameter Proxy Agent (see 3GPP TS 29.228 [1]), based on the Diameter routing table in the client.'; 'The Diameter Proxy Agent, based on the result of this determination of the destination HSS, shall modify the Destination-Realm AVP and Destination-Host AVP of the request appropriately.'"
     },
     "TS29.229.dadx#uar-flags-undefined-bits": {
      "kind": "interpret",

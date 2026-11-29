@@ -2225,7 +2225,7 @@ information-element tables and the procedures are TS 29.228's, read in its
 own file ([below](#ts-29228)), whose blocks on the commands hold on this
 document's prints beside its own ([Precedence](#precedence)); none says
 exactly what one of these says. Release 18's copy, V18.1.0, prints every
-sentence read and holds all 88 blocks; it lacks only Release 19's
+sentence read and holds all 90 blocks; it lacks only Release 19's
 OC-Reg-Timer-Ext (clause 6.3.77, whose heading V19.1.0 prints as a
 paragraph of clause 6.3.76) and its member of OC-OLR, no block reading
 either. Each command prints once under 16777216, Cx's and Dx's alike.
@@ -2237,23 +2237,28 @@ members, Confidentiality-Key, Integrity-Key, Visited-Network-Identifier),
 and TS 29.109 and ETSI TS 183 033 are built on it (`; Bases:`). A block
 with no scope holds wherever a document reads the AVP
 ([Precedence](#precedence)), so only what the clause says of the AVP itself
-is read so: SIP-Authenticate's 32 octets, Confidentiality-Key's and
-Integrity-Key's 16, which hold in TS 29.272's UTRAN-Vector, TS 29.273's
-SWx and TS 29.109's Zh too, as their own readings say; a sentence about
-Cx's messages is read on Cx's commands.
+is read so: Integrity-Key's 16 octets, which hold in TS 29.272's
+UTRAN-Vector, TS 29.273's SWx and TS 29.109's Zh too; a sentence about Cx's
+messages is read on Cx's commands. SIP-Authenticate's 32 octets and
+Confidentiality-Key's 16 are read within Cx's SIP-Auth-Data-Item
+(`; Application-ID: 16777216`): TS 29.109's Zh, built on this document,
+carries RAND alone in SIP-Authenticate and Kc in Confidentiality-Key for 2G
+GBA (clause 4.2), and TS 29.273 reads SWx's SIP-Authenticate itself, so
+SWx's Confidentiality-Key, TS 29.234's Wx and Zh keep no length.
 
 | | |
 |---|---|
 | AVP clauses (clause 6.3, not its table and Void clauses; Release 19's 6.3.77 among them) | 79 |
-| with something to declare | 23, in 24 blocks |
-| with nothing to declare | 56 |
+| with something to declare | 24, in 25 blocks |
+| with nothing to declare | 55 |
+| table 6.3.0.1's NOTE 7 | 1 block: Alternate-Digest-HA1 within SIP-Digest-Authenticate |
 | sessions (5.3) | 36 blocks: Auth-Session-State NO_STATE_MAINTAINED, no Authorization-Lifetime or Session-Timeout, in each of the 12 commands |
 | routing (5.5) | 5 blocks: the four I-CSCF and S-CSCF requests' Destination-Host, the RTR's |
 | the SAA's User-Data (6.1.4) | 1 block |
 | result codes (6.2) | 6 blocks, one per answer |
 | features (7.2, 7.2.1) | 16 blocks: an AVP a feature adds in SAR and SAA, each answer's Supported-Features and Experimental-Result, the discovery of features |
-| blocks | 88: 22 on an AVP wherever read, 66 within a command |
-| readings | 103 |
+| blocks | 90: 20 on an AVP wherever read, 3 within a grouped AVP, 67 within a command |
+| readings | 119 |
 
 | Rules | |
 |---|---|
@@ -2262,14 +2267,14 @@ Cx's messages is read on Cx's commands.
 | `length` | 3, in octets: SIP-Authenticate 32, Confidentiality-Key and Integrity-Key 16 |
 | `range` | 12: Auth-Session-State NO_STATE_MAINTAINED in each of the 12 commands |
 | `exclude` | 1: the SAR's Server-Assignment-Type, none of SWx's values 12 to 14 |
-| `requires`, `present-if`, `absent-if`, `excludes` | 3, 6, 6, 7 |
+| `requires`, `present-if`, `absent-if`, `excludes` | 5, 6, 6, 7 |
 | `absent` | 24: Authorization-Lifetime and Session-Timeout in each of the 12 commands |
 | `present` | 1: the RTR's Destination-Host |
 | reading the request | 7: each answer's DIAMETER_ERROR_FEATURE_UNSUPPORTED only after a request holding Supported-Features, the SAA's SCSCF-Restoration-Info only after a request indicating IMSRestorationInd |
 | `default` | 1: User-Authorization-Type REGISTRATION |
 | `bits` | 4, each `only`: UAR-Flags, LIA-Flags, SAR-Flags, RTR-Flags |
 | `members` | 1: `at-least-one`, Failed-PCSCF's FQDN or address |
-| `text-only` | 29 |
+| `text-only` | 43 |
 
 Clause 5.3's session handling is read in each of the twelve commands as TS
 29.338's clause 4.5 is, the two AVPs RFC 6733 defines admitted through each
@@ -2297,21 +2302,42 @@ message" is read where a feature shows in an AVP of its own, by table
 7.1.1's description: a SAR setting SAR-Flags' P-CSCF Restoration Indication
 indicates P-CSCF-Restoration-mechanism, and one carrying
 SCSCF-Restoration-Info IMSRestorationInd; an SAA carrying
-SCSCF-Restoration-Info answers a request indicating IMSRestorationInd, "the
-features commonly supported by the sender of the request and answer". A
-path from the command reads any of its Supported-Features, the bit named in
-Cx's feature list 1. SiFC and AliasInd shape the user profile's XML, which
-no rule reads. Clause 7.2.1 is read in each answer: one with
-DIAMETER_ERROR_FEATURE_UNSUPPORTED carries Supported-Features, "lists of
-all features that it supports", and answers a request holding
-Supported-Features, the clause forbidding the code where the request holds
-none.
+SCSCF-Restoration-Info indicates IMSRestorationInd itself and answers a
+request indicating it, "the features commonly supported by the sender of the
+request and answer". A path from the command reads any of its
+Supported-Features, the bit named in Cx's feature list 1, beside a
+Supported-Features of the 3GPP Vendor-Id and one of Feature-List-ID 1: no
+kind binds the three to one instance, so a message holding Cx's list and
+another vendor's list setting the bit meets the condition, and the rule is
+a necessary one, never stricter than the sentence. SiFC and AliasInd shape
+the user profile's XML, which no rule reads. Clause 7.2.1 is read in each
+answer: one with DIAMETER_ERROR_FEATURE_UNSUPPORTED carries
+Supported-Features, "lists of all features that it supports", and answers a
+request holding Supported-Features, the clause forbidding the code where the
+request holds none. Table 6.3.0.1's NOTE 7 has an Alternate-Digest-HA1's
+algorithm "determined by the Alternate-Digest-Algorithm AVP", read within
+SIP-Digest-Authenticate as `requires Alternate-Digest-Algorithm`, which the
+ABNF leaves optional; its Digest-HA1 the ABNF requires already.
+User-Authorization-Type's default REGISTRATION is read in the UAR, the
+"User Authorization operation, i.e. UAR command" clause 6.3.24 opens with:
+the LIR carries the AVP too, as TS 29.228 clause 6.1.4's query.
 
 The text-only rules are mostly conditions on the node or an earlier message
 (whether an I-CSCF or S-CSCF knows the HSS, or an SLF redirected it, clause
 5.5; the I-CSCF's REGISTRATION_AND_CAPABILITIES when the S-CSCF cannot be
-contacted; what a sender knows of its peer's features, or supports, clause
-7.2.1), and what no kind reads: a SIP or Tel URI's form and its canonical
+contacted; whether a proxy agent set the request's Destination-Host, or the
+client sent it, where clause 5.5 has a client not knowing the HSS send
+only the Destination-Realm; what a sender knows of its peer's features, or
+supports, and whether it is prepared to accept an answer using features,
+which decides clause 7.2.1's exceptions to a request's Supported-Features
+and its M bit; whether the Initial-CSeq-Sequence-Number is the initial
+successful REGISTER's, RFC 3261 bounding the CSeq of a dialog's first
+request below 2^31 and letting later ones count on), the answer of a node
+not supporting Supported-Features, which "will" return
+DIAMETER_AVP_UNSUPPORTED with a Failed-AVP holding one, a base error whose
+cause the answer does not say, and a block on whose Result-Code or
+Failed-AVP would set aside RFC 6733's readings of them in every answer, and
+what no kind reads: a SIP or Tel URI's form and its canonical
 form (Public-Identity, Server-Name), a text value (SIP-Authentication-
 Scheme's schemes, Digest-Algorithm's and Alternate-Digest-Algorithm's RFC
 7616 tokens, the NOTE sending MD5 only in Digest-Algorithm), a count
@@ -2340,9 +2366,20 @@ prints no Destination-Host, read above; and clause 6.3.69's NOTE, which has
 RTR-Flags' undefined bits "discarded by the receiving I-CSCF", where the RTR
 goes to the S-CSCF (clause 6.1.9), the bits being the sender's to clear
 whichever node receives them. Clause 6.3.9 names SIP-Authentication-Scheme
-"The Authentication-Scheme AVP". Left unread: clause 5.6's
-Capabilities-Exchange AVPs, RFC 6733's commands', which this file does not
-print; clause 6.1's NOTE on Vendor-Specific-Application-Id, which says why
+"The Authentication-Scheme AVP". Clause 6.4.2's "assigned
+Experimental-Result-Code AVP values 2001-2005 and 5001-5011" disagrees with
+clause 6.2, which defines neither 2005 nor 5010 and adds 5012
+(DIAMETER_ERROR_SERVING_NODE_FEATURE_UNSUPPORTED): the clause 6.2 blocks
+read clause 6.2's fifteen codes. Clause 7.3.1 names
+DIAMETER_APPLICATION_UNSUPPORTED an Experimental-Result-Code, where its own
+paragraph before and RFC 6733 make it a Result-Code; the retry it describes
+is the receiver's "may", read by no rule. TS 29.228 clause 6.1.2 has the
+HSS set "the Result-Code" to DIAMETER_ERROR_SERVING_NODE_FEATURE_UNSUPPORTED,
+where clause 6.2 puts the document's codes in Experimental-Result with no
+Result-Code: a Result-Code of 5012 is RFC 6733's DIAMETER_UNABLE_TO_COMPLY,
+so no rule refuses it, and the clause 6.2 blocks read the code in
+Experimental-Result. Left unread: clause 6.1's NOTE on
+Vendor-Specific-Application-Id, which says why
 the commands print it and forbids nothing; clause 5.5's Origin-Host and
 Origin-Realm "of the HSS", which RFC 6733 makes the sender's identity; the
 answers' "The Experimental-Result AVP may contain one of the values defined
@@ -2353,10 +2390,14 @@ sender may send; what the receiver does with a charging function's address
 (clause 6.3.20), the overload control algorithms a node supports (6.3.60)
 and Session-Priority's "may be placed as close to the Diameter header as
 possible"; table 7.1.1's M/O column, an implementation's, and clause 7.1's
-rules for future versions of the document; clause 7.2.1's
-DIAMETER_AVP_UNSUPPORTED answer from a node not supporting the AVP, which
-"will" return it; and clause 7.3's versions of the interface and its
-`<answer-message>`'s Supported-Applications, which an agent "may" return.
+rules for future versions of the document; and clause 7.3's versions of
+the interface and its `<answer-message>`'s Supported-Applications, which
+an agent "may" return.
+Clause 5.6's advertising of the application, the 3GPP and ETSI Vendor-Ids in
+a CER's and CEA's Vendor-Specific-Application-Id and Supported-Vendor-Id,
+needs a block on RFC 6733's commands for a node of Cx alone, which no scope
+gives a document printing none of them; a Diameter Proxy Agent's
+Route-Record (clause 5.5) is RFC 6733's relaying.
 
 ## TS 29.228
 

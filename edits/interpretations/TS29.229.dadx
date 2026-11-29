@@ -377,7 +377,10 @@
 
 
 ;; Clause 5.5, in each request an I-CSCF or S-CSCF sends: whether it knows
-;; the HSS, or was redirected to it by an SLF, the request does not show.
+;; the HSS, or was redirected to it by an SLF, the request does not show,
+;; nor whether a proxy agent on its way set the Destination-Host it holds.
+;; The proxy's Route-Record is RFC 6733's relaying (section 6.1.9), not read
+;; here.
 ; Type: Interpreted Constraints
 ; Id: uar-destination-host
 ; AVP: Destination-Host
@@ -387,6 +390,10 @@
 "If an I-CSCF or S-CSCF knows the address/name of the HSS for a certain user, both the Destination-Realm and Destination-Host AVPs shall be present in the request."
     text-only
 "If the next Diameter node is an SLF, then once the SLF has returned the address or the destination HSS (using Redirect-Host AVP), the redirected request to the HSS shall include both Destination-Realm and Destination-Host AVPs."
+    text-only
+"Otherwise, only the Destination-Realm AVP shall be present and the command shall be routed to the next Diameter node, e.g. the SLF or a Diameter Proxy Agent (see 3GPP TS 29.228 [1]), based on the Diameter routing table in the client."
+    text-only
+"The Diameter Proxy Agent, based on the result of this determination of the destination HSS, shall modify the Destination-Realm AVP and Destination-Host AVP of the request appropriately."
     text-only
 
 
@@ -400,6 +407,10 @@
     text-only
 "If the next Diameter node is an SLF, then once the SLF has returned the address or the destination HSS (using Redirect-Host AVP), the redirected request to the HSS shall include both Destination-Realm and Destination-Host AVPs."
     text-only
+"Otherwise, only the Destination-Realm AVP shall be present and the command shall be routed to the next Diameter node, e.g. the SLF or a Diameter Proxy Agent (see 3GPP TS 29.228 [1]), based on the Diameter routing table in the client."
+    text-only
+"The Diameter Proxy Agent, based on the result of this determination of the destination HSS, shall modify the Destination-Realm AVP and Destination-Host AVP of the request appropriately."
+    text-only
 
 
 ; Type: Interpreted Constraints
@@ -412,6 +423,10 @@
     text-only
 "If the next Diameter node is an SLF, then once the SLF has returned the address or the destination HSS (using Redirect-Host AVP), the redirected request to the HSS shall include both Destination-Realm and Destination-Host AVPs."
     text-only
+"Otherwise, only the Destination-Realm AVP shall be present and the command shall be routed to the next Diameter node, e.g. the SLF or a Diameter Proxy Agent (see 3GPP TS 29.228 [1]), based on the Diameter routing table in the client."
+    text-only
+"The Diameter Proxy Agent, based on the result of this determination of the destination HSS, shall modify the Destination-Realm AVP and Destination-Host AVP of the request appropriately."
+    text-only
 
 
 ; Type: Interpreted Constraints
@@ -423,6 +438,10 @@
 "If an I-CSCF or S-CSCF knows the address/name of the HSS for a certain user, both the Destination-Realm and Destination-Host AVPs shall be present in the request."
     text-only
 "If the next Diameter node is an SLF, then once the SLF has returned the address or the destination HSS (using Redirect-Host AVP), the redirected request to the HSS shall include both Destination-Realm and Destination-Host AVPs."
+    text-only
+"Otherwise, only the Destination-Realm AVP shall be present and the command shall be routed to the next Diameter node, e.g. the SLF or a Diameter Proxy Agent (see 3GPP TS 29.228 [1]), based on the Diameter routing table in the client."
+    text-only
+"The Diameter Proxy Agent, based on the result of this determination of the destination HSS, shall modify the Destination-Realm AVP and Destination-Host AVP of the request appropriately."
     text-only
 
 
@@ -585,6 +604,22 @@
         DIAMETER_ERROR_SERVING_NODE_FEATURE_UNSUPPORTED
 
 
+;; Table 6.3.0.1's NOTE 7: the ABNF of clause 6.3.36 requires Digest-HA1
+;; already, and leaves Alternate-Digest-Algorithm optional. Which hash
+;; Digest-HA1 holds no message shows.
+; Type: Interpreted Constraints
+; Id: alternate-digest-ha1-algorithm
+; AVP: Alternate-Digest-HA1
+; Within: SIP-Digest-Authenticate
+; Section: 6.3.0
+; Table: 6.3.0.1
+; Versions: 18.1.0..19.1.0
+"If the Alternate-Digest-HA1 AVP is present, the Digest-HA1 AVP shall also be present and the Digest-HA1 AVP shall contain the MD5 hash."
+    text-only
+"The algorithm of the Alternate-Digest-HA1 AVP shall be determined by the Alternate-Digest-Algorithm AVP."
+    requires Alternate-Digest-Algorithm
+
+
 ;; The AVP clauses of 6.3. A SIP or Tel URI's form no codec reads.
 ; Type: Interpreted Constraints
 ; Id: public-identity-canonical-uri
@@ -639,10 +674,15 @@
 
 
 ;; RAND and AUTN, 16 octets each (TS 33.102 clause 6.3.7): the registry's
-;; TS 33.401 entries take any value.
+;; TS 33.401 entries take any value. Read in Cx's SIP-Auth-Data-Item alone:
+;; TS 29.109's Zh, built on this document, carries RAND alone there for 2G
+;; GBA (clause 4.2, "The SIP-Authenticate AVP contains only RAND"), and TS
+;; 29.273 reads SWx's itself.
 ; Type: Interpreted Constraints
 ; Id: sip-authenticate-rand-autn
 ; AVP: SIP-Authenticate
+; Within: SIP-Auth-Data-Item
+; Application-ID: 16777216
 ; Section: 6.3.10
 ; Versions: 18.1.0..19.1.0
 "The Authentication Information has a fixed length of 32 octets; the 16 most significant octets shall contain the RAND, the 16 least significant octets shall contain the AUTN."
@@ -680,10 +720,14 @@
 
 ;; The default follows REGISTRATION (0); the second sentence is
 ;; REGISTRATION_AND_CAPABILITIES (2)'s, and when the S-CSCF cannot be
-;; contacted is the I-CSCF's to know.
+;; contacted is the I-CSCF's to know. Read in the UAR, the "User
+;; Authorization operation, i.e. UAR command" the clause opens with: the
+;; LIR carries the AVP too, where TS 29.228 clause 6.1.4 reads it as a
+;; REGISTRATION_AND_CAPABILITIES query or none.
 ; Type: Interpreted Constraints
 ; Id: user-authorization-type-default
 ; AVP: User-Authorization-Type
+; Command: User-Authorization-Request
 ; Section: 6.3.24
 ; Versions: 18.1.0..19.1.0
 "This is the default value."
@@ -694,9 +738,15 @@
 
 ;; TS 33.102 clause 6.3.7: "The cipher key (CK) shall have a length of 128
 ;; bits.", as TS 29.272 clause 7.3.57 reads the AVP within UTRAN-Vector.
+;; Read in Cx's SIP-Auth-Data-Item alone: TS 29.109's Zh carries Kc there
+;; for 2G GBA (clause 4.2, "The Confidentiality-Key AVP contains Kc"), a
+;; key of 64 bits. Zh leaves out Integrity-Key then, so its reading stays
+;; wherever the AVP is read.
 ; Type: Interpreted Constraints
 ; Id: confidentiality-key-octets
 ; AVP: Confidentiality-Key
+; Within: SIP-Auth-Data-Item
+; Application-ID: 16777216
 ; Section: 6.3.27
 ; Versions: 18.1.0..19.1.0
 "The Confidentiality-Key is of type OctetString, and contains the Confidentiality Key (CK)."
@@ -791,6 +841,19 @@
     bits only 0
 
 
+;; Whether the number is the initial successful REGISTER's CSeq the SIP
+;; exchange shows, not the Diameter message; RFC 3261 bounds the CSeq of a
+;; dialog's first request below 2^31 and lets later ones count on, so no
+;; range is read.
+; Type: Interpreted Constraints
+; Id: initial-cseq-sequence-number
+; AVP: Initial-CSeq-Sequence-Number
+; Section: 6.3.62
+; Versions: 18.1.0..19.1.0
+"The Initial-CSeq-Sequence-Number AVP is of type Unsigned32, and it contains the sequence number of the CSeq header field contained in the initial successful REGISTER request, as defined in IETF RFC 3261 [11]."
+    text-only
+
+
 ; Type: Interpreted Constraints
 ; Id: sar-flags-undefined-bits
 ; AVP: SAR-Flags
@@ -865,7 +928,11 @@
 ;; "the P-CSCF-Restoration-Indication in SAR-Flags AVP to the HSS", and
 ;; IMSRestorationInd, its "S-CSCF Restoration Information" in SAR and SAA. The
 ;; others shape the user profile's XML. A path from the command reads any
-;; of its Supported-Features, the bit named in Cx's feature list 1.
+;; of its Supported-Features, the bit named in Cx's feature list 1, and no
+;; kind binds a Vendor-Id, a Feature-List-ID and a bit to one instance: a
+;; message holding a 3GPP list 1 and another vendor's list with the bit
+;; set meets the condition, so the rule is a necessary one, never stricter
+;; than the sentence.
 ; Type: Interpreted Constraints
 ; Id: sar-p-cscf-restoration-feature
 ; AVP: SAR-Flags
@@ -873,7 +940,7 @@
 ; Section: 7.2
 ; Versions: 18.1.0..19.1.0
 "Features that are not indicated in the Supported-Features AVPs within a given application message shall not be used to construct that message."
-    excludes SAR-Flags bit "P-CSCF Restoration Indication" and not Supported-Features/Feature-List bit P-CSCF-Restoration-mechanism
+    excludes SAR-Flags bit "P-CSCF Restoration Indication" and not Supported-Features/Vendor-Id = 10415 or SAR-Flags bit "P-CSCF Restoration Indication" and not Supported-Features/Feature-List-ID = 1 or SAR-Flags bit "P-CSCF Restoration Indication" and not Supported-Features/Feature-List bit P-CSCF-Restoration-mechanism
 
 
 ; Type: Interpreted Constraints
@@ -883,7 +950,7 @@
 ; Section: 7.2
 ; Versions: 18.1.0..19.1.0
 "Features that are not indicated in the Supported-Features AVPs within a given application message shall not be used to construct that message."
-    requires Supported-Features/Feature-List bit IMSRestorationInd
+    requires Supported-Features/Feature-List bit IMSRestorationInd and Supported-Features/Vendor-Id = 10415 and Supported-Features/Feature-List-ID = 1
 
 
 ; Type: Interpreted Constraints
@@ -892,13 +959,21 @@
 ; Command: Server-Assignment-Answer
 ; Section: 7.2
 ; Versions: 18.1.0..19.1.0
+"Features that are not indicated in the Supported-Features AVPs within a given application message shall not be used to construct that message."
+    requires Supported-Features/Feature-List bit IMSRestorationInd and Supported-Features/Vendor-Id = 10415 and Supported-Features/Feature-List-ID = 1
 "An answer application message shall be compliant with the features commonly supported by the sender of the request and answer application messages."
-    requires request/Supported-Features/Feature-List bit IMSRestorationInd
+    requires request/Supported-Features/Feature-List bit IMSRestorationInd and request/Supported-Features/Vendor-Id = 10415 and request/Supported-Features/Feature-List-ID = 1
 
 
 ;; Clause 7.2.1's discovery of features, wherever a document reads the AVP:
 ;; what the sender knows of its peer's features, or which it supports, the
-;; message does not show.
+;; message does not show, nor whether it is prepared to accept an answer
+;; using features, which decides the exceptions; no kind reads an AVP's M
+;; bit. A node not supporting Supported-Features "will" answer
+;; DIAMETER_AVP_UNSUPPORTED with a Failed-AVP holding one: why a base
+;; protocol error was returned the answer does not say, and a block on the
+;; answer's Result-Code or Failed-AVP would set aside RFC 6733's readings of
+;; them in every answer.
 ; Type: Interpreted Constraints
 ; Id: supported-features-discovery
 ; AVP: Supported-Features
@@ -907,6 +982,14 @@
 "When sending a request application message to a destination host whose supported features the sender does not know, the request application message shall include the Supported-Features AVP containing the set of features required to process the request and generate the answer."
     text-only
 "An answer application message shall always indicate in the Supported-Features AVPs the complete set of features supported by the sender of the answer application message."
+    text-only
+"An exception to this is where the origin host does not use any features to construct the request application message and it is not prepared to accept an answer application message which is constructed by making use of any features. For this exception the origin host need not include the Supported-Features AVP within the message."
+    text-only
+"An exception to this is where the origin host does not use any supported feature to construct the request application message but is prepared to accept an answer application message which is constructed by making use of supported features. For this exception it is optional for the origin host to set the 'M' bit of the Supported-Features AVP within the request application message."
+    text-only
+"If it supports all features indicated in the Supported-Features AVPs within the request message, the answer application message shall include Supported-Features AVPs identifying the complete set of features that it supports."
+    text-only
+"If it does not support Supported-Features AVP and it receives a request application message containing Supported-Features AVPs with the 'M' bit set, it will return the answer application message with the Result-Code AVP set to DIAMETER_AVP_UNSUPPORTED and a Failed-AVP AVP containing at least one Supported-Features AVP as received in the request application message."
     text-only
 
 
