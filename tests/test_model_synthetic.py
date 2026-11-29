@@ -495,3 +495,65 @@ def test_a_bit_table_a_vendor_document_prints_for_an_ietf_avp_is_in_the_ietf():
     avp = built.resolve("TS29.900", "MIP6-Feature-Vector")
     assert avp is not None and avp.value_table is not None
     assert avp.value_table.vendor_id == 0
+
+
+def _parsed(text: str) -> ast.Specification:
+    from seanchai.dad import parser
+
+    return parser.parse(text)
+
+
+_KIN_TABLE = """
+; Type: AVP Table
+; Section: 4
+; Columns: Name     Code   Section   Type          Must
+Ex-Group   9001  4.1  Grouped      M
+Ex-A       9002  4.2  OctetString  M
+Ex-B       9003  4.3  OctetString  M
+"""
+
+
+def test_a_block_within_a_grouped_avp_reaches_its_kins_prints():
+    """A block `; Within:` a grouped AVP holds in the same AVP as the
+    documents its own is built on print it, and in the base's print where
+    its own document defines no command, an extension of its AVPs: RFC
+    8581's SourceID within RFC 7683's OC-OLR. A nearer document's blocks on
+    a member set aside the others'; a document extending the extension is
+    one hop further, and not reached."""
+    base = _parsed(
+        "; Specification: RFC 9901\n; Vendor-ID: 0\n\n\n"
+        "; Type: Grouped AVP\n; Name: Ex-Group\n; Section: 4.1\n"
+        "Ex-Group ::= < AVP header: 9001 >\n        [ Ex-A ]\n      * [ AVP ]\n\n\n"
+        "; Type: Interpreted Constraints\n; AVP: Ex-A\n; Within: Ex-Group\n"
+        '; Section: 4.1\n"A is short."\n    length 1..4 octets\n' + _KIN_TABLE
+    )
+    extension = _parsed(
+        "; Specification: RFC 9902\n; Vendor-ID: 0\n; Bases: RFC9901\n\n\n"
+        "; Type: Grouped AVP\n; Name: Ex-Group\n; Section: 4.1\n"
+        "Ex-Group ::= < AVP header: 9001 >\n        [ Ex-A ]\n        [ Ex-B ]\n"
+        "      * [ AVP ]\n\n\n"
+        "; Type: Interpreted Constraints\n; AVP: Ex-B\n; Within: Ex-Group\n"
+        '; Section: 4.1\n"B goes with A."\n    requires Ex-A\n' + _KIN_TABLE
+    )
+    derived = _parsed(
+        "; Specification: RFC 9903\n; Vendor-ID: 0\n; Bases: RFC9901\n\n\n"
+        "; Type: Message\n; Name: Ex-Request, EXR\n; Section: 3.1\n"
+        "<Ex-Request> ::= < Diameter Header: 9, REQ, 99 >\n"
+        "        [ Ex-Group ]\n\n\n"
+        "; Type: Grouped AVP\n; Name: Ex-Group\n; Section: 4.1\n"
+        "Ex-Group ::= < AVP header: 9001 >\n        [ Ex-A ]\n        [ Ex-B ]\n\n\n"
+        "; Type: Interpreted Constraints\n; AVP: Ex-B\n; Within: Ex-Group\n"
+        '; Section: 4.1\n"B is long."\n    length 8 octets\n' + _KIN_TABLE
+    )
+    built = _model(base, extension, derived)
+
+    def held(reference: str) -> set[tuple[str, str]]:
+        found = built.resolve(reference, "Ex-Group")
+        assert isinstance(found, model.Grouped)
+        return {(each.reference, each.avp) for each in found.member_constraints}
+
+    # The extension's block reaches the base's print, beside the base's own.
+    assert held("RFC9901") == {("RFC9901", "Ex-A"), ("RFC9902", "Ex-B")}
+    assert held("RFC9902") == {("RFC9901", "Ex-A"), ("RFC9902", "Ex-B")}
+    # A document with commands reads its own Ex-B, and takes the base's Ex-A.
+    assert held("RFC9903") == {("RFC9901", "Ex-A"), ("RFC9903", "Ex-B")}

@@ -475,7 +475,8 @@ something:
   document's rules on an AVP it re-uses make its reading one of its own,
   read through it, so they hold where that document reads the AVP;
   `Grouped.member_constraints` what it read of the grouped AVP's members,
-  and the origin's of the members it does not read;
+  and the origin's of the members it does not read, the origin's own print
+  holding its kin's blocks within the AVP ([Precedence](#precedence));
   `Message.constraints` what it read of the command's members.
   ([Precedence](#precedence) says which document's rules hold where.)
   `Model.constraints(reference)` lists a document's. Each is a
@@ -513,7 +514,17 @@ AVP the origin's on that member. So RFC 6733's reading of
 Vendor-Specific-Application-Id's Auth-Application-Id holds in TS 32.299, which
 reads only its Vendor-Id there, and a document that says otherwise of an AVP
 than its origin does writes its own reading of it, which is the one checked
-where it reads the AVP. A block within a grouped AVP for one application
+where it reads the AVP. A block within a grouped AVP reaches the AVP of its code
+and vendor as another document prints it again: as each document its own is
+built on (`; Bases:`) or names the origin of the AVP prints it, RFC 4006's
+Tariff-Change-Usage within Multiple-Services-Credit-Control holding in TS
+32.299's print, and as the document built on its own prints it where its own
+defines no command, an extension of another's AVPs, which every command
+carrying the AVP carries its members to: RFC 8581's SourceID within OC-OLR
+holds in RFC 7683's OC-OLR, the one the applications re-use. Of the blocks on
+a member, the print's own document's hold, then its bases' in order, then its
+extensions', each setting the next aside; an extension of an extension is not
+reached. A block within a grouped AVP for one application
 (`; Application-ID:`) holds in that application's messages alone, and sets the
 origin's rules on the member aside as one for every application does. A block
 holding in every answer or request (`; Messages:`) holds in each command of a
@@ -2460,12 +2471,15 @@ documents' own grouped AVPs, and holds wherever a document reading the AVP
 reads it. RFC 8581 reprints RFC 7683's OC-Supported-Features and OC-OLR
 with its own members, so most of its blocks are within them, and RFC
 7683's with no scope, on the members both prints hold, hold in its reading
-too ([Precedence](#precedence)). A block within one document's print does
-not reach the other's, so RFC 7683's OC-Feature-Vector rules and RFC
-8581's OC-Peer-Algo rule have no scope, each AVP a member of
-OC-Supported-Features alone; RFC 8581's peer report SourceID, read within
-its own OC-OLR, where OC-Report-Type tells a peer report, holds in that
-print alone, not in RFC 7683's, which the applications re-use. A
+too ([Precedence](#precedence)). A block within one document's print reaches
+the other's, RFC 8581 being built on RFC 7683 and defining no command: RFC
+8581's peer report SourceID, read within its OC-OLR, where OC-Report-Type
+tells a peer report, and its OC-Peer-Algo within its OC-Supported-Features
+hold in RFC 7683's prints, the ones the applications re-use, and RFC 7683's
+OC-Validity-Duration and OC-Reduction-Percentage within OC-OLR in RFC
+8581's. RFC 7683's OC-Feature-Vector rules have no scope, the AVP a member
+of OC-Supported-Features alone: within RFC 7683's print they would be set
+aside in RFC 8581's, which reads the member itself. A
 `; Messages:` block holds only in the documents built on the reading one,
 and the applications carrying these AVPs are built on RFC 6733 alone
 (`; Bases:`), so no block of these files reaches their commands. An RFC
@@ -2474,7 +2488,7 @@ has one edition, so no block names `; Versions:`.
 | | RFC 7683 | RFC 8581 | RFC 8583 | RFC 7944 |
 |---|---|---|---|---|
 | sections read | 5 to 8 | 2, 6 and 7 | 6 and 7 | 8 and 9 |
-| blocks | 15: 11 on an AVP wherever read, 4 within a grouped AVP | 11: 8 within a grouped AVP, 3 on an AVP wherever read | 4, on an AVP wherever read | 1, on an AVP wherever read |
+| blocks | 15: 11 on an AVP wherever read, 4 within a grouped AVP | 11: 9 within a grouped AVP, 2 on an AVP wherever read | 4, on an AVP wherever read | 1, on an AVP wherever read |
 | readings | 28 | 14 | 11 | 5 |
 
 | Rules | |

@@ -1193,10 +1193,13 @@ for message in s6a.messages:
   4004's MIP-Home-Agent-Host bind S6a's commands, not RFC 4004's
   AA-Mobile-Node-Request. `Grouped.member_constraints` holds what it read of the
   grouped AVP's members, each member it reads as it says and the others as the
-  origin does, `Message.constraints` of the command's, then those holding in
-  every answer or request (`messages`, RFC 6733's) on an AVP the command's own
-  leave unread, each naming the command's request at `request_section`;
-  `AnswerMessage.constraints` those of every answer that read no request.
+  origin does, the origin's own print holding the blocks within the AVP that
+  the documents it is built on and its extensions write
+  ([constraints.md](constraints.md#precedence)), `Message.constraints` of the
+  command's, then those holding in every answer or request (`messages`, RFC
+  6733's) on an AVP the command's own leave unread, each naming the command's
+  request at `request_section`; `AnswerMessage.constraints` those of every
+  answer that read no request.
 - A `model.Constraint` has the `avp`, its scope (`command`, `application_id` and
   `command_section`, or `within` and the `application_id` whose messages it
   holds in, or `messages`, `answers` or `requests`, every one of any document

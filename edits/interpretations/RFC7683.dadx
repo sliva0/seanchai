@@ -158,8 +158,8 @@
 ;; features being bits this document does not name. An absent vector is
 ;; read in either as the loss algorithm alone, OLR_DEFAULT_ALGO, 1. Read
 ;; with no scope: the AVP is a member of OC-Supported-Features alone, and
-;; so read in RFC 8581's print of it too, which a block within RFC 7683's
-;; does not reach.
+;; so read in RFC 8581's print of it too, where a block within this
+;; document's would be set aside by RFC 8581's own blocks on the member.
 ; Type: Interpreted Constraints
 ; Id: oc-feature-vector-reserved-and-absent
 ; AVP: OC-Feature-Vector

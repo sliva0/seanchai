@@ -24,6 +24,7 @@ from ._flags import _overlay, _stated
 from ._types import (
     Alias,
     Avp,
+    Constraint,
     Enumerated,
     Grouped,
     Hole,
@@ -357,6 +358,15 @@ class _Resolver:
             members = tuple(
                 each for each in view.constraints if each.within == found.name
             )
+            printed = view.defined.get(name)
+            if found.reference == view.entry.reference and isinstance(
+                printed, ast.GroupedAvp
+            ):
+                # The document's own print: the blocks within the same AVP of
+                # the documents it extends or that extend it hold here too.
+                members += self._kin_members(
+                    view, printed, {each.avp for each in members}
+                )
             # A member the reading document reads is read as it says, the
             # origin's reading of it set aside; the origin's of the other
             # members stand: TS 32.299 reads Vendor-Id within RFC 6733's
@@ -394,6 +404,62 @@ class _Resolver:
             )
             found = replace(found, wireshark_name=wireshark_name)
         return found
+
+    def _kin_members(
+        self, view: _View, printed: ast.GroupedAvp, read: set[str]
+    ) -> tuple[Constraint, ...]:
+        """The blocks within `printed`, `view`'s document's own grouped AVP,
+        that other documents printing the AVP of its code and vendor write:
+        the document its re-used row names the AVP's origin and each it is
+        built on (`; Bases:`), and each built on it, or naming it the origin,
+        that defines no command, an extension of its AVPs, which every
+        command carrying the AVP carries its members to. A member a nearer
+        document reads, `view`'s own first, then its bases in order, sets
+        aside the others' blocks on it: RFC 8581's SourceID within OC-OLR
+        holds in RFC 7683's OC-OLR, which the applications re-use, and RFC
+        4006's Tariff-Change-Usage within Multiple-Services-Credit-Control
+        in TS 32.299's."""
+        identity = (printed.code, printed.vendor_id or 0)
+
+        def same(other: _View) -> bool:
+            found = other.defined.get(printed.name)
+            return (
+                isinstance(found, ast.GroupedAvp)
+                and found.defines
+                and (found.code, found.vendor_id or 0) == identity
+            )
+
+        def extends(one: _View, other: _View) -> bool:
+            # Built on it, or naming it the origin of the AVP it prints
+            # again: TS 32.299's OC-OLR, its re-used row RFC 7683's.
+            return other.entry.reference in (
+                *one.entry.spec.bases,
+                *filter(None, [one.reused.get(printed.name)]),
+            )
+
+        kin: list[_View] = []
+        origin = view.reused.get(printed.name)
+        for base in dict.fromkeys((*filter(None, [origin]), *view.entry.spec.bases)):
+            cited, _ = self._cited(view, base)
+            if cited is not None and cited is not view and same(cited):
+                kin.append(cited)
+        for reference in sorted(self._views):
+            other = self._views[reference]
+            if (
+                other is not view
+                and extends(other, view)
+                and not other.messages
+                and same(other)
+                and other not in kin
+            ):
+                kin.append(other)
+        found: list[Constraint] = []
+        seen = set(read)
+        for other in kin:
+            theirs = [each for each in other.constraints if each.within == printed.name]
+            found.extend(each for each in theirs if each.avp not in seen)
+            seen.update(each.avp for each in theirs)
+        return tuple(found)
 
     def _own_flags(self, view: _View, name: str) -> ast.AvpFlagRules | None:
         """The flag rules `view`'s AVP-table rows state for a name it

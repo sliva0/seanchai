@@ -117,13 +117,13 @@
 
 ;; An OC-Peer-Algo indicates the algorithm the reporting node wants used
 ;; for its peer reports (section 6.1.2), so the reserved zero, which
-;; indicates none, is not sent; which algorithm is the node's. Read with
-;; no scope: the AVP is a member of OC-Supported-Features alone, and so
-;; read in RFC 7683's print of it too, the one the applications re-use,
-;; which a block within this document's does not reach.
+;; indicates none, is not sent; which algorithm is the node's. Within this
+;; document's OC-Supported-Features, a block holding in RFC 7683's print
+;; too, the one the applications re-use, which this document extends.
 ; Type: Interpreted Constraints
 ; Id: oc-peer-algo-reserved
 ; AVP: OC-Peer-Algo
+; Within: OC-Supported-Features
 ; Section: 7.1.2
 "The value of zero (\"0\") is reserved."
     exclude 0

@@ -739,10 +739,7 @@ def _constraint(
     # `* [ AVP ]`, so names no member of it, and the reading the constraint
     # was read for, which the core holds such an AVP to.
     admitted = (
-        [
-            f"s={lua_string(constraint.avp_ids[0].partition('@')[0])}",
-            f"a={lua_string(constraint.avp_ids[0])}",
-        ]
+        _admitted(constraint, names)
         if siblings
         and constraint.avp not in siblings
         and (constraint.command or constraint.within or constraint.messages)
@@ -797,6 +794,28 @@ def _resolved(
             return None
         readings.append(member)
     return readings
+
+
+def _admitted(constraint: dictionary.Constraint, names: _Names) -> list[str]:
+    """`s`, the identity of the AVP a scoped constraint is on where the
+    scope's body admits it only through `* [ AVP ]`, and `a`, the reading it
+    was read for, where the constraint's readings are its own: a
+    command's. Within a grouped AVP they are the grouped AVP's, and the
+    member's identity is a reading's of its name the output holds, its own
+    document's first (RFC 8581's SourceID within RFC 7683's OC-OLR, which
+    prints no SourceID); none where the output holds none."""
+    if constraint.within is None:
+        return [
+            f"s={lua_string(constraint.avp_ids[0].partition('@')[0])}",
+            f"a={lua_string(constraint.avp_ids[0])}",
+        ]
+    named = sorted(
+        (avp for avp in names.avps.values() if avp.name == constraint.avp),
+        key=lambda avp: avp.defined_in != constraint.reference,
+    )
+    if not named:
+        return []
+    return [f"s={lua_string(f'{named[0].vendor_id}:{named[0].code}')}"]
 
 
 def _alternatives(

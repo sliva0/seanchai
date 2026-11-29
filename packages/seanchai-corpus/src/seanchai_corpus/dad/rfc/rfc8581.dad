@@ -118,6 +118,7 @@ OC_PEER_REPORT = 4
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC8581.dadx#oc-peer-algo-reserved)
 ; AVP: OC-Peer-Algo
+; Within: OC-Supported-Features
 ; Section: 7.1.2
 ; Page: 15
 "The value of zero (\"0\") is reserved."

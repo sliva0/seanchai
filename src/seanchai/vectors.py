@@ -728,6 +728,13 @@ class _Builder:
             return member.avp
         if not any(m.kind == "wildcard" for m in scope.members) or not each.avp_ids:
             return None
+        if each.within is not None:
+            # A grouped AVP's constraint's readings are the grouped AVP's:
+            # the member's is one of its name the output holds, its
+            # document's first (RFC 8581's SourceID within RFC 7683's OC-OLR).
+            named = [a for a in self.avps.values() if a.name == each.avp]
+            named.sort(key=lambda a: a.defined_in != each.reference)
+            return named[0].id if named else None
         return each.avp_ids[0] if each.avp_ids[0] in self.avps else None
 
     def rules_for(
