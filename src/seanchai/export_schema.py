@@ -377,8 +377,8 @@ class ResultCodeLine(_Model):
 
 
 class ConstraintQuote(_Model):
-    """A sentence an Interpreted Constraints block quotes, at `line`,
-    unescaped."""
+    """A sentence an Interpreted Constraints block quotes, at `line`, the
+    first of the `> ` lines it is wrapped over, and its lines joined."""
 
     line: int
     text: str

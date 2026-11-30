@@ -22,6 +22,10 @@ canonical rules:
   at column 0 and widening no column, its purpose always quoted.
 - value tables: names at column 0, quoted as enum bodies quote them, `=` and
   a row's `;` aligned per section.
+- interpreted constraints: a quote's words after `> `, wrapped greedily at
+  spaces to 80 columns, a longer word alone on its line, a bare `>` between
+  two quotes of one reading; each rule on a line indented four spaces, an
+  `in` list wrapped after a comma past 80 columns.
 """
 
 import re
@@ -804,16 +808,41 @@ def rule_lines(rule: ast.ConstraintRule) -> list[str]:
     return [*lines, current]
 
 
+# A quote's lines: each `> ` and some of its words, a bare `>` between two
+# quotes of one reading.
+_QUOTE_PREFIX = "> "
+_QUOTE_BREAK = ">"
+_QUOTE_WIDTH = 80
+
+
+def quote_lines(text: str) -> list[str]:
+    """A quote as an interpreted-constraints body prints it: its words after
+    `> `, as many to a line as fit in 80 columns, the prefix counted, and a
+    word longer than that alone on its line, unbroken. The lines join back
+    into the quote with a space."""
+    words = text.split(" ")
+    lines: list[str] = []
+    current = _QUOTE_PREFIX + words[0]
+    for word in words[1:]:
+        if len(current) + 1 + len(word) <= _QUOTE_WIDTH:
+            current += " " + word
+        else:
+            lines.append(current)
+            current = _QUOTE_PREFIX + word
+    return [*lines, current]
+
+
 def _format_interpreted_constraints(
     block: ast.InterpretedConstraints, path: ast.TreePath, notes: Comments
 ) -> list[str]:
     lines = _directives(block, None, path, notes)
     for index, item in enumerate(block.body):
-        text = (
-            _quoted(item.text)
-            if isinstance(item, ast.Quote)
-            else "\n".join(rule_lines(item))
-        )
+        if isinstance(item, ast.Quote):
+            if index and isinstance(block.body[index - 1], ast.Quote):
+                lines.append(_QUOTE_BREAK)
+            text = "\n".join(quote_lines(item.text))
+        else:
+            text = "\n".join(rule_lines(item))
         lines.extend(notes.line(text, (*path, "body", index)))
     lines.extend(notes.standing_at((*path, "body", len(block.body))))
     return lines

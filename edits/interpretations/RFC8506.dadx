@@ -20,7 +20,8 @@
 ; AVP: Auth-Application-Id
 ; Command: Credit-Control-Request
 ; Section: 3.1
-"The Auth-Application-Id MUST be set to the value 4, indicating the Diameter Credit-Control application."
+> The Auth-Application-Id MUST be set to the value 4, indicating the Diameter
+> Credit-Control application.
     range 4
 
 
@@ -36,7 +37,8 @@
 ; AVP: Failed-AVP
 ; Messages: answers
 ; Section: 4.1.3
-"A CCA message with this error MUST contain one or more Failed-AVP AVPs containing the missing and/or unsupported AVPs that caused the failure."
+> A CCA message with this error MUST contain one or more Failed-AVP AVPs
+> containing the missing and/or unsupported AVPs that caused the failure.
     present-if Result-Code = DIAMETER_RATING_FAILED
 
 
@@ -46,7 +48,9 @@
 ; AVP: Session-Id
 ; Command: Credit-Control-Request
 ; Section: 5.1
-"Each credit-control session MUST have a globally unique Session-Id as defined in [RFC6733]; this Session-Id MUST NOT be changed during the lifetime of a credit-control session."
+> Each credit-control session MUST have a globally unique Session-Id as defined
+> in [RFC6733]; this Session-Id MUST NOT be changed during the lifetime of a
+> credit-control session.
     text-only
 
 
@@ -58,9 +62,14 @@
 ; AVP: Used-Service-Unit
 ; Command: Credit-Control-Request
 ; Section: 5.1.1
-"When the Diameter Credit-Control client reports the used units and a tariff change has occurred during the reporting period, the Diameter Credit-Control client MUST separately itemize the units used before and after the tariff change."
+> When the Diameter Credit-Control client reports the used units and a tariff
+> change has occurred during the reporting period, the Diameter Credit-Control
+> client MUST separately itemize the units used before and after the tariff
+> change.
     text-only
-"If the client is unable to distinguish whether units straddling the tariff change were used before or after the tariff change, the credit-control client MUST itemize those units in a third category."
+> If the client is unable to distinguish whether units straddling the tariff
+> change were used before or after the tariff change, the credit-control client
+> MUST itemize those units in a third category.
     text-only
 
 
@@ -71,7 +80,9 @@
 ; AVP: Multiple-Services-Indicator
 ; Command: Credit-Control-Request
 ; Section: 5.1.2
-"The credit-control client MUST indicate support for independent credit-control of multiple services within a (sub-)session by including the Multiple-Services-Indicator AVP in the first interrogation."
+> The credit-control client MUST indicate support for independent credit-control
+> of multiple services within a (sub-)session by including the
+> Multiple-Services-Indicator AVP in the first interrogation.
     text-only
 
 
@@ -82,9 +93,13 @@
 ; AVP: Multiple-Services-Credit-Control
 ; Command: Credit-Control-Answer
 ; Section: 5.1.2
-"If the client indicated support for independent credit-control of multiple services, a credit-control server that wishes to use the feature MUST return the granted units within the Multiple-Services-Credit-Control AVP associated to the corresponding service-identifier and/or rating-group."
+> If the client indicated support for independent credit-control of multiple
+> services, a credit-control server that wishes to use the feature MUST return
+> the granted units within the Multiple-Services-Credit-Control AVP associated
+> to the corresponding service-identifier and/or rating-group.
     text-only
-"Both granted unit quotas MUST contain the same Service-Identifier and/or rating-group."
+> Both granted unit quotas MUST contain the same Service-Identifier and/or
+> rating-group.
     text-only
 
 
@@ -94,7 +109,11 @@
 ; AVP: G-S-U-Pool-Reference
 ; Within: Multiple-Services-Credit-Control
 ; Section: 5.1.2
-"Where multiple G-S-U-Pool-Reference AVPs (Section 8.30) with the same G-S-U-Pool-Identifier are provided within a Multiple-Services-Credit-Control AVP (Section 8.16) along with the Granted-Service-Unit AVP, these AVPs MUST have different CC-Unit-Type values, and they all draw from the credit pool separately."
+> Where multiple G-S-U-Pool-Reference AVPs (Section 8.30) with the same
+> G-S-U-Pool-Identifier are provided within a Multiple-Services-Credit-Control
+> AVP (Section 8.16) along with the Granted-Service-Unit AVP, these AVPs MUST
+> have different CC-Unit-Type values, and they all draw from the credit pool
+> separately.
     text-only
 
 
@@ -109,7 +128,9 @@
 ; AVP: Multiple-Services-Credit-Control
 ; Command: Credit-Control-Request
 ; Section: 5.2
-"Where the Multiple-Services-Credit-Control AVP is used, it MUST contain the Requested-Service-Unit AVP to indicate that the quota for the associated service/rating-group is requested."
+> Where the Multiple-Services-Credit-Control AVP is used, it MUST contain the
+> Requested-Service-Unit AVP to indicate that the quota for the associated
+> service/rating-group is requested.
     absent-if CC-Request-Type = INITIAL_REQUEST and not Multiple-Services-Credit-Control/Requested-Service-Unit
 
 
@@ -119,7 +140,9 @@
 ; AVP: CC-Request-Number
 ; Command: Credit-Control-Request
 ; Section: 5.2.2
-"The CC-Request-Number of the first UPDATE_REQUEST MUST be set to 1 (for details regarding how to produce a unique value for the CC-Request-Number AVP, see Section 8.2)."
+> The CC-Request-Number of the first UPDATE_REQUEST MUST be set to 1 (for
+> details regarding how to produce a unique value for the CC-Request-Number AVP,
+> see Section 8.2).
     text-only
 
 
@@ -130,7 +153,9 @@
 ; AVP: Multiple-Services-Credit-Control
 ; Command: Credit-Control-Request
 ; Section: 5.3
-"Where the Multiple-Services-Credit-Control AVP is used, it MUST contain the Requested-Service-Unit AVP if a new quota is requested for the associated service/rating-group."
+> Where the Multiple-Services-Credit-Control AVP is used, it MUST contain the
+> Requested-Service-Unit AVP if a new quota is requested for the associated
+> service/rating-group.
     text-only
 
 
@@ -139,7 +164,8 @@
 ; AVP: Used-Service-Unit
 ; Command: Credit-Control-Request
 ; Section: 5.3
-"If several unit types were included in the previous Answer message, the used service units for each unit type MUST be reported."
+> If several unit types were included in the previous Answer message, the used
+> service units for each unit type MUST be reported.
     text-only
 
 
@@ -148,7 +174,8 @@
 ; AVP: Used-Service-Unit
 ; Command: Credit-Control-Request
 ; Section: 5.4
-"If several unit types were included in the previous Answer message, the used service units for each unit type MUST be reported."
+> If several unit types were included in the previous Answer message, the used
+> service units for each unit type MUST be reported.
     text-only
 
 
@@ -161,7 +188,12 @@
 ; AVP: Service-Parameter-Info
 ; Command: Credit-Control-Request
 ; Section: 5.6.2
-"credit-control client MUST NOT include any rating-related AVPs in the request sent once all the final granted units have been consumed, as an indication to the server that (1) the requested final unit action started and (2) rating and money reservation are not required (when the Multiple-Services-Credit-Control AVP is used, the Service-Identifier AVP or the Rating-Group AVP is included to indicate the services concerned)."
+> credit-control client MUST NOT include any rating-related AVPs in the request
+> sent once all the final granted units have been consumed, as an indication to
+> the server that (1) the requested final unit action started and (2) rating and
+> money reservation are not required (when the Multiple-Services-Credit-Control
+> AVP is used, the Service-Identifier AVP or the Rating-Group AVP is included to
+> indicate the services concerned).
     text-only
 
 
@@ -171,7 +203,10 @@
 ; AVP: Validity-Time
 ; Command: Credit-Control-Answer
 ; Section: 5.6.2
-"Naturally, the Credit-Control-Answer message does not contain any granted service units and MUST include the Validity-Time AVP to indicate to the credit-control client how long the subscriber is allowed to use network resources before a new intermediate interrogation is sent to the server."
+> Naturally, the Credit-Control-Answer message does not contain any granted
+> service units and MUST include the Validity-Time AVP to indicate to the
+> credit-control client how long the subscriber is allowed to use network
+> resources before a new intermediate interrogation is sent to the server.
     text-only
 
 
@@ -183,7 +218,10 @@
 ; AVP: CC-Request-Type
 ; Command: Credit-Control-Request
 ; Section: 6.1
-"A Diameter Credit-Control client requesting the cost information MUST set the CC-Request-Type AVP equal to EVENT_REQUEST, include the Requested-Action AVP set to PRICE_ENQUIRY, and set the requested service event information in the Service-Identifier AVP in the Credit-Control-Request message."
+> A Diameter Credit-Control client requesting the cost information MUST set the
+> CC-Request-Type AVP equal to EVENT_REQUEST, include the Requested-Action AVP
+> set to PRICE_ENQUIRY, and set the requested service event information in the
+> Service-Identifier AVP in the Credit-Control-Request message.
     values 4 if Requested-Action = PRICE_ENQUIRY
 
 
@@ -192,7 +230,10 @@
 ; AVP: Service-Identifier
 ; Command: Credit-Control-Request
 ; Section: 6.1
-"A Diameter Credit-Control client requesting the cost information MUST set the CC-Request-Type AVP equal to EVENT_REQUEST, include the Requested-Action AVP set to PRICE_ENQUIRY, and set the requested service event information in the Service-Identifier AVP in the Credit-Control-Request message."
+> A Diameter Credit-Control client requesting the cost information MUST set the
+> CC-Request-Type AVP equal to EVENT_REQUEST, include the Requested-Action AVP
+> set to PRICE_ENQUIRY, and set the requested service event information in the
+> Service-Identifier AVP in the Credit-Control-Request message.
     present-if Requested-Action = PRICE_ENQUIRY
 
 
@@ -203,7 +244,9 @@
 ; AVP: Cost-Information
 ; Command: Credit-Control-Answer
 ; Section: 6.1
-"The estimated cost of the requested service event is returned to the credit-control client in the Cost-Information AVP in the Credit-Control-Answer message."
+> The estimated cost of the requested service event is returned to the
+> credit-control client in the Cost-Information AVP in the Credit-Control-Answer
+> message.
     present-if request/Requested-Action = PRICE_ENQUIRY and Result-Code = DIAMETER_SUCCESS
 
 
@@ -212,7 +255,11 @@
 ; AVP: CC-Request-Type
 ; Command: Credit-Control-Request
 ; Section: 6.2
-"A Diameter Credit-Control client requesting a balance check MUST set the CC-Request-Type AVP equal to EVENT_REQUEST, include a Requested-Action AVP set to CHECK_BALANCE, and include the Subscription-Id AVP or Subscription-Id-Extension AVP in order to identify the end user in the credit-control server."
+> A Diameter Credit-Control client requesting a balance check MUST set the
+> CC-Request-Type AVP equal to EVENT_REQUEST, include a Requested-Action AVP set
+> to CHECK_BALANCE, and include the Subscription-Id AVP or
+> Subscription-Id-Extension AVP in order to identify the end user in the
+> credit-control server.
     values 4 if Requested-Action = CHECK_BALANCE
 
 
@@ -221,7 +268,11 @@
 ; AVP: Subscription-Id
 ; Command: Credit-Control-Request
 ; Section: 6.2
-"A Diameter Credit-Control client requesting a balance check MUST set the CC-Request-Type AVP equal to EVENT_REQUEST, include a Requested-Action AVP set to CHECK_BALANCE, and include the Subscription-Id AVP or Subscription-Id-Extension AVP in order to identify the end user in the credit-control server."
+> A Diameter Credit-Control client requesting a balance check MUST set the
+> CC-Request-Type AVP equal to EVENT_REQUEST, include a Requested-Action AVP set
+> to CHECK_BALANCE, and include the Subscription-Id AVP or
+> Subscription-Id-Extension AVP in order to identify the end user in the
+> credit-control server.
     present-if Requested-Action = CHECK_BALANCE and not Subscription-Id-Extension
 
 
@@ -231,7 +282,9 @@
 ; AVP: Check-Balance-Result
 ; Command: Credit-Control-Answer
 ; Section: 6.2
-"The result of the balance check (ENOUGH_CREDIT/NO_CREDIT) is returned to the credit-control client in the Check-Balance-Result AVP in the Credit-Control-Answer message."
+> The result of the balance check (ENOUGH_CREDIT/NO_CREDIT) is returned to the
+> credit-control client in the Check-Balance-Result AVP in the
+> Credit-Control-Answer message.
     present-if request/Requested-Action = CHECK_BALANCE and Result-Code = DIAMETER_SUCCESS
 
 
@@ -240,7 +293,8 @@
 ; AVP: CC-Request-Type
 ; Command: Credit-Control-Request
 ; Section: 6.3
-"In the Credit-Control-Request message, the CC-Request-Type AVP is set to the value EVENT_REQUEST and the Requested-Action AVP is set to DIRECT_DEBITING."
+> In the Credit-Control-Request message, the CC-Request-Type AVP is set to the
+> value EVENT_REQUEST and the Requested-Action AVP is set to DIRECT_DEBITING.
     values 4 if Requested-Action = DIRECT_DEBITING
 
 
@@ -249,7 +303,9 @@
 ; AVP: CC-Request-Type
 ; Command: Credit-Control-Request
 ; Section: 6.4
-"The credit-control client MUST set the CC-Request-Type AVP to the value EVENT_REQUEST and the Requested-Action AVP to REFUND_ACCOUNT in the Credit-Control-Request message."
+> The credit-control client MUST set the CC-Request-Type AVP to the value
+> EVENT_REQUEST and the Requested-Action AVP to REFUND_ACCOUNT in the
+> Credit-Control-Request message.
     values 4 if Requested-Action = REFUND_ACCOUNT
 
 
@@ -258,7 +314,8 @@
 ; AVP: Requested-Action
 ; Command: Credit-Control-Request
 ; Section: 8.3
-"The Requested-Action AVP MUST be included in the Credit-Control-Request message when CC-Request-Type is set to EVENT_REQUEST."
+> The Requested-Action AVP MUST be included in the Credit-Control-Request
+> message when CC-Request-Type is set to EVENT_REQUEST.
     present-if CC-Request-Type = EVENT_REQUEST
 
 
@@ -266,8 +323,13 @@
 ; Id: cc-session-failover-default
 ; AVP: CC-Session-Failover
 ; Section: 8.4
-"FAILOVER_NOT_SUPPORTED 0"
-"When the CC-Session-Failover AVP is set to FAILOVER_NOT_SUPPORTED, the credit-control message stream MUST NOT be moved to an alternative destination in the case of a communication failure. This is the default behavior if the AVP isn't included in the reply from the authorization or credit-control server."
+> FAILOVER_NOT_SUPPORTED 0
+>
+> When the CC-Session-Failover AVP is set to FAILOVER_NOT_SUPPORTED, the
+> credit-control message stream MUST NOT be moved to an alternative destination
+> in the case of a communication failure. This is the default behavior if the
+> AVP isn't included in the reply from the authorization or credit-control
+> server.
     default FAILOVER_NOT_SUPPORTED
 
 
@@ -276,9 +338,11 @@
 ; Id: cc-sub-session-id-increasing
 ; AVP: CC-Sub-Session-Id
 ; Section: 8.5
-"The combination of the Session-Id AVP and this AVP MUST be unique per sub-session, and the value of this AVP MUST be monotonically increased by one for all new sub-sessions."
+> The combination of the Session-Id AVP and this AVP MUST be unique per
+> sub-session, and the value of this AVP MUST be monotonically increased by one
+> for all new sub-sessions.
     text-only
-"The absence of this AVP implies that no sub-sessions are in use."
+> The absence of this AVP implies that no sub-sessions are in use.
     text-only
 
 
@@ -290,7 +354,8 @@
 ; AVP: Check-Balance-Result
 ; Command: Credit-Control-Answer
 ; Section: 8.6
-"This AVP is applicable only when the Requested-Action AVP indicates CHECK_BALANCE in the Credit-Control-Request command."
+> This AVP is applicable only when the Requested-Action AVP indicates
+> CHECK_BALANCE in the Credit-Control-Request command.
     requires request/Requested-Action = CHECK_BALANCE
 
 
@@ -299,7 +364,8 @@
 ; AVP: Exponent
 ; Within: Unit-Value
 ; Section: 8.8
-"The absence of the exponent part MUST be interpreted as an exponent equal to zero."
+> The absence of the exponent part MUST be interpreted as an exponent equal to
+> zero.
     default 0
 
 
@@ -309,7 +375,8 @@
 ; Id: currency-code-iso-4217
 ; AVP: Currency-Code
 ; Section: 8.11
-"It is specified by using the numeric values defined in the ISO 4217 standard [ISO4217]."
+> It is specified by using the numeric values defined in the ISO 4217 standard
+> [ISO4217].
     text-only
 
 
@@ -320,11 +387,16 @@
 ; Id: credit-control-in-aa-requests
 ; AVP: Credit-Control
 ; Section: 8.13
-"The Credit-Control AVP (AVP Code 426) is of type Enumerated and MUST be included in AA-Request messages when the Service Element has credit-control capabilities."
+> The Credit-Control AVP (AVP Code 426) is of type Enumerated and MUST be
+> included in AA-Request messages when the Service Element has credit-control
+> capabilities.
     text-only
-"The value of the Credit-Control AVP MUST always be set to 0 in an AA-Request sent to perform the first interrogation and to initiate a new credit-control session."
+> The value of the Credit-Control AVP MUST always be set to 0 in an AA-Request
+> sent to perform the first interrogation and to initiate a new credit-control
+> session.
     text-only
-"This value MUST NOT be used in an AA-Request sent to perform the first interrogation."
+> This value MUST NOT be used in an AA-Request sent to perform the first
+> interrogation.
     text-only
 
 
@@ -332,7 +404,8 @@
 ; Id: credit-control-failure-handling-default
 ; AVP: Credit-Control-Failure-Handling
 ; Section: 8.14
-"This is the default behavior if the AVP isn't included in the reply from the authorization or credit-control server."
+> This is the default behavior if the AVP isn't included in the reply from the
+> authorization or credit-control server.
     default TERMINATE
 
 
@@ -340,7 +413,8 @@
 ; Id: direct-debiting-failure-handling-default
 ; AVP: Direct-Debiting-Failure-Handling
 ; Section: 8.15
-"This is the default behavior if the AVP isn't included in the reply from the authorization server."
+> This is the default behavior if the AVP isn't included in the reply from the
+> authorization server.
     default TERMINATE_OR_BUFFER
 
 
@@ -354,7 +428,10 @@
 ; AVP: G-S-U-Pool-Reference
 ; Within: Multiple-Services-Credit-Control
 ; Section: 8.16
-"If a G-S-U-Pool-Reference AVP is present, then actual service units of the specified type MUST also be present. For example, if the G-S-U-Pool-Reference AVP specifies a CC-Unit-Type value of TIME (Section 8.32), then the CC-Time AVP MUST be present."
+> If a G-S-U-Pool-Reference AVP is present, then actual service units of the
+> specified type MUST also be present. For example, if the G-S-U-Pool-Reference
+> AVP specifies a CC-Unit-Type value of TIME (Section 8.32), then the CC-Time
+> AVP MUST be present.
     excludes G-S-U-Pool-Reference/CC-Unit-Type = TIME and not Granted-Service-Unit/CC-Time or G-S-U-Pool-Reference/CC-Unit-Type = MONEY and not Granted-Service-Unit/CC-Money or G-S-U-Pool-Reference/CC-Unit-Type = TOTAL-OCTETS and not Granted-Service-Unit/CC-Total-Octets or G-S-U-Pool-Reference/CC-Unit-Type = INPUT-OCTETS and not Granted-Service-Unit/CC-Input-Octets or G-S-U-Pool-Reference/CC-Unit-Type = OUTPUT-OCTETS and not Granted-Service-Unit/CC-Output-Octets or G-S-U-Pool-Reference/CC-Unit-Type = SERVICE-SPECIFIC-UNITS and not Granted-Service-Unit/CC-Service-Specific-Units
 
 
@@ -367,9 +444,12 @@
 ; AVP: Multiple-Services-Credit-Control
 ; Command: Credit-Control-Request
 ; Section: 8.16
-"It MUST be present in the initial interrogation and within the intermediate interrogations in which a new quota is requested."
+> It MUST be present in the initial interrogation and within the intermediate
+> interrogations in which a new quota is requested.
     absent-if CC-Request-Type = INITIAL_REQUEST and not Multiple-Services-Credit-Control/Requested-Service-Unit
-"When the client is reporting used units before and after the tariff time change, it MUST use the Tariff-Change-Usage AVP inside the Used-Service-Unit AVP."
+> When the client is reporting used units before and after the tariff time
+> change, it MUST use the Tariff-Change-Usage AVP inside the Used-Service-Unit
+> AVP.
     text-only
 
 
@@ -383,9 +463,15 @@
 ; AVP: Multiple-Services-Credit-Control
 ; Command: Credit-Control-Answer
 ; Section: 8.16
-"When both the Tariff-Time-Change AVP and the Tariff-Change-Usage AVP are present, the server MUST include two separate instances of the Multiple-Services-Credit-Control AVP with the Granted-Service-Unit AVP associated to the same service-identifier and/or rating-group."
+> When both the Tariff-Time-Change AVP and the Tariff-Change-Usage AVP are
+> present, the server MUST include two separate instances of the
+> Multiple-Services-Credit-Control AVP with the Granted-Service-Unit AVP
+> associated to the same service-identifier and/or rating-group.
     text-only
-"If the credit-control client does not include the Requested-Service-Unit AVP in a request command -- because, for instance, it has determined that the end user terminated the service -- the server MUST debit the used amount from the user's account but MUST NOT return a new quota in the corresponding answer."
+> If the credit-control client does not include the Requested-Service-Unit AVP
+> in a request command -- because, for instance, it has determined that the end
+> user terminated the service -- the server MUST debit the used amount from the
+> user's account but MUST NOT return a new quota in the corresponding answer.
     text-only
 
 
@@ -394,7 +480,7 @@
 ; Id: tariff-time-change-omitted
 ; AVP: Tariff-Time-Change
 ; Section: 8.20
-"Omission of this AVP means that no tariff change is to be reported."
+> Omission of this AVP means that no tariff change is to be reported.
     text-only
 
 
@@ -402,7 +488,7 @@
 ; Id: tariff-change-usage-omitted
 ; AVP: Tariff-Change-Usage
 ; Section: 8.27
-"Omission of this AVP means that no tariff change has occurred."
+> Omission of this AVP means that no tariff change has occurred.
     text-only
 
 
@@ -414,7 +500,10 @@
 ; AVP: Tariff-Change-Usage
 ; Within: Multiple-Services-Credit-Control
 ; Section: 8.27
-"This value is to be used only in the Used-Service-Unit AVP and indicates the amount of resource units that straddle the tariff change (e.g., the metering process reports to the credit-control client in blocks of n octets, and one block straddled the tariff change)."
+> This value is to be used only in the Used-Service-Unit AVP and indicates the
+> amount of resource units that straddle the tariff change (e.g., the metering
+> process reports to the credit-control client in blocks of n octets, and one
+> block straddled the tariff change).
     exclude 2
 
 
@@ -422,7 +511,8 @@
 ; Id: final-unit-indication-terminate
 ; AVP: Final-Unit-Indication
 ; Section: 8.34
-"If the Final-Unit-Action AVP is set to TERMINATE, the Final-Unit-Indication group AVP MUST NOT contain any other AVPs."
+> If the Final-Unit-Action AVP is set to TERMINATE, the Final-Unit-Indication
+> group AVP MUST NOT contain any other AVPs.
     members only Final-Unit-Action if Final-Unit-Indication/Final-Unit-Action = TERMINATE
 
 
@@ -434,7 +524,8 @@
 ; AVP: Restriction-Filter-Rule
 ; Within: Final-Unit-Indication
 ; Section: 8.34
-"If the Final-Unit-Action AVP is set to RESTRICT_ACCESS, either the Restriction-Filter-Rule AVP or the Filter-Id AVP SHOULD be present."
+> If the Final-Unit-Action AVP is set to RESTRICT_ACCESS, either the
+> Restriction-Filter-Rule AVP or the Filter-Id AVP SHOULD be present.
     text-only
 
 
@@ -446,7 +537,8 @@
 ; AVP: Redirect-Server
 ; Within: Final-Unit-Indication
 ; Section: 8.34
-"If the Final-Unit-Action AVP is set to REDIRECT, the Redirect-Server AVP or the Redirect-Server-Extension AVP (at least one) MUST be present."
+> If the Final-Unit-Action AVP is set to REDIRECT, the Redirect-Server AVP or
+> the Redirect-Server-Extension AVP (at least one) MUST be present.
     present-if Final-Unit-Action = REDIRECT
 
 
@@ -455,7 +547,7 @@
 ; AVP: Redirect-Server
 ; Within: Final-Unit-Indication
 ; Section: 8.37
-"It MUST be present when the Final-Unit-Action AVP is set to REDIRECT."
+> It MUST be present when the Final-Unit-Action AVP is set to REDIRECT.
     present-if Final-Unit-Action = REDIRECT
 
 
@@ -465,14 +557,26 @@
 ; AVP: Redirect-Server-Address
 ; Within: Redirect-Server
 ; Section: 8.38
-"IPv4 Address 0"
-"The address type is in the form of a \"dotted-decimal\" IPv4 address, as defined in [RFC791]."
-"IPv6 Address 1"
-"The address type is in the form of an IPv6 address, as defined in [RFC4291]. The address MUST conform to the textual representation of the address according to [RFC5952]."
-"URL 2"
-"The address type is in the form of a Uniform Resource Locator, as defined in [RFC3986]."
-"SIP URI 3"
-"The address type is in the form of a SIP Uniform Resource Identifier, as defined in [RFC3261]."
+> IPv4 Address 0
+>
+> The address type is in the form of a "dotted-decimal" IPv4 address, as defined
+> in [RFC791].
+>
+> IPv6 Address 1
+>
+> The address type is in the form of an IPv6 address, as defined in [RFC4291].
+> The address MUST conform to the textual representation of the address
+> according to [RFC5952].
+>
+> URL 2
+>
+> The address type is in the form of a Uniform Resource Locator, as defined in
+> [RFC3986].
+>
+> SIP URI 3
+>
+> The address type is in the form of a SIP Uniform Resource Identifier, as
+> defined in [RFC3261].
     text-only
 
 
@@ -484,7 +588,8 @@
 ; Id: multiple-services-indicator-default
 ; AVP: Multiple-Services-Indicator
 ; Section: 8.40
-"The absence of this AVP means that independent credit-control of multiple services is not supported."
+> The absence of this AVP means that independent credit-control of multiple
+> services is not supported.
     text-only
 
 
@@ -493,9 +598,11 @@
 ; Id: service-context-id-format
 ; AVP: Service-Context-Id
 ; Section: 8.42
-"This is an identifier allocated by the service provider, the Service Element manufacturer, or a standardization body, and MUST uniquely identify a given Diameter Credit-Control service-specific document."
+> This is an identifier allocated by the service provider, the Service Element
+> manufacturer, or a standardization body, and MUST uniquely identify a given
+> Diameter Credit-Control service-specific document.
     text-only
-"\"service-context\" \"@\" \"domain\""
+> "service-context" "@" "domain"
     text-only
 
 
@@ -506,7 +613,9 @@
 ; AVP: Failed-AVP
 ; Messages: answers
 ; Section: 8.43
-"A Credit-Control-Answer message with this error MUST contain one or more Failed-AVP AVPs containing the Service-Parameter-Info AVPs that caused the failure."
+> A Credit-Control-Answer message with this error MUST contain one or more
+> Failed-AVP AVPs containing the Service-Parameter-Info AVPs that caused the
+> failure.
     present-if Result-Code = DIAMETER_RATING_FAILED
 
 
@@ -516,13 +625,23 @@
 ; AVP: Subscription-Id-Data
 ; Within: Subscription-Id
 ; Section: 8.47
-"END_USER_E164 0"
-"The identifier is in international E.164 format (e.g., MSISDN), according to the ITU-T E.164 numbering plan defined in [E164] and [CE164]."
-"END_USER_IMSI 1"
-"The identifier is in IMSI format, according to the ITU-T E.212 identification plan as defined in [E212] and [CE212]."
-"END_USER_SIP_URI 2"
-"The identifier is in the form of a SIP URI, as defined in [RFC3261]. END_USER_NAI 3"
-"The identifier is in the form of a Network Access Identifier, as defined in [RFC7542]."
+> END_USER_E164 0
+>
+> The identifier is in international E.164 format (e.g., MSISDN), according to
+> the ITU-T E.164 numbering plan defined in [E164] and [CE164].
+>
+> END_USER_IMSI 1
+>
+> The identifier is in IMSI format, according to the ITU-T E.212 identification
+> plan as defined in [E212] and [CE212].
+>
+> END_USER_SIP_URI 2
+>
+> The identifier is in the form of a SIP URI, as defined in [RFC3261].
+> END_USER_NAI 3
+>
+> The identifier is in the form of a Network Access Identifier, as defined in
+> [RFC7542].
     text-only
 
 
@@ -532,12 +651,21 @@
 ; AVP: User-Equipment-Info-Value
 ; Within: User-Equipment-Info
 ; Section: 8.50
-"IMEISV 0"
-"The identifier contains the International Mobile Equipment Identifier and Software Version (IMEISV) in the IMEISV format according to 3GPP TS 23.003 [TGPPIMEI]."
-"MAC 1"
-"The 48-bit Media Access Control (MAC) address is formatted as described in Section 3.21 of [RFC3580]."
-"EUI64 2"
-"The 64-bit identifier used to identify the hardware instance of the product, as defined in [EUI64]."
+> IMEISV 0
+>
+> The identifier contains the International Mobile Equipment Identifier and
+> Software Version (IMEISV) in the IMEISV format according to 3GPP TS 23.003
+> [TGPPIMEI].
+>
+> MAC 1
+>
+> The 48-bit Media Access Control (MAC) address is formatted as described in
+> Section 3.21 of [RFC3580].
+>
+> EUI64 2
+>
+> The 64-bit identifier used to identify the hardware instance of the product,
+> as defined in [EUI64].
     text-only
 
 
@@ -554,7 +682,7 @@
 ; AVP: User-Equipment-Info-IMEISV
 ; Within: User-Equipment-Info-Extension
 ; Section: 8.52
-"Exactly one AVP MUST be included inside the User-Equipment-Info-Extension AVP."
+> Exactly one AVP MUST be included inside the User-Equipment-Info-Extension AVP.
     excludes User-Equipment-Info-MAC or User-Equipment-Info-EUI64 or User-Equipment-Info-ModifiedEUI64 or User-Equipment-Info-IMEI
 
 
@@ -563,7 +691,7 @@
 ; AVP: User-Equipment-Info-MAC
 ; Within: User-Equipment-Info-Extension
 ; Section: 8.52
-"Exactly one AVP MUST be included inside the User-Equipment-Info-Extension AVP."
+> Exactly one AVP MUST be included inside the User-Equipment-Info-Extension AVP.
     excludes User-Equipment-Info-EUI64 or User-Equipment-Info-ModifiedEUI64 or User-Equipment-Info-IMEI
 
 
@@ -572,7 +700,7 @@
 ; AVP: User-Equipment-Info-EUI64
 ; Within: User-Equipment-Info-Extension
 ; Section: 8.52
-"Exactly one AVP MUST be included inside the User-Equipment-Info-Extension AVP."
+> Exactly one AVP MUST be included inside the User-Equipment-Info-Extension AVP.
     excludes User-Equipment-Info-ModifiedEUI64 or User-Equipment-Info-IMEI
 
 
@@ -581,7 +709,7 @@
 ; AVP: User-Equipment-Info-ModifiedEUI64
 ; Within: User-Equipment-Info-Extension
 ; Section: 8.52
-"Exactly one AVP MUST be included inside the User-Equipment-Info-Extension AVP."
+> Exactly one AVP MUST be included inside the User-Equipment-Info-Extension AVP.
     excludes User-Equipment-Info-IMEI
 
 
@@ -591,7 +719,9 @@
 ; Id: user-equipment-info-imeisv-element
 ; AVP: User-Equipment-Info-IMEISV
 ; Section: 8.53
-"The User-Equipment-Info-IMEISV AVP contains the International Mobile Equipment Identifier and Software Version in the IMEISV format according to 3GPP TS 23.003 [TGPPIMEI]."
+> The User-Equipment-Info-IMEISV AVP contains the International Mobile Equipment
+> Identifier and Software Version in the IMEISV format according to 3GPP TS
+> 23.003 [TGPPIMEI].
     encoding element TS23.003 6.2.2 "IMEISV"
 
 
@@ -599,7 +729,8 @@
 ; Id: user-equipment-info-mac-element
 ; AVP: User-Equipment-Info-MAC
 ; Section: 8.54
-"The User-Equipment-Info-MAC AVP contains the 48-bit MAC address; the MAC address is formatted as described in Section 4.1.7.8 of [RFC5777]."
+> The User-Equipment-Info-MAC AVP contains the 48-bit MAC address; the MAC
+> address is formatted as described in Section 4.1.7.8 of [RFC5777].
     encoding element RFC5777 4.1.7.8 "MAC-Address"
 
 
@@ -607,7 +738,8 @@
 ; Id: user-equipment-info-eui64-length
 ; AVP: User-Equipment-Info-EUI64
 ; Section: 8.55
-"The User-Equipment-Info-EUI64 AVP contains the 64-bit identifier used to identify the hardware instance of the product, as defined in [EUI64]."
+> The User-Equipment-Info-EUI64 AVP contains the 64-bit identifier used to
+> identify the hardware instance of the product, as defined in [EUI64].
     length 8 octets
 
 
@@ -615,7 +747,10 @@
 ; Id: user-equipment-info-modified-eui64-element
 ; AVP: User-Equipment-Info-ModifiedEUI64
 ; Section: 8.56
-"These identifiers can be converted to modified EUI-64 format as described in [RFC4291] or by using some other methods referred to in the service-specific documentation. The User-Equipment-Info-ModifiedEUI64 AVP contains such identifiers."
+> These identifiers can be converted to modified EUI-64 format as described in
+> [RFC4291] or by using some other methods referred to in the service-specific
+> documentation. The User-Equipment-Info-ModifiedEUI64 AVP contains such
+> identifiers.
     encoding element RFC4291 2.5.1 "Modified EUI-64"
 
 
@@ -625,7 +760,8 @@
 ; Id: user-equipment-info-imei-element
 ; AVP: User-Equipment-Info-IMEI
 ; Section: 8.57
-"The User-Equipment-Info-IMEI AVP contains the International Mobile Equipment Identifier in the IMEI format according to 3GPP TS 23.003 [TGPPIMEI]."
+> The User-Equipment-Info-IMEI AVP contains the International Mobile Equipment
+> Identifier in the IMEI format according to 3GPP TS 23.003 [TGPPIMEI].
     encoding element TS23.003 6.2.1 "IMEI"
 
 
@@ -638,11 +774,15 @@
 ; Id: subscription-id-extension-one-identifier
 ; AVP: Subscription-Id-Extension
 ; Section: 8.58
-"The Subscription-Id-Extension group AVP MUST include an AVP holding the subscription identifier."
+> The Subscription-Id-Extension group AVP MUST include an AVP holding the
+> subscription identifier.
     text-only
-"If full backward compatibility with [RFC4006] is required, then the Subscription-Id AVP MUST be used to indicate identifier types enumerated in the Subscription-Id-Type AVP, whereas the Subscription-Id-Extension AVP MUST be used only for newly defined identifier types."
+> If full backward compatibility with [RFC4006] is required, then the
+> Subscription-Id AVP MUST be used to indicate identifier types enumerated in
+> the Subscription-Id-Type AVP, whereas the Subscription-Id-Extension AVP MUST
+> be used only for newly defined identifier types.
     text-only
-"Exactly one sub-AVP MUST be included inside the Subscription-Id-Extension AVP."
+> Exactly one sub-AVP MUST be included inside the Subscription-Id-Extension AVP.
     members at-most-one Subscription-Id-E164 Subscription-Id-IMSI Subscription-Id-SIP-URI Subscription-Id-NAI Subscription-Id-Private
 
 
@@ -651,7 +791,9 @@
 ; Id: subscription-id-e164-format
 ; AVP: Subscription-Id-E164
 ; Section: 8.59
-"The Subscription-Id-E164 AVP contains the international E.164 format (e.g., MSISDN), according to the ITU-T E.164 numbering plan defined in [E164] and [CE164]."
+> The Subscription-Id-E164 AVP contains the international E.164 format (e.g.,
+> MSISDN), according to the ITU-T E.164 numbering plan defined in [E164] and
+> [CE164].
     text-only
 
 
@@ -659,7 +801,8 @@
 ; Id: subscription-id-imsi-format
 ; AVP: Subscription-Id-IMSI
 ; Section: 8.60
-"The Subscription-Id-IMSI AVP contains the IMSI format, according to the ITU-T E.212 identification plan as defined in [E212] and [CE212]."
+> The Subscription-Id-IMSI AVP contains the IMSI format, according to the ITU-T
+> E.212 identification plan as defined in [E212] and [CE212].
     text-only
 
 
@@ -667,7 +810,8 @@
 ; Id: subscription-id-sip-uri-format
 ; AVP: Subscription-Id-SIP-URI
 ; Section: 8.61
-"The Subscription-Id-SIP-URI AVP contains the identifier in the form of a SIP URI, as defined in [RFC3261]."
+> The Subscription-Id-SIP-URI AVP contains the identifier in the form of a SIP
+> URI, as defined in [RFC3261].
     text-only
 
 
@@ -675,7 +819,8 @@
 ; Id: subscription-id-nai-format
 ; AVP: Subscription-Id-NAI
 ; Section: 8.62
-"The Subscription-Id-NAI AVP contains the identifier in the form of a Network Access Identifier, as defined in [RFC7542]."
+> The Subscription-Id-NAI AVP contains the identifier in the form of a Network
+> Access Identifier, as defined in [RFC7542].
     text-only
 
 
@@ -684,7 +829,8 @@
 ; AVP: Redirect-Server-Extension
 ; Within: QoS-Final-Unit-Indication
 ; Section: 8.64
-"It MUST be present inside the QoS-Final-Unit-Indication AVP when the Final-Unit-Action AVP is set to REDIRECT."
+> It MUST be present inside the QoS-Final-Unit-Indication AVP when the
+> Final-Unit-Action AVP is set to REDIRECT.
     present-if Final-Unit-Action = REDIRECT
 
 
@@ -693,7 +839,7 @@
 ; Id: redirect-server-extension-exactly-one
 ; AVP: Redirect-Server-Extension
 ; Section: 8.64
-"Exactly one AVP MUST be included inside the Redirect-Server-Extension AVP."
+> Exactly one AVP MUST be included inside the Redirect-Server-Extension AVP.
     members at-most-one Redirect-Address-IPAddress Redirect-Address-URL Redirect-Address-SIP-URI
 
 
@@ -701,7 +847,9 @@
 ; Id: redirect-address-ip-address-family
 ; AVP: Redirect-Address-IPAddress
 ; Section: 8.65
-"The Redirect-Address-IPAddress AVP (AVP Code 666) is of type Address and defines the IPv4 or IPv6 address of the redirect server with which the end user is to be connected when the account cannot cover the service cost."
+> The Redirect-Address-IPAddress AVP (AVP Code 666) is of type Address and
+> defines the IPv4 or IPv6 address of the redirect server with which the end
+> user is to be connected when the account cannot cover the service cost.
     encoding ip-address
 
 
@@ -710,7 +858,8 @@
 ; Id: redirect-address-url-format
 ; AVP: Redirect-Address-URL
 ; Section: 8.66
-"The address type is in the form of a Uniform Resource Locator, as defined in [RFC3986]."
+> The address type is in the form of a Uniform Resource Locator, as defined in
+> [RFC3986].
     text-only
 
 
@@ -718,7 +867,8 @@
 ; Id: redirect-address-sip-uri-format
 ; AVP: Redirect-Address-SIP-URI
 ; Section: 8.67
-"The address type is in the form of a SIP Uniform Resource Identifier, as defined in [RFC3261]."
+> The address type is in the form of a SIP Uniform Resource Identifier, as
+> defined in [RFC3261].
     text-only
 
 
@@ -728,7 +878,8 @@
 ; Id: qos-final-unit-indication-terminate
 ; AVP: QoS-Final-Unit-Indication
 ; Section: 8.68
-"If the Final-Unit-Action AVP is set to TERMINATE, the QoS-Final-Unit-Indication group AVP MUST NOT contain any other AVPs."
+> If the Final-Unit-Action AVP is set to TERMINATE, the
+> QoS-Final-Unit-Indication group AVP MUST NOT contain any other AVPs.
     members only Final-Unit-Action if QoS-Final-Unit-Indication/Final-Unit-Action = TERMINATE
 
 
@@ -737,7 +888,8 @@
 ; AVP: Redirect-Server-Extension
 ; Within: QoS-Final-Unit-Indication
 ; Section: 8.68
-"If the Final-Unit-Action AVP is set to REDIRECT, then the Redirect-Server-Extension AVP MUST be present."
+> If the Final-Unit-Action AVP is set to REDIRECT, then the
+> Redirect-Server-Extension AVP MUST be present.
     present-if Final-Unit-Action = REDIRECT
 
 
@@ -747,7 +899,8 @@
 ; AVP: Filter-Rule
 ; Within: QoS-Final-Unit-Indication
 ; Section: 8.68
-"If the Final-Unit-Action AVP is set to RESTRICT_ACCESS, either the Filter-Rule AVP or the Filter-Id AVP SHOULD be present."
+> If the Final-Unit-Action AVP is set to RESTRICT_ACCESS, either the Filter-Rule
+> AVP or the Filter-Id AVP SHOULD be present.
     text-only
 
 
@@ -759,9 +912,12 @@
 ; AVP: Failed-AVP
 ; Messages: answers
 ; Section: 9.2
-"The Failed-AVP AVP MUST be included and contain (1) a copy of the entire AVP or AVPs that could not be processed successfully or (2) an example of the missing AVP, complete with the Vendor-Id if applicable."
+> The Failed-AVP AVP MUST be included and contain (1) a copy of the entire AVP
+> or AVPs that could not be processed successfully or (2) an example of the
+> missing AVP, complete with the Vendor-Id if applicable.
     present-if Result-Code = DIAMETER_RATING_FAILED
-"The value field of the missing AVP should be of correct minimum length and contain zeros."
+> The value field of the missing AVP should be of correct minimum length and
+> contain zeros.
     text-only
 
 
@@ -772,8 +928,9 @@
 ; AVP: CC-Session-Failover
 ; Command: Credit-Control-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"CC-Session-Failover | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> CC-Session-Failover | 0 | 0-1 |
     absent
 
 
@@ -782,8 +939,9 @@
 ; AVP: Check-Balance-Result
 ; Command: Credit-Control-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Check-Balance-Result | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Check-Balance-Result | 0 | 0-1 |
     absent
 
 
@@ -792,8 +950,9 @@
 ; AVP: Cost-Information
 ; Command: Credit-Control-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Cost-Information | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Cost-Information | 0 | 0-1 |
     absent
 
 
@@ -802,8 +961,9 @@
 ; AVP: Credit-Control-Failure-Handling
 ; Command: Credit-Control-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Credit-Control-Failure-Handling | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Credit-Control-Failure-Handling | 0 | 0-1 |
     absent
 
 
@@ -812,8 +972,9 @@
 ; AVP: Direct-Debiting-Failure-Handling
 ; Command: Credit-Control-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Direct-Debiting-Failure-Handling | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Direct-Debiting-Failure-Handling | 0 | 0-1 |
     absent
 
 
@@ -822,8 +983,9 @@
 ; AVP: Failed-AVP
 ; Command: Credit-Control-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Failed-AVP | 0 | 0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Failed-AVP | 0 | 0+ |
     absent
 
 
@@ -832,8 +994,9 @@
 ; AVP: Final-Unit-Indication
 ; Command: Credit-Control-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Final-Unit-Indication | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Final-Unit-Indication | 0 | 0-1 |
     absent
 
 
@@ -842,8 +1005,9 @@
 ; AVP: QoS-Final-Unit-Indication
 ; Command: Credit-Control-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"QoS-Final-Unit-Indication | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> QoS-Final-Unit-Indication | 0 | 0-1 |
     absent
 
 
@@ -852,8 +1016,9 @@
 ; AVP: Granted-Service-Unit
 ; Command: Credit-Control-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Granted-Service-Unit | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Granted-Service-Unit | 0 | 0-1 |
     absent
 
 
@@ -862,8 +1027,9 @@
 ; AVP: Redirect-Host
 ; Command: Credit-Control-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Redirect-Host | 0 | 0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Redirect-Host | 0 | 0+ |
     absent
 
 
@@ -872,8 +1038,9 @@
 ; AVP: Redirect-Host-Usage
 ; Command: Credit-Control-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Redirect-Host-Usage | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Redirect-Host-Usage | 0 | 0-1 |
     absent
 
 
@@ -882,8 +1049,9 @@
 ; AVP: Redirect-Max-Cache-Time
 ; Command: Credit-Control-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Redirect-Max-Cache-Time | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Redirect-Max-Cache-Time | 0 | 0-1 |
     absent
 
 
@@ -892,8 +1060,9 @@
 ; AVP: Result-Code
 ; Command: Credit-Control-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Result-Code | 0 | 1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Result-Code | 0 | 1 |
     absent
 
 
@@ -902,8 +1071,9 @@
 ; AVP: Validity-Time
 ; Command: Credit-Control-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Validity-Time | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Validity-Time | 0 | 0-1 |
     absent
 
 
@@ -914,8 +1084,9 @@
 ; AVP: CC-Correlation-Id
 ; Command: Credit-Control-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"CC-Correlation-Id | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> CC-Correlation-Id | 0-1 | 0 |
     absent
 
 
@@ -924,8 +1095,9 @@
 ; AVP: Destination-Host
 ; Command: Credit-Control-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Destination-Host | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Destination-Host | 0-1 | 0 |
     absent
 
 
@@ -934,8 +1106,9 @@
 ; AVP: Destination-Realm
 ; Command: Credit-Control-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Destination-Realm | 1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Destination-Realm | 1 | 0 |
     absent
 
 
@@ -944,8 +1117,9 @@
 ; AVP: Multiple-Services-Indicator
 ; Command: Credit-Control-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Multiple-Services-Indicator | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Multiple-Services-Indicator | 0-1 | 0 |
     absent
 
 
@@ -954,8 +1128,9 @@
 ; AVP: Requested-Action
 ; Command: Credit-Control-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Requested-Action | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Requested-Action | 0-1 | 0 |
     absent
 
 
@@ -964,8 +1139,9 @@
 ; AVP: Requested-Service-Unit
 ; Command: Credit-Control-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Requested-Service-Unit | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Requested-Service-Unit | 0-1 | 0 |
     absent
 
 
@@ -974,8 +1150,9 @@
 ; AVP: Service-Context-Id
 ; Command: Credit-Control-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Service-Context-Id | 1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Service-Context-Id | 1 | 0 |
     absent
 
 
@@ -984,8 +1161,9 @@
 ; AVP: Service-Identifier
 ; Command: Credit-Control-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Service-Identifier | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Service-Identifier | 0-1 | 0 |
     absent
 
 
@@ -994,8 +1172,9 @@
 ; AVP: Service-Parameter-Info
 ; Command: Credit-Control-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Service-Parameter-Info | 0+ | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Service-Parameter-Info | 0+ | 0 |
     absent
 
 
@@ -1004,8 +1183,9 @@
 ; AVP: Subscription-Id
 ; Command: Credit-Control-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Subscription-Id | 0+ | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Subscription-Id | 0+ | 0 |
     absent
 
 
@@ -1014,8 +1194,9 @@
 ; AVP: Subscription-Id-Extension
 ; Command: Credit-Control-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Subscription-Id-Extension | 0+ | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Subscription-Id-Extension | 0+ | 0 |
     absent
 
 
@@ -1024,8 +1205,9 @@
 ; AVP: Termination-Cause
 ; Command: Credit-Control-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Termination-Cause | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Termination-Cause | 0-1 | 0 |
     absent
 
 
@@ -1034,8 +1216,9 @@
 ; AVP: User-Equipment-Info
 ; Command: Credit-Control-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"User-Equipment-Info | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> User-Equipment-Info | 0-1 | 0 |
     absent
 
 
@@ -1044,8 +1227,9 @@
 ; AVP: User-Equipment-Info-Extension
 ; Command: Credit-Control-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"User-Equipment-Info-Extension | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> User-Equipment-Info-Extension | 0-1 | 0 |
     absent
 
 
@@ -1054,6 +1238,7 @@
 ; AVP: Used-Service-Unit
 ; Command: Credit-Control-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Used-Service-Unit | 0+ | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Used-Service-Unit | 0+ | 0 |
     absent

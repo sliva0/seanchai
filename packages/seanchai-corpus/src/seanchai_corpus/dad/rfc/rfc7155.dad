@@ -18,8 +18,10 @@
 ; Command: AA-Request
 ; Section: 1.5
 ; Page: 8
-"When used in this application, the Auth-Application-Id AVP MUST be set to the value one (1) in the following messages"
-"o AA-Request (Section 3.1)"
+> When used in this application, the Auth-Application-Id AVP MUST be set to the
+> value one (1) in the following messages
+>
+> o AA-Request (Section 3.1)
     range 1
 
 
@@ -28,8 +30,10 @@
 ; Command: Re-Auth-Request
 ; Section: 1.5
 ; Page: 8
-"When used in this application, the Auth-Application-Id AVP MUST be set to the value one (1) in the following messages"
-"o Re-Auth-Request(Section 3.3)"
+> When used in this application, the Auth-Application-Id AVP MUST be set to the
+> value one (1) in the following messages
+>
+> o Re-Auth-Request(Section 3.3)
     range 1
 
 
@@ -38,8 +42,10 @@
 ; Command: Session-Termination-Request
 ; Section: 1.5
 ; Page: 8
-"When used in this application, the Auth-Application-Id AVP MUST be set to the value one (1) in the following messages"
-"o Session-Termination-Request (Section 3.5)"
+> When used in this application, the Auth-Application-Id AVP MUST be set to the
+> value one (1) in the following messages
+>
+> o Session-Termination-Request (Section 3.5)
     range 1
 
 
@@ -48,8 +54,10 @@
 ; Command: Abort-Session-Request
 ; Section: 1.5
 ; Page: 8
-"When used in this application, the Auth-Application-Id AVP MUST be set to the value one (1) in the following messages"
-"o Abort-Session-Request (Section 3.7)"
+> When used in this application, the Auth-Application-Id AVP MUST be set to the
+> value one (1) in the following messages
+>
+> o Abort-Session-Request (Section 3.7)
     range 1
 
 
@@ -58,7 +66,10 @@
 ; Command: Accounting-Request
 ; Section: 1.6
 ; Page: 8
-"It is RECOMMENDED that the coupled accounting model (RFC 6733, Section 9.3) be used with this application; therefore, the value of the Acct-Application-Id AVP in the Accounting-Request (Section 3.9) and Accounting-Answer (Section 3.10) messages SHOULD be set to one (1)."
+> It is RECOMMENDED that the coupled accounting model (RFC 6733, Section 9.3) be
+> used with this application; therefore, the value of the Acct-Application-Id
+> AVP in the Accounting-Request (Section 3.9) and Accounting-Answer (Section
+> 3.10) messages SHOULD be set to one (1).
     text-only
 
 
@@ -67,7 +78,10 @@
 ; Command: Accounting-Answer
 ; Section: 1.6
 ; Page: 8
-"It is RECOMMENDED that the coupled accounting model (RFC 6733, Section 9.3) be used with this application; therefore, the value of the Acct-Application-Id AVP in the Accounting-Request (Section 3.9) and Accounting-Answer (Section 3.10) messages SHOULD be set to one (1)."
+> It is RECOMMENDED that the coupled accounting model (RFC 6733, Section 9.3) be
+> used with this application; therefore, the value of the Acct-Application-Id
+> AVP in the Accounting-Request (Section 3.9) and Accounting-Answer (Section
+> 3.10) messages SHOULD be set to one (1).
     text-only
 
 
@@ -133,7 +147,9 @@
 ; Command: AA-Request
 ; Section: 3.1
 ; Page: 11
-"A subsequent AAR message SHOULD be sent, with the User-Password AVP that includes the user's response to the prompt and MUST include any State AVPs that were present in the AAA message."
+> A subsequent AAR message SHOULD be sent, with the User-Password AVP that
+> includes the user's response to the prompt and MUST include any State AVPs
+> that were present in the AAA message.
     text-only
 
 
@@ -513,7 +529,7 @@
 ; Command: Accounting-Answer
 ; Section: 3.10
 ; Page: 22
-"The Accounting-Answer command contains the same Session-Id as the Request."
+> The Accounting-Answer command contains the same Session-Id as the Request.
     equals request/Session-Id
 
 
@@ -521,7 +537,7 @@
 ; AVP: QoS-Filter-Rule
 ; Section: 4.1.1
 ; Page: 23
-"QoSFilterRule filters MUST follow the following format:"
+> QoSFilterRule filters MUST follow the following format:
     text-only
 
 
@@ -688,7 +704,7 @@ NAS-Port-Type ::= < Enumerated AVP header: 61 >
 ; AVP: Originating-Line-Info
 ; Section: 4.2.8
 ; Page: 27
-"The Value field contains two octets (00 - 99)."
+> The Value field contains two octets (00 - 99).
     length 2 octets
 
 
@@ -696,7 +712,8 @@ NAS-Port-Type ::= < Enumerated AVP header: 61 >
 ; AVP: User-Password
 ; Section: 4.3.1
 ; Page: 29
-"The clear-text password (prior to encryption) MUST NOT be longer than 128 bytes in length."
+> The clear-text password (prior to encryption) MUST NOT be longer than 128
+> bytes in length.
     length *..128 octets
 
 
@@ -726,7 +743,8 @@ CHAP-Auth ::= < AVP header: 402 >
 ; Command: AA-Request
 ; Section: 4.3.4
 ; Page: 29
-"If the CHAP-Auth AVP is found in a message, the CHAP-Challenge AVP (Section 4.3.8) MUST be present as well."
+> If the CHAP-Auth AVP is found in a message, the CHAP-Challenge AVP (Section
+> 4.3.8) MUST be present as well.
     requires CHAP-Challenge
 
 
@@ -743,7 +761,8 @@ CHAP-Algorithm ::= < Enumerated AVP header: 403 >
 ; Within: CHAP-Auth
 ; Section: 4.3.5
 ; Page: 30
-"This algorithm requires that the CHAP-Response AVP (Section 4.3.7) MUST be present in the CHAP-Auth AVP (Section 4.3.4)."
+> This algorithm requires that the CHAP-Response AVP (Section 4.3.7) MUST be
+> present in the CHAP-Auth AVP (Section 4.3.4).
     present-if CHAP-Algorithm = "CHAP with MD5"
 
 
@@ -751,7 +770,8 @@ CHAP-Algorithm ::= < Enumerated AVP header: 403 >
 ; AVP: CHAP-Ident
 ; Section: 4.3.6
 ; Page: 30
-"The CHAP-Ident AVP (AVP Code 404) is of type OctetString and contains the 1 octet CHAP Identifier used in the computation of the CHAP response [RFC1994]."
+> The CHAP-Ident AVP (AVP Code 404) is of type OctetString and contains the 1
+> octet CHAP Identifier used in the computation of the CHAP response [RFC1994].
     length 1 octets
 
 
@@ -759,7 +779,9 @@ CHAP-Algorithm ::= < Enumerated AVP header: 403 >
 ; AVP: CHAP-Response
 ; Section: 4.3.7
 ; Page: 30
-"The CHAP-Response AVP (AVP Code 405) is of type OctetString and contains the 16-octet authentication data provided by the user in response to the CHAP challenge [RFC1994]."
+> The CHAP-Response AVP (AVP Code 405) is of type OctetString and contains the
+> 16-octet authentication data provided by the user in response to the CHAP
+> challenge [RFC1994].
     length 16 octets
 
 
@@ -768,9 +790,12 @@ CHAP-Algorithm ::= < Enumerated AVP header: 403 >
 ; Command: AA-Request
 ; Section: 4.3.9
 ; Page: 30
-"The ARAP-Password AVP (AVP Code 70) is of type OctetString and is only present when the Framed-Protocol AVP (Section 4.4.10.1) is included in the message and is set to ARAP."
+> The ARAP-Password AVP (AVP Code 70) is of type OctetString and is only present
+> when the Framed-Protocol AVP (Section 4.4.10.1) is included in the message and
+> is set to ARAP.
     requires Framed-Protocol = "AppleTalk Remote Access Protocol (ARAP)"
-"This AVP MUST NOT be present if either the User-Password or the CHAP-Auth AVP is present."
+> This AVP MUST NOT be present if either the User-Password or the CHAP-Auth AVP
+> is present.
     excludes User-Password or CHAP-Auth
 
 
@@ -779,7 +804,9 @@ CHAP-Algorithm ::= < Enumerated AVP header: 403 >
 ; Command: AA-Answer
 ; Section: 4.3.10
 ; Page: 31
-"The ARAP-Challenge-Response AVP (AVP Code 84) is of type OctetString and is only present when the Framed-Protocol AVP (Section 4.4.10.1) is included in the message and is set to ARAP."
+> The ARAP-Challenge-Response AVP (AVP Code 84) is of type OctetString and is
+> only present when the Framed-Protocol AVP (Section 4.4.10.1) is included in
+> the message and is set to ARAP.
     requires Framed-Protocol = "AppleTalk Remote Access Protocol (ARAP)"
 
 
@@ -787,7 +814,7 @@ CHAP-Algorithm ::= < Enumerated AVP header: 403 >
 ; AVP: ARAP-Challenge-Response
 ; Section: 4.3.10
 ; Page: 31
-"This AVP contains an 8-octet response to the dial-in client's challenge."
+> This AVP contains an 8-octet response to the dial-in client's challenge.
     length 8 octets
 
 
@@ -822,8 +849,11 @@ Service-Type ::= < Enumerated AVP header: 6 >
 ; AVP: QoS-Filter-Rule
 ; Section: 4.4.9
 ; Page: 35
-"If action is set to tag (Section 4.1.1), this option MUST be included in the rule."
-"The metering option provides Assured Forwarding, as defined in [RFC2597]. and MUST be present if the action is set to meter (Section 4.1.1)"
+> If action is set to tag (Section 4.1.1), this option MUST be included in the
+> rule.
+>
+> The metering option provides Assured Forwarding, as defined in [RFC2597]. and
+> MUST be present if the action is set to meter (Section 4.1.1)
     text-only
 
 
@@ -858,7 +888,7 @@ Framed-Routing ::= < Enumerated AVP header: 10 >
 ; AVP: Framed-MTU
 ; Section: 4.4.10.3
 ; Page: 37
-"The MTU value MUST be in the range from 64 to 65535."
+> The MTU value MUST be in the range from 64 to 65535.
     range 64..65535
 
 
@@ -878,7 +908,9 @@ Framed-Compression ::= < Enumerated AVP header: 13 >
 ; AVP: Framed-IP-Address
 ; Section: 4.4.10.5.1
 ; Page: 37
-"The Framed-IP-Address AVP (AVP Code 8) [RFC2865] is of type OctetString and contains an IPv4 address of the type specified in the attribute value to be configured for the user."
+> The Framed-IP-Address AVP (AVP Code 8) [RFC2865] is of type OctetString and
+> contains an IPv4 address of the type specified in the attribute value to be
+> configured for the user.
     length 4 octets
 
 
@@ -886,7 +918,9 @@ Framed-Compression ::= < Enumerated AVP header: 13 >
 ; AVP: Framed-IP-Netmask
 ; Section: 4.4.10.5.2
 ; Page: 37
-"The Framed-IP-Netmask AVP (AVP Code 9) is of type OctetString and contains the four octets of the IPv4 netmask to be configured for the user when the user is a router to a network."
+> The Framed-IP-Netmask AVP (AVP Code 9) is of type OctetString and contains the
+> four octets of the IPv4 netmask to be configured for the user when the user is
+> a router to a network.
     length 4 octets
 
 
@@ -895,7 +929,8 @@ Framed-Compression ::= < Enumerated AVP header: 13 >
 ; Command: AA-Answer
 ; Section: 4.4.10.5.2
 ; Page: 37
-"This AVP MUST be present in a response if the request included this AVP with a value of 0xFFFFFFFF."
+> This AVP MUST be present in a response if the request included this AVP with a
+> value of 0xFFFFFFFF.
     text-only
 
 
@@ -903,7 +938,9 @@ Framed-Compression ::= < Enumerated AVP header: 13 >
 ; AVP: Framed-Route
 ; Section: 4.4.10.5.3
 ; Page: 38
-"The string MUST contain a destination prefix in dotted quad form optionally followed by a slash and a decimal-length specifier stating how many high-order bits of the prefix should be used."
+> The string MUST contain a destination prefix in dotted quad form optionally
+> followed by a slash and a decimal-length specifier stating how many high-order
+> bits of the prefix should be used.
     text-only
 
 
@@ -911,7 +948,9 @@ Framed-Compression ::= < Enumerated AVP header: 13 >
 ; AVP: Framed-IPv6-Route
 ; Section: 4.4.10.5.7
 ; Page: 39
-"The string MUST contain an IPv6 address prefix followed by a slash and a decimal-length specifier stating how many high-order bits of the prefix should be used."
+> The string MUST contain an IPv6 address prefix followed by a slash and a
+> decimal-length specifier stating how many high-order bits of the prefix should
+> be used.
     text-only
 
 
@@ -919,7 +958,7 @@ Framed-Compression ::= < Enumerated AVP header: 13 >
 ; AVP: Framed-Appletalk-Link
 ; Section: 4.4.10.7.1
 ; Page: 40
-"Despite the size of the field, values range from 0 to 65,535."
+> Despite the size of the field, values range from 0 to 65,535.
     range 0..65535
 
 
@@ -927,7 +966,7 @@ Framed-Compression ::= < Enumerated AVP header: 13 >
 ; AVP: Framed-Appletalk-Network
 ; Section: 4.4.10.7.2
 ; Page: 40
-"Despite the size of the field, values range from 0 to 65,535."
+> Despite the size of the field, values range from 0 to 65,535.
     range 0..65535
 
 
@@ -963,7 +1002,7 @@ Login-Service ::= < Enumerated AVP header: 15 >
 ; AVP: Login-TCP-Port
 ; Section: 4.4.11.4.1
 ; Page: 42
-"The value MUST NOT be greater than 65,535."
+> The value MUST NOT be greater than 65,535.
     range 0..65535
 
 
@@ -972,7 +1011,8 @@ Login-Service ::= < Enumerated AVP header: 15 >
 ; Command: AA-Answer
 ; Section: 4.4.11.5.1
 ; Page: 43
-"This AVP MUST only be present in the response if the Login-Service AVP states that LAT is desired."
+> This AVP MUST only be present in the response if the Login-Service AVP states
+> that LAT is desired.
     requires Login-Service = LAT
 
 
@@ -981,7 +1021,8 @@ Login-Service ::= < Enumerated AVP header: 15 >
 ; Command: AA-Answer
 ; Section: 4.4.11.5.2
 ; Page: 43
-"This AVP MUST only be present in a response if the Login-Service-Type AVP is set to LAT."
+> This AVP MUST only be present in a response if the Login-Service-Type AVP is
+> set to LAT.
     requires Login-Service = LAT
 
 
@@ -990,7 +1031,8 @@ Login-Service ::= < Enumerated AVP header: 15 >
 ; Command: AA-Answer
 ; Section: 4.4.11.5.3
 ; Page: 44
-"This AVP MUST only be present in a response if the Login-Service-Type AVP is set to LAT."
+> This AVP MUST only be present in a response if the Login-Service-Type AVP is
+> set to LAT.
     requires Login-Service = LAT
 
 
@@ -999,7 +1041,8 @@ Login-Service ::= < Enumerated AVP header: 15 >
 ; Command: AA-Answer
 ; Section: 4.4.11.5.4
 ; Page: 44
-"This AVP MUST only be present in a response if the Login-Service-Type AVP is set to LAT."
+> This AVP MUST only be present in a response if the Login-Service-Type AVP is
+> set to LAT.
     requires Login-Service = LAT
 
 
@@ -1068,8 +1111,13 @@ Tunnel-Medium-Type ::= < Enumerated AVP header: 65 >
 ; AVP: Tunnel-Client-Endpoint
 ; Section: 4.5.4
 ; Page: 46
-"If Tunnel-Medium-Type is IPv6 (2), then this string is either the FQDN of the tunnel client machine or a text representation of the address in either the preferred or alternate form [RFC3516]."
-"If Tunnel-Medium-Type is neither IPv4 nor IPv6, then this string is a tag referring to configuration data local to the Diameter client that describes the interface or medium-specific client address to use."
+> If Tunnel-Medium-Type is IPv6 (2), then this string is either the FQDN of the
+> tunnel client machine or a text representation of the address in either the
+> preferred or alternate form [RFC3516].
+>
+> If Tunnel-Medium-Type is neither IPv4 nor IPv6, then this string is a tag
+> referring to configuration data local to the Diameter client that describes
+> the interface or medium-specific client address to use.
     text-only
 
 
@@ -1077,8 +1125,13 @@ Tunnel-Medium-Type ::= < Enumerated AVP header: 65 >
 ; AVP: Tunnel-Server-Endpoint
 ; Section: 4.5.5
 ; Page: 47
-"If Tunnel-Medium-Type is IPv6 (2), then this string is either the FQDN of the tunnel server machine, or a text representation of the address in either the preferred or alternate form [RFC3516]."
-"If Tunnel-Medium-Type is not IPv4 or IPv6, this string is a tag referring to configuration data local to the Diameter client that describes the interface or medium-specific server address to use."
+> If Tunnel-Medium-Type is IPv6 (2), then this string is either the FQDN of the
+> tunnel server machine, or a text representation of the address in either the
+> preferred or alternate form [RFC3516].
+>
+> If Tunnel-Medium-Type is not IPv4 or IPv6, this string is a tag referring to
+> configuration data local to the Diameter client that describes the interface
+> or medium-specific server address to use.
     text-only
 
 
@@ -1087,7 +1140,8 @@ Tunnel-Medium-Type ::= < Enumerated AVP header: 65 >
 ; Within: Tunneling
 ; Section: 4.5.10
 ; Page: 50
-"This AVP MUST be present in the authorization response if an authentication name other than the default is desired."
+> This AVP MUST be present in the authorization response if an authentication
+> name other than the default is desired.
     text-only
 
 
@@ -1096,7 +1150,8 @@ Tunnel-Medium-Type ::= < Enumerated AVP header: 65 >
 ; Within: Tunneling
 ; Section: 4.5.11
 ; Page: 50
-"This AVP MUST be present in the authorization response if an authentication name other than the default is desired."
+> This AVP MUST be present in the authorization response if an authentication
+> name other than the default is desired.
     text-only
 
 
@@ -1105,7 +1160,8 @@ Tunnel-Medium-Type ::= < Enumerated AVP header: 65 >
 ; Command: Accounting-Request
 ; Section: 4.6.1
 ; Page: 52
-"It can only be present in ACR messages with an Accounting-Record-Type [RFC6733] of INTERIM_RECORD or STOP_RECORD."
+> It can only be present in ACR messages with an Accounting-Record-Type
+> [RFC6733] of INTERIM_RECORD or STOP_RECORD.
     requires Accounting-Record-Type in INTERIM_RECORD, STOP_RECORD
 
 
@@ -1114,7 +1170,8 @@ Tunnel-Medium-Type ::= < Enumerated AVP header: 65 >
 ; Command: Accounting-Request
 ; Section: 4.6.2
 ; Page: 52
-"It can only be present in ACR messages with an Accounting-Record-Type of INTERIM_RECORD or STOP_RECORD."
+> It can only be present in ACR messages with an Accounting-Record-Type of
+> INTERIM_RECORD or STOP_RECORD.
     requires Accounting-Record-Type in INTERIM_RECORD, STOP_RECORD
 
 
@@ -1123,7 +1180,8 @@ Tunnel-Medium-Type ::= < Enumerated AVP header: 65 >
 ; Command: Accounting-Request
 ; Section: 4.6.3
 ; Page: 52
-"It can only be present in ACR messages with an Accounting-Record-Type of INTERIM_RECORD or STOP_RECORD."
+> It can only be present in ACR messages with an Accounting-Record-Type of
+> INTERIM_RECORD or STOP_RECORD.
     requires Accounting-Record-Type in INTERIM_RECORD, STOP_RECORD
 
 
@@ -1132,7 +1190,8 @@ Tunnel-Medium-Type ::= < Enumerated AVP header: 65 >
 ; Command: Accounting-Request
 ; Section: 4.6.4
 ; Page: 53
-"It can only be present in ACR messages with an Accounting-Record-Type of INTERIM_RECORD or STOP_RECORD."
+> It can only be present in ACR messages with an Accounting-Record-Type of
+> INTERIM_RECORD or STOP_RECORD.
     requires Accounting-Record-Type in INTERIM_RECORD, STOP_RECORD
 
 
@@ -1141,7 +1200,8 @@ Tunnel-Medium-Type ::= < Enumerated AVP header: 65 >
 ; Command: Accounting-Request
 ; Section: 4.6.5
 ; Page: 53
-"It can only be present in ACR messages with an Accounting-Record-Type of INTERIM_RECORD or STOP_RECORD."
+> It can only be present in ACR messages with an Accounting-Record-Type of
+> INTERIM_RECORD or STOP_RECORD.
     requires Accounting-Record-Type in INTERIM_RECORD, STOP_RECORD
 
 
@@ -1175,8 +1235,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Request
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"Acct-Interim-Interval | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Acct-Interim-Interval | 0 | 0-1 |
     absent
 
 
@@ -1185,8 +1246,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Request
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"ARAP-Challenge-Response | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> ARAP-Challenge-Response | 0 | 0-1 |
     absent
 
 
@@ -1195,8 +1257,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Request
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"ARAP-Features | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> ARAP-Features | 0 | 0-1 |
     absent
 
 
@@ -1205,8 +1268,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Request
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"ARAP-Zone-Access | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> ARAP-Zone-Access | 0 | 0-1 |
     absent
 
 
@@ -1215,8 +1279,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Request
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"Callback-Id | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Callback-Id | 0 | 0-1 |
     absent
 
 
@@ -1225,8 +1290,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Request
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"Class | 0 | 0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Class | 0 | 0+ |
     absent
 
 
@@ -1235,8 +1301,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Request
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"Configuration-Token | 0 | 0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Configuration-Token | 0 | 0+ |
     absent
 
 
@@ -1245,8 +1312,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Request
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"Error-Message | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Error-Message | 0 | 0-1 |
     absent
 
 
@@ -1255,8 +1323,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Request
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"Error-Reporting-Host | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Error-Reporting-Host | 0 | 0-1 |
     absent
 
 
@@ -1265,8 +1334,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Request
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"Filter-Id | 0 | 0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Filter-Id | 0 | 0+ |
     absent
 
 
@@ -1275,8 +1345,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Request
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"Framed-Appletalk-Link | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Framed-Appletalk-Link | 0 | 0-1 |
     absent
 
 
@@ -1285,8 +1356,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Request
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"Framed-Appletalk-Network | 0 | 0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Framed-Appletalk-Network | 0 | 0+ |
     absent
 
 
@@ -1295,8 +1367,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Request
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"Framed-Appletalk-Zone | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Framed-Appletalk-Zone | 0 | 0-1 |
     absent
 
 
@@ -1305,8 +1378,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Request
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"Framed-IPv6-Pool | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Framed-IPv6-Pool | 0 | 0-1 |
     absent
 
 
@@ -1315,8 +1389,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Request
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"Framed-IPv6-Route | 0 | 0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Framed-IPv6-Route | 0 | 0+ |
     absent
 
 
@@ -1325,8 +1400,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Request
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"Framed-IPX-Network | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Framed-IPX-Network | 0 | 0-1 |
     absent
 
 
@@ -1335,8 +1411,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Request
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"Framed-Pool | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Framed-Pool | 0 | 0-1 |
     absent
 
 
@@ -1345,8 +1422,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Request
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"Framed-Route | 0 | 0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Framed-Route | 0 | 0+ |
     absent
 
 
@@ -1355,8 +1433,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Request
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"Framed-Routing | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Framed-Routing | 0 | 0-1 |
     absent
 
 
@@ -1365,8 +1444,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Request
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"Idle-Timeout | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Idle-Timeout | 0 | 0-1 |
     absent
 
 
@@ -1375,8 +1455,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Request
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"Login-Service | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Login-Service | 0 | 0-1 |
     absent
 
 
@@ -1385,8 +1466,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Request
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"Login-TCP-Port | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Login-TCP-Port | 0 | 0-1 |
     absent
 
 
@@ -1395,8 +1477,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Request
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"Multi-Round-Time-Out | 0 | 0-1 | ------------------------------|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Multi-Round-Time-Out | 0 | 0-1 | ------------------------------|
     absent
 
 
@@ -1405,8 +1488,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Request
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"NAS-Filter-Rule | 0 | 0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> NAS-Filter-Rule | 0 | 0+ |
     absent
 
 
@@ -1415,8 +1499,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Request
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"Password-Retry | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Password-Retry | 0 | 0-1 |
     absent
 
 
@@ -1425,8 +1510,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Request
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"Prompt | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Prompt | 0 | 0-1 |
     absent
 
 
@@ -1435,8 +1521,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Request
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"QoS-Filter-Rule | 0 | 0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> QoS-Filter-Rule | 0 | 0+ |
     absent
 
 
@@ -1445,8 +1532,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Request
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"Re-Auth-Request-Type | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Re-Auth-Request-Type | 0 | 0-1 |
     absent
 
 
@@ -1455,8 +1543,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Request
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"Redirect-Host | 0 | 0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Redirect-Host | 0 | 0+ |
     absent
 
 
@@ -1465,8 +1554,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Request
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"Redirect-Host-Usage | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Redirect-Host-Usage | 0 | 0-1 |
     absent
 
 
@@ -1475,8 +1565,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Request
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"Redirect-Max-Cache-Time | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Redirect-Max-Cache-Time | 0 | 0-1 |
     absent
 
 
@@ -1485,8 +1576,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Request
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"Reply-Message | 0 | 0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Reply-Message | 0 | 0+ |
     absent
 
 
@@ -1495,8 +1587,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Request
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"Result-Code | 0 | 1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Result-Code | 0 | 1 |
     absent
 
 
@@ -1505,8 +1598,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Request
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"Session-Timeout | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Timeout | 0 | 0-1 |
     absent
 
 
@@ -1515,8 +1609,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Answer
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"ARAP-Password | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> ARAP-Password | 0-1 | 0 |
     absent
 
 
@@ -1525,8 +1620,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Answer
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"Called-Station-Id | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Called-Station-Id | 0-1 | 0 |
     absent
 
 
@@ -1535,8 +1631,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Answer
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"Calling-Station-Id | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Calling-Station-Id | 0-1 | 0 |
     absent
 
 
@@ -1545,8 +1642,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Answer
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"CHAP-Auth | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> CHAP-Auth | 0-1 | 0 |
     absent
 
 
@@ -1555,8 +1653,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Answer
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"CHAP-Challenge | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> CHAP-Challenge | 0-1 | 0 |
     absent
 
 
@@ -1565,8 +1664,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Answer
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"Connect-Info | 0+ | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Connect-Info | 0+ | 0 |
     absent
 
 
@@ -1575,8 +1675,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Answer
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"Destination-Host | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Destination-Host | 0-1 | 0 |
     absent
 
 
@@ -1585,8 +1686,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Answer
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"Destination-Realm | 1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Destination-Realm | 1 | 0 |
     absent
 
 
@@ -1595,8 +1697,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Answer
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"NAS-Identifier | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> NAS-Identifier | 0-1 | 0 |
     absent
 
 
@@ -1605,8 +1708,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Answer
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"NAS-IP-Address | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> NAS-IP-Address | 0-1 | 0 |
     absent
 
 
@@ -1615,8 +1719,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Answer
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"NAS-IPv6-Address | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> NAS-IPv6-Address | 0-1 | 0 |
     absent
 
 
@@ -1625,8 +1730,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Answer
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"NAS-Port | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> NAS-Port | 0-1 | 0 |
     absent
 
 
@@ -1635,8 +1741,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Answer
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"NAS-Port-Id | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> NAS-Port-Id | 0-1 | 0 |
     absent
 
 
@@ -1645,8 +1752,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Answer
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"NAS-Port-Type | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> NAS-Port-Type | 0-1 | 0 |
     absent
 
 
@@ -1655,8 +1763,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Answer
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"Originating-Line-Info | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Originating-Line-Info | 0-1 | 0 |
     absent
 
 
@@ -1665,8 +1774,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Answer
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"Route-Record | 0+ | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Route-Record | 0+ | 0 |
     absent
 
 
@@ -1675,8 +1785,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: AA-Answer
 ; Section: 5.1
 ; Page: 56
-"0 The AVP MUST NOT be present in the message."
-"User-Password | 0-1 | 0 | ------------------------------|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> User-Password | 0-1 | 0 | ------------------------------|
     absent
 
 
@@ -1685,8 +1796,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: Accounting-Request
 ; Section: 5.2.1
 ; Page: 59
-"0 The AVP MUST NOT be present in the message."
-"Error-Message | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Error-Message | 0 | 0-1 |
     absent
 
 
@@ -1695,8 +1807,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: Accounting-Request
 ; Section: 5.2.1
 ; Page: 59
-"0 The AVP MUST NOT be present in the message."
-"Error-Reporting-Host | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Error-Reporting-Host | 0 | 0-1 |
     absent
 
 
@@ -1705,8 +1818,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: Accounting-Request
 ; Section: 5.2.1
 ; Page: 59
-"0 The AVP MUST NOT be present in the message."
-"Failed-AVP | 0 | 0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Failed-AVP | 0 | 0+ |
     absent
 
 
@@ -1715,8 +1829,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: Accounting-Request
 ; Section: 5.2.1
 ; Page: 59
-"0 The AVP MUST NOT be present in the message."
-"Result-Code | 0 | 1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Result-Code | 0 | 1 |
     absent
 
 
@@ -1725,8 +1840,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: Accounting-Answer
 ; Section: 5.2.1
 ; Page: 59
-"0 The AVP MUST NOT be present in the message."
-"Accounting-Auth-Method | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Accounting-Auth-Method | 0-1 | 0 |
     absent
 
 
@@ -1735,8 +1851,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: Accounting-Answer
 ; Section: 5.2.1
 ; Page: 59
-"0 The AVP MUST NOT be present in the message."
-"Accounting-Input-Octets | 1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Accounting-Input-Octets | 1 | 0 |
     absent
 
 
@@ -1745,8 +1862,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: Accounting-Answer
 ; Section: 5.2.1
 ; Page: 59
-"0 The AVP MUST NOT be present in the message."
-"Accounting-Output-Octets | 1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Accounting-Output-Octets | 1 | 0 |
     absent
 
 
@@ -1755,8 +1873,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: Accounting-Answer
 ; Section: 5.2.1
 ; Page: 59
-"0 The AVP MUST NOT be present in the message."
-"Acct-Authentic | 1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Acct-Authentic | 1 | 0 |
     absent
 
 
@@ -1765,8 +1884,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: Accounting-Answer
 ; Section: 5.2.1
 ; Page: 59
-"0 The AVP MUST NOT be present in the message."
-"Acct-Delay-Time | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Acct-Delay-Time | 0-1 | 0 |
     absent
 
 
@@ -1775,8 +1895,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: Accounting-Answer
 ; Section: 5.2.1
 ; Page: 59
-"0 The AVP MUST NOT be present in the message."
-"Acct-Link-Count | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Acct-Link-Count | 0-1 | 0 |
     absent
 
 
@@ -1785,8 +1906,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: Accounting-Answer
 ; Section: 5.2.1
 ; Page: 59
-"0 The AVP MUST NOT be present in the message."
-"Acct-Session-Time | 1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Acct-Session-Time | 1 | 0 |
     absent
 
 
@@ -1795,8 +1917,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: Accounting-Answer
 ; Section: 5.2.1
 ; Page: 59
-"0 The AVP MUST NOT be present in the message."
-"Authorization-Lifetime | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Authorization-Lifetime | 0-1 | 0 |
     absent
 
 
@@ -1805,8 +1928,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: Accounting-Answer
 ; Section: 5.2.1
 ; Page: 59
-"0 The AVP MUST NOT be present in the message."
-"Callback-Id | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Callback-Id | 0-1 | 0 |
     absent
 
 
@@ -1815,8 +1939,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: Accounting-Answer
 ; Section: 5.2.1
 ; Page: 59
-"0 The AVP MUST NOT be present in the message."
-"Callback-Number | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Callback-Number | 0-1 | 0 |
     absent
 
 
@@ -1825,8 +1950,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: Accounting-Answer
 ; Section: 5.2.1
 ; Page: 59
-"0 The AVP MUST NOT be present in the message."
-"Called-Station-Id | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Called-Station-Id | 0-1 | 0 |
     absent
 
 
@@ -1835,8 +1961,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: Accounting-Answer
 ; Section: 5.2.1
 ; Page: 59
-"0 The AVP MUST NOT be present in the message."
-"Calling-Station-Id | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Calling-Station-Id | 0-1 | 0 |
     absent
 
 
@@ -1845,8 +1972,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: Accounting-Answer
 ; Section: 5.2.1
 ; Page: 59
-"0 The AVP MUST NOT be present in the message."
-"Connection-Info | 0+ | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Connection-Info | 0+ | 0 |
     absent
 
 
@@ -1855,8 +1983,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: Accounting-Answer
 ; Section: 5.2.1
 ; Page: 59
-"0 The AVP MUST NOT be present in the message."
-"Destination-Host | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Destination-Host | 0-1 | 0 |
     absent
 
 
@@ -1865,8 +1994,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: Accounting-Answer
 ; Section: 5.2.1
 ; Page: 59
-"0 The AVP MUST NOT be present in the message."
-"Destination-Realm | 1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Destination-Realm | 1 | 0 |
     absent
 
 
@@ -1875,8 +2005,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: Accounting-Answer
 ; Section: 5.2.1
 ; Page: 59
-"0 The AVP MUST NOT be present in the message."
-"Originating-Line-Info | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Originating-Line-Info | 0-1 | 0 |
     absent
 
 
@@ -1885,8 +2016,9 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: Accounting-Answer
 ; Section: 5.2.1
 ; Page: 59
-"0 The AVP MUST NOT be present in the message."
-"QoS-Filter-Rule | 0+ | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> QoS-Filter-Rule | 0+ | 0 |
     absent
 
 
@@ -1895,6 +2027,7 @@ Accounting-Auth-Method ::= < Enumerated AVP header: 406 >
 ; Command: Accounting-Answer
 ; Section: 5.2.1
 ; Page: 59
-"0 The AVP MUST NOT be present in the message."
-"Route-Record | 0+ | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Route-Record | 0+ | 0 |
     absent

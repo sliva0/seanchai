@@ -17,7 +17,7 @@
 ; Id: oc-supported-features-in-requests
 ; AVP: OC-Supported-Features
 ; Section: 5.1.1
-"A reacting node MUST include the OC-Supported-Features AVP in all requests."
+> A reacting node MUST include the OC-Supported-Features AVP in all requests.
     text-only
 
 
@@ -29,9 +29,13 @@
 ; AVP: OC-Feature-Vector
 ; Within: OC-Supported-Features
 ; Section: 5.1.1
-"It MAY include the OC-Feature-Vector AVP, as a sub-AVP of OC-Supported-Features. If it does so, it MUST indicate support for the \"loss\" algorithm."
+> It MAY include the OC-Feature-Vector AVP, as a sub-AVP of
+> OC-Supported-Features. If it does so, it MUST indicate support for the "loss"
+> algorithm.
     text-only
-"If the reacting node is configured to support features (including other algorithms) in addition to the loss algorithm, it MUST indicate such support in an OC-Feature-Vector AVP."
+> If the reacting node is configured to support features (including other
+> algorithms) in addition to the loss algorithm, it MUST indicate such support
+> in an OC-Feature-Vector AVP.
     text-only
 
 
@@ -45,9 +49,14 @@
 ; Id: oc-supported-features-in-answers
 ; AVP: OC-Supported-Features
 ; Section: 5.1.2
-"If the request message contains an OC-Supported-Features AVP, then a reporting node MUST include the OC-Supported-Features AVP in the answer message for that transaction."
+> If the request message contains an OC-Supported-Features AVP, then a reporting
+> node MUST include the OC-Supported-Features AVP in the answer message for that
+> transaction.
     text-only
-"A reporting node MUST NOT include the OC-Supported-Features AVP, OC-OLR AVP, or any other overload control AVPs defined in extension documents in response messages for transactions where the request message does not include the OC-Supported-Features AVP."
+> A reporting node MUST NOT include the OC-Supported-Features AVP, OC-OLR AVP,
+> or any other overload control AVPs defined in extension documents in response
+> messages for transactions where the request message does not include the
+> OC-Supported-Features AVP.
     text-only
 
 
@@ -55,7 +64,10 @@
 ; Id: oc-olr-without-the-requests-features
 ; AVP: OC-OLR
 ; Section: 5.1.2
-"A reporting node MUST NOT include the OC-Supported-Features AVP, OC-OLR AVP, or any other overload control AVPs defined in extension documents in response messages for transactions where the request message does not include the OC-Supported-Features AVP."
+> A reporting node MUST NOT include the OC-Supported-Features AVP, OC-OLR AVP,
+> or any other overload control AVPs defined in extension documents in response
+> messages for transactions where the request message does not include the
+> OC-Supported-Features AVP.
     text-only
 
 
@@ -66,15 +78,21 @@
 ; AVP: OC-Feature-Vector
 ; Within: OC-Supported-Features
 ; Section: 5.1.2
-"A reporting node MUST select a single abatement algorithm in the OC-Feature-Vector AVP."
+> A reporting node MUST select a single abatement algorithm in the
+> OC-Feature-Vector AVP.
     text-only
-"The abatement algorithm selected MUST indicate the abatement algorithm the reporting node wants the reacting node to use when the reporting node enters an overload condition."
+> The abatement algorithm selected MUST indicate the abatement algorithm the
+> reporting node wants the reacting node to use when the reporting node enters
+> an overload condition.
     text-only
-"The abatement algorithm selected MUST be from the set of abatement algorithms contained in the request message's OC-Feature-Vector AVP."
+> The abatement algorithm selected MUST be from the set of abatement algorithms
+> contained in the request message's OC-Feature-Vector AVP.
     text-only
-"If it selects a different algorithm, it MUST include the OC-Feature-Vector AVP with an explicit indication of the selected algorithm."
+> If it selects a different algorithm, it MUST include the OC-Feature-Vector AVP
+> with an explicit indication of the selected algorithm.
     text-only
-"The reporting node SHOULD indicate support for other DOIC features defined in extension documents that it supports and that apply to the transaction."
+> The reporting node SHOULD indicate support for other DOIC features defined in
+> extension documents that it supports and that apply to the transaction.
     text-only
 
 
@@ -84,7 +102,9 @@
 ; Id: oc-supported-features-agent-relay
 ; AVP: OC-Supported-Features
 ; Section: 5.1.3
-"For a Diameter Agent to be a reacting node for a non-supporting Diameter endpoint, the Diameter Agent MUST include the OC-Supported-Features AVP in request messages it relays that do not contain the OC-Supported-Features AVP."
+> For a Diameter Agent to be a reacting node for a non-supporting Diameter
+> endpoint, the Diameter Agent MUST include the OC-Supported-Features AVP in
+> request messages it relays that do not contain the OC-Supported-Features AVP.
     text-only
 
 
@@ -93,13 +113,18 @@
 ; Id: oc-sequence-number-increasing
 ; AVP: OC-Sequence-Number
 ; Section: 5.2.1.4
-"When generating a new OCS entry, the sequence number SHOULD be set to zero (\"0\")."
+> When generating a new OCS entry, the sequence number SHOULD be set to zero
+> ("0").
     text-only
-"When generating sequence numbers for new overload conditions, the new sequence number MUST be greater than any sequence number in an active (unexpired) overload report for the same application and report type previously sent by the reporting node."
+> When generating sequence numbers for new overload conditions, the new sequence
+> number MUST be greater than any sequence number in an active (unexpired)
+> overload report for the same application and report type previously sent by
+> the reporting node.
     text-only
-"This property MUST hold over a reboot of the reporting node."
+> This property MUST hold over a reboot of the reporting node.
     text-only
-"A reporting node MUST increment the sequence number associated with the OCS entry anytime the contents of the OCS entry are changed."
+> A reporting node MUST increment the sequence number associated with the OCS
+> entry anytime the contents of the OCS entry are changed.
     text-only
 
 
@@ -109,7 +134,9 @@
 ; Id: oc-olr-active-overload
 ; AVP: OC-OLR
 ; Section: 5.2.3
-"If there is an active OCS entry, then a reporting node SHOULD include the OC-OLR AVP in all answers to requests that contain the OC-Supported-Features AVP and that match the active OCS entry."
+> If there is an active OCS entry, then a reporting node SHOULD include the
+> OC-OLR AVP in all answers to requests that contain the OC-Supported-Features
+> AVP and that match the active OCS entry.
     text-only
 
 
@@ -118,7 +145,8 @@
 ; Id: oc-report-type-advertised
 ; AVP: OC-Report-Type
 ; Section: 5.2.3
-"A reporting node MUST NOT send overload reports of a type that has not been advertised as supported by the reacting node."
+> A reporting node MUST NOT send overload reports of a type that has not been
+> advertised as supported by the reacting node.
     text-only
 
 
@@ -128,7 +156,8 @@
 ; AVP: OC-Validity-Duration
 ; Within: OC-OLR
 ; Section: 5.2.3
-"A reporting node SHOULD explicitly indicate the end of an overload occurrence by sending a new OLR with OC-Validity-Duration set to a value of zero (\"0\")."
+> A reporting node SHOULD explicitly indicate the end of an overload occurrence
+> by sending a new OLR with OC-Validity-Duration set to a value of zero ("0").
     text-only
 
 
@@ -139,7 +168,8 @@
 ; AVP: OC-Reduction-Percentage
 ; Within: OC-OLR
 ; Section: 6.2
-"When sending the OC-OLR AVP, the reporting node MUST indicate a percentage reduction in the OC-Reduction-Percentage AVP."
+> When sending the OC-OLR AVP, the reporting node MUST indicate a percentage
+> reduction in the OC-Reduction-Percentage AVP.
     text-only
 
 
@@ -147,7 +177,8 @@
 ; Id: oc-supported-features-doic-node
 ; AVP: OC-Supported-Features
 ; Section: 7.1
-"The OC-Supported-Features AVP MUST be included in every Diameter request message a DOIC supporting node sends."
+> The OC-Supported-Features AVP MUST be included in every Diameter request
+> message a DOIC supporting node sends.
     text-only
 
 
@@ -164,9 +195,14 @@
 ; Id: oc-feature-vector-reserved-and-absent
 ; AVP: OC-Feature-Vector
 ; Section: 7.2
-"The value of zero (0) is reserved."
+> The value of zero (0) is reserved.
     exclude 0
-"The absence of the OC-Feature-Vector AVP in request messages indicates that only the default traffic abatement algorithm described in this specification is supported. The absence of the OC-Feature-Vector AVP in answer messages indicates that the default traffic abatement algorithm described in this specification is selected (while other traffic abatement algorithms may be supported), and no features other than abatement algorithms are supported."
+> The absence of the OC-Feature-Vector AVP in request messages indicates that
+> only the default traffic abatement algorithm described in this specification
+> is supported. The absence of the OC-Feature-Vector AVP in answer messages
+> indicates that the default traffic abatement algorithm described in this
+> specification is selected (while other traffic abatement algorithms may be
+> supported), and no features other than abatement algorithms are supported.
     default 1
 
 
@@ -177,11 +213,15 @@
 ; Id: oc-validity-duration-default-and-maximum
 ; AVP: OC-Validity-Duration
 ; Section: 7.5
-"The default value for the OC-Validity-Duration AVP is 30 seconds. When the OC-Validity-Duration AVP is not present in the OC-OLR AVP, the default value applies."
+> The default value for the OC-Validity-Duration AVP is 30 seconds. When the
+> OC-Validity-Duration AVP is not present in the OC-OLR AVP, the default value
+> applies.
     default 30
-"The maximum value for the OC-Validity-Duration AVP is 86,400 seconds (24 hours)."
+> The maximum value for the OC-Validity-Duration AVP is 86,400 seconds (24
+> hours).
     range 0..86400
-"If the value received in the OC-Validity-Duration is greater than the maximum value, then the default value applies."
+> If the value received in the OC-Validity-Duration is greater than the maximum
+> value, then the default value applies.
     text-only
 
 
@@ -191,7 +231,8 @@
 ; Id: oc-reduction-percentage-range
 ; AVP: OC-Reduction-Percentage
 ; Section: 7.7
-"The value of the Reduction-Percentage AVP is between zero (0) and one hundred (100)."
+> The value of the Reduction-Percentage AVP is between zero (0) and one hundred
+> (100).
     range 0..100
-"Values greater than 100 are ignored."
+> Values greater than 100 are ignored.
     text-only

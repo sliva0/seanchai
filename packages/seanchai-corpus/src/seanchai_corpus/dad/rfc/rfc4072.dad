@@ -17,7 +17,9 @@
 ; Command: Diameter-EAP-Answer
 ; Section: 2.4
 ; Page: 10
-"A Diameter server determining that a fatal error has occurred MUST send a Diameter-EAP-Answer with a failure Result-Code and an EAP-Payload AVP encapsulating an EAP Failure packet."
+> A Diameter server determining that a fatal error has occurred MUST send a
+> Diameter-EAP-Answer with a failure Result-Code and an EAP-Payload AVP
+> encapsulating an EAP Failure packet.
     text-only
 
 
@@ -26,8 +28,13 @@
 ; Command: Diameter-EAP-Answer
 ; Section: 2.4
 ; Page: 10
-"A Diameter server determining that a non-fatal error has occurred MUST send a Diameter-EAP-Answer with DIAMETER_MULTI_ROUND_AUTH Result-Code, but no EAP-Payload AVP."
-"To simplify RADIUS translation, this message MUST also include an EAP-Reissued-Payload AVP encapsulating the previous EAP Request sent by the server."
+> A Diameter server determining that a non-fatal error has occurred MUST send a
+> Diameter-EAP-Answer with DIAMETER_MULTI_ROUND_AUTH Result-Code, but no
+> EAP-Payload AVP.
+>
+> To simplify RADIUS translation, this message MUST also include an
+> EAP-Reissued-Payload AVP encapsulating the previous EAP Request sent by the
+> server.
     present-if Result-Code = DIAMETER_MULTI_ROUND_AUTH and not EAP-Payload
 
 
@@ -36,7 +43,11 @@
 ; Command: Diameter-EAP-Answer
 ; Section: 2.6
 ; Page: 12
-"A Diameter server having received a Framed-MTU AVP in a Diameter-EAP-Request message MUST NOT send any subsequent packet in this EAP conversation containing EAP-Payload AVP whose length exceeds that specified by the Framed-MTU value, taking the link type (specified by the NAS-Port-Type AVP) into account."
+> A Diameter server having received a Framed-MTU AVP in a Diameter-EAP-Request
+> message MUST NOT send any subsequent packet in this EAP conversation
+> containing EAP-Payload AVP whose length exceeds that specified by the
+> Framed-MTU value, taking the link type (specified by the NAS-Port-Type AVP)
+> into account.
     text-only
 
 
@@ -45,7 +56,9 @@
 ; Command: Diameter-EAP-Answer
 ; Section: 2.8.2
 ; Page: 13
-"A Diameter-EAP-Answer message containing an EAP-Payload of type EAP-Success or EAP-Failure MUST NOT have the Result-Code AVP set to DIAMETER_MULTI_ROUND_AUTH."
+> A Diameter-EAP-Answer message containing an EAP-Payload of type EAP-Success or
+> EAP-Failure MUST NOT have the Result-Code AVP set to
+> DIAMETER_MULTI_ROUND_AUTH.
     text-only
 
 
@@ -54,7 +67,8 @@
 ; Command: Diameter-EAP-Answer
 ; Section: 2.8.3
 ; Page: 14
-"The Reply-Message AVP [NASREQ] MUST NOT be included in any Diameter message containing an EAP-Payload AVP."
+> The Reply-Message AVP [NASREQ] MUST NOT be included in any Diameter message
+> containing an EAP-Payload AVP.
     excludes EAP-Payload
 
 
@@ -63,7 +77,9 @@
 ; Command: Diameter-EAP-Request
 ; Section: 2.8.4
 ; Page: 14
-"A Diameter client MUST NOT send a Diameter-EAP-Request encapsulating an EAP Request packet, and a Diameter server receiving such a packet MUST respond with a failure Result-Code."
+> A Diameter client MUST NOT send a Diameter-EAP-Request encapsulating an EAP
+> Request packet, and a Diameter server receiving such a packet MUST respond
+> with a failure Result-Code.
     text-only
 
 
@@ -118,7 +134,8 @@
 ; Command: Diameter-EAP-Request
 ; Section: 3.1
 ; Page: 15
-"A subsequent DER message MUST include any State AVPs [NASREQ] that were present in the DEA."
+> A subsequent DER message MUST include any State AVPs [NASREQ] that were
+> present in the DEA.
     text-only
 
 
@@ -202,7 +219,8 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Request
 ; Section: 4.1.4
 ; Page: 19
-"As a result, a Key-Name AVP sent in a Diameter-EAP-Request MUST NOT contain any data."
+> As a result, a Key-Name AVP sent in a Diameter-EAP-Request MUST NOT contain
+> any data.
     length 0 octets
 
 
@@ -211,7 +229,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Answer
 ; Section: 4.1.4
 ; Page: 19
-"In addition, the home Diameter server SHOULD include this AVP in Diameter-EAP-Response only if an empty EAP-Key-Name AVP was present in Diameter-EAP-Request."
+> In addition, the home Diameter server SHOULD include this AVP in
+> Diameter-EAP-Response only if an empty EAP-Key-Name AVP was present in
+> Diameter-EAP-Request.
     requires request/EAP-Key-Name
 
 
@@ -220,8 +240,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Request
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"Accounting-EAP-Auth-Method | 0 | 0+ |"
+> 0 The AVP MUST NOT be present in the message
+>
+> Accounting-EAP-Auth-Method | 0 | 0+ |
     absent
 
 
@@ -230,8 +251,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Request
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"Acct-Interim-Interval [BASE] | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message
+>
+> Acct-Interim-Interval [BASE] | 0 | 0-1 |
     absent
 
 
@@ -240,8 +262,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Request
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"Callback-Id [NASREQ] | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message
+>
+> Callback-Id [NASREQ] | 0 | 0-1 |
     absent
 
 
@@ -250,8 +273,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Request
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"Class [BASE] | 0 | 0+ |"
+> 0 The AVP MUST NOT be present in the message
+>
+> Class [BASE] | 0 | 0+ |
     absent
 
 
@@ -260,8 +284,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Request
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"Configuration-Token [NASREQ] | 0 | 0+ |"
+> 0 The AVP MUST NOT be present in the message
+>
+> Configuration-Token [NASREQ] | 0 | 0+ |
     absent
 
 
@@ -270,8 +295,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Request
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"EAP-Master-Session-Key | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message
+>
+> EAP-Master-Session-Key | 0 | 0-1 |
     absent
 
 
@@ -280,8 +306,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Request
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"EAP-Reissued-Payload | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message
+>
+> EAP-Reissued-Payload | 0 | 0-1 |
     absent
 
 
@@ -290,8 +317,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Request
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"Error-Message [BASE] | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message
+>
+> Error-Message [BASE] | 0 | 0-1 |
     absent
 
 
@@ -300,8 +328,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Request
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"Error-Reporting-Host [BASE] | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message
+>
+> Error-Reporting-Host [BASE] | 0 | 0-1 |
     absent
 
 
@@ -310,8 +339,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Request
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"Failed-AVP [BASE] | 0 | 0+ |"
+> 0 The AVP MUST NOT be present in the message
+>
+> Failed-AVP [BASE] | 0 | 0+ |
     absent
 
 
@@ -320,8 +350,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Request
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"Filter-Id [NASREQ] | 0 | 0+ |"
+> 0 The AVP MUST NOT be present in the message
+>
+> Filter-Id [NASREQ] | 0 | 0+ |
     absent
 
 
@@ -330,8 +361,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Request
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"Framed-Appletalk-Link [NASREQ] | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message
+>
+> Framed-Appletalk-Link [NASREQ] | 0 | 0-1 |
     absent
 
 
@@ -340,8 +372,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Request
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"Framed-Appletalk-Network [NASREQ] | 0 | 0+ |"
+> 0 The AVP MUST NOT be present in the message
+>
+> Framed-Appletalk-Network [NASREQ] | 0 | 0+ |
     absent
 
 
@@ -350,8 +383,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Request
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"Framed-Appletalk-Zone [NASREQ] | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message
+>
+> Framed-Appletalk-Zone [NASREQ] | 0 | 0-1 |
     absent
 
 
@@ -360,8 +394,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Request
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"Framed-IPv6-Pool [NASREQ] | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message
+>
+> Framed-IPv6-Pool [NASREQ] | 0 | 0-1 |
     absent
 
 
@@ -370,8 +405,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Request
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"Framed-IPv6-Route [NASREQ] | 0 | 0+ |"
+> 0 The AVP MUST NOT be present in the message
+>
+> Framed-IPv6-Route [NASREQ] | 0 | 0+ |
     absent
 
 
@@ -380,8 +416,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Request
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"Framed-IPX-Network [NASREQ] | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message
+>
+> Framed-IPX-Network [NASREQ] | 0 | 0-1 |
     absent
 
 
@@ -390,8 +427,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Request
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"Framed-Pool [NASREQ] | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message
+>
+> Framed-Pool [NASREQ] | 0 | 0-1 |
     absent
 
 
@@ -400,8 +438,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Request
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"Framed-Route [NASREQ] | 0 | 0+ |"
+> 0 The AVP MUST NOT be present in the message
+>
+> Framed-Route [NASREQ] | 0 | 0+ |
     absent
 
 
@@ -410,8 +449,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Request
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"Framed-Routing [NASREQ] | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message
+>
+> Framed-Routing [NASREQ] | 0 | 0-1 |
     absent
 
 
@@ -420,8 +460,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Request
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"Idle-Timeout [NASREQ] | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message
+>
+> Idle-Timeout [NASREQ] | 0 | 0-1 |
     absent
 
 
@@ -430,8 +471,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Request
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"Multi-Round-Time-Out [BASE] | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message
+>
+> Multi-Round-Time-Out [BASE] | 0 | 0-1 |
     absent
 
 
@@ -440,8 +482,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Request
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"NAS-Filter-Rule [NASREQ] | 0 | 0+ |"
+> 0 The AVP MUST NOT be present in the message
+>
+> NAS-Filter-Rule [NASREQ] | 0 | 0+ |
     absent
 
 
@@ -450,8 +493,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Request
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"QoS-Filter-Rule [NASREQ] | 0 | 0+ |"
+> 0 The AVP MUST NOT be present in the message
+>
+> QoS-Filter-Rule [NASREQ] | 0 | 0+ |
     absent
 
 
@@ -460,8 +504,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Request
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"Re-Auth-Request-Type [BASE] | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message
+>
+> Re-Auth-Request-Type [BASE] | 0 | 0-1 |
     absent
 
 
@@ -470,8 +515,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Request
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"Redirect-Host [BASE] | 0 | 0+ |"
+> 0 The AVP MUST NOT be present in the message
+>
+> Redirect-Host [BASE] | 0 | 0+ |
     absent
 
 
@@ -480,8 +526,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Request
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"Redirect-Host-Usage [BASE] | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message
+>
+> Redirect-Host-Usage [BASE] | 0 | 0-1 |
     absent
 
 
@@ -490,8 +537,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Request
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"Redirect-Max-Cache-Time [BASE] | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message
+>
+> Redirect-Max-Cache-Time [BASE] | 0 | 0-1 |
     absent
 
 
@@ -500,8 +548,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Request
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"Reply-Message [NASREQ] | 0 | 0+ |"
+> 0 The AVP MUST NOT be present in the message
+>
+> Reply-Message [NASREQ] | 0 | 0+ |
     absent
 
 
@@ -510,8 +559,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Request
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"Result-Code [BASE] | 0 | 1 |"
+> 0 The AVP MUST NOT be present in the message
+>
+> Result-Code [BASE] | 0 | 1 |
     absent
 
 
@@ -520,8 +570,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Request
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"Session-Timeout [BASE] | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message
+>
+> Session-Timeout [BASE] | 0 | 0-1 |
     absent
 
 
@@ -530,8 +581,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Answer
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"Called-Station-Id [NASREQ] | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message
+>
+> Called-Station-Id [NASREQ] | 0-1 | 0 |
     absent
 
 
@@ -540,8 +592,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Answer
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"Calling-Station-Id [NASREQ] | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message
+>
+> Calling-Station-Id [NASREQ] | 0-1 | 0 |
     absent
 
 
@@ -550,8 +603,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Answer
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"Connect-Info [NASREQ] | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message
+>
+> Connect-Info [NASREQ] | 0-1 | 0 |
     absent
 
 
@@ -560,8 +614,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Answer
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"Destination-Host [BASE] | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message
+>
+> Destination-Host [BASE] | 0-1 | 0 |
     absent
 
 
@@ -570,8 +625,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Answer
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"Destination-Realm [BASE] | 1 | 0 |"
+> 0 The AVP MUST NOT be present in the message
+>
+> Destination-Realm [BASE] | 1 | 0 |
     absent
 
 
@@ -580,8 +636,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Answer
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"NAS-Identifier [NASREQ] | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message
+>
+> NAS-Identifier [NASREQ] | 0-1 | 0 |
     absent
 
 
@@ -590,8 +647,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Answer
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"NAS-IP-Address [NASREQ] | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message
+>
+> NAS-IP-Address [NASREQ] | 0-1 | 0 |
     absent
 
 
@@ -600,8 +658,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Answer
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"NAS-IPv6-Address [NASREQ] | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message
+>
+> NAS-IPv6-Address [NASREQ] | 0-1 | 0 |
     absent
 
 
@@ -610,8 +669,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Answer
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"NAS-Port [NASREQ] | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message
+>
+> NAS-Port [NASREQ] | 0-1 | 0 |
     absent
 
 
@@ -620,8 +680,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Answer
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"NAS-Port-Id [NASREQ] | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message
+>
+> NAS-Port-Id [NASREQ] | 0-1 | 0 |
     absent
 
 
@@ -630,8 +691,9 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Answer
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"NAS-Port-Type [NASREQ] | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message
+>
+> NAS-Port-Type [NASREQ] | 0-1 | 0 |
     absent
 
 
@@ -640,6 +702,7 @@ Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
 ; Command: Diameter-EAP-Answer
 ; Section: 5.1
 ; Page: 20
-"0 The AVP MUST NOT be present in the message"
-"Originating-Line-Info [NASREQ] | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message
+>
+> Originating-Line-Info [NASREQ] | 0-1 | 0 |
     absent

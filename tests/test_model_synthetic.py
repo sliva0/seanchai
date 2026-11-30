@@ -525,7 +525,7 @@ def test_a_block_within_a_grouped_avp_reaches_its_kins_prints():
         "; Type: Grouped AVP\n; Name: Ex-Group\n; Section: 4.1\n"
         "Ex-Group ::= < AVP header: 9001 >\n        [ Ex-A ]\n      * [ AVP ]\n\n\n"
         "; Type: Interpreted Constraints\n; AVP: Ex-A\n; Within: Ex-Group\n"
-        '; Section: 4.1\n"A is short."\n    length 1..4 octets\n' + _KIN_TABLE
+        "; Section: 4.1\n> A is short.\n    length 1..4 octets\n" + _KIN_TABLE
     )
     extension = _parsed(
         "; Specification: RFC 9902\n; Vendor-ID: 0\n; Bases: RFC9901\n\n\n"
@@ -533,7 +533,7 @@ def test_a_block_within_a_grouped_avp_reaches_its_kins_prints():
         "Ex-Group ::= < AVP header: 9001 >\n        [ Ex-A ]\n        [ Ex-B ]\n"
         "      * [ AVP ]\n\n\n"
         "; Type: Interpreted Constraints\n; AVP: Ex-B\n; Within: Ex-Group\n"
-        '; Section: 4.1\n"B goes with A."\n    requires Ex-A\n' + _KIN_TABLE
+        "; Section: 4.1\n> B goes with A.\n    requires Ex-A\n" + _KIN_TABLE
     )
     derived = _parsed(
         "; Specification: RFC 9903\n; Vendor-ID: 0\n; Bases: RFC9901\n\n\n"
@@ -543,7 +543,7 @@ def test_a_block_within_a_grouped_avp_reaches_its_kins_prints():
         "; Type: Grouped AVP\n; Name: Ex-Group\n; Section: 4.1\n"
         "Ex-Group ::= < AVP header: 9001 >\n        [ Ex-A ]\n        [ Ex-B ]\n\n\n"
         "; Type: Interpreted Constraints\n; AVP: Ex-B\n; Within: Ex-Group\n"
-        '; Section: 4.1\n"B is long."\n    length 8 octets\n' + _KIN_TABLE
+        "; Section: 4.1\n> B is long.\n    length 8 octets\n" + _KIN_TABLE
     )
     built = _model(base, extension, derived)
 

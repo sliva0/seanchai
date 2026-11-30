@@ -20,7 +20,9 @@
 ; Section: 5.2.1.1
 ; Table: 5.2.1.1/1
 ; Versions: 18.2.0..19.1.0
-"This is a grouped AVP containing either an External Identifier, an MSISDN or an IMSI (exactly one, and only one, of those identifiers shall be included in the request)."
+> This is a grouped AVP containing either an External Identifier, an MSISDN or
+> an IMSI (exactly one, and only one, of those identifiers shall be included in
+> the request).
     requires User-Identifier/User-Name or User-Identifier/MSISDN or User-Identifier/External-Identifier
     excludes User-Identifier/User-Name and User-Identifier/MSISDN or User-Identifier/User-Name and User-Identifier/External-Identifier or User-Identifier/MSISDN and User-Identifier/External-Identifier
 
@@ -34,7 +36,8 @@
 ; Section: 5.2.1.1
 ; Table: 5.2.1.1/1
 ; Versions: 18.2.0..19.1.0
-"For S6n (i.e., when the procedure is invoked by the MTC-AAA), this IE is not applicable, and shall be absent."
+> For S6n (i.e., when the procedure is invoked by the MTC-AAA), this IE is not
+> applicable, and shall be absent.
     absent-if not SIR-Flags bit "S6m/S6n Indicator"
 
 
@@ -48,10 +51,14 @@
 ; Section: 5.2.1.1
 ; Table: 5.2.1.1/1
 ; Versions: 18.2.0..19.1.0
-"When the Service-ID indicates DEVICE_TRIGGER (0) or SMS_MO (1), the SCS-Identity shall be formatted as an E.164 address as described in clause 6.4.4."
-"In this release, only the Device Triggering and SMS_MO services are supported."
+> When the Service-ID indicates DEVICE_TRIGGER (0) or SMS_MO (1), the
+> SCS-Identity shall be formatted as an E.164 address as described in clause
+> 6.4.4.
+>
+> In this release, only the Device Triggering and SMS_MO services are supported.
     encoding e164-tbcd
-"For S6n (i.e., when the procedure is invoked by the MTC-AAA), this IE is not applicable, and shall be absent."
+> For S6n (i.e., when the procedure is invoked by the MTC-AAA), this IE is not
+> applicable, and shall be absent.
     absent-if not SIR-Flags bit "S6m/S6n Indicator"
 
 
@@ -62,7 +69,8 @@
 ; Section: 5.2.1.1
 ; Table: 5.2.1.1/1
 ; Versions: 18.2.0..19.1.0
-"For S6n (i.e., when the procedure is invoked by the MTC-AAA), this IE is not applicable, and shall be absent."
+> For S6n (i.e., when the procedure is invoked by the MTC-AAA), this IE is not
+> applicable, and shall be absent.
     absent-if not SIR-Flags bit "S6m/S6n Indicator"
 
 
@@ -74,7 +82,9 @@
 ; Section: 5.2.1.1
 ; Table: 5.2.1.1/2
 ; Versions: 18.2.0..19.1.0
-"Experimental-Result AVP shall be used for S6m/S6n errors. This is a grouped AVP which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in the Experimental-Result-Code AVP."
+> Experimental-Result AVP shall be used for S6m/S6n errors. This is a grouped
+> AVP which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code
+> in the Experimental-Result-Code AVP.
     requires Experimental-Result/Vendor-Id = 10415
 
 
@@ -88,7 +98,8 @@
 ; Section: 5.2.1.1
 ; Table: 5.2.1.1/2
 ; Versions: 18.2.0..19.1.0
-"Result of the request. Result-Code AVP shall be used for errors defined in the Diameter base protocol"
+> Result of the request. Result-Code AVP shall be used for errors defined in the
+> Diameter base protocol
     present-if not Experimental-Result
 
 
@@ -99,7 +110,7 @@
 ; Section: 5.2.1.1
 ; Table: 5.2.1.1/2
 ; Versions: 18.2.0..19.1.0
-"This IE shall be present only when the Result- Code is DIAMETER_SUCCESS."
+> This IE shall be present only when the Result- Code is DIAMETER_SUCCESS.
     requires Result-Code = DIAMETER_SUCCESS
 
 
@@ -110,7 +121,8 @@
 ; Section: 5.2.1.1
 ; Table: 5.2.1.1/2
 ; Versions: 18.2.0..19.1.0
-"This IE shall be present only when the Requested Service IE was included in the request, and the Result- Code is DIAMETER_SUCCESS."
+> This IE shall be present only when the Requested Service IE was included in
+> the request, and the Result- Code is DIAMETER_SUCCESS.
     requires request/Service-ID and Result-Code = DIAMETER_SUCCESS
 
 
@@ -129,9 +141,14 @@
 ; Command: Subscriber-Information-Answer
 ; Section: 5.2.1.2
 ; Versions: 18.2.0..19.1.0
-"if available, the MSISDN of the user shall also be returned by the HSS, along with the user's IMSI."
+> if available, the MSISDN of the user shall also be returned by the HSS, along
+> with the user's IMSI.
     text-only
-"If it is known, the HSS shall answer successfully and return in the response one or several instances of the User Identity IE, each one containing either an External-Identifier or an MSISDN (if any of these identities are present in the subscriber profile in HSS), or the subscriber's IMSI (if the subscriber does not have any External Identifiers or MSISDNs assigned)."
+> If it is known, the HSS shall answer successfully and return in the response
+> one or several instances of the User Identity IE, each one containing either
+> an External-Identifier or an MSISDN (if any of these identities are present in
+> the subscriber profile in HSS), or the subscriber's IMSI (if the subscriber
+> does not have any External Identifiers or MSISDNs assigned).
     present-if Result-Code = DIAMETER_SUCCESS and not request/SIR-Flags bit "S6m/S6n Indicator"
     excludes not request/SIR-Flags bit "S6m/S6n Indicator" and User-Identifier/External-Identifier and User-Identifier/MSISDN or not request/SIR-Flags bit "S6m/S6n Indicator" and User-Identifier/External-Identifier and User-Identifier/User-Name or not request/SIR-Flags bit "S6m/S6n Indicator" and User-Identifier/MSISDN and User-Identifier/User-Name
 
@@ -144,7 +161,8 @@
 ; Command: Subscriber-Information-Request
 ; Section: 5.2.1.3
 ; Versions: 18.2.0..19.1.0
-"When the MTC-IWF sends a Subscriber Information Retrieval request to the HSS, it shall set the S6m/S6n indicator bit in the SIR Flags IE."
+> When the MTC-IWF sends a Subscriber Information Retrieval request to the HSS,
+> it shall set the S6m/S6n indicator bit in the SIR Flags IE.
     text-only
 
 
@@ -154,7 +172,8 @@
 ; Command: Subscriber-Information-Request
 ; Section: 5.2.1.4
 ; Versions: 18.2.0..19.1.0
-"When the MTC-AAA sends a Subscriber Information Retrieval request to the HSS, it shall clear the S6m/S6n indicator bit in the SIR Flags IE."
+> When the MTC-AAA sends a Subscriber Information Retrieval request to the HSS,
+> it shall clear the S6m/S6n indicator bit in the SIR Flags IE.
     text-only
 
 
@@ -167,7 +186,8 @@
 ; Command: Subscriber-Information-Request
 ; Section: 5.2.1.4
 ; Versions: 18.2.0..19.1.0
-"The MTC-AAA shall only include the User Identifier IE in the request, and it shall contain only the IMSI of the UE."
+> The MTC-AAA shall only include the User Identifier IE in the request, and it
+> shall contain only the IMSI of the UE.
     requires SIR-Flags bit "S6m/S6n Indicator" or User-Identifier/User-Name
     excludes not SIR-Flags bit "S6m/S6n Indicator" and User-Identifier/MSISDN or not SIR-Flags bit "S6m/S6n Indicator" and User-Identifier/External-Identifier or not SIR-Flags bit "S6m/S6n Indicator" and User-Identifier/LMSI
 
@@ -184,8 +204,12 @@
 ; Command: Subscriber-Information-Request
 ; Section: 6.1.4
 ; Versions: 18.2.0..19.1.0
-"Between the MTC-IWF and the HSS, Diameter sessions shall be implicitly terminated."
-"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [23]."
+> Between the MTC-IWF and the HSS, Diameter sessions shall be implicitly
+> terminated.
+>
+> The client (server) shall include in its requests (responses) the
+> Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described
+> in IETF RFC 6733 [23].
     values 1 if SIR-Flags bit "S6m/S6n Indicator"
 
 
@@ -195,8 +219,11 @@
 ; Command: Subscriber-Information-Request
 ; Section: 6.1.4
 ; Versions: 18.2.0..19.1.0
-"Between the MTC-IWF and the HSS, Diameter sessions shall be implicitly terminated."
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Between the MTC-IWF and the HSS, Diameter sessions shall be implicitly
+> terminated.
+>
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent-if SIR-Flags bit "S6m/S6n Indicator"
 
 
@@ -206,8 +233,11 @@
 ; Command: Subscriber-Information-Request
 ; Section: 6.1.4
 ; Versions: 18.2.0..19.1.0
-"Between the MTC-IWF and the HSS, Diameter sessions shall be implicitly terminated."
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Between the MTC-IWF and the HSS, Diameter sessions shall be implicitly
+> terminated.
+>
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent-if SIR-Flags bit "S6m/S6n Indicator"
 
 
@@ -217,8 +247,12 @@
 ; Command: Subscriber-Information-Answer
 ; Section: 6.1.4
 ; Versions: 18.2.0..19.1.0
-"Between the MTC-IWF and the HSS, Diameter sessions shall be implicitly terminated."
-"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [23]."
+> Between the MTC-IWF and the HSS, Diameter sessions shall be implicitly
+> terminated.
+>
+> The client (server) shall include in its requests (responses) the
+> Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described
+> in IETF RFC 6733 [23].
     values 1 if request/SIR-Flags bit "S6m/S6n Indicator"
 
 
@@ -228,8 +262,11 @@
 ; Command: Subscriber-Information-Answer
 ; Section: 6.1.4
 ; Versions: 18.2.0..19.1.0
-"Between the MTC-IWF and the HSS, Diameter sessions shall be implicitly terminated."
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Between the MTC-IWF and the HSS, Diameter sessions shall be implicitly
+> terminated.
+>
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent-if request/SIR-Flags bit "S6m/S6n Indicator"
 
 
@@ -239,8 +276,11 @@
 ; Command: Subscriber-Information-Answer
 ; Section: 6.1.4
 ; Versions: 18.2.0..19.1.0
-"Between the MTC-IWF and the HSS, Diameter sessions shall be implicitly terminated."
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Between the MTC-IWF and the HSS, Diameter sessions shall be implicitly
+> terminated.
+>
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent-if request/SIR-Flags bit "S6m/S6n Indicator"
 
 
@@ -254,7 +294,10 @@
 ; Command: Subscriber-Information-Request
 ; Section: 6.1.9
 ; Versions: 18.2.0..19.1.0
-"On the all reference points as specified in this specification, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415)."
+> On the all reference points as specified in this specification, the
+> Supported-Features AVP is used to identify features that have been defined by
+> 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall
+> contain the vendor ID of 3GPP (10415).
     text-only
 
 
@@ -264,7 +307,10 @@
 ; Command: Subscriber-Information-Answer
 ; Section: 6.1.9
 ; Versions: 18.2.0..19.1.0
-"On the all reference points as specified in this specification, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415)."
+> On the all reference points as specified in this specification, the
+> Supported-Features AVP is used to identify features that have been defined by
+> 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall
+> contain the vendor ID of 3GPP (10415).
     text-only
 
 
@@ -278,8 +324,11 @@
 ; Command: Subscriber-Information-Request
 ; Section: 6.2.2
 ; Versions: 18.2.0..19.1.0
-"The Vendor-Specific-Application-Id AVP shall not be included in any command sent by Diameter nodes supporting applications defined in this specification."
-"If the Vendor-Specific-Application-Id AVP is received in any of the commands defined in this specification, it shall be ignored by the receiving node."
+> The Vendor-Specific-Application-Id AVP shall not be included in any command
+> sent by Diameter nodes supporting applications defined in this specification.
+>
+> If the Vendor-Specific-Application-Id AVP is received in any of the commands
+> defined in this specification, it shall be ignored by the receiving node.
     text-only
 
 
@@ -289,8 +338,11 @@
 ; Command: Subscriber-Information-Answer
 ; Section: 6.2.2
 ; Versions: 18.2.0..19.1.0
-"The Vendor-Specific-Application-Id AVP shall not be included in any command sent by Diameter nodes supporting applications defined in this specification."
-"If the Vendor-Specific-Application-Id AVP is received in any of the commands defined in this specification, it shall be ignored by the receiving node."
+> The Vendor-Specific-Application-Id AVP shall not be included in any command
+> sent by Diameter nodes supporting applications defined in this specification.
+>
+> If the Vendor-Specific-Application-Id AVP is received in any of the commands
+> defined in this specification, it shall be ignored by the receiving node.
     text-only
 
 
@@ -302,7 +354,8 @@
 ; Command: Subscriber-Information-Answer
 ; Section: 6.3.3
 ; Versions: 18.2.0..19.1.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     absent-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code in DIAMETER_ERROR_USER_UNKNOWN,
         DIAMETER_ERROR_UNAUTHORIZED_REQUESTING_ENTITY,
         DIAMETER_ERROR_UNAUTHORIZED_SERVICE
@@ -316,7 +369,8 @@
 ; AVP: User-Identifier
 ; Section: 6.4.2
 ; Versions: 18.2.0..19.1.0
-"This AVP shall contain at least one of the identifiers used by the UE, i.e., it shall not be empty."
+> This AVP shall contain at least one of the identifiers used by the UE, i.e.,
+> it shall not be empty.
     members at-least-one User-Name MSISDN External-Identifier LMSI
 
 
@@ -330,7 +384,7 @@
 ; Within: User-Identifier
 ; Section: 6.4.2
 ; Versions: 18.2.0..19.1.0
-"The IMSI of the UE shall be included (when applicable) in the User-Name AVP."
+> The IMSI of the UE shall be included (when applicable) in the User-Name AVP.
     encoding digits
     length 6..15 digits
 
@@ -343,7 +397,9 @@
 ; Within: T4-Data
 ; Section: 6.4.8
 ; Versions: 18.2.0..19.1.0
-"When the HSS-Cause indicates Absent Subscriber, via the corresponding flag in the bit mask, the Serving-Node and Additional-Serving-Node AVPs shall not be present."
+> When the HSS-Cause indicates Absent Subscriber, via the corresponding flag in
+> the bit mask, the Serving-Node and Additional-Serving-Node AVPs shall not be
+> present.
     absent-if HSS-Cause bit "Absent Subscriber"
 
 
@@ -353,9 +409,11 @@
 ; Within: T4-Data
 ; Section: 6.4.8
 ; Versions: 18.2.0..19.1.0
-"When the HSS-Cause indicates Absent Subscriber, via the corresponding flag in the bit mask, the Serving-Node and Additional-Serving-Node AVPs shall not be present."
+> When the HSS-Cause indicates Absent Subscriber, via the corresponding flag in
+> the bit mask, the Serving-Node and Additional-Serving-Node AVPs shall not be
+> present.
     absent-if HSS-Cause bit "Absent Subscriber"
-"Additional-Serving-Node AVP shall be absent if Serving-Node AVP is absent."
+> Additional-Serving-Node AVP shall be absent if Serving-Node AVP is absent.
     requires Serving-Node
 
 
@@ -365,7 +423,8 @@
 ; Section: 6.4.9
 ; Table: 6.4.9/1
 ; Versions: 18.2.0..19.1.0
-"NOTE 2: Bits not defined in this table shall be cleared by the HSS and discarded by the receiving node, MTC-IWF."
+> NOTE 2: Bits not defined in this table shall be cleared by the HSS and
+> discarded by the receiving node, MTC-IWF.
     bits only 0 1 2
 
 
@@ -375,7 +434,8 @@
 ; Section: 6.4.10
 ; Table: 6.4.10/1
 ; Versions: 18.2.0..19.1.0
-"Note: Bits not defined in this table shall be cleared by the sending node, MTC-IWF or MTC-AAA, and discarded by the receiving HSS."
+> Note: Bits not defined in this table shall be cleared by the sending node,
+> MTC-IWF or MTC-AAA, and discarded by the receiving HSS.
     bits only 0
 
 
@@ -388,7 +448,11 @@
 ; AVP: External-Identifier
 ; Section: 6.4.11
 ; Versions: 18.2.0..19.1.0
-"For S6m/S6n interface it shall contain an external identifier of the UE. See 3GPP TS 23.003 [11] for the definition and formatting of the External Identifier. For S6t interface, it shall contain an external identifier for an individual UE or a group of UEs, as indicated by Type-Of-External-Identifier AVP."
+> For S6m/S6n interface it shall contain an external identifier of the UE. See
+> 3GPP TS 23.003 [11] for the definition and formatting of the External
+> Identifier. For S6t interface, it shall contain an external identifier for an
+> individual UE or a group of UEs, as indicated by Type-Of-External-Identifier
+> AVP.
     text-only
 
 
@@ -402,11 +466,15 @@
 ; AVP: Serving-Node
 ; Section: 6.4.12
 ; Versions: 18.2.0..19.1.0
-"The following combinations are allowed:"
-"a) SGSN-Number"
-"c) MME-Name & MME-Realm & MME-Number-for-MT-SMS"
-"d) MSC-Number"
-"f) IP-SM-GW-Number"
+> The following combinations are allowed:
+>
+> a) SGSN-Number
+>
+> c) MME-Name & MME-Realm & MME-Number-for-MT-SMS
+>
+> d) MSC-Number
+>
+> f) IP-SM-GW-Number
     members at-least-one SGSN-Number MME-Number-for-MT-SMS MSC-Number IP-SM-GW-Number
 
 
@@ -416,9 +484,13 @@
 ; Within: Serving-Node
 ; Section: 6.4.12
 ; Versions: 18.2.0..19.1.0
-"The following combinations are allowed:"
-"a) SGSN-Number"
-"b) SGSN-Name & SGSN-Realm & SGSN-Number if the HSS supports the \"Gdd in SGSN\" feature and has received the \"Gdd in SGSN\" indication over S6a or Gr interface from the SGSN (cf. 3GPP TS 29.272 [4] and 3GPP TS 29.002 [9])"
+> The following combinations are allowed:
+>
+> a) SGSN-Number
+>
+> b) SGSN-Name & SGSN-Realm & SGSN-Number if the HSS supports the "Gdd in SGSN"
+> feature and has received the "Gdd in SGSN" indication over S6a or Gr interface
+> from the SGSN (cf. 3GPP TS 29.272 [4] and 3GPP TS 29.002 [9])
     excludes MME-Name or MME-Realm or MME-Number-for-MT-SMS or MSC-Number or IP-SM-GW-Number or IP-SM-GW-Name or IP-SM-GW-Realm
 
 
@@ -428,8 +500,11 @@
 ; Within: Serving-Node
 ; Section: 6.4.12
 ; Versions: 18.2.0..19.1.0
-"The following combinations are allowed:"
-"b) SGSN-Name & SGSN-Realm & SGSN-Number if the HSS supports the \"Gdd in SGSN\" feature and has received the \"Gdd in SGSN\" indication over S6a or Gr interface from the SGSN (cf. 3GPP TS 29.272 [4] and 3GPP TS 29.002 [9])"
+> The following combinations are allowed:
+>
+> b) SGSN-Name & SGSN-Realm & SGSN-Number if the HSS supports the "Gdd in SGSN"
+> feature and has received the "Gdd in SGSN" indication over S6a or Gr interface
+> from the SGSN (cf. 3GPP TS 29.272 [4] and 3GPP TS 29.002 [9])
     requires SGSN-Realm and SGSN-Number
 
 
@@ -439,8 +514,11 @@
 ; Within: Serving-Node
 ; Section: 6.4.12
 ; Versions: 18.2.0..19.1.0
-"The following combinations are allowed:"
-"b) SGSN-Name & SGSN-Realm & SGSN-Number if the HSS supports the \"Gdd in SGSN\" feature and has received the \"Gdd in SGSN\" indication over S6a or Gr interface from the SGSN (cf. 3GPP TS 29.272 [4] and 3GPP TS 29.002 [9])"
+> The following combinations are allowed:
+>
+> b) SGSN-Name & SGSN-Realm & SGSN-Number if the HSS supports the "Gdd in SGSN"
+> feature and has received the "Gdd in SGSN" indication over S6a or Gr interface
+> from the SGSN (cf. 3GPP TS 29.272 [4] and 3GPP TS 29.002 [9])
     requires SGSN-Name and SGSN-Number
 
 
@@ -450,9 +528,11 @@
 ; Within: Serving-Node
 ; Section: 6.4.12
 ; Versions: 18.2.0..19.1.0
-"The following combinations are allowed:"
-"c) MME-Name & MME-Realm & MME-Number-for-MT-SMS"
-"e) MSC-Number & MME-Name & MME-Realm"
+> The following combinations are allowed:
+>
+> c) MME-Name & MME-Realm & MME-Number-for-MT-SMS
+>
+> e) MSC-Number & MME-Name & MME-Realm
     requires MME-Realm and MME-Number-for-MT-SMS or MME-Realm and MSC-Number
 
 
@@ -462,9 +542,11 @@
 ; Within: Serving-Node
 ; Section: 6.4.12
 ; Versions: 18.2.0..19.1.0
-"The following combinations are allowed:"
-"c) MME-Name & MME-Realm & MME-Number-for-MT-SMS"
-"e) MSC-Number & MME-Name & MME-Realm"
+> The following combinations are allowed:
+>
+> c) MME-Name & MME-Realm & MME-Number-for-MT-SMS
+>
+> e) MSC-Number & MME-Name & MME-Realm
     requires MME-Name
 
 
@@ -474,8 +556,9 @@
 ; Within: Serving-Node
 ; Section: 6.4.12
 ; Versions: 18.2.0..19.1.0
-"The following combinations are allowed:"
-"c) MME-Name & MME-Realm & MME-Number-for-MT-SMS"
+> The following combinations are allowed:
+>
+> c) MME-Name & MME-Realm & MME-Number-for-MT-SMS
     requires MME-Name and MME-Realm
     excludes MSC-Number or IP-SM-GW-Number
 
@@ -486,9 +569,11 @@
 ; Within: Serving-Node
 ; Section: 6.4.12
 ; Versions: 18.2.0..19.1.0
-"The following combinations are allowed:"
-"d) MSC-Number"
-"e) MSC-Number & MME-Name & MME-Realm"
+> The following combinations are allowed:
+>
+> d) MSC-Number
+>
+> e) MSC-Number & MME-Name & MME-Realm
     excludes IP-SM-GW-Number
 
 
@@ -498,8 +583,9 @@
 ; Within: Serving-Node
 ; Section: 6.4.12
 ; Versions: 18.2.0..19.1.0
-"The following combinations are allowed:"
-"g) IP-SM-GW-Number & IP-SM-GW-Name & IP-SM-GW-Realm"
+> The following combinations are allowed:
+>
+> g) IP-SM-GW-Number & IP-SM-GW-Name & IP-SM-GW-Realm
     requires IP-SM-GW-Number and IP-SM-GW-Realm
 
 
@@ -509,8 +595,9 @@
 ; Within: Serving-Node
 ; Section: 6.4.12
 ; Versions: 18.2.0..19.1.0
-"The following combinations are allowed:"
-"g) IP-SM-GW-Number & IP-SM-GW-Name & IP-SM-GW-Realm"
+> The following combinations are allowed:
+>
+> g) IP-SM-GW-Number & IP-SM-GW-Name & IP-SM-GW-Realm
     requires IP-SM-GW-Number and IP-SM-GW-Name
 
 
@@ -520,10 +607,13 @@
 ; AVP: Additional-Serving-Node
 ; Section: 6.4.13
 ; Versions: 18.2.0..19.1.0
-"The following combinations are allowed:"
-"a) SGSN-Number"
-"c) MME-Name & MME-Realm & MME-Number-for-MT-SMS"
-"d) MSC-Number"
+> The following combinations are allowed:
+>
+> a) SGSN-Number
+>
+> c) MME-Name & MME-Realm & MME-Number-for-MT-SMS
+>
+> d) MSC-Number
     members at-least-one SGSN-Number MME-Number-for-MT-SMS MSC-Number
 
 
@@ -533,9 +623,13 @@
 ; Within: Additional-Serving-Node
 ; Section: 6.4.13
 ; Versions: 18.2.0..19.1.0
-"The following combinations are allowed:"
-"a) SGSN-Number"
-"b) SGSN-Name & SGSN-Realm & SGSN-Number if the HSS supports the \"Gdd in SGSN\" feature and has received the \"Gdd in SGSN\" indication over S6a or Gr interface from the SGSN (cf. 3GPP TS 29.272 [4] and 3GPP TS 29.002 [9])"
+> The following combinations are allowed:
+>
+> a) SGSN-Number
+>
+> b) SGSN-Name & SGSN-Realm & SGSN-Number if the HSS supports the "Gdd in SGSN"
+> feature and has received the "Gdd in SGSN" indication over S6a or Gr interface
+> from the SGSN (cf. 3GPP TS 29.272 [4] and 3GPP TS 29.002 [9])
     excludes MME-Name or MME-Realm or MME-Number-for-MT-SMS or MSC-Number
 
 
@@ -545,8 +639,11 @@
 ; Within: Additional-Serving-Node
 ; Section: 6.4.13
 ; Versions: 18.2.0..19.1.0
-"The following combinations are allowed:"
-"b) SGSN-Name & SGSN-Realm & SGSN-Number if the HSS supports the \"Gdd in SGSN\" feature and has received the \"Gdd in SGSN\" indication over S6a or Gr interface from the SGSN (cf. 3GPP TS 29.272 [4] and 3GPP TS 29.002 [9])"
+> The following combinations are allowed:
+>
+> b) SGSN-Name & SGSN-Realm & SGSN-Number if the HSS supports the "Gdd in SGSN"
+> feature and has received the "Gdd in SGSN" indication over S6a or Gr interface
+> from the SGSN (cf. 3GPP TS 29.272 [4] and 3GPP TS 29.002 [9])
     requires SGSN-Realm and SGSN-Number
 
 
@@ -556,8 +653,11 @@
 ; Within: Additional-Serving-Node
 ; Section: 6.4.13
 ; Versions: 18.2.0..19.1.0
-"The following combinations are allowed:"
-"b) SGSN-Name & SGSN-Realm & SGSN-Number if the HSS supports the \"Gdd in SGSN\" feature and has received the \"Gdd in SGSN\" indication over S6a or Gr interface from the SGSN (cf. 3GPP TS 29.272 [4] and 3GPP TS 29.002 [9])"
+> The following combinations are allowed:
+>
+> b) SGSN-Name & SGSN-Realm & SGSN-Number if the HSS supports the "Gdd in SGSN"
+> feature and has received the "Gdd in SGSN" indication over S6a or Gr interface
+> from the SGSN (cf. 3GPP TS 29.272 [4] and 3GPP TS 29.002 [9])
     requires SGSN-Name and SGSN-Number
 
 
@@ -567,9 +667,11 @@
 ; Within: Additional-Serving-Node
 ; Section: 6.4.13
 ; Versions: 18.2.0..19.1.0
-"The following combinations are allowed:"
-"c) MME-Name & MME-Realm & MME-Number-for-MT-SMS"
-"e) MSC-Number & MME-Name & MME-Realm"
+> The following combinations are allowed:
+>
+> c) MME-Name & MME-Realm & MME-Number-for-MT-SMS
+>
+> e) MSC-Number & MME-Name & MME-Realm
     requires MME-Realm and MME-Number-for-MT-SMS or MME-Realm and MSC-Number
 
 
@@ -579,9 +681,11 @@
 ; Within: Additional-Serving-Node
 ; Section: 6.4.13
 ; Versions: 18.2.0..19.1.0
-"The following combinations are allowed:"
-"c) MME-Name & MME-Realm & MME-Number-for-MT-SMS"
-"e) MSC-Number & MME-Name & MME-Realm"
+> The following combinations are allowed:
+>
+> c) MME-Name & MME-Realm & MME-Number-for-MT-SMS
+>
+> e) MSC-Number & MME-Name & MME-Realm
     requires MME-Name
 
 
@@ -591,8 +695,9 @@
 ; Within: Additional-Serving-Node
 ; Section: 6.4.13
 ; Versions: 18.2.0..19.1.0
-"The following combinations are allowed:"
-"c) MME-Name & MME-Realm & MME-Number-for-MT-SMS"
+> The following combinations are allowed:
+>
+> c) MME-Name & MME-Realm & MME-Number-for-MT-SMS
     requires MME-Name and MME-Realm
     excludes MSC-Number
 
@@ -602,8 +707,12 @@
 ; AVP: IP-SM-GW-Number
 ; Section: 6.4.14
 ; Versions: 18.2.0..19.1.0
-"The IP-SM-GW-Number AVP is of type OctetString and it shall contain the ISDN number of the IP-SM-GW in international number format as described in ITU-T Rec E.164 [41]. It shall be encoded as a TBCD-string."
-"This AVP shall not include leading indicators for the nature of address and the numbering plan."
+> The IP-SM-GW-Number AVP is of type OctetString and it shall contain the ISDN
+> number of the IP-SM-GW in international number format as described in ITU-T
+> Rec E.164 [41]. It shall be encoded as a TBCD-string.
+>
+> This AVP shall not include leading indicators for the nature of address and
+> the numbering plan.
     encoding e164-tbcd
 
 
@@ -618,7 +727,9 @@
 ; Section: 7.2.1.1
 ; Table: 7.2.1.1-1
 ; Versions: 18.2.0..19.1.0
-"This is a grouped AVP containing either an External Identifier or an MSISDN (exactly one, and only one, of those identifiers shall be included in the request)."
+> This is a grouped AVP containing either an External Identifier or an MSISDN
+> (exactly one, and only one, of those identifiers shall be included in the
+> request).
     requires User-Identifier/External-Identifier or User-Identifier/MSISDN
     excludes User-Identifier/External-Identifier and User-Identifier/MSISDN
 
@@ -630,7 +741,7 @@
 ; Section: 7.2.1.1
 ; Table: 7.2.1.1-1
 ; Versions: 18.2.0..19.1.0
-"Shall be present if the User-Identifier contains an External Group Identifier."
+> Shall be present if the User-Identifier contains an External Group Identifier.
     present-if User-Identifier/Type-Of-External-Identifier = EXTERNAL-GROUP-IDENTIFIER-TYPE
 
 
@@ -642,7 +753,10 @@
 ; Section: 7.2.1.1
 ; Table: 7.2.1.1-1
 ; Versions: 18.2.0..19.1.0
-"If the request is used to retrieve multiple IMSI Group IDs for multiple External Group Identifiers, this information element shall be present and shall contain all the External Group Identifiers for which the IMSI Group IDs are requested, except the one conveyed in the User-Identifier AVP."
+> If the request is used to retrieve multiple IMSI Group IDs for multiple
+> External Group Identifiers, this information element shall be present and
+> shall contain all the External Group Identifiers for which the IMSI Group IDs
+> are requested, except the one conveyed in the User-Identifier AVP.
     text-only
 
 
@@ -653,7 +767,10 @@
 ; Section: 7.2.1.1
 ; Table: 7.2.1.1-2
 ; Versions: 18.2.0..19.1.0
-"Experimental-Result AVP shall only be used for S6t errors which are applicable regardless of the services requested (e.g. DIAMETER_ERROR_USER_UNKNOWN). This is a grouped AVP which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in the Experimental-Result-Code AVP."
+> Experimental-Result AVP shall only be used for S6t errors which are applicable
+> regardless of the services requested (e.g. DIAMETER_ERROR_USER_UNKNOWN). This
+> is a grouped AVP which contains the 3GPP Vendor ID in the Vendor-Id AVP, and
+> the error code in the Experimental-Result-Code AVP.
     requires Experimental-Result/Vendor-Id = 10415
 
 
@@ -665,7 +782,8 @@
 ; Section: 7.2.1.1
 ; Table: 7.2.1.1-2
 ; Versions: 18.2.0..19.1.0
-"Result of the request. Result-Code AVP shall be used for errors defined in the Diameter base protocol"
+> Result of the request. Result-Code AVP shall be used for errors defined in the
+> Diameter base protocol
     present-if not Experimental-Result
 
 
@@ -678,10 +796,13 @@
 ; Section: 7.2.1.1
 ; Table: 7.2.1.1-2
 ; Versions: 18.2.0..19.1.0
-"This IE shall not be present if the External-Identifier of User-Identifier in CIR message contains the identity of a Group of UEs (i.e. External Group Identifier). This IE shall be present only when the Result-Code is DIAMETER_SUCCESS."
+> This IE shall not be present if the External-Identifier of User-Identifier in
+> CIR message contains the identity of a Group of UEs (i.e. External Group
+> Identifier). This IE shall be present only when the Result-Code is
+> DIAMETER_SUCCESS.
     absent-if request/User-Identifier/Type-Of-External-Identifier = EXTERNAL-GROUP-IDENTIFIER-TYPE
     requires Result-Code = DIAMETER_SUCCESS
-"This is a grouped AVP containing an External Identifier or an MSISDN for a UE."
+> This is a grouped AVP containing an External Identifier or an MSISDN for a UE.
     requires User-Identifier/External-Identifier or User-Identifier/MSISDN
 
 
@@ -694,7 +815,9 @@
 ; Section: 7.2.1.1
 ; Table: 7.2.1.1-2
 ; Versions: 18.2.0..19.1.0
-"This IE shall be present if the External-Identifier of User-Identifier in CIR message contains the identity of a Group of UEs (i.e. External Group Identifier)."
+> This IE shall be present if the External-Identifier of User-Identifier in CIR
+> message contains the identity of a Group of UEs (i.e. External Group
+> Identifier).
     present-if request/User-Identifier/Type-Of-External-Identifier = EXTERNAL-GROUP-IDENTIFIER-TYPE and Result-Code = DIAMETER_SUCCESS
 
 
@@ -706,7 +829,8 @@
 ; Section: 7.2.1.1
 ; Table: 7.2.1.1-2
 ; Versions: 18.2.0..19.1.0
-"If an immediate report is available this information element shall contain the requested data available in the HSS."
+> If an immediate report is available this information element shall contain the
+> requested data available in the HSS.
     text-only
 
 
@@ -722,9 +846,13 @@
 ; Section: 7.2.1.1
 ; Table: 7.2.1.1-2
 ; Versions: 18.2.0..19.1.0
-"This IE shall be present if Monitoring Event Configuration IE is included in CIR and if the Result-Code AVP in Configuration Information Answer is DIAMETER_SUCCESS."
+> This IE shall be present if Monitoring Event Configuration IE is included in
+> CIR and if the Result-Code AVP in Configuration Information Answer is
+> DIAMETER_SUCCESS.
     present-if request/Monitoring-Event-Configuration and Result-Code = DIAMETER_SUCCESS and not request/CIR-Flags bit "IMSI Group Id retrieval"
-"Multiple instances of this IE may be present; they shall contain the configuration status for all monitoring event configurations that were requested."
+> Multiple instances of this IE may be present; they shall contain the
+> configuration status for all monitoring event configurations that were
+> requested.
     text-only
 
 
@@ -736,7 +864,7 @@
 ; Section: 7.2.1.1
 ; Table: 7.2.1.1-2
 ; Versions: 18.2.0..19.1.0
-"It shall be present if the user is not registered in any serving node."
+> It shall be present if the user is not registered in any serving node.
     text-only
 
 
@@ -748,7 +876,8 @@
 ; Section: 7.2.1.1
 ; Table: 7.2.1.1-2
 ; Versions: 18.2.0..19.1.0
-"It shall be present if the request contained a CIR-Flag AVP with the bit for Enhanced-Coverage-Query set."
+> It shall be present if the request contained a CIR-Flag AVP with the bit for
+> Enhanced-Coverage-Query set.
     present-if request/CIR-Flags bit "Enhanced Coverage Query" and Result-Code = DIAMETER_SUCCESS
 
 
@@ -759,7 +888,8 @@
 ; Section: 7.2.1.1
 ; Table: 7.2.1.1-2
 ; Versions: 18.2.0..19.1.0
-"This information element shall be present if the CIR-Flag for IMSI Group Retrieval was set in the request and the Result-Code is DIAMETER_SUCCESS."
+> This information element shall be present if the CIR-Flag for IMSI Group
+> Retrieval was set in the request and the Result-Code is DIAMETER_SUCCESS.
     present-if request/CIR-Flags bit "IMSI Group Id retrieval" and Result-Code = DIAMETER_SUCCESS
 
 
@@ -773,7 +903,10 @@
 ; Command: Configuration-Information-Request
 ; Section: 7.2.1.2
 ; Versions: 18.2.0..19.1.0
-"IF the CIR message contains the CIR-Flags with delete all monitoring events, the HSS shall delete all Monitoring events configured by the SCEF for the subscriber. This includes forwarding the deletion to involved serving nodes. In this case the CIR message shall not contain new monitoring events."
+> IF the CIR message contains the CIR-Flags with delete all monitoring events,
+> the HSS shall delete all Monitoring events configured by the SCEF for the
+> subscriber. This includes forwarding the deletion to involved serving nodes.
+> In this case the CIR message shall not contain new monitoring events.
     absent-if CIR-Flags bit "Delete all Monitoring events" and Monitoring-Event-Configuration/SCEF-Reference-ID or CIR-Flags bit "Delete all Monitoring events" and Monitoring-Event-Configuration/SCEF-Reference-ID-Ext
 
 
@@ -784,7 +917,11 @@
 ; Command: Configuration-Information-Request
 ; Section: 7.2.1.2
 ; Versions: 18.2.0..19.1.0
-"If the CIR message contains the CIR-Flags with delete all communication pattern, and the feature Config-Eff-CP is supported, the HSS shall delete all Communication Pattern configured by the SCEF for the subscriber. This includes forwarding the deletion to involved serving nodes. In this case the CIR message shall not contain new communication pattern."
+> If the CIR message contains the CIR-Flags with delete all communication
+> pattern, and the feature Config-Eff-CP is supported, the HSS shall delete all
+> Communication Pattern configured by the SCEF for the subscriber. This includes
+> forwarding the deletion to involved serving nodes. In this case the CIR
+> message shall not contain new communication pattern.
     text-only
 
 
@@ -794,7 +931,11 @@
 ; Command: Configuration-Information-Request
 ; Section: 7.2.1.2
 ; Versions: 18.2.0..19.1.0
-"If the CIR message contains the CIR-Flags with delete all network parameter configurations, and the feature Config-Eff-NP is supported, the HSS shall delete all Suggested Network Configurations configured by the SCEF for the subscriber. This includes the updating of involved serving nodes. In this case the CIR message shall not contain new network parameter configurations."
+> If the CIR message contains the CIR-Flags with delete all network parameter
+> configurations, and the feature Config-Eff-NP is supported, the HSS shall
+> delete all Suggested Network Configurations configured by the SCEF for the
+> subscriber. This includes the updating of involved serving nodes. In this case
+> the CIR message shall not contain new network parameter configurations.
     text-only
 
 
@@ -805,7 +946,10 @@
 ; Command: Configuration-Information-Answer
 ; Section: 7.2.1.2
 ; Versions: 18.2.0..19.1.0
-"When the HSS did not modify parameters received in the Suggested-Network-Configuration AVP, the HSS shall return a Suggested-Network-Configuration AVP to the SCEF in CIA containing only SCEF Reference ID and SCEF-ID."
+> When the HSS did not modify parameters received in the
+> Suggested-Network-Configuration AVP, the HSS shall return a
+> Suggested-Network-Configuration AVP to the SCEF in CIA containing only SCEF
+> Reference ID and SCEF-ID.
     text-only
 
 
@@ -819,9 +963,10 @@
 ; Section: 7.2.2.1
 ; Table: 7.2.2.1-1
 ; Versions: 18.2.0..19.1.0
-"This AVP shall not carry the IMSI towards the SCEF."
+> This AVP shall not carry the IMSI towards the SCEF.
     excludes User-Identifier/User-Name
-"For group based configuration processing, the External-Identifier shall be present and contain an External Group Identifier (see 3GPP TS 23.003 [11])."
+> For group based configuration processing, the External-Identifier shall be
+> present and contain an External Group Identifier (see 3GPP TS 23.003 [11]).
     text-only
 
 
@@ -832,7 +977,8 @@
 ; Section: 7.2.2.1
 ; Table: 7.2.2.1-1
 ; Versions: 18.2.0..19.1.0
-"If a report is available in the HSS this information element shall contain the requested data available in the HSS."
+> If a report is available in the HSS this information element shall contain the
+> requested data available in the HSS.
     text-only
 
 
@@ -843,7 +989,7 @@
 ; Section: 7.2.2.1
 ; Table: 7.2.2.1-1
 ; Versions: 18.2.0..19.1.0
-"Shall be present if User-Identifier contains an External Group Identifier"
+> Shall be present if User-Identifier contains an External Group Identifier
     present-if User-Identifier/Type-Of-External-Identifier = EXTERNAL-GROUP-IDENTIFIER-TYPE
 
 
@@ -854,7 +1000,8 @@
 ; Section: 7.2.2.1
 ; Table: 7.2.2.1-1
 ; Versions: 18.2.0..19.1.0
-"If RIR-flags indicates a change of SCEF authorization for one or more monitoring events, this information element shall be present."
+> If RIR-flags indicates a change of SCEF authorization for one or more
+> monitoring events, this information element shall be present.
     present-if RIR-Flags bit Change-Of-Authorized-Monitoring-Events
 
 
@@ -865,7 +1012,9 @@
 ; Section: 7.2.2.1
 ; Table: 7.2.2.1-2
 ; Versions: 18.2.0..19.1.0
-"Experimental-Result AVP shall be used for S6t errors. This is a grouped AVP which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in the Experimental-Result-Code AVP."
+> Experimental-Result AVP shall be used for S6t errors. This is a grouped AVP
+> which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in
+> the Experimental-Result-Code AVP.
     requires Experimental-Result/Vendor-Id = 10415
 
 
@@ -878,7 +1027,8 @@
 ; Section: 7.2.2.1
 ; Table: 7.2.2.1-2
 ; Versions: 18.2.0..19.1.0
-"Result of the request. Result-Code AVP shall be used for errors defined in the Diameter base protocol"
+> Result of the request. Result-Code AVP shall be used for errors defined in the
+> Diameter base protocol
     present-if not Experimental-Result
 
 
@@ -890,7 +1040,10 @@
 ; Command: Reporting-Information-Request
 ; Section: 7.2.2.2
 ; Versions: 18.2.0..19.1.0
-"If the HSS knows that it has additional RIR commands to send for the same group, the HSS shall include the RIR-Flags AVP with the Group-Configuration-In-Progress bit set and restart the Group Guard Timer to the value it originally received in the CIR."
+> If the HSS knows that it has additional RIR commands to send for the same
+> group, the HSS shall include the RIR-Flags AVP with the
+> Group-Configuration-In-Progress bit set and restart the Group Guard Timer to
+> the value it originally received in the CIR.
     text-only
 
 
@@ -900,7 +1053,9 @@
 ; Command: Reporting-Information-Request
 ; Section: 7.2.2.2
 ; Versions: 18.2.0..19.1.0
-"If the HSS and SCEF support the Report-Eff-MONTE feature, the HSS shall make use of RIR-flags AVP for a given User-Identity and no Monitoring-Event-Report AVP(s) shall be included."
+> If the HSS and SCEF support the Report-Eff-MONTE feature, the HSS shall make
+> use of RIR-flags AVP for a given User-Identity and no Monitoring-Event-Report
+> AVP(s) shall be included.
     text-only
 
 
@@ -910,7 +1065,9 @@
 ; Within: Group-Report-Item
 ; Section: 7.2.2.2
 ; Versions: 18.2.0..19.1.0
-"If the RIR command is triggered by partially cancelling of group-based monitoring, the S6t-HSS-Cause IE shall be set to \"Group Event Monitoring Partially Cancel\"."
+> If the RIR command is triggered by partially cancelling of group-based
+> monitoring, the S6t-HSS-Cause IE shall be set to "Group Event Monitoring
+> Partially Cancel".
     text-only
 
 
@@ -920,7 +1077,8 @@
 ; Within: Supported-Services
 ; Section: 7.2.2.2
 ; Versions: 18.2.0..19.1.0
-"If the services supported and authorized by the HSS are the same than those supported by the serving node(s), the Node-Type AVP shall be absent."
+> If the services supported and authorized by the HSS are the same than those
+> supported by the serving node(s), the Node-Type AVP shall be absent.
     text-only
 
 
@@ -933,7 +1091,10 @@
 ; Command: Reporting-Information-Answer
 ; Section: 7.2.2.3
 ; Versions: 18.2.0..19.1.0
-"In that case, if the HSS had included multiple Monitoring Event Reports in the RIR command, the SCEF shall include in the Reporting Information Answer command a list of Monitoring-Event-Report-Status AVPs where the status of multiple monitoring event reports is detailed."
+> In that case, if the HSS had included multiple Monitoring Event Reports in the
+> RIR command, the SCEF shall include in the Reporting Information Answer
+> command a list of Monitoring-Event-Report-Status AVPs where the status of
+> multiple monitoring event reports is detailed.
     text-only
 
 
@@ -949,7 +1110,11 @@
 ; Section: 7.2.3.1
 ; Table: 7.2.3.1-1
 ; Versions: 18.2.0..19.1.0
-"This is a grouped AVP containing in authorization requests sent from SCEF to HSS either an External Identifier or an MSISDN (exactly one, and only one, of those identifiers shall be included in the request), and containing in update/revocation requests sent from HSS to SCEF an IMSI and either MSISDN or External Identifier or both."
+> This is a grouped AVP containing in authorization requests sent from SCEF to
+> HSS either an External Identifier or an MSISDN (exactly one, and only one, of
+> those identifiers shall be included in the request), and containing in
+> update/revocation requests sent from HSS to SCEF an IMSI and either MSISDN or
+> External Identifier or both.
     excludes NIDD-Authorization-Request and User-Identifier/External-Identifier and User-Identifier/MSISDN
     requires not NIDD-Authorization-Update or User-Identifier/User-Name and User-Identifier/MSISDN or User-Identifier/User-Name and User-Identifier/External-Identifier
 
@@ -962,7 +1127,9 @@
 ; Section: 7.2.3.1
 ; Table: 7.2.3.1-1
 ; Versions: 18.2.0..19.1.0
-"When sent by the SCEF, the Service-Selection AVP inside NIDD-Authorization-Request shall be present, and it shall contain the APN for which NIDD authorization is requested. Shall be absent when sent by the HSS."
+> When sent by the SCEF, the Service-Selection AVP inside
+> NIDD-Authorization-Request shall be present, and it shall contain the APN for
+> which NIDD authorization is requested. Shall be absent when sent by the HSS.
     members at-least-one Service-Selection
 
 
@@ -975,8 +1142,10 @@
 ; Section: 7.2.3.1
 ; Table: 7.2.3.1-1
 ; Versions: 18.2.0..19.1.0
-"If present, this Information Element shall contain the details of the updated NIDD Authorization. Shall be absent when sent by the SCEF."
-"Shall be absent when sent by the HSS."
+> If present, this Information Element shall contain the details of the updated
+> NIDD Authorization. Shall be absent when sent by the SCEF.
+>
+> Shall be absent when sent by the HSS.
     excludes NIDD-Authorization-Request
 
 
@@ -988,7 +1157,8 @@
 ; Section: 7.2.3.1
 ; Table: 7.2.3.1-1
 ; Versions: 18.2.0..19.1.0
-"This information element shall be present if the request is sent from HSS to SCEF following a previous NIA with an incomplete Group User Identifier List."
+> This information element shall be present if the request is sent from HSS to
+> SCEF following a previous NIA with an incomplete Group User Identifier List.
     text-only
 
 
@@ -999,7 +1169,9 @@
 ; Section: 7.2.3.1
 ; Table: 7.2.3.1-2
 ; Versions: 18.2.0..19.1.0
-"Experimental-Result AVP shall be used for S6t errors. This is a grouped AVP which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in the Experimental-Result-Code AVP."
+> Experimental-Result AVP shall be used for S6t errors. This is a grouped AVP
+> which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in
+> the Experimental-Result-Code AVP.
     requires Experimental-Result/Vendor-Id = 10415
 
 
@@ -1011,7 +1183,8 @@
 ; Section: 7.2.3.1
 ; Table: 7.2.3.1-2
 ; Versions: 18.2.0..19.1.0
-"Result of the request. Result-Code AVP shall be used for errors defined in the Diameter base protocol"
+> Result of the request. Result-Code AVP shall be used for errors defined in the
+> Diameter base protocol
     present-if not Experimental-Result
 
 
@@ -1024,7 +1197,8 @@
 ; Section: 7.2.3.1
 ; Table: 7.2.3.1-2
 ; Versions: 18.2.0..19.1.0
-"When sent by the HSS the IE shall only be present when the Result Code is DIAMETER_SUCCESS. Shall be absent when sent by the SCEF."
+> When sent by the HSS the IE shall only be present when the Result Code is
+> DIAMETER_SUCCESS. Shall be absent when sent by the SCEF.
     requires Result-Code = DIAMETER_SUCCESS
     absent-if request/NIDD-Authorization-Update
 
@@ -1036,7 +1210,8 @@
 ; Section: 7.2.3.1
 ; Table: 7.2.3.1-2
 ; Versions: 18.2.0..19.1.0
-"This information element shall be present if the request was for a group of UEs and the Result-Code is DIAMETER_SUCCESS."
+> This information element shall be present if the request was for a group of
+> UEs and the Result-Code is DIAMETER_SUCCESS.
     present-if request/User-Identifier/Type-Of-External-Identifier = EXTERNAL-GROUP-IDENTIFIER-TYPE and Result-Code = DIAMETER_SUCCESS
 
 
@@ -1055,15 +1230,23 @@
 ; Command: NIDD-Information-Answer
 ; Section: 7.2.3.2
 ; Versions: 18.2.0..19.1.0
-"4. If the User-Identifier contains an External Identifier, the HSS shall include the IMSI and if available the MSISDN associated with the appropriate External Identifier in the NIDD-Authorization-Response."
+> 4. If the User-Identifier contains an External Identifier, the HSS shall
+> include the IMSI and if available the MSISDN associated with the appropriate
+> External Identifier in the NIDD-Authorization-Response.
     present-if request/NIDD-Authorization-Request and request/User-Identifier/External-Identifier and not request/User-Identifier/Type-Of-External-Identifier = EXTERNAL-GROUP-IDENTIFIER-TYPE and Result-Code = DIAMETER_SUCCESS
     requires not request/User-Identifier/External-Identifier or request/User-Identifier/Type-Of-External-Identifier = EXTERNAL-GROUP-IDENTIFIER-TYPE or NIDD-Authorization-Response/User-Name
-"5. If the User-Identifier contains an MSISDN, the HSS shall include the IMSI and if available, the appropriate External Identifier associated with the MSISDN in the NIDD-Authorization-Response."
+> 5. If the User-Identifier contains an MSISDN, the HSS shall include the IMSI
+> and if available, the appropriate External Identifier associated with the
+> MSISDN in the NIDD-Authorization-Response.
     present-if request/NIDD-Authorization-Request and request/User-Identifier/MSISDN and Result-Code = DIAMETER_SUCCESS
     requires not request/User-Identifier/MSISDN or NIDD-Authorization-Response/User-Name
-"6. If the User-Identifier contains an IMSI the HSS shall include the MSISDN and the appropriate External Identifier assigned to the IMSI in the NIDD-Authorization-Response."
+> 6. If the User-Identifier contains an IMSI the HSS shall include the MSISDN
+> and the appropriate External Identifier assigned to the IMSI in the
+> NIDD-Authorization-Response.
     text-only
-"The HSS may indicate within the NIDD-Authorization-Response AVP a granted validity time which shall not be later than the requested validity time as received within the NIDD-Authorization-Request AVP (if any)."
+> The HSS may indicate within the NIDD-Authorization-Response AVP a granted
+> validity time which shall not be later than the requested validity time as
+> received within the NIDD-Authorization-Request AVP (if any).
     text-only
 
 
@@ -1074,7 +1257,9 @@
 ; AVP: Group-User-Identifier
 ; Section: 7.2.3.2
 ; Versions: 18.2.0..19.1.0
-"6a. If the User-Identifier contains an External Group Identifier, the HSS shall include the IMSI and the MSISDN or External-Identifier assigned to each member of the group in the Group-User-Identifier."
+> 6a. If the User-Identifier contains an External Group Identifier, the HSS
+> shall include the IMSI and the MSISDN or External-Identifier assigned to each
+> member of the group in the Group-User-Identifier.
     members at-least-one User-Name
     members at-least-one MSISDN External-Identifier
 
@@ -1088,7 +1273,11 @@
 ; Command: NIDD-Information-Answer
 ; Section: 7.2.3.2
 ; Versions: 18.2.0..19.1.0
-"If due to message size constraints or timing constraints (NIA timeout) the complete list of group user identifier cannot be sent, the HSS shall segment the list, include the first segment in NIA and set the NIA-Flag \"Incomplete Group User Identifier List\", and send subsequent segments with separate NIR commands to the SCEF."
+> If due to message size constraints or timing constraints (NIA timeout) the
+> complete list of group user identifier cannot be sent, the HSS shall segment
+> the list, include the first segment in NIA and set the NIA-Flag "Incomplete
+> Group User Identifier List", and send subsequent segments with separate NIR
+> commands to the SCEF.
     present-if NIA-Flags bit "Incomplete Group-User-Identifier-List"
 
 
@@ -1100,7 +1289,9 @@
 ; Command: Configuration-Information-Request
 ; Section: 8.1.4
 ; Versions: 18.2.0..19.1.0
-"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [23]."
+> The client (server) shall include in its requests (responses) the
+> Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described
+> in IETF RFC 6733 [23].
     range 1
 
 
@@ -1110,7 +1301,8 @@
 ; Command: Configuration-Information-Request
 ; Section: 8.1.4
 ; Versions: 18.2.0..19.1.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -1120,7 +1312,8 @@
 ; Command: Configuration-Information-Request
 ; Section: 8.1.4
 ; Versions: 18.2.0..19.1.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -1130,7 +1323,9 @@
 ; Command: Configuration-Information-Answer
 ; Section: 8.1.4
 ; Versions: 18.2.0..19.1.0
-"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [23]."
+> The client (server) shall include in its requests (responses) the
+> Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described
+> in IETF RFC 6733 [23].
     range 1
 
 
@@ -1140,7 +1335,8 @@
 ; Command: Configuration-Information-Answer
 ; Section: 8.1.4
 ; Versions: 18.2.0..19.1.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -1150,7 +1346,8 @@
 ; Command: Configuration-Information-Answer
 ; Section: 8.1.4
 ; Versions: 18.2.0..19.1.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -1160,7 +1357,9 @@
 ; Command: Reporting-Information-Request
 ; Section: 8.1.4
 ; Versions: 18.2.0..19.1.0
-"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [23]."
+> The client (server) shall include in its requests (responses) the
+> Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described
+> in IETF RFC 6733 [23].
     range 1
 
 
@@ -1170,7 +1369,8 @@
 ; Command: Reporting-Information-Request
 ; Section: 8.1.4
 ; Versions: 18.2.0..19.1.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -1180,7 +1380,8 @@
 ; Command: Reporting-Information-Request
 ; Section: 8.1.4
 ; Versions: 18.2.0..19.1.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -1190,7 +1391,9 @@
 ; Command: Reporting-Information-Answer
 ; Section: 8.1.4
 ; Versions: 18.2.0..19.1.0
-"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [23]."
+> The client (server) shall include in its requests (responses) the
+> Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described
+> in IETF RFC 6733 [23].
     range 1
 
 
@@ -1200,7 +1403,8 @@
 ; Command: Reporting-Information-Answer
 ; Section: 8.1.4
 ; Versions: 18.2.0..19.1.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -1210,7 +1414,8 @@
 ; Command: Reporting-Information-Answer
 ; Section: 8.1.4
 ; Versions: 18.2.0..19.1.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -1220,7 +1425,9 @@
 ; Command: NIDD-Information-Request
 ; Section: 8.1.4
 ; Versions: 18.2.0..19.1.0
-"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [23]."
+> The client (server) shall include in its requests (responses) the
+> Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described
+> in IETF RFC 6733 [23].
     range 1
 
 
@@ -1230,7 +1437,8 @@
 ; Command: NIDD-Information-Request
 ; Section: 8.1.4
 ; Versions: 18.2.0..19.1.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -1240,7 +1448,8 @@
 ; Command: NIDD-Information-Request
 ; Section: 8.1.4
 ; Versions: 18.2.0..19.1.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -1250,7 +1459,9 @@
 ; Command: NIDD-Information-Answer
 ; Section: 8.1.4
 ; Versions: 18.2.0..19.1.0
-"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [23]."
+> The client (server) shall include in its requests (responses) the
+> Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described
+> in IETF RFC 6733 [23].
     range 1
 
 
@@ -1260,7 +1471,8 @@
 ; Command: NIDD-Information-Answer
 ; Section: 8.1.4
 ; Versions: 18.2.0..19.1.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -1270,7 +1482,8 @@
 ; Command: NIDD-Information-Answer
 ; Section: 8.1.4
 ; Versions: 18.2.0..19.1.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -1283,7 +1496,10 @@
 ; Command: NIDD-Information-Request
 ; Section: 8.1.6
 ; Versions: 18.2.0..19.1.0
-"As the HSS knows the address/name and the associated home network domain name of the SCEF to which it sends RIR and NIR commands from a previously received CIR command, both the Destination-Realm and Destination-Host AVPs shall be present in request commands sent by the HSS to the SCEF."
+> As the HSS knows the address/name and the associated home network domain name
+> of the SCEF to which it sends RIR and NIR commands from a previously received
+> CIR command, both the Destination-Realm and Destination-Host AVPs shall be
+> present in request commands sent by the HSS to the SCEF.
     present-if NIDD-Authorization-Update
 
 
@@ -1294,7 +1510,10 @@
 ; Command: Configuration-Information-Request
 ; Section: 8.1.9
 ; Versions: 18.2.0..19.1.0
-"On the all reference points as specified in this specification, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415)."
+> On the all reference points as specified in this specification, the
+> Supported-Features AVP is used to identify features that have been defined by
+> 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall
+> contain the vendor ID of 3GPP (10415).
     text-only
 
 
@@ -1304,7 +1523,10 @@
 ; Command: Configuration-Information-Answer
 ; Section: 8.1.9
 ; Versions: 18.2.0..19.1.0
-"On the all reference points as specified in this specification, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415)."
+> On the all reference points as specified in this specification, the
+> Supported-Features AVP is used to identify features that have been defined by
+> 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall
+> contain the vendor ID of 3GPP (10415).
     text-only
 
 
@@ -1314,7 +1536,10 @@
 ; Command: Reporting-Information-Request
 ; Section: 8.1.9
 ; Versions: 18.2.0..19.1.0
-"On the all reference points as specified in this specification, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415)."
+> On the all reference points as specified in this specification, the
+> Supported-Features AVP is used to identify features that have been defined by
+> 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall
+> contain the vendor ID of 3GPP (10415).
     text-only
 
 
@@ -1324,7 +1549,10 @@
 ; Command: Reporting-Information-Answer
 ; Section: 8.1.9
 ; Versions: 18.2.0..19.1.0
-"On the all reference points as specified in this specification, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415)."
+> On the all reference points as specified in this specification, the
+> Supported-Features AVP is used to identify features that have been defined by
+> 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall
+> contain the vendor ID of 3GPP (10415).
     text-only
 
 
@@ -1334,7 +1562,10 @@
 ; Command: NIDD-Information-Request
 ; Section: 8.1.9
 ; Versions: 18.2.0..19.1.0
-"On the all reference points as specified in this specification, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415)."
+> On the all reference points as specified in this specification, the
+> Supported-Features AVP is used to identify features that have been defined by
+> 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall
+> contain the vendor ID of 3GPP (10415).
     text-only
 
 
@@ -1344,7 +1575,10 @@
 ; Command: NIDD-Information-Answer
 ; Section: 8.1.9
 ; Versions: 18.2.0..19.1.0
-"On the all reference points as specified in this specification, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415)."
+> On the all reference points as specified in this specification, the
+> Supported-Features AVP is used to identify features that have been defined by
+> 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall
+> contain the vendor ID of 3GPP (10415).
     text-only
 
 
@@ -1355,8 +1589,11 @@
 ; Command: Configuration-Information-Request
 ; Section: 8.2.2
 ; Versions: 18.2.0..19.1.0
-"The Vendor-Specific-Application-Id AVP shall not be included in any command sent by Diameter nodes supporting applications defined in this specification."
-"If the Vendor-Specific-Application-Id AVP is received in any of the commands defined in this specification, it shall be ignored by the receiving node."
+> The Vendor-Specific-Application-Id AVP shall not be included in any command
+> sent by Diameter nodes supporting applications defined in this specification.
+>
+> If the Vendor-Specific-Application-Id AVP is received in any of the commands
+> defined in this specification, it shall be ignored by the receiving node.
     text-only
 
 
@@ -1366,8 +1603,11 @@
 ; Command: Configuration-Information-Answer
 ; Section: 8.2.2
 ; Versions: 18.2.0..19.1.0
-"The Vendor-Specific-Application-Id AVP shall not be included in any command sent by Diameter nodes supporting applications defined in this specification."
-"If the Vendor-Specific-Application-Id AVP is received in any of the commands defined in this specification, it shall be ignored by the receiving node."
+> The Vendor-Specific-Application-Id AVP shall not be included in any command
+> sent by Diameter nodes supporting applications defined in this specification.
+>
+> If the Vendor-Specific-Application-Id AVP is received in any of the commands
+> defined in this specification, it shall be ignored by the receiving node.
     text-only
 
 
@@ -1377,8 +1617,11 @@
 ; Command: Reporting-Information-Request
 ; Section: 8.2.2
 ; Versions: 18.2.0..19.1.0
-"The Vendor-Specific-Application-Id AVP shall not be included in any command sent by Diameter nodes supporting applications defined in this specification."
-"If the Vendor-Specific-Application-Id AVP is received in any of the commands defined in this specification, it shall be ignored by the receiving node."
+> The Vendor-Specific-Application-Id AVP shall not be included in any command
+> sent by Diameter nodes supporting applications defined in this specification.
+>
+> If the Vendor-Specific-Application-Id AVP is received in any of the commands
+> defined in this specification, it shall be ignored by the receiving node.
     text-only
 
 
@@ -1388,8 +1631,11 @@
 ; Command: Reporting-Information-Answer
 ; Section: 8.2.2
 ; Versions: 18.2.0..19.1.0
-"The Vendor-Specific-Application-Id AVP shall not be included in any command sent by Diameter nodes supporting applications defined in this specification."
-"If the Vendor-Specific-Application-Id AVP is received in any of the commands defined in this specification, it shall be ignored by the receiving node."
+> The Vendor-Specific-Application-Id AVP shall not be included in any command
+> sent by Diameter nodes supporting applications defined in this specification.
+>
+> If the Vendor-Specific-Application-Id AVP is received in any of the commands
+> defined in this specification, it shall be ignored by the receiving node.
     text-only
 
 
@@ -1399,8 +1645,11 @@
 ; Command: NIDD-Information-Request
 ; Section: 8.2.2
 ; Versions: 18.2.0..19.1.0
-"The Vendor-Specific-Application-Id AVP shall not be included in any command sent by Diameter nodes supporting applications defined in this specification."
-"If the Vendor-Specific-Application-Id AVP is received in any of the commands defined in this specification, it shall be ignored by the receiving node."
+> The Vendor-Specific-Application-Id AVP shall not be included in any command
+> sent by Diameter nodes supporting applications defined in this specification.
+>
+> If the Vendor-Specific-Application-Id AVP is received in any of the commands
+> defined in this specification, it shall be ignored by the receiving node.
     text-only
 
 
@@ -1410,8 +1659,11 @@
 ; Command: NIDD-Information-Answer
 ; Section: 8.2.2
 ; Versions: 18.2.0..19.1.0
-"The Vendor-Specific-Application-Id AVP shall not be included in any command sent by Diameter nodes supporting applications defined in this specification."
-"If the Vendor-Specific-Application-Id AVP is received in any of the commands defined in this specification, it shall be ignored by the receiving node."
+> The Vendor-Specific-Application-Id AVP shall not be included in any command
+> sent by Diameter nodes supporting applications defined in this specification.
+>
+> If the Vendor-Specific-Application-Id AVP is received in any of the commands
+> defined in this specification, it shall be ignored by the receiving node.
     text-only
 
 
@@ -1424,7 +1676,8 @@
 ; Command: Configuration-Information-Answer
 ; Section: 8.3.3
 ; Versions: 18.2.0..19.1.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     absent-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code in DIAMETER_ERROR_USER_UNKNOWN,
         DIAMETER_ERROR_UNAUTHORIZED_REQUESTING_ENTITY,
         DIAMETER_ERROR_UNAUTHORIZED_SERVICE,
@@ -1442,7 +1695,8 @@
 ; Command: Reporting-Information-Answer
 ; Section: 8.3.3
 ; Versions: 18.2.0..19.1.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     absent-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code in DIAMETER_ERROR_USER_UNKNOWN,
         DIAMETER_ERROR_UNAUTHORIZED_REQUESTING_ENTITY,
         DIAMETER_ERROR_UNAUTHORIZED_SERVICE,
@@ -1460,7 +1714,8 @@
 ; Command: NIDD-Information-Answer
 ; Section: 8.3.3
 ; Versions: 18.2.0..19.1.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     absent-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code in DIAMETER_ERROR_USER_UNKNOWN,
         DIAMETER_ERROR_UNAUTHORIZED_REQUESTING_ENTITY,
         DIAMETER_ERROR_UNAUTHORIZED_SERVICE,
@@ -1480,9 +1735,16 @@
 ; AVP: Monitoring-Event-Configuration
 ; Section: 8.4.2
 ; Versions: 18.2.0..19.1.0
-"At least SCEF-Reference-ID or one SCEF-Reference-ID-for-Deletion shall be present."
-"At least one of the SCEF-Reference-ID or SCEF-Reference–ID-for-Deletion shall be present."
-"When the \"Extended Reference IDs\" feature is supported by the HSS and SCEF, the SCEF-Reference-ID-Ext and SCEF-Reference-ID-for-Deletion-Ext AVPs shall be used insted of SCEF-Reference-ID and SCEF-Reference-ID-for-Deletion respectively."
+> At least SCEF-Reference-ID or one SCEF-Reference-ID-for-Deletion shall be
+> present.
+>
+> At least one of the SCEF-Reference-ID or SCEF-Reference–ID-for-Deletion shall
+> be present.
+>
+> When the "Extended Reference IDs" feature is supported by the HSS and SCEF,
+> the SCEF-Reference-ID-Ext and SCEF-Reference-ID-for-Deletion-Ext AVPs shall be
+> used insted of SCEF-Reference-ID and SCEF-Reference-ID-for-Deletion
+> respectively.
     members at-least-one SCEF-Reference-ID SCEF-Reference-ID-Ext SCEF-Reference-ID-for-Deletion SCEF-Reference-ID-for-Deletion-Ext
 
 
@@ -1495,7 +1757,9 @@
 ; Within: Monitoring-Event-Configuration
 ; Section: 8.4.2
 ; Versions: 18.2.0..19.1.0
-"If both Maximum-Number-of-Reports and Monitoring-Duration AVPs are absent, the monitoring event configuration shall be considered as a one-time monitoring request (same behaviour as setting Maximum-Number-of-Reports to 1)."
+> If both Maximum-Number-of-Reports and Monitoring-Duration AVPs are absent, the
+> monitoring event configuration shall be considered as a one-time monitoring
+> request (same behaviour as setting Maximum-Number-of-Reports to 1).
     text-only
 
 
@@ -1508,7 +1772,10 @@
 ; Command: Configuration-Information-Request
 ; Section: 8.4.5
 ; Versions: 18.2.0..19.1.0
-"The SCEF- ID AVP is of type DiameterIdentity and it shall contain the identity of the SCEF which has originated the service request towards the HSS, i.e. when sent within a Monitoring-Event-Configuration AVP in S6t-CIR, SCEF-ID AVP and Origin-Host AVP shall have the same value."
+> The SCEF- ID AVP is of type DiameterIdentity and it shall contain the identity
+> of the SCEF which has originated the service request towards the HSS, i.e.
+> when sent within a Monitoring-Event-Configuration AVP in S6t-CIR, SCEF-ID AVP
+> and Origin-Host AVP shall have the same value.
     equals Monitoring-Event-Configuration/SCEF-ID
 
 
@@ -1524,11 +1791,16 @@
 ; Within: Monitoring-Event-Configuration
 ; Section: 8.4.8
 ; Versions: 18.2.0..19.1.0
-"This AVP shall not be present when Monitoring-Type is AVAILABILITY_AFTER_DDN_FAILURE (6)."
+> This AVP shall not be present when Monitoring-Type is
+> AVAILABILITY_AFTER_DDN_FAILURE (6).
     absent-if Monitoring-Type = AVAILABILITY_AFTER_DDN_FAILURE and SCEF-Reference-ID or Monitoring-Type = AVAILABILITY_AFTER_DDN_FAILURE and SCEF-Reference-ID-Ext
-"This AVP shall not be greater than one if:"
-"- Monitoring-Type is UE_REACHABILITY (1) and Reachability-Type is \"Reachability for SMS\" or"
-"- Monitoring-Type is LOCATION_REPORTING (2) and MONTE-Location-Type is LAST_KNOWN_LOCATION (1)."
+> This AVP shall not be greater than one if:
+>
+> - Monitoring-Type is UE_REACHABILITY (1) and Reachability-Type is
+> "Reachability for SMS" or
+>
+> - Monitoring-Type is LOCATION_REPORTING (2) and MONTE-Location-Type is
+> LAST_KNOWN_LOCATION (1).
     values 0, 1 if Monitoring-Type = UE_REACHABILITY and UE-Reachability-Configuration/Reachability-Type bit "Reachability for SMS" and SCEF-Reference-ID or Monitoring-Type = UE_REACHABILITY and UE-Reachability-Configuration/Reachability-Type bit "Reachability for SMS" and SCEF-Reference-ID-Ext or Monitoring-Type = UE_REACHABILITY and not UE-Reachability-Configuration/Reachability-Type and SCEF-Reference-ID or Monitoring-Type = UE_REACHABILITY and not UE-Reachability-Configuration/Reachability-Type and SCEF-Reference-ID-Ext or Monitoring-Type = LOCATION_REPORTING and Location-Information-Configuration/MONTE-Location-Type = LAST_KNOWN_LOCATION and SCEF-Reference-ID or Monitoring-Type = LOCATION_REPORTING and Location-Information-Configuration/MONTE-Location-Type = LAST_KNOWN_LOCATION and SCEF-Reference-ID-Ext or Monitoring-Type = LOCATION_REPORTING and not Location-Information-Configuration/MONTE-Location-Type and SCEF-Reference-ID or Monitoring-Type = LOCATION_REPORTING and not Location-Information-Configuration/MONTE-Location-Type and SCEF-Reference-ID-Ext
 
 
@@ -1538,9 +1810,12 @@
 ; Section: 8.4.12
 ; Table: 8.4.12-1
 ; Versions: 18.2.0..19.1.0
-"The default value, when this AVP is not included, is Reachability for SMS (bit 0 set)."
+> The default value, when this AVP is not included, is Reachability for SMS (bit
+> 0 set).
     default 1
-"NOTE 1: Bits not defined in this table shall be cleared by the sender and discarded by the receiver of the command. NOTE 2: Bit 0 and 1 shall not be set simultaneously."
+> NOTE 1: Bits not defined in this table shall be cleared by the sender and
+> discarded by the receiver of the command. NOTE 2: Bit 0 and 1 shall not be set
+> simultaneously.
     bits only 0 1
     bits at-most-one 0 1
 
@@ -1550,7 +1825,7 @@
 ; AVP: MONTE-Location-Type
 ; Section: 8.4.16
 ; Versions: 18.2.0..19.1.0
-"The default value, when this AVP is not included, is LAST_KNOWN_LOCATION (1)."
+> The default value, when this AVP is not included, is LAST_KNOWN_LOCATION (1).
     default LAST_KNOWN_LOCATION
 
 
@@ -1560,7 +1835,9 @@
 ; Section: 8.4.22
 ; Table: 8.4.22-1
 ; Versions: 18.2.0..19.1.0
-"NOTE 1: Bits not defined in this table shall be cleared by the sender and discarded by the receiver of the command. NOTE 2: Bits 0 and 1 shall not be set simultaneously."
+> NOTE 1: Bits not defined in this table shall be cleared by the sender and
+> discarded by the receiver of the command. NOTE 2: Bits 0 and 1 shall not be
+> set simultaneously.
     bits only 0 1
     bits at-most-one 0 1
 
@@ -1570,7 +1847,10 @@
 ; AVP: AESE-Communication-Pattern
 ; Section: 8.4.25
 ; Versions: 18.2.0..19.1.0
-"At least one reference ID (either in SCEF-Reference-ID or in SCEF-Reference-ID-Ext) or a reference ID for deletion (either in SCEF-Reference-ID-for-Deletion or in SCEF-Reference-ID-for-Deletion-Ext) shall be present."
+> At least one reference ID (either in SCEF-Reference-ID or in
+> SCEF-Reference-ID-Ext) or a reference ID for deletion (either in
+> SCEF-Reference-ID-for-Deletion or in SCEF-Reference-ID-for-Deletion-Ext) shall
+> be present.
     members at-least-one SCEF-Reference-ID SCEF-Reference-ID-Ext SCEF-Reference-ID-for-Deletion SCEF-Reference-ID-for-Deletion-Ext
 
 
@@ -1580,7 +1860,8 @@
 ; Within: Communication-Pattern-Set
 ; Section: 8.4.26
 ; Versions: 18.2.0..19.1.0
-"Communication-duration-time and Periodic-Time shall be only provided when the Periodic-Communication-Indicator is set to PERIODICALLY."
+> Communication-duration-time and Periodic-Time shall be only provided when the
+> Periodic-Communication-Indicator is set to PERIODICALLY.
     requires Periodic-Communication-Indicator = PERIODICALLY
 
 
@@ -1590,7 +1871,8 @@
 ; Within: Communication-Pattern-Set
 ; Section: 8.4.26
 ; Versions: 18.2.0..19.1.0
-"Communication-duration-time and Periodic-Time shall be only provided when the Periodic-Communication-Indicator is set to PERIODICALLY."
+> Communication-duration-time and Periodic-Time shall be only provided when the
+> Periodic-Communication-Indicator is set to PERIODICALLY.
     requires Periodic-Communication-Indicator = PERIODICALLY
 
 
@@ -1601,7 +1883,8 @@
 ; Within: Communication-Pattern-Set
 ; Section: 8.4.26
 ; Versions: 18.2.0..19.1.0
-"If the Reference-ID-Validity-Time AVP is absent, it indicates that there is no expiration time defined for the Communication-Pattern-Set."
+> If the Reference-ID-Validity-Time AVP is absent, it indicates that there is no
+> expiration time defined for the Communication-Pattern-Set.
     text-only
 
 
@@ -1613,7 +1896,8 @@
 ; Within: Scheduled-Communication-Time
 ; Section: 8.4.30
 ; Versions: 18.2.0..19.1.0
-"If Day-Of-Week-Mask is not provided this shall be interpreted as every day of the week."
+> If Day-Of-Week-Mask is not provided this shall be interpreted as every day of
+> the week.
     default 127
 
 
@@ -1624,7 +1908,8 @@
 ; Within: Scheduled-Communication-Time
 ; Section: 8.4.30
 ; Versions: 18.2.0..19.1.0
-"If Time-Of-Day-Start is not provided, starting time shall be set to start of the day(s) indicated by Day-Of-Week-Mask."
+> If Time-Of-Day-Start is not provided, starting time shall be set to start of
+> the day(s) indicated by Day-Of-Week-Mask.
     default 0
 
 
@@ -1636,7 +1921,8 @@
 ; Within: Scheduled-Communication-Time
 ; Section: 8.4.30
 ; Versions: 18.2.0..19.1.0
-"If Time-Of-Day-End is not provided, ending time is end of the day(s) indicated by Day-Of-Week-Mask."
+> If Time-Of-Day-End is not provided, ending time is end of the day(s) indicated
+> by Day-Of-Week-Mask.
     text-only
 
 
@@ -1652,9 +1938,11 @@
 ; Within: User-Identifier
 ; Section: 8.4.36
 ; Versions: 18.2.0..19.1.0
-"When the Type-Of-External-Identifier is not present, it means the External-Identifier AVP contains the identity of an individual UE."
+> When the Type-Of-External-Identifier is not present, it means the
+> External-Identifier AVP contains the identity of an individual UE.
     default EXTERNAL-UE-IDENTIFIER-TYPE
-"The Type-Of-External-Identifier is used to indicate which type of identity is carried in the External-Identifier."
+> The Type-Of-External-Identifier is used to indicate which type of identity is
+> carried in the External-Identifier.
     requires External-Identifier
 
 
@@ -1664,7 +1952,8 @@
 ; Command: Configuration-Information-Answer
 ; Section: 8.4.36
 ; Versions: 18.2.0..19.1.0
-"This AVP shall contain one of the identifiers (IMSI, MSISDN or External-Identifier)."
+> This AVP shall contain one of the identifiers (IMSI, MSISDN or
+> External-Identifier).
     requires User-Identifier/User-Name or User-Identifier/MSISDN or User-Identifier/External-Identifier
 
 
@@ -1674,7 +1963,8 @@
 ; Command: Reporting-Information-Request
 ; Section: 8.4.36
 ; Versions: 18.2.0..19.1.0
-"This AVP shall contain one of the identifiers (IMSI, MSISDN or External-Identifier)."
+> This AVP shall contain one of the identifiers (IMSI, MSISDN or
+> External-Identifier).
     requires User-Identifier/User-Name or User-Identifier/MSISDN or User-Identifier/External-Identifier
 
 
@@ -1684,7 +1974,8 @@
 ; Command: NIDD-Information-Request
 ; Section: 8.4.36
 ; Versions: 18.2.0..19.1.0
-"This AVP shall contain one of the identifiers (IMSI, MSISDN or External-Identifier)."
+> This AVP shall contain one of the identifiers (IMSI, MSISDN or
+> External-Identifier).
     requires User-Identifier/User-Name or User-Identifier/MSISDN or User-Identifier/External-Identifier
 
 
@@ -1694,7 +1985,8 @@
 ; Within: Group-Report-Item
 ; Section: 8.4.36
 ; Versions: 18.2.0..19.1.0
-"This AVP shall contain one of the identifiers (IMSI, MSISDN or External-Identifier)."
+> This AVP shall contain one of the identifiers (IMSI, MSISDN or
+> External-Identifier).
     requires User-Identifier/User-Name or User-Identifier/MSISDN or User-Identifier/External-Identifier
 
 
@@ -1708,7 +2000,11 @@
 ; Within: Service-Result
 ; Section: 8.4.37
 ; Versions: 18.2.0..19.1.0
-"If the Service-Result-Code contains an Experimental-Result-Code value defined by 3GPP, then the Vendor-Id shall be set to the value 10415. If the Service-Result-Code contains a Result-Code value defined in the Diameter base protocol by IETF (see IETF RFC 6733 [23]), then the Vendor-Id shall be absent or set to the value 0."
+> If the Service-Result-Code contains an Experimental-Result-Code value defined
+> by 3GPP, then the Vendor-Id shall be set to the value 10415. If the
+> Service-Result-Code contains a Result-Code value defined in the Diameter base
+> protocol by IETF (see IETF RFC 6733 [23]), then the Vendor-Id shall be absent
+> or set to the value 0.
     values 0, 10415 if Service-Result-Code
 
 
@@ -1718,7 +2014,8 @@
 ; Section: 8.4.39
 ; Table: 8.4.39-1
 ; Versions: 18.2.0..19.1.0
-"NOTE: Bits not defined in this table shall be cleared by the sender and discarded by the receiver of the command."
+> NOTE: Bits not defined in this table shall be cleared by the sender and
+> discarded by the receiver of the command.
     bits only 0 1 2 3 4
 
 
@@ -1728,7 +2025,8 @@
 ; Section: 8.4.41
 ; Table: 8.4.41-1
 ; Versions: 18.2.0..19.1.0
-"Absence of this AVP shall have the same meaning as all bits cleared (i.e. serving node does not support MONTE)."
+> Absence of this AVP shall have the same meaning as all bits cleared (i.e.
+> serving node does not support MONTE).
     default 0
 
 
@@ -1744,8 +2042,11 @@
 ; Section: 8.4.41
 ; Table: 8.4.41-1
 ; Versions: 19.1.0
-"This bit shall be set if Store and Forward operation for satellite access monitoring event is supported in the HSS/MME/SGSN."
-"NOTE: Bits not defined in this table shall be cleared by the sender and discarded by the receiver of the command."
+> This bit shall be set if Store and Forward operation for satellite access
+> monitoring event is supported in the HSS/MME/SGSN.
+>
+> NOTE: Bits not defined in this table shall be cleared by the sender and
+> discarded by the receiver of the command.
     bits only 0 1 2 3 4 5 6 7 8 9
 
 
@@ -1757,8 +2058,11 @@
 ; AVP: Service-Selection
 ; Section: 8.4.49
 ; Versions: 18.2.0..19.1.0
-"This AVP shall contain the APN Network Identifier (i.e. an APN without the Operator Identifier) per 3GPP TS 23.003 [11], clauses 9.1 & 9.1.1,)."
-"The contents of the Service-Selection AVP shall be formatted as a character string composed of one or more labels separated by dots (\".\")."
+> This AVP shall contain the APN Network Identifier (i.e. an APN without the
+> Operator Identifier) per 3GPP TS 23.003 [11], clauses 9.1 & 9.1.1,).
+>
+> The contents of the Service-Selection AVP shall be formatted as a character
+> string composed of one or more labels separated by dots (".").
     encoding apn-ni
 
 
@@ -1768,7 +2072,8 @@
 ; Section: 8.4.50
 ; Table: 8.4.50-1
 ; Versions: 18.2.0..19.1.0
-"NOTE: Bits not defined in this table shall be cleared by the sending node and discarded by the receiving node."
+> NOTE: Bits not defined in this table shall be cleared by the sending node and
+> discarded by the receiving node.
     bits only 0 1
 
 
@@ -1779,7 +2084,10 @@
 ; AVP: Enhanced-Coverage-Restriction
 ; Section: 8.4.51
 ; Versions: 18.2.0..19.1.0
-"The Enhanced-Coverage-Restriction AVP is of type Grouped and shall identify either a complete (and possibly empty) list of serving PLMNs where Enhanced Coverage shall be restricted or a complete (and possibly empty) list of serving PLMNs where Enhanced Coverage shall not be restricted."
+> The Enhanced-Coverage-Restriction AVP is of type Grouped and shall identify
+> either a complete (and possibly empty) list of serving PLMNs where Enhanced
+> Coverage shall be restricted or a complete (and possibly empty) list of
+> serving PLMNs where Enhanced Coverage shall not be restricted.
     members at-least-one Restricted-PLMN-List Allowed-PLMN-List
 
 
@@ -1789,7 +2097,10 @@
 ; Within: Enhanced-Coverage-Restriction
 ; Section: 8.4.51
 ; Versions: 18.2.0..19.1.0
-"The Enhanced-Coverage-Restriction AVP is of type Grouped and shall identify either a complete (and possibly empty) list of serving PLMNs where Enhanced Coverage shall be restricted or a complete (and possibly empty) list of serving PLMNs where Enhanced Coverage shall not be restricted."
+> The Enhanced-Coverage-Restriction AVP is of type Grouped and shall identify
+> either a complete (and possibly empty) list of serving PLMNs where Enhanced
+> Coverage shall be restricted or a complete (and possibly empty) list of
+> serving PLMNs where Enhanced Coverage shall not be restricted.
     excludes Allowed-PLMN-List
 
 
@@ -1800,7 +2111,8 @@
 ; Within: Restricted-PLMN-List
 ; Section: 8.4.53
 ; Versions: 18.2.0..19.1.0
-"Absence of Visited-PLMN-Id AVPs indicates that Enhanced Coverage is allowed in all serving PLMNs."
+> Absence of Visited-PLMN-Id AVPs indicates that Enhanced Coverage is allowed in
+> all serving PLMNs.
     text-only
 
 
@@ -1810,7 +2122,8 @@
 ; Within: Allowed-PLMN-List
 ; Section: 8.4.54
 ; Versions: 18.2.0..19.1.0
-"Absence of Visited-PLMN-Id AVPs indicates that Enhanced Coverage is restricted in all serving PLMNs."
+> Absence of Visited-PLMN-Id AVPs indicates that Enhanced Coverage is restricted
+> in all serving PLMNs.
     text-only
 
 
@@ -1820,7 +2133,8 @@
 ; Section: 8.4.60
 ; Table: 8.4.60-1
 ; Versions: 18.2.0..19.1.0
-"NOTE: Bits not defined in this table shall be cleared by the sender and discarded by the receiver of the command."
+> NOTE: Bits not defined in this table shall be cleared by the sender and
+> discarded by the receiver of the command.
     bits only 0
 
 
@@ -1830,7 +2144,8 @@
 ; Section: 8.4.63
 ; Table: 8.4.63-1
 ; Versions: 18.2.0..19.1.0
-"NOTE: Bits not defined in this table shall be cleared by the sender and discarded by the receiver of the command."
+> NOTE: Bits not defined in this table shall be cleared by the sender and
+> discarded by the receiver of the command.
     bits only 0 1 2 3 4
 
 
@@ -1842,7 +2157,10 @@
 ; Within: NIDD-Authorization-Update
 ; Section: 8.4.65
 ; Versions: 18.2.0..19.1.0
-"Absence of Service-Selection AVP indicates that the Granted-Validity-Time applies to all granted NIDD Authorizations for the user. In this case only one APN-Validity-Time AVP shall be present within the NIDD-Authorization-Update AVP."
+> Absence of Service-Selection AVP indicates that the Granted-Validity-Time
+> applies to all granted NIDD Authorizations for the user. In this case only one
+> APN-Validity-Time AVP shall be present within the NIDD-Authorization-Update
+> AVP.
     text-only
 
 
@@ -1852,7 +2170,9 @@
 ; AVP: Suggested-Network-Configuration
 ; Section: 8.4.66
 ; Versions: 18.2.0..19.1.0
-"If the values of SCEF-Reference-ID and SCEF-Reference-ID-for-Deletion are the same, no Network Parameter Configurations AVP(s) shall be present, that is, SCEF-Reference-ID-for-Deletion takes precedence."
+> If the values of SCEF-Reference-ID and SCEF-Reference-ID-for-Deletion are the
+> same, no Network Parameter Configurations AVP(s) shall be present, that is,
+> SCEF-Reference-ID-for-Deletion takes precedence.
     text-only
 
 
@@ -1861,7 +2181,7 @@
 ; AVP: PLMN-ID-Requested
 ; Section: 8.4.68
 ; Versions: 18.2.0..19.1.0
-"The default value, when this AVP is not included, is TRUE (0)."
+> The default value, when this AVP is not included, is TRUE (0).
     default TRUE
 
 
@@ -1871,7 +2191,8 @@
 ; AVP: AdditionalIdentifiers
 ; Section: 8.4.69
 ; Versions: 18.2.0..19.1.0
-"The AdditionalIdentifiers AVP is of type Grouped, and it shall contain External Group Identifiers."
+> The AdditionalIdentifiers AVP is of type Grouped, and it shall contain
+> External Group Identifiers.
     members at-least-one External-Identifier
 
 
@@ -1881,7 +2202,8 @@
 ; Section: 8.4.70
 ; Table: 8.4.70-1
 ; Versions: 18.2.0..19.1.0
-"NOTE: Bits not defined in this table shall be cleared by the sender and discarded by the receiver of the command."
+> NOTE: Bits not defined in this table shall be cleared by the sender and
+> discarded by the receiver of the command.
     bits only 0
 
 
@@ -1891,7 +2213,8 @@
 ; Section: 8.4.72
 ; Table: 8.4.72-1
 ; Versions: 18.2.0..19.1.0
-"NOTE: Bits not defined in this table shall be cleared by the sender and discarded by the receiver of the command."
+> NOTE: Bits not defined in this table shall be cleared by the sender and
+> discarded by the receiver of the command.
     bits only 0
 
 
@@ -1902,7 +2225,9 @@
 ; Within: PDN-Connectivity-Status-Configuration
 ; Section: 8.4.76
 ; Versions: 18.2.0..19.1.0
-"If the Service-Selection AVP is included, then the monitoring applies to that specific APN; if the Service-Selection is absent, the monitoring request applies to all APNs."
+> If the Service-Selection AVP is included, then the monitoring applies to that
+> specific APN; if the Service-Selection is absent, the monitoring request
+> applies to all APNs.
     text-only
 
 
@@ -1917,7 +2242,8 @@
 ; Command: Reporting-Information-Request
 ; Section: 8.4.77
 ; Versions: 18.2.0..19.1.0
-"The AVP shall always be present in RIR command if Monitoring-Event-Report AVP includes Monitoring-Type AVP with value PDN_CONNECTIVITY_STATUS (10)."
+> The AVP shall always be present in RIR command if Monitoring-Event-Report AVP
+> includes Monitoring-Type AVP with value PDN_CONNECTIVITY_STATUS (10).
     requires not Monitoring-Event-Report/Monitoring-Type = PDN_CONNECTIVITY_STATUS or Monitoring-Event-Report/PDN-Connectivity-Status-Report
 
 
@@ -1929,12 +2255,17 @@
 ; Within: PDN-Connectivity-Status-Report
 ; Section: 8.4.77
 ; Versions: 18.2.0..19.1.0
-"The PDN-Type AVP is defined in 3GPP TS 29.272 [14] and it shall be present when the PDN Connection is an IP connection, and it may contain the value IPv4, IPv6 or IPv4v6."
-"The Non-IP-PDN-Type-Indicator AVP is defined in 3GPP TS 29.272 [14] and it indicates whether the PDN Connection is of type \"Non-IP\"."
+> The PDN-Type AVP is defined in 3GPP TS 29.272 [14] and it shall be present
+> when the PDN Connection is an IP connection, and it may contain the value
+> IPv4, IPv6 or IPv4v6.
+>
+> The Non-IP-PDN-Type-Indicator AVP is defined in 3GPP TS 29.272 [14] and it
+> indicates whether the PDN Connection is of type "Non-IP".
     present-if not Non-IP-PDN-Type-Indicator
-"The value IPv4_OR_IPv6 shall not be used for this event reporting."
+> The value IPv4_OR_IPv6 shall not be used for this event reporting.
     exclude 3
-"If PDN-Type AVP is present, then the Non-IP-PDN-Type-Indicator and Non-IP-Data-Delivery-Mechanism AVPs shall be absent."
+> If PDN-Type AVP is present, then the Non-IP-PDN-Type-Indicator and
+> Non-IP-Data-Delivery-Mechanism AVPs shall be absent.
     excludes Non-IP-PDN-Type-Indicator or Non-IP-Data-Delivery-Mechanism
 
 
@@ -1945,7 +2276,8 @@
 ; Within: PDN-Connectivity-Status-Report
 ; Section: 8.4.77
 ; Versions: 18.2.0..19.1.0
-"If this AVP is present, it shall be set to TRUE and the PDN-Type AVP shall be absent."
+> If this AVP is present, it shall be set to TRUE and the PDN-Type AVP shall be
+> absent.
     range 1
     excludes PDN-Type
 
@@ -1956,7 +2288,9 @@
 ; Within: PDN-Connectivity-Status-Report
 ; Section: 8.4.77
 ; Versions: 18.2.0..19.1.0
-"The Non-IP-Data-Delivery-Mechanism AVP is defined in 3GPP TS 29.272 [14] and it shall be present if the Non-IP-PDN-Type-Indicator AVP is present and set to TRUE."
+> The Non-IP-Data-Delivery-Mechanism AVP is defined in 3GPP TS 29.272 [14] and
+> it shall be present if the Non-IP-PDN-Type-Indicator AVP is present and set to
+> TRUE.
     present-if Non-IP-PDN-Type-Indicator = TRUE
 
 
@@ -1968,11 +2302,14 @@
 ; Within: PDN-Connectivity-Status-Report
 ; Section: 8.4.77
 ; Versions: 18.2.0..19.1.0
-"- an IPv4 address, or"
-"- an IPv6 address/prefix, or"
-"- both, an IPv4 address and an IPv6 address/prefix (for dual-stack UEs with PDN-Type set to \"IPv4v6\")."
+> - an IPv4 address, or
+>
+> - an IPv6 address/prefix, or
+>
+> - both, an IPv4 address and an IPv6 address/prefix (for dual-stack UEs with
+> PDN-Type set to "IPv4v6").
     encoding ip-address
-"For the IPv6 prefix, the lower 64 bits of the address shall be set to zero."
+> For the IPv6 prefix, the lower 64 bits of the address shall be set to zero.
     text-only
 
 
@@ -1981,9 +2318,14 @@
 ; AVP: Updated-Network-Configuration
 ; Section: 8.4.80
 ; Versions: 18.2.0..19.1.0
-"At least one reference ID (either in SCEF-Reference-ID or in SCEF-Reference-ID-Ext) or a reference ID for deletion (either in SCEF-Reference-ID-for-Deletion or in SCEF-Reference-ID-for-Deletion-Ext) shall be present."
+> At least one reference ID (either in SCEF-Reference-ID or in
+> SCEF-Reference-ID-Ext) or a reference ID for deletion (either in
+> SCEF-Reference-ID-for-Deletion or in SCEF-Reference-ID-for-Deletion-Ext) shall
+> be present.
     members at-least-one SCEF-Reference-ID SCEF-Reference-ID-Ext SCEF-Reference-ID-for-Deletion SCEF-Reference-ID-for-Deletion-Ext
-"If not included inside Group-Report-Item AVP, it shall contain only the Network Parameter Configurations which were received in a previous CIR command and have been updated due to a new CIR command."
+> If not included inside Group-Report-Item AVP, it shall contain only the
+> Network Parameter Configurations which were received in a previous CIR command
+> and have been updated due to a new CIR command.
     text-only
 
 
@@ -1993,7 +2335,9 @@
 ; Section: 8.4.81
 ; Table: 8.4.81-1
 ; Versions: 18.2.0..19.1.0
-"NOTE1: Bits not defined in this table shall be cleared by the sender and discarded by the receiver of the command. NOTE2: If bit 0 is set, bit 1 and bit 2 shall be cleared."
+> NOTE1: Bits not defined in this table shall be cleared by the sender and
+> discarded by the receiver of the command. NOTE2: If bit 0 is set, bit 1 and
+> bit 2 shall be cleared.
     bits only 0 1 2
     bits at-most-one 0 1
     bits at-most-one 0 2
@@ -2007,7 +2351,9 @@
 ; AVP: SCEF-Reference-ID-Ext
 ; Section: 8.4.82
 ; Versions: 18.2.0..19.1.0
-"The SCEF-Reference-ID-Ext AVP is of type Unsigned64 and it shall contain a 64-bit identifier provided by the SCEF, which shall be used instead of the 32-bit identifier SCEF-Reference-ID, when supported by both SCEF and HSS."
+> The SCEF-Reference-ID-Ext AVP is of type Unsigned64 and it shall contain a
+> 64-bit identifier provided by the SCEF, which shall be used instead of the
+> 32-bit identifier SCEF-Reference-ID, when supported by both SCEF and HSS.
     text-only
 
 
@@ -2016,7 +2362,10 @@
 ; AVP: SCEF-Reference-ID-for-Deletion-Ext
 ; Section: 8.4.83
 ; Versions: 18.2.0..19.1.0
-"The SCEF-Reference-ID-for-Deletion-Ext AVP is of type Unsigned64 and it shall contain a 64-bit identifier provided by the SCEF, which shall be used instead of the 32-bit identifier SCEF-Reference-ID-for-Deletion, when supported by both SCEF and HSS."
+> The SCEF-Reference-ID-for-Deletion-Ext AVP is of type Unsigned64 and it shall
+> contain a 64-bit identifier provided by the SCEF, which shall be used instead
+> of the 32-bit identifier SCEF-Reference-ID-for-Deletion, when supported by
+> both SCEF and HSS.
     text-only
 
 
@@ -2025,7 +2374,8 @@
 ; AVP: Exclude-Identifiers
 ; Section: 8.4.84
 ; Versions: 18.2.0..19.1.0
-"The Exclude-Identifiers AVP is of type Grouped, and it shall contain External Group Identifiers or MSISDNs."
+> The Exclude-Identifiers AVP is of type Grouped, and it shall contain External
+> Group Identifiers or MSISDNs.
     members at-least-one External-Identifier MSISDN
 
 
@@ -2034,5 +2384,6 @@
 ; AVP: Include-Identifiers
 ; Section: 8.4.85
 ; Versions: 18.2.0..19.1.0
-"The Include-Identifiers AVP is of type Grouped, and it shall contain External Group Identifiers or MSISDNs."
+> The Include-Identifiers AVP is of type Grouped, and it shall contain External
+> Group Identifiers or MSISDNs.
     members at-least-one External-Identifier MSISDN

@@ -11,7 +11,15 @@
 ; Section: 4.4.1
 ; Page: 9
 ; Versions: 18.0.0..19.0.0
-"Based on the SCS/AS request, the SCEF shall send the Background-Data-Transfer-Request (BTR) command to the PCRF including the Transfer-Request-Type AVP with the value TRANSFER_POLICY_REQUEST(0), it shall also include the ASP identifier within the Application-Service-Provider-Identity AVP, volume of data per UE within the CC-Output-Octets AVP for downlink volume and/or the CC-Input-Octets AVP for uplink volume, or the CC-Total-Octets AVP for total volume regardless direction, expected number of UEs within the Number-Of-UEs AVP and desired time window within the Time-Window AVP."
+> Based on the SCS/AS request, the SCEF shall send the
+> Background-Data-Transfer-Request (BTR) command to the PCRF including the
+> Transfer-Request-Type AVP with the value TRANSFER_POLICY_REQUEST(0), it shall
+> also include the ASP identifier within the
+> Application-Service-Provider-Identity AVP, volume of data per UE within the
+> CC-Output-Octets AVP for downlink volume and/or the CC-Input-Octets AVP for
+> uplink volume, or the CC-Total-Octets AVP for total volume regardless
+> direction, expected number of UEs within the Number-Of-UEs AVP and desired
+> time window within the Time-Window AVP.
     present-if Transfer-Request-Type = 0
 
 
@@ -21,7 +29,15 @@
 ; Section: 4.4.1
 ; Page: 9
 ; Versions: 18.0.0..19.0.0
-"Based on the SCS/AS request, the SCEF shall send the Background-Data-Transfer-Request (BTR) command to the PCRF including the Transfer-Request-Type AVP with the value TRANSFER_POLICY_REQUEST(0), it shall also include the ASP identifier within the Application-Service-Provider-Identity AVP, volume of data per UE within the CC-Output-Octets AVP for downlink volume and/or the CC-Input-Octets AVP for uplink volume, or the CC-Total-Octets AVP for total volume regardless direction, expected number of UEs within the Number-Of-UEs AVP and desired time window within the Time-Window AVP."
+> Based on the SCS/AS request, the SCEF shall send the
+> Background-Data-Transfer-Request (BTR) command to the PCRF including the
+> Transfer-Request-Type AVP with the value TRANSFER_POLICY_REQUEST(0), it shall
+> also include the ASP identifier within the
+> Application-Service-Provider-Identity AVP, volume of data per UE within the
+> CC-Output-Octets AVP for downlink volume and/or the CC-Input-Octets AVP for
+> uplink volume, or the CC-Total-Octets AVP for total volume regardless
+> direction, expected number of UEs within the Number-Of-UEs AVP and desired
+> time window within the Time-Window AVP.
     present-if Transfer-Request-Type = 0 and not CC-Output-Octets and not CC-Input-Octets
 
 
@@ -31,7 +47,15 @@
 ; Section: 4.4.1
 ; Page: 9
 ; Versions: 18.0.0..19.0.0
-"Based on the SCS/AS request, the SCEF shall send the Background-Data-Transfer-Request (BTR) command to the PCRF including the Transfer-Request-Type AVP with the value TRANSFER_POLICY_REQUEST(0), it shall also include the ASP identifier within the Application-Service-Provider-Identity AVP, volume of data per UE within the CC-Output-Octets AVP for downlink volume and/or the CC-Input-Octets AVP for uplink volume, or the CC-Total-Octets AVP for total volume regardless direction, expected number of UEs within the Number-Of-UEs AVP and desired time window within the Time-Window AVP."
+> Based on the SCS/AS request, the SCEF shall send the
+> Background-Data-Transfer-Request (BTR) command to the PCRF including the
+> Transfer-Request-Type AVP with the value TRANSFER_POLICY_REQUEST(0), it shall
+> also include the ASP identifier within the
+> Application-Service-Provider-Identity AVP, volume of data per UE within the
+> CC-Output-Octets AVP for downlink volume and/or the CC-Input-Octets AVP for
+> uplink volume, or the CC-Total-Octets AVP for total volume regardless
+> direction, expected number of UEs within the Number-Of-UEs AVP and desired
+> time window within the Time-Window AVP.
     present-if Transfer-Request-Type = 0
 
 
@@ -41,7 +65,15 @@
 ; Section: 4.4.1
 ; Page: 9
 ; Versions: 18.0.0..19.0.0
-"Based on the SCS/AS request, the SCEF shall send the Background-Data-Transfer-Request (BTR) command to the PCRF including the Transfer-Request-Type AVP with the value TRANSFER_POLICY_REQUEST(0), it shall also include the ASP identifier within the Application-Service-Provider-Identity AVP, volume of data per UE within the CC-Output-Octets AVP for downlink volume and/or the CC-Input-Octets AVP for uplink volume, or the CC-Total-Octets AVP for total volume regardless direction, expected number of UEs within the Number-Of-UEs AVP and desired time window within the Time-Window AVP."
+> Based on the SCS/AS request, the SCEF shall send the
+> Background-Data-Transfer-Request (BTR) command to the PCRF including the
+> Transfer-Request-Type AVP with the value TRANSFER_POLICY_REQUEST(0), it shall
+> also include the ASP identifier within the
+> Application-Service-Provider-Identity AVP, volume of data per UE within the
+> CC-Output-Octets AVP for downlink volume and/or the CC-Input-Octets AVP for
+> uplink volume, or the CC-Total-Octets AVP for total volume regardless
+> direction, expected number of UEs within the Number-Of-UEs AVP and desired
+> time window within the Time-Window AVP.
     present-if Transfer-Request-Type = 0
 
 
@@ -51,9 +83,18 @@
 ; Section: 4.4.1
 ; Page: 9
 ; Versions: 18.0.0..19.0.0
-"When all existing transfer policies are retrieved, the PCRF shall determine one or more transfer policies based on the information received from the SCEF and other available information (e.g. network policy, congestion level (if available), load status estimation for the required time window and network area, existing transfer policies) and respond with a Background-Data-Transfer-Answer (BTA) command including the possible transfer policies within Transfer-Policy AVP (s) and a reference ID within Reference-Id AVP."
+> When all existing transfer policies are retrieved, the PCRF shall determine
+> one or more transfer policies based on the information received from the SCEF
+> and other available information (e.g. network policy, congestion level (if
+> available), load status estimation for the required time window and network
+> area, existing transfer policies) and respond with a
+> Background-Data-Transfer-Answer (BTA) command including the possible transfer
+> policies within Transfer-Policy AVP (s) and a reference ID within Reference-Id
+> AVP.
     present-if request/Transfer-Request-Type = 0 and Result-Code = DIAMETER_SUCCESS
-"The Transfer-Policy AVP(s) shall include the Transfer-Policy-Id AVP, the Time-Window AVP, the Rating-Group AVP, and may also include an Max-Requested-Bandwidth-DL AVP and/or an Max-Requested-Bandwidth-UL AVP."
+> The Transfer-Policy AVP(s) shall include the Transfer-Policy-Id AVP, the
+> Time-Window AVP, the Rating-Group AVP, and may also include an
+> Max-Requested-Bandwidth-DL AVP and/or an Max-Requested-Bandwidth-UL AVP.
     members at-least-one Time-Window
     members at-least-one Rating-Group
 
@@ -64,7 +105,14 @@
 ; Section: 4.4.1
 ; Page: 9
 ; Versions: 18.0.0..19.0.0
-"When all existing transfer policies are retrieved, the PCRF shall determine one or more transfer policies based on the information received from the SCEF and other available information (e.g. network policy, congestion level (if available), load status estimation for the required time window and network area, existing transfer policies) and respond with a Background-Data-Transfer-Answer (BTA) command including the possible transfer policies within Transfer-Policy AVP (s) and a reference ID within Reference-Id AVP."
+> When all existing transfer policies are retrieved, the PCRF shall determine
+> one or more transfer policies based on the information received from the SCEF
+> and other available information (e.g. network policy, congestion level (if
+> available), load status estimation for the required time window and network
+> area, existing transfer policies) and respond with a
+> Background-Data-Transfer-Answer (BTA) command including the possible transfer
+> policies within Transfer-Policy AVP (s) and a reference ID within Reference-Id
+> AVP.
     present-if request/Transfer-Request-Type = 0 and Result-Code = DIAMETER_SUCCESS
 
 
@@ -74,7 +122,8 @@
 ; Section: 4.4.1
 ; Page: 9
 ; Versions: 18.0.0..19.0.0
-"If more than one transfer policies are included in the BTA command, the PCRF shall also include the PCRF Id within the PCRF-Address AVP in the BTA command."
+> If more than one transfer policies are included in the BTA command, the PCRF
+> shall also include the PCRF Id within the PCRF-Address AVP in the BTA command.
     text-only
 
 
@@ -84,8 +133,15 @@
 ; Section: 4.4.1
 ; Page: 9
 ; Versions: 18.0.0..19.0.0
-"If there is more than one transfer policy provided from the PCRF to the SCEF in the BTA command, when the SCEF receives the selected transfer policy from the SCS/AS, the SCEF shall send Background-Data-Transfer-Request (BTR) command to the PCRF including the Transfer-Request-Type AVP set to the value TRANSFER_POLICY_NOTIFICATION (1)."
-"The SCEF shall also include the reference ID in the Reference-Id AVP, the identity of the selected transfer policy within the Transfer-Policy-Id AVP and the destination PCRF Id within the Destination-Host AVP."
+> If there is more than one transfer policy provided from the PCRF to the SCEF
+> in the BTA command, when the SCEF receives the selected transfer policy from
+> the SCS/AS, the SCEF shall send Background-Data-Transfer-Request (BTR) command
+> to the PCRF including the Transfer-Request-Type AVP set to the value
+> TRANSFER_POLICY_NOTIFICATION (1).
+>
+> The SCEF shall also include the reference ID in the Reference-Id AVP, the
+> identity of the selected transfer policy within the Transfer-Policy-Id AVP and
+> the destination PCRF Id within the Destination-Host AVP.
     present-if Transfer-Request-Type = 1
 
 
@@ -95,8 +151,15 @@
 ; Section: 4.4.1
 ; Page: 9
 ; Versions: 18.0.0..19.0.0
-"If there is more than one transfer policy provided from the PCRF to the SCEF in the BTA command, when the SCEF receives the selected transfer policy from the SCS/AS, the SCEF shall send Background-Data-Transfer-Request (BTR) command to the PCRF including the Transfer-Request-Type AVP set to the value TRANSFER_POLICY_NOTIFICATION (1)."
-"The SCEF shall also include the reference ID in the Reference-Id AVP, the identity of the selected transfer policy within the Transfer-Policy-Id AVP and the destination PCRF Id within the Destination-Host AVP."
+> If there is more than one transfer policy provided from the PCRF to the SCEF
+> in the BTA command, when the SCEF receives the selected transfer policy from
+> the SCS/AS, the SCEF shall send Background-Data-Transfer-Request (BTR) command
+> to the PCRF including the Transfer-Request-Type AVP set to the value
+> TRANSFER_POLICY_NOTIFICATION (1).
+>
+> The SCEF shall also include the reference ID in the Reference-Id AVP, the
+> identity of the selected transfer policy within the Transfer-Policy-Id AVP and
+> the destination PCRF Id within the Destination-Host AVP.
     present-if Transfer-Request-Type = 1
 
 
@@ -106,8 +169,15 @@
 ; Section: 4.4.1
 ; Page: 9
 ; Versions: 18.0.0..19.0.0
-"If there is more than one transfer policy provided from the PCRF to the SCEF in the BTA command, when the SCEF receives the selected transfer policy from the SCS/AS, the SCEF shall send Background-Data-Transfer-Request (BTR) command to the PCRF including the Transfer-Request-Type AVP set to the value TRANSFER_POLICY_NOTIFICATION (1)."
-"The SCEF shall also include the reference ID in the Reference-Id AVP, the identity of the selected transfer policy within the Transfer-Policy-Id AVP and the destination PCRF Id within the Destination-Host AVP."
+> If there is more than one transfer policy provided from the PCRF to the SCEF
+> in the BTA command, when the SCEF receives the selected transfer policy from
+> the SCS/AS, the SCEF shall send Background-Data-Transfer-Request (BTR) command
+> to the PCRF including the Transfer-Request-Type AVP set to the value
+> TRANSFER_POLICY_NOTIFICATION (1).
+>
+> The SCEF shall also include the reference ID in the Reference-Id AVP, the
+> identity of the selected transfer policy within the Transfer-Policy-Id AVP and
+> the destination PCRF Id within the Destination-Host AVP.
     present-if Transfer-Request-Type = 1
 
 
@@ -125,9 +195,12 @@
 ; Section: 5.2
 ; Page: 10
 ; Versions: 18.0.0..19.0.0
-"An Nt Diameter session shall consist of a single request and answer pair."
+> An Nt Diameter session shall consist of a single request and answer pair.
     text-only
-"In order to indicate that the session state is not to be maintained, the Diameter client and server shall include the Auth-Session-State AVP with the value set to NO_STATE_MAINTAINED (1), in the request and in the answer messages (see IETF RFC 6733 [15])."
+> In order to indicate that the session state is not to be maintained, the
+> Diameter client and server shall include the Auth-Session-State AVP with the
+> value set to NO_STATE_MAINTAINED (1), in the request and in the answer
+> messages (see IETF RFC 6733 [15]).
     range 1
 
 
@@ -137,7 +210,10 @@
 ; Section: 5.2
 ; Page: 10
 ; Versions: 18.0.0..19.0.0
-"In order to indicate that the session state is not to be maintained, the Diameter client and server shall include the Auth-Session-State AVP with the value set to NO_STATE_MAINTAINED (1), in the request and in the answer messages (see IETF RFC 6733 [15])."
+> In order to indicate that the session state is not to be maintained, the
+> Diameter client and server shall include the Auth-Session-State AVP with the
+> value set to NO_STATE_MAINTAINED (1), in the request and in the answer
+> messages (see IETF RFC 6733 [15]).
     range 1
 
 
@@ -322,7 +398,9 @@ Transfer-Start-Time      4206   5.3.7     Time          M,V    P     -       -  
 ; Section: 5.3.2
 ; Page: 11
 ; Versions: 18.0.0..19.0.0
-"The Network-Area-Info-List AVP (AVP code 4201) is of type OctetString, it contains the network area information which is coded as specified in 3GPP TS 29.274 [6] in Presence Reporting Area Action IE, starting from octet 9."
+> The Network-Area-Info-List AVP (AVP code 4201) is of type OctetString, it
+> contains the network area information which is coded as specified in 3GPP TS
+> 29.274 [6] in Presence Reporting Area Action IE, starting from octet 9.
     encoding element TS29.274 8.108 "Presence Reporting Area Action"
 
 
@@ -331,7 +409,7 @@ Transfer-Start-Time      4206   5.3.7     Time          M,V    P     -       -  
 ; Section: 5.3.3
 ; Page: 11
 ; Versions: 18.0.0..19.0.0
-"It is assigned by the PCRF and shall be globally unique per PLMN."
+> It is assigned by the PCRF and shall be globally unique per PLMN.
     text-only
 
 
@@ -340,9 +418,11 @@ Transfer-Start-Time      4206   5.3.7     Time          M,V    P     -       -  
 ; Section: 5.3.4
 ; Page: 11
 ; Versions: 18.0.0..19.0.0
-"The following values are defined:"
-"0 (TRANSFER_POLICY_REQUEST)"
-"1 (TRANSFER_POLICY_NOTIFICATION)"
+> The following values are defined:
+>
+> 0 (TRANSFER_POLICY_REQUEST)
+>
+> 1 (TRANSFER_POLICY_NOTIFICATION)
     range 0..1
 
 
@@ -434,7 +514,7 @@ Transfer-Policy ::= < AVP header: 4207 10415 > ;; corrected: (TS29.154.py#vendor
 ; Section: 5.3.9
 ; Page: 12
 ; Versions: 18.0.0..19.0.0
-"It is assigned by the PCRF and is unique per Reference-Id."
+> It is assigned by the PCRF and is unique per Reference-Id.
     unique
 
 
@@ -445,7 +525,7 @@ Transfer-Policy ::= < AVP header: 4207 10415 > ;; corrected: (TS29.154.py#vendor
 ; Table: 5.4.1
 ; Page: 12
 ; Versions: 18.0.0..19.0.0
-"This AVP and all AVPs within this grouped AVP shall have the 'M' bit cleared."
+> This AVP and all AVPs within this grouped AVP shall have the 'M' bit cleared.
     text-only
 
 
@@ -455,9 +535,13 @@ Transfer-Policy ::= < AVP header: 4207 10415 > ;; corrected: (TS29.154.py#vendor
 ; Section: 5.4.2
 ; Page: 13
 ; Versions: 18.0.0..19.0.0
-"On the all reference points as specified in this specification, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415)."
+> On the all reference points as specified in this specification, the
+> Supported-Features AVP is used to identify features that have been defined by
+> 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall
+> contain the vendor ID of 3GPP (10415).
     text-only
-"The Supported-Features AVP shall be included in every BTR and BTA commands if supported by the SCEF and PCRF respectively."
+> The Supported-Features AVP shall be included in every BTR and BTA commands if
+> supported by the SCEF and PCRF respectively.
     text-only
 
 
@@ -467,9 +551,13 @@ Transfer-Policy ::= < AVP header: 4207 10415 > ;; corrected: (TS29.154.py#vendor
 ; Section: 5.4.2
 ; Page: 13
 ; Versions: 18.0.0..19.0.0
-"On the all reference points as specified in this specification, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415)."
+> On the all reference points as specified in this specification, the
+> Supported-Features AVP is used to identify features that have been defined by
+> 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall
+> contain the vendor ID of 3GPP (10415).
     text-only
-"The Supported-Features AVP shall be included in every BTR and BTA commands if supported by the SCEF and PCRF respectively."
+> The Supported-Features AVP shall be included in every BTR and BTA commands if
+> supported by the SCEF and PCRF respectively.
     text-only
 
 
@@ -479,7 +567,9 @@ Transfer-Policy ::= < AVP header: 4207 10415 > ;; corrected: (TS29.154.py#vendor
 ; Section: 5.6.1
 ; Page: 14
 ; Versions: 18.0.0..19.0.0
-"The Nt application identifier shall be included in the Auth-Application-Id AVP within the Vendor-Specific-Application-Id grouped AVP contained in the BT-Request/Answer commands."
+> The Nt application identifier shall be included in the Auth-Application-Id AVP
+> within the Vendor-Specific-Application-Id grouped AVP contained in the
+> BT-Request/Answer commands.
     requires Vendor-Specific-Application-Id/Auth-Application-Id = 16777348
 
 
@@ -489,7 +579,9 @@ Transfer-Policy ::= < AVP header: 4207 10415 > ;; corrected: (TS29.154.py#vendor
 ; Section: 5.6.1
 ; Page: 14
 ; Versions: 18.0.0..19.0.0
-"The Nt application identifier shall be included in the Auth-Application-Id AVP within the Vendor-Specific-Application-Id grouped AVP contained in the BT-Request/Answer commands."
+> The Nt application identifier shall be included in the Auth-Application-Id AVP
+> within the Vendor-Specific-Application-Id grouped AVP contained in the
+> BT-Request/Answer commands.
     requires Vendor-Specific-Application-Id/Auth-Application-Id = 16777348
 
 
@@ -498,9 +590,14 @@ Transfer-Policy ::= < AVP header: 4207 10415 > ;; corrected: (TS29.154.py#vendor
 ; Command: EC-Request
 ; Section: A.4.1
 ; Versions: 18.0.0..19.0.0
-"Based on the SCS/AS request to retrieve the location information for a group of UEs, the SCEF shall send an Event-Configuration-Request (ECR) command to the PCRF including the Event-Configuration AVP and the External-Group-Identifier AVP."
+> Based on the SCS/AS request to retrieve the location information for a group
+> of UEs, the SCEF shall send an Event-Configuration-Request (ECR) command to
+> the PCRF including the Event-Configuration AVP and the
+> External-Group-Identifier AVP.
     present
-"The Event-Configuration AVP shall include Monitoring-Type AVP with the value LOCATION_REPORTING (2), SCEF-ID AVP, Extended-SCEF-Reference-ID AVP and MONTE-Location-Type AVP within Location-Information-Configuration AVP."
+> The Event-Configuration AVP shall include Monitoring-Type AVP with the value
+> LOCATION_REPORTING (2), SCEF-ID AVP, Extended-SCEF-Reference-ID AVP and
+> MONTE-Location-Type AVP within Location-Information-Configuration AVP.
     members at-least-one Location-Information-Configuration
 
 
@@ -509,7 +606,9 @@ Transfer-Policy ::= < AVP header: 4207 10415 > ;; corrected: (TS29.154.py#vendor
 ; Within: Event-Configuration
 ; Section: A.4.1
 ; Versions: 18.0.0..19.0.0
-"The Event-Configuration AVP shall include Monitoring-Type AVP with the value LOCATION_REPORTING (2), SCEF-ID AVP, Extended-SCEF-Reference-ID AVP and MONTE-Location-Type AVP within Location-Information-Configuration AVP."
+> The Event-Configuration AVP shall include Monitoring-Type AVP with the value
+> LOCATION_REPORTING (2), SCEF-ID AVP, Extended-SCEF-Reference-ID AVP and
+> MONTE-Location-Type AVP within Location-Information-Configuration AVP.
     range 2
 
 
@@ -518,7 +617,9 @@ Transfer-Policy ::= < AVP header: 4207 10415 > ;; corrected: (TS29.154.py#vendor
 ; Within: Event-Configuration
 ; Section: A.4.1
 ; Versions: 18.0.0..19.0.0
-"The Event-Configuration AVP shall include Monitoring-Type AVP with the value LOCATION_REPORTING (2), SCEF-ID AVP, Extended-SCEF-Reference-ID AVP and MONTE-Location-Type AVP within Location-Information-Configuration AVP."
+> The Event-Configuration AVP shall include Monitoring-Type AVP with the value
+> LOCATION_REPORTING (2), SCEF-ID AVP, Extended-SCEF-Reference-ID AVP and
+> MONTE-Location-Type AVP within Location-Information-Configuration AVP.
     members at-least-one MONTE-Location-Type
 
 
@@ -527,7 +628,11 @@ Transfer-Policy ::= < AVP header: 4207 10415 > ;; corrected: (TS29.154.py#vendor
 ; Command: EC-Answer
 ; Section: A.4.1
 ; Versions: 18.0.0..19.0.0
-"Once the PCRF receives the ECR command, the PCRF shall retrieve UE identities (MSISDN and optionally UE external identifier) for all UEs in the group associated with the External-Group-Identifier AVP from the SPR and respond with an Event-Configuration-Answer (ECA) command including the Event-Configuration-Status AVP."
+> Once the PCRF receives the ECR command, the PCRF shall retrieve UE identities
+> (MSISDN and optionally UE external identifier) for all UEs in the group
+> associated with the External-Group-Identifier AVP from the SPR and respond
+> with an Event-Configuration-Answer (ECA) command including the
+> Event-Configuration-Status AVP.
     present-if Result-Code = DIAMETER_SUCCESS
 
 
@@ -536,7 +641,11 @@ Transfer-Policy ::= < AVP header: 4207 10415 > ;; corrected: (TS29.154.py#vendor
 ; Within: Event-Configuration-Status
 ; Section: A.4.1
 ; Versions: 18.0.0..19.0.0
-"If the PCRF has at least one active IP-CAN session for received UE identities and for such IP-CAN session the PCEF/BBERF supports the NetLoc feature as defined in clause 5.4.1 of 3GPP TS 29.212 [aa], the Event-Configuration-State AVP within the Event-Configuration-Status AVP shall indicate this is not a final report with bit 0 not set."
+> If the PCRF has at least one active IP-CAN session for received UE identities
+> and for such IP-CAN session the PCEF/BBERF supports the NetLoc feature as
+> defined in clause 5.4.1 of 3GPP TS 29.212 [aa], the Event-Configuration-State
+> AVP within the Event-Configuration-Status AVP shall indicate this is not a
+> final report with bit 0 not set.
     text-only
 
 
@@ -545,7 +654,10 @@ Transfer-Policy ::= < AVP header: 4207 10415 > ;; corrected: (TS29.154.py#vendor
 ; Command: EC-Answer
 ; Section: A.4.1
 ; Versions: 18.0.0..19.0.0
-"For those UEs having active IP-CAN sessions but without the support of the NetLoc feature in the PCEF/BBERF, the PCRF shall also send Event-Reports AVP with NetLoc-Access-Support AVP set to the value NETLOC_ACCESS_NOT_SUPPORTED (0)."
+> For those UEs having active IP-CAN sessions but without the support of the
+> NetLoc feature in the PCEF/BBERF, the PCRF shall also send Event-Reports AVP
+> with NetLoc-Access-Support AVP set to the value NETLOC_ACCESS_NOT_SUPPORTED
+> (0).
     text-only
 
 
@@ -554,9 +666,13 @@ Transfer-Policy ::= < AVP header: 4207 10415 > ;; corrected: (TS29.154.py#vendor
 ; Command: ER-Request
 ; Section: A.4.2
 ; Versions: 18.0.0..19.0.0
-"the PCRF shall send an Event-Reporting-Request (ERR) command to the SCEF including Event-Reports AVP."
+> the PCRF shall send an Event-Reporting-Request (ERR) command to the SCEF
+> including Event-Reports AVP.
     present
-"The Event-Reports AVP shall include Extended-SCEF-Reference-ID AVP and the following information for each UE: MSISDN AVP or External-Identifier AVP (if available and local policy allows it) and Access-Network-Reports AVP (if available)."
+> The Event-Reports AVP shall include Extended-SCEF-Reference-ID AVP and the
+> following information for each UE: MSISDN AVP or External-Identifier AVP (if
+> available and local policy allows it) and Access-Network-Reports AVP (if
+> available).
     text-only
 
 
@@ -565,7 +681,9 @@ Transfer-Policy ::= < AVP header: 4207 10415 > ;; corrected: (TS29.154.py#vendor
 ; Command: ER-Answer
 ; Section: A.4.2
 ; Versions: 18.0.0..19.0.0
-"If the SCEF receives the Event-Reports AVP from the PCRF with an Extended-SCEF-Reference-ID not known by the SCEF, it shall reply with DIAMETER_ERROR_SCEF_REFERENCE_ID_UNKNOWN (5515)."
+> If the SCEF receives the Event-Reports AVP from the PCRF with an
+> Extended-SCEF-Reference-ID not known by the SCEF, it shall reply with
+> DIAMETER_ERROR_SCEF_REFERENCE_ID_UNKNOWN (5515).
     text-only
 
 
@@ -574,7 +692,9 @@ Transfer-Policy ::= < AVP header: 4207 10415 > ;; corrected: (TS29.154.py#vendor
 ; Within: Access-Network-Reports
 ; Section: A.4.2
 ; Versions: 18.0.0..19.0.0
-"If the PCRF receives NetLoc-Access-Support AVP with the value NETLOC_ACCESS_NOT_SUPPORTED (0) from the PCEF/BBERF, it shall relay such AVP to the SCEF within the Access-Network-Reports AVP."
+> If the PCRF receives NetLoc-Access-Support AVP with the value
+> NETLOC_ACCESS_NOT_SUPPORTED (0) from the PCEF/BBERF, it shall relay such AVP
+> to the SCEF within the Access-Network-Reports AVP.
     text-only
 
 
@@ -583,9 +703,12 @@ Transfer-Policy ::= < AVP header: 4207 10415 > ;; corrected: (TS29.154.py#vendor
 ; Command: EC-Request
 ; Section: A.6.2
 ; Versions: 18.0.0..19.0.0
-"An Nta Diameter session shall consist of a single request and answer pair."
+> An Nta Diameter session shall consist of a single request and answer pair.
     text-only
-"In order to indicate that the session state is not to be maintained, the Diameter client and server shall include the Auth-Session-State AVP with the value set to NO_STATE_MAINTAINED (1), in the request and in the answer messages (see IETF RFC 6733 [15])."
+> In order to indicate that the session state is not to be maintained, the
+> Diameter client and server shall include the Auth-Session-State AVP with the
+> value set to NO_STATE_MAINTAINED (1), in the request and in the answer
+> messages (see IETF RFC 6733 [15]).
     range 1
 
 
@@ -594,7 +717,10 @@ Transfer-Policy ::= < AVP header: 4207 10415 > ;; corrected: (TS29.154.py#vendor
 ; Command: EC-Answer
 ; Section: A.6.2
 ; Versions: 18.0.0..19.0.0
-"In order to indicate that the session state is not to be maintained, the Diameter client and server shall include the Auth-Session-State AVP with the value set to NO_STATE_MAINTAINED (1), in the request and in the answer messages (see IETF RFC 6733 [15])."
+> In order to indicate that the session state is not to be maintained, the
+> Diameter client and server shall include the Auth-Session-State AVP with the
+> value set to NO_STATE_MAINTAINED (1), in the request and in the answer
+> messages (see IETF RFC 6733 [15]).
     range 1
 
 
@@ -603,7 +729,10 @@ Transfer-Policy ::= < AVP header: 4207 10415 > ;; corrected: (TS29.154.py#vendor
 ; Command: ER-Request
 ; Section: A.6.2
 ; Versions: 18.0.0..19.0.0
-"In order to indicate that the session state is not to be maintained, the Diameter client and server shall include the Auth-Session-State AVP with the value set to NO_STATE_MAINTAINED (1), in the request and in the answer messages (see IETF RFC 6733 [15])."
+> In order to indicate that the session state is not to be maintained, the
+> Diameter client and server shall include the Auth-Session-State AVP with the
+> value set to NO_STATE_MAINTAINED (1), in the request and in the answer
+> messages (see IETF RFC 6733 [15]).
     range 1
 
 
@@ -612,7 +741,10 @@ Transfer-Policy ::= < AVP header: 4207 10415 > ;; corrected: (TS29.154.py#vendor
 ; Command: ER-Answer
 ; Section: A.6.2
 ; Versions: 18.0.0..19.0.0
-"In order to indicate that the session state is not to be maintained, the Diameter client and server shall include the Auth-Session-State AVP with the value set to NO_STATE_MAINTAINED (1), in the request and in the answer messages (see IETF RFC 6733 [15])."
+> In order to indicate that the session state is not to be maintained, the
+> Diameter client and server shall include the Auth-Session-State AVP with the
+> value set to NO_STATE_MAINTAINED (1), in the request and in the answer
+> messages (see IETF RFC 6733 [15]).
     range 1
 
 
@@ -684,7 +816,8 @@ Event-Reports ::= < AVP header: 4215 10415 > ;; corrected: (TS29.154.py#vendor-i
 ; Command: EC-Answer
 ; Section: A.6.3.8
 ; Versions: 18.0.0..19.0.0
-"The Extended-SCEF-Reference-ID AVP (AVP code 4216) is of type Unsigned64 and it shall contain the identifier provided by the SCEF."
+> The Extended-SCEF-Reference-ID AVP (AVP code 4216) is of type Unsigned64 and
+> it shall contain the identifier provided by the SCEF.
     requires Event-Configuration-Status/Extended-SCEF-Reference-ID = request/Event-Configuration/Extended-SCEF-Reference-ID
 
 
@@ -693,7 +826,8 @@ Event-Reports ::= < AVP header: 4215 10415 > ;; corrected: (TS29.154.py#vendor-i
 ; Command: EC-Answer
 ; Section: A.6.3.8
 ; Versions: 18.0.0..19.0.0
-"The Extended-SCEF-Reference-ID AVP (AVP code 4216) is of type Unsigned64 and it shall contain the identifier provided by the SCEF."
+> The Extended-SCEF-Reference-ID AVP (AVP code 4216) is of type Unsigned64 and
+> it shall contain the identifier provided by the SCEF.
     requires Event-Reports/Extended-SCEF-Reference-ID = request/Event-Configuration/Extended-SCEF-Reference-ID
 
 
@@ -702,7 +836,8 @@ Event-Reports ::= < AVP header: 4215 10415 > ;; corrected: (TS29.154.py#vendor-i
 ; Command: ER-Request
 ; Section: A.6.3.8
 ; Versions: 18.0.0..19.0.0
-"The Extended-SCEF-Reference-ID AVP (AVP code 4216) is of type Unsigned64 and it shall contain the identifier provided by the SCEF."
+> The Extended-SCEF-Reference-ID AVP (AVP code 4216) is of type Unsigned64 and
+> it shall contain the identifier provided by the SCEF.
     text-only
 
 
@@ -712,7 +847,7 @@ Event-Reports ::= < AVP header: 4215 10415 > ;; corrected: (TS29.154.py#vendor-i
 ; Section: A.6.4.1
 ; Table: A.6.4.1-1
 ; Versions: 18.0.0..19.0.0
-"Only MONTE-Location-Type AVP is applicable for the Nta application."
+> Only MONTE-Location-Type AVP is applicable for the Nta application.
     members only MONTE-Location-Type
 
 
@@ -722,7 +857,7 @@ Event-Reports ::= < AVP header: 4215 10415 > ;; corrected: (TS29.154.py#vendor-i
 ; Section: A.6.4.1
 ; Table: A.6.4.1-1
 ; Versions: 18.0.0..19.0.0
-"This AVP and all AVPs within this grouped AVP shall have the 'M' bit cleared."
+> This AVP and all AVPs within this grouped AVP shall have the 'M' bit cleared.
     text-only
 
 
@@ -732,7 +867,7 @@ Event-Reports ::= < AVP header: 4215 10415 > ;; corrected: (TS29.154.py#vendor-i
 ; Section: A.6.4.1
 ; Table: A.6.4.1-1
 ; Versions: 18.0.0..19.0.0
-"This AVP and all AVPs within this grouped AVP shall have the 'M' bit cleared."
+> This AVP and all AVPs within this grouped AVP shall have the 'M' bit cleared.
     text-only
 
 
@@ -741,9 +876,13 @@ Event-Reports ::= < AVP header: 4215 10415 > ;; corrected: (TS29.154.py#vendor-i
 ; Command: EC-Request
 ; Section: A.6.4.2
 ; Versions: 18.0.0..19.0.0
-"On the all reference points as specified in this specification, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415)."
+> On the all reference points as specified in this specification, the
+> Supported-Features AVP is used to identify features that have been defined by
+> 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall
+> contain the vendor ID of 3GPP (10415).
     text-only
-"The Supported-Features AVP shall be included in every ECR and ECA commands if supported by the SCEF and PCRF respectively."
+> The Supported-Features AVP shall be included in every ECR and ECA commands if
+> supported by the SCEF and PCRF respectively.
     text-only
 
 
@@ -752,9 +891,13 @@ Event-Reports ::= < AVP header: 4215 10415 > ;; corrected: (TS29.154.py#vendor-i
 ; Command: EC-Answer
 ; Section: A.6.4.2
 ; Versions: 18.0.0..19.0.0
-"On the all reference points as specified in this specification, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415)."
+> On the all reference points as specified in this specification, the
+> Supported-Features AVP is used to identify features that have been defined by
+> 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall
+> contain the vendor ID of 3GPP (10415).
     text-only
-"The Supported-Features AVP shall be included in every ECR and ECA commands if supported by the SCEF and PCRF respectively."
+> The Supported-Features AVP shall be included in every ECR and ECA commands if
+> supported by the SCEF and PCRF respectively.
     text-only
 
 
@@ -763,8 +906,11 @@ Event-Reports ::= < AVP header: 4215 10415 > ;; corrected: (TS29.154.py#vendor-i
 ; Command: EC-Request
 ; Section: A.6.6.1
 ; Versions: 18.0.0..19.0.0
-"The Vendor-Specific-Application-Id AVP shall not be included in any command sent by Diameter nodes supporting applications defined in this specification."
-"If the Vendor-Specific-Application-Id AVP is received in any of the commands defined in this specification, it shall be ignored by the receiving node."
+> The Vendor-Specific-Application-Id AVP shall not be included in any command
+> sent by Diameter nodes supporting applications defined in this specification.
+>
+> If the Vendor-Specific-Application-Id AVP is received in any of the commands
+> defined in this specification, it shall be ignored by the receiving node.
     text-only
 
 
@@ -773,8 +919,11 @@ Event-Reports ::= < AVP header: 4215 10415 > ;; corrected: (TS29.154.py#vendor-i
 ; Command: EC-Answer
 ; Section: A.6.6.1
 ; Versions: 18.0.0..19.0.0
-"The Vendor-Specific-Application-Id AVP shall not be included in any command sent by Diameter nodes supporting applications defined in this specification."
-"If the Vendor-Specific-Application-Id AVP is received in any of the commands defined in this specification, it shall be ignored by the receiving node."
+> The Vendor-Specific-Application-Id AVP shall not be included in any command
+> sent by Diameter nodes supporting applications defined in this specification.
+>
+> If the Vendor-Specific-Application-Id AVP is received in any of the commands
+> defined in this specification, it shall be ignored by the receiving node.
     text-only
 
 
@@ -783,8 +932,11 @@ Event-Reports ::= < AVP header: 4215 10415 > ;; corrected: (TS29.154.py#vendor-i
 ; Command: ER-Request
 ; Section: A.6.6.1
 ; Versions: 18.0.0..19.0.0
-"The Vendor-Specific-Application-Id AVP shall not be included in any command sent by Diameter nodes supporting applications defined in this specification."
-"If the Vendor-Specific-Application-Id AVP is received in any of the commands defined in this specification, it shall be ignored by the receiving node."
+> The Vendor-Specific-Application-Id AVP shall not be included in any command
+> sent by Diameter nodes supporting applications defined in this specification.
+>
+> If the Vendor-Specific-Application-Id AVP is received in any of the commands
+> defined in this specification, it shall be ignored by the receiving node.
     text-only
 
 
@@ -793,8 +945,11 @@ Event-Reports ::= < AVP header: 4215 10415 > ;; corrected: (TS29.154.py#vendor-i
 ; Command: ER-Answer
 ; Section: A.6.6.1
 ; Versions: 18.0.0..19.0.0
-"The Vendor-Specific-Application-Id AVP shall not be included in any command sent by Diameter nodes supporting applications defined in this specification."
-"If the Vendor-Specific-Application-Id AVP is received in any of the commands defined in this specification, it shall be ignored by the receiving node."
+> The Vendor-Specific-Application-Id AVP shall not be included in any command
+> sent by Diameter nodes supporting applications defined in this specification.
+>
+> If the Vendor-Specific-Application-Id AVP is received in any of the commands
+> defined in this specification, it shall be ignored by the receiving node.
     text-only
 
 

@@ -1652,7 +1652,7 @@ def test_a_condition_names_a_result_code_of_the_bases():
             ; Command: Credit-Control-Answer
             ; Section: 6.3.2
             ; Versions: 19.0.0
-            "Q."
+            > Q.
                 present-if Result-Code = {name}
             """,
             bases="RFC6733",

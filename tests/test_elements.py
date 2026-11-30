@@ -250,9 +250,9 @@ _SPEC = (
     "Example-Number 1 6.3.2 OctetString V\n"
     "Example-Count 2 6.3.3 Unsigned32 V\n\n\n"
     "; Type: Interpreted Constraints\n; AVP: Example-Number\n; Section: 6.3.2\n"
-    '; Versions: 19.0.0\n"Q."\n    encoding element TS29.999 4.1 "Unread"\n\n\n'
+    '; Versions: 19.0.0\n> Q.\n    encoding element TS29.999 4.1 "Unread"\n\n\n'
     "; Type: Interpreted Constraints\n; AVP: Example-Count\n; Section: 6.3.3\n"
-    '; Versions: 19.0.0\n"Q."\n    encoding element TS29.002 17.7.8 "E-UTRAN-CGI"\n'
+    '; Versions: 19.0.0\n> Q.\n    encoding element TS29.002 17.7.8 "E-UTRAN-CGI"\n'
 )
 
 

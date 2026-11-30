@@ -17,7 +17,10 @@
 ; AVP: Auth-Application-Id
 ; Command: AA-Request
 ; Section: 1.3
-"Diameter applications conforming to this specification MUST advertise support by including the value of one (1) in the Auth-Application-Id of Capabilities-Exchange-Request (CER), AA-Request (AAR), and AA-Answer (AAA) messages."
+> Diameter applications conforming to this specification MUST advertise support
+> by including the value of one (1) in the Auth-Application-Id of
+> Capabilities-Exchange-Request (CER), AA-Request (AAR), and AA-Answer (AAA)
+> messages.
     range 1
 
 
@@ -26,7 +29,10 @@
 ; AVP: Auth-Application-Id
 ; Command: AA-Answer
 ; Section: 1.3
-"Diameter applications conforming to this specification MUST advertise support by including the value of one (1) in the Auth-Application-Id of Capabilities-Exchange-Request (CER), AA-Request (AAR), and AA-Answer (AAA) messages."
+> Diameter applications conforming to this specification MUST advertise support
+> by including the value of one (1) in the Auth-Application-Id of
+> Capabilities-Exchange-Request (CER), AA-Request (AAR), and AA-Answer (AAA)
+> messages.
     range 1
 
 
@@ -36,7 +42,9 @@
 ; AVP: State
 ; Command: AA-Request
 ; Section: 3.1
-"A subsequent AAR message SHOULD be sent, with the User-Password AVP that includes the user's response to the prompt, and MUST include any State AVPs that were present in the AAA message."
+> A subsequent AAR message SHOULD be sent, with the User-Password AVP that
+> includes the user's response to the prompt, and MUST include any State AVPs
+> that were present in the AAA message.
     text-only
 
 
@@ -46,7 +54,8 @@
 ; AVP: Acct-Application-Id
 ; Command: Accounting-Request
 ; Section: 3.9
-"Either of Acct-Application-Id or Vendor-Specific-Application-Id AVPs MUST be present."
+> Either of Acct-Application-Id or Vendor-Specific-Application-Id AVPs MUST be
+> present.
     present-if not Vendor-Specific-Application-Id
 
 
@@ -57,7 +66,8 @@
 ; AVP: Vendor-Specific-Application-Id
 ; Command: Accounting-Request
 ; Section: 3.9
-"If the Vendor-Specific-Application-Id grouped AVP is present, it must have an Acct-Application-Id inside."
+> If the Vendor-Specific-Application-Id grouped AVP is present, it must have an
+> Acct-Application-Id inside.
     members at-least-one Acct-Application-Id
 
 
@@ -68,7 +78,7 @@
 ; AVP: Session-Id
 ; Command: Accounting-Answer
 ; Section: 3.10
-"The Accounting-Answer command contains the same Session-Id as the Request."
+> The Accounting-Answer command contains the same Session-Id as the Request.
     equals request/Session-Id
 
 
@@ -82,7 +92,8 @@
 ; AVP: Acct-Application-Id
 ; Command: Accounting-Answer
 ; Section: 3.10
-"Either Acct-Application-Id or Vendor-Specific-Application-Id AVPs MUST be present, as it was in the request."
+> Either Acct-Application-Id or Vendor-Specific-Application-Id AVPs MUST be
+> present, as it was in the request.
     present-if not Vendor-Specific-Application-Id
     present-if request/Acct-Application-Id
     absent-if not request/Acct-Application-Id
@@ -94,7 +105,8 @@
 ; AVP: Vendor-Specific-Application-Id
 ; Command: Accounting-Answer
 ; Section: 3.10
-"Either Acct-Application-Id or Vendor-Specific-Application-Id AVPs MUST be present, as it was in the request."
+> Either Acct-Application-Id or Vendor-Specific-Application-Id AVPs MUST be
+> present, as it was in the request.
     present-if request/Vendor-Specific-Application-Id
     absent-if not request/Vendor-Specific-Application-Id
 
@@ -103,7 +115,7 @@
 ; Id: originating-line-info-octets
 ; AVP: Originating-Line-Info
 ; Section: 4.8
-"The Value field contains two octets (00 - 99)."
+> The Value field contains two octets (00 - 99).
     length 2 octets
 
 
@@ -115,7 +127,8 @@
 ; Id: user-password-length
 ; AVP: User-Password
 ; Section: 5.1
-"The clear-text password (prior to encryption) MUST NOT be longer than 128 bytes in length."
+> The clear-text password (prior to encryption) MUST NOT be longer than 128
+> bytes in length.
     length *..128 octets
 
 
@@ -125,7 +138,8 @@
 ; AVP: CHAP-Auth
 ; Command: AA-Request
 ; Section: 5.4
-"If the CHAP-Auth AVP is found in a message, the CHAP-Challenge AVP MUST be present as well."
+> If the CHAP-Auth AVP is found in a message, the CHAP-Challenge AVP MUST be
+> present as well.
     requires CHAP-Challenge
 
 
@@ -135,7 +149,8 @@
 ; AVP: CHAP-Response
 ; Within: CHAP-Auth
 ; Section: 5.5
-"This algorithm requires that the CHAP-Response AVP MUST be present in the CHAP-Auth AVP."
+> This algorithm requires that the CHAP-Response AVP MUST be present in the
+> CHAP-Auth AVP.
     present-if CHAP-Algorithm = "CHAP with MD5"
 
 
@@ -143,7 +158,8 @@
 ; Id: chap-ident-octet
 ; AVP: CHAP-Ident
 ; Section: 5.6
-"The CHAP-Ident AVP (AVP Code 404) is of type OctetString and contains the 1 octet CHAP Identifier used in the computation of the CHAP response [PPPCHAP]."
+> The CHAP-Ident AVP (AVP Code 404) is of type OctetString and contains the 1
+> octet CHAP Identifier used in the computation of the CHAP response [PPPCHAP].
     length 1 octets
 
 
@@ -151,7 +167,9 @@
 ; Id: chap-response-octets
 ; AVP: CHAP-Response
 ; Section: 5.7
-"The CHAP-Response AVP (AVP Code 405) is of type OctetString and contains the 16 octet authentication data provided by the user in response to the CHAP challenge [PPPCHAP]."
+> The CHAP-Response AVP (AVP Code 405) is of type OctetString and contains the
+> 16 octet authentication data provided by the user in response to the CHAP
+> challenge [PPPCHAP].
     length 16 octets
 
 
@@ -163,9 +181,12 @@
 ; AVP: ARAP-Password
 ; Command: AA-Request
 ; Section: 5.9
-"The ARAP-Password AVP (AVP Code 70) is of type OctetString and is only present when the Framed-Protocol AVP (see section 6.10.1) is included in the message and is set to ARAP."
+> The ARAP-Password AVP (AVP Code 70) is of type OctetString and is only present
+> when the Framed-Protocol AVP (see section 6.10.1) is included in the message
+> and is set to ARAP.
     requires Framed-Protocol = "AppleTalk Remote Access Protocol (ARAP)"
-"This AVP MUST NOT be present if either the User-Password or the CHAP-Auth AVP is present."
+> This AVP MUST NOT be present if either the User-Password or the CHAP-Auth AVP
+> is present.
     excludes User-Password or CHAP-Auth
 
 
@@ -176,7 +197,9 @@
 ; AVP: ARAP-Challenge-Response
 ; Command: AA-Answer
 ; Section: 5.10
-"The ARAP-Challenge-Response AVP (AVP Code 84) is of type OctetString and is only present when the Framed-Protocol AVP (see section 6.10.1) is included in the message and is set to ARAP."
+> The ARAP-Challenge-Response AVP (AVP Code 84) is of type OctetString and is
+> only present when the Framed-Protocol AVP (see section 6.10.1) is included in
+> the message and is set to ARAP.
     requires Framed-Protocol = "AppleTalk Remote Access Protocol (ARAP)"
 
 
@@ -184,7 +207,7 @@
 ; Id: arap-challenge-response-octets
 ; AVP: ARAP-Challenge-Response
 ; Section: 5.10
-"This AVP contains an 8 octet response to the dial-in client's challenge."
+> This AVP contains an 8 octet response to the dial-in client's challenge.
     length 8 octets
 
 
@@ -193,7 +216,7 @@
 ; Id: qos-filter-rule-format
 ; AVP: QoS-Filter-Rule
 ; Section: 6.9
-"QoSFilterRule filters MUST follow the following format:"
+> QoSFilterRule filters MUST follow the following format:
     text-only
 
 
@@ -201,7 +224,7 @@
 ; Id: framed-mtu-range
 ; AVP: Framed-MTU
 ; Section: 6.10.3
-"The MTU value MUST be in the range from 64 to 65535."
+> The MTU value MUST be in the range from 64 to 65535.
     range 64..65535
 
 
@@ -210,7 +233,9 @@
 ; Id: framed-ip-address-octets
 ; AVP: Framed-IP-Address
 ; Section: 6.11.1
-"The Framed-IP-Address AVP (AVP Code 8) [RADIUS] is of type OctetString and contains an IPv4 address of the type specified in the attribute value to be configured for the user."
+> The Framed-IP-Address AVP (AVP Code 8) [RADIUS] is of type OctetString and
+> contains an IPv4 address of the type specified in the attribute value to be
+> configured for the user.
     length 4 octets
 
 
@@ -218,7 +243,9 @@
 ; Id: framed-ip-netmask-octets
 ; AVP: Framed-IP-Netmask
 ; Section: 6.11.2
-"The Framed-IP-Netmask AVP (AVP Code 9) is of type OctetString and contains the four octets of the IPv4 netmask to be configured for the user when the user is a router to a network."
+> The Framed-IP-Netmask AVP (AVP Code 9) is of type OctetString and contains the
+> four octets of the IPv4 netmask to be configured for the user when the user is
+> a router to a network.
     length 4 octets
 
 
@@ -228,7 +255,8 @@
 ; AVP: Framed-IP-Netmask
 ; Command: AA-Answer
 ; Section: 6.11.2
-"This AVP MUST be present in a response if the request included this AVP with a value of 0xFFFFFFFF."
+> This AVP MUST be present in a response if the request included this AVP with a
+> value of 0xFFFFFFFF.
     text-only
 
 
@@ -237,7 +265,9 @@
 ; Id: framed-route-text
 ; AVP: Framed-Route
 ; Section: 6.11.3
-"The string MUST contain a destination prefix in dotted quad form optionally followed by a slash and a decimal length specifier stating how many high-order bits of the prefix should be used."
+> The string MUST contain a destination prefix in dotted quad form optionally
+> followed by a slash and a decimal length specifier stating how many high-order
+> bits of the prefix should be used.
     text-only
 
 
@@ -246,7 +276,9 @@
 ; Id: framed-ipv6-route-text
 ; AVP: Framed-IPv6-Route
 ; Section: 6.11.7
-"The string MUST contain an IPv6 address prefix followed by a slash and a decimal length specifier stating how many high order bits of the prefix should be used."
+> The string MUST contain an IPv6 address prefix followed by a slash and a
+> decimal length specifier stating how many high order bits of the prefix should
+> be used.
     text-only
 
 
@@ -257,7 +289,7 @@
 ; Id: framed-appletalk-link-range
 ; AVP: Framed-AppleTalk-Link
 ; Section: 6.13.1
-"Despite the size of the field, values range from 0 to 65,535."
+> Despite the size of the field, values range from 0 to 65,535.
     range 0..65535
 
 
@@ -266,7 +298,7 @@
 ; Id: framed-appletalk-network-range
 ; AVP: Framed-AppleTalk-Network
 ; Section: 6.13.2
-"Despite the size of the field, values range from 0 to 65,535."
+> Despite the size of the field, values range from 0 to 65,535.
     range 0..65535
 
 
@@ -274,7 +306,7 @@
 ; Id: login-tcp-port-range
 ; AVP: Login-TCP-Port
 ; Section: 6.16.1
-"The value MUST NOT be greater than 65,535."
+> The value MUST NOT be greater than 65,535.
     range 0..65535
 
 
@@ -283,7 +315,8 @@
 ; AVP: Login-LAT-Service
 ; Command: AA-Answer
 ; Section: 6.17.1
-"This AVP MUST only be present in the response if the Login-Service AVP states that LAT is desired."
+> This AVP MUST only be present in the response if the Login-Service AVP states
+> that LAT is desired.
     requires Login-Service = LAT
 
 
@@ -293,7 +326,8 @@
 ; AVP: Login-LAT-Node
 ; Command: AA-Answer
 ; Section: 6.17.2
-"This AVP MUST only be present in a response if the Login-Service-Type AVP is set to LAT."
+> This AVP MUST only be present in a response if the Login-Service-Type AVP is
+> set to LAT.
     requires Login-Service = LAT
 
 
@@ -303,7 +337,8 @@
 ; AVP: Login-LAT-Group
 ; Command: AA-Answer
 ; Section: 6.17.3
-"This AVP MUST only be present in a response if the Login-Service-Type AVP is set to LAT."
+> This AVP MUST only be present in a response if the Login-Service-Type AVP is
+> set to LAT.
     requires Login-Service = LAT
 
 
@@ -313,7 +348,8 @@
 ; AVP: Login-LAT-Port
 ; Command: AA-Answer
 ; Section: 6.17.4
-"This AVP MUST only be present in a response if the Login-Service-Type AVP is set to LAT."
+> This AVP MUST only be present in a response if the Login-Service-Type AVP is
+> set to LAT.
     requires Login-Service = LAT
 
 
@@ -323,8 +359,13 @@
 ; Id: tunnel-client-endpoint-text
 ; AVP: Tunnel-Client-Endpoint
 ; Section: 7.4
-"If Tunnel-Medium-Type is IPv6 (2), then this string is either the FQDN of the tunnel client machine, or a text representation of the address in either the preferred or alternate form [IPv6Addr]."
-"If Tunnel-Medium-Type is neither IPv4 nor IPv6, then this string is a tag referring to configuration data local to the Diameter client that describes the interface or medium-specific client address to use."
+> If Tunnel-Medium-Type is IPv6 (2), then this string is either the FQDN of the
+> tunnel client machine, or a text representation of the address in either the
+> preferred or alternate form [IPv6Addr].
+>
+> If Tunnel-Medium-Type is neither IPv4 nor IPv6, then this string is a tag
+> referring to configuration data local to the Diameter client that describes
+> the interface or medium-specific client address to use.
     text-only
 
 
@@ -334,8 +375,13 @@
 ; Id: tunnel-server-endpoint-text
 ; AVP: Tunnel-Server-Endpoint
 ; Section: 7.5
-"If Tunnel-Medium-Type is IPv6 (2), then this string is either the FQDN of the tunnel server machine, or a text representation of the address in either the preferred or alternate form [IPv6Addr]."
-"If Tunnel-Medium-Type is not IPv4 or IPv6, this string is a tag referring to configuration data local to the Diameter client that describes the interface or medium-specific server address to use."
+> If Tunnel-Medium-Type is IPv6 (2), then this string is either the FQDN of the
+> tunnel server machine, or a text representation of the address in either the
+> preferred or alternate form [IPv6Addr].
+>
+> If Tunnel-Medium-Type is not IPv4 or IPv6, this string is a tag referring to
+> configuration data local to the Diameter client that describes the interface
+> or medium-specific server address to use.
     text-only
 
 
@@ -344,7 +390,8 @@
 ; AVP: Tunnel-Client-Auth-Id
 ; Within: Tunneling
 ; Section: 7.10
-"This AVP MUST be present in the authorization response if an authentication name other than the default is desired."
+> This AVP MUST be present in the authorization response if an authentication
+> name other than the default is desired.
     text-only
 
 
@@ -354,7 +401,8 @@
 ; AVP: Tunnel-Server-Auth-Id
 ; Within: Tunneling
 ; Section: 7.11
-"This AVP MUST be present in the authorization response if an authentication name other than the default is desired."
+> This AVP MUST be present in the authorization response if an authentication
+> name other than the default is desired.
     text-only
 
 
@@ -366,7 +414,8 @@
 ; AVP: Accounting-Input-Octets
 ; Command: Accounting-Request
 ; Section: 8.1
-"It can only be present in ACR messages with an Accounting-Record-Type of INTERIM_RECORD or STOP_RECORD."
+> It can only be present in ACR messages with an Accounting-Record-Type of
+> INTERIM_RECORD or STOP_RECORD.
     requires Accounting-Record-Type in INTERIM_RECORD, STOP_RECORD
 
 
@@ -376,7 +425,8 @@
 ; AVP: Accounting-Output-Octets
 ; Command: Accounting-Request
 ; Section: 8.2
-"It can only be present in ACR messages with an Accounting-Record-Type of INTERIM_RECORD or STOP_RECORD."
+> It can only be present in ACR messages with an Accounting-Record-Type of
+> INTERIM_RECORD or STOP_RECORD.
     requires Accounting-Record-Type in INTERIM_RECORD, STOP_RECORD
 
 
@@ -386,7 +436,8 @@
 ; AVP: Accounting-Input-Packets
 ; Command: Accounting-Request
 ; Section: 8.3
-"It can only be present in ACR messages with an Accounting-Record-Type of INTERIM_RECORD or STOP_RECORD."
+> It can only be present in ACR messages with an Accounting-Record-Type of
+> INTERIM_RECORD or STOP_RECORD.
     requires Accounting-Record-Type in INTERIM_RECORD, STOP_RECORD
 
 
@@ -396,7 +447,8 @@
 ; AVP: Accounting-Output-Packets
 ; Command: Accounting-Request
 ; Section: 8.4
-"It can only be present in ACR messages with an Accounting-Record-Type of INTERIM_RECORD or STOP_RECORD."
+> It can only be present in ACR messages with an Accounting-Record-Type of
+> INTERIM_RECORD or STOP_RECORD.
     requires Accounting-Record-Type in INTERIM_RECORD, STOP_RECORD
 
 
@@ -406,7 +458,8 @@
 ; AVP: Acct-Session-Time
 ; Command: Accounting-Request
 ; Section: 8.5
-"It can only be present in ACR messages with an Accounting-Record-Type of INTERIM_RECORD or STOP_RECORD."
+> It can only be present in ACR messages with an Accounting-Record-Type of
+> INTERIM_RECORD or STOP_RECORD.
     requires Accounting-Record-Type in INTERIM_RECORD, STOP_RECORD
 
 
@@ -416,8 +469,11 @@
 ; AVP: State
 ; Command: AA-Request
 ; Section: 9.3.4
-"If so, the NAS MUST return it unmodified in the subsequent AA-Request command."
-"If the NAS performs the Termination-Action by sending a new AA-Request command upon termination of the current service, it MUST return the State AVP unmodified in the new request command."
+> If so, the NAS MUST return it unmodified in the subsequent AA-Request command.
+>
+> If the NAS performs the Termination-Action by sending a new AA-Request command
+> upon termination of the current service, it MUST return the State AVP
+> unmodified in the new request command.
     text-only
 
 
@@ -429,8 +485,9 @@
 ; AVP: Acct-Interim-Interval
 ; Command: AA-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Acct-Interim-Interval | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Acct-Interim-Interval | 0 | 0-1 |
     absent
 
 
@@ -439,8 +496,9 @@
 ; AVP: ARAP-Challenge-Response
 ; Command: AA-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"ARAP-Challenge-Response | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> ARAP-Challenge-Response | 0 | 0-1 |
     absent
 
 
@@ -449,8 +507,9 @@
 ; AVP: ARAP-Features
 ; Command: AA-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"ARAP-Features | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> ARAP-Features | 0 | 0-1 |
     absent
 
 
@@ -459,8 +518,9 @@
 ; AVP: ARAP-Zone-Access
 ; Command: AA-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"ARAP-Zone-Access | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> ARAP-Zone-Access | 0 | 0-1 |
     absent
 
 
@@ -469,8 +529,9 @@
 ; AVP: Callback-Id
 ; Command: AA-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Callback-Id | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Callback-Id | 0 | 0-1 |
     absent
 
 
@@ -479,8 +540,9 @@
 ; AVP: Class
 ; Command: AA-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Class | 0 | 0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Class | 0 | 0+ |
     absent
 
 
@@ -489,8 +551,9 @@
 ; AVP: Configuration-Token
 ; Command: AA-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Configuration-Token | 0 | 0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Configuration-Token | 0 | 0+ |
     absent
 
 
@@ -499,8 +562,9 @@
 ; AVP: Error-Message
 ; Command: AA-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Error-Message | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Error-Message | 0 | 0-1 |
     absent
 
 
@@ -509,8 +573,9 @@
 ; AVP: Error-Reporting-Host
 ; Command: AA-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Error-Reporting-Host | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Error-Reporting-Host | 0 | 0-1 |
     absent
 
 
@@ -519,8 +584,9 @@
 ; AVP: Filter-Id
 ; Command: AA-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Filter-Id | 0 | 0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Filter-Id | 0 | 0+ |
     absent
 
 
@@ -529,8 +595,9 @@
 ; AVP: Framed-AppleTalk-Link
 ; Command: AA-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Framed-Appletalk-Link | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Framed-Appletalk-Link | 0 | 0-1 |
     absent
 
 
@@ -539,8 +606,9 @@
 ; AVP: Framed-AppleTalk-Network
 ; Command: AA-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Framed-Appletalk-Network | 0 | 0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Framed-Appletalk-Network | 0 | 0+ |
     absent
 
 
@@ -549,8 +617,9 @@
 ; AVP: Framed-AppleTalk-Zone
 ; Command: AA-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Framed-Appletalk-Zone | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Framed-Appletalk-Zone | 0 | 0-1 |
     absent
 
 
@@ -559,8 +628,9 @@
 ; AVP: Framed-IPv6-Pool
 ; Command: AA-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Framed-IPv6-Pool | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Framed-IPv6-Pool | 0 | 0-1 |
     absent
 
 
@@ -569,8 +639,9 @@
 ; AVP: Framed-IPv6-Route
 ; Command: AA-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Framed-IPv6-Route | 0 | 0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Framed-IPv6-Route | 0 | 0+ |
     absent
 
 
@@ -579,8 +650,9 @@
 ; AVP: Framed-IPX-Network
 ; Command: AA-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Framed-IPX-Network | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Framed-IPX-Network | 0 | 0-1 |
     absent
 
 
@@ -589,8 +661,9 @@
 ; AVP: Framed-Pool
 ; Command: AA-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Framed-Pool | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Framed-Pool | 0 | 0-1 |
     absent
 
 
@@ -599,8 +672,9 @@
 ; AVP: Framed-Route
 ; Command: AA-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Framed-Route | 0 | 0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Framed-Route | 0 | 0+ |
     absent
 
 
@@ -609,8 +683,9 @@
 ; AVP: Framed-Routing
 ; Command: AA-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Framed-Routing | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Framed-Routing | 0 | 0-1 |
     absent
 
 
@@ -619,8 +694,9 @@
 ; AVP: Idle-Timeout
 ; Command: AA-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Idle-Timeout | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Idle-Timeout | 0 | 0-1 |
     absent
 
 
@@ -629,8 +705,9 @@
 ; AVP: Login-Service
 ; Command: AA-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Login-Service | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Login-Service | 0 | 0-1 |
     absent
 
 
@@ -639,8 +716,9 @@
 ; AVP: Login-TCP-Port
 ; Command: AA-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Login-TCP-Port | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Login-TCP-Port | 0 | 0-1 |
     absent
 
 
@@ -649,8 +727,9 @@
 ; AVP: Multi-Round-Time-Out
 ; Command: AA-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Multi-Round-Time-Out | 0 | 0-1 | ------------------------------|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Multi-Round-Time-Out | 0 | 0-1 | ------------------------------|
     absent
 
 
@@ -659,8 +738,9 @@
 ; AVP: NAS-Filter-Rule
 ; Command: AA-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"NAS-Filter-Rule | 0 | 0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> NAS-Filter-Rule | 0 | 0+ |
     absent
 
 
@@ -669,8 +749,9 @@
 ; AVP: Password-Retry
 ; Command: AA-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Password-Retry | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Password-Retry | 0 | 0-1 |
     absent
 
 
@@ -679,8 +760,9 @@
 ; AVP: Prompt
 ; Command: AA-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Prompt | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Prompt | 0 | 0-1 |
     absent
 
 
@@ -689,8 +771,9 @@
 ; AVP: QoS-Filter-Rule
 ; Command: AA-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"QoS-Filter-Rule | 0 | 0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> QoS-Filter-Rule | 0 | 0+ |
     absent
 
 
@@ -699,8 +782,9 @@
 ; AVP: Re-Auth-Request-Type
 ; Command: AA-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Re-Auth-Request-Type | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Re-Auth-Request-Type | 0 | 0-1 |
     absent
 
 
@@ -709,8 +793,9 @@
 ; AVP: Redirect-Host
 ; Command: AA-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Redirect-Host | 0 | 0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Redirect-Host | 0 | 0+ |
     absent
 
 
@@ -719,8 +804,9 @@
 ; AVP: Redirect-Host-Usage
 ; Command: AA-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Redirect-Host-Usage | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Redirect-Host-Usage | 0 | 0-1 |
     absent
 
 
@@ -729,8 +815,9 @@
 ; AVP: Redirect-Max-Cache-Time
 ; Command: AA-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Redirect-Max-Cache-Time | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Redirect-Max-Cache-Time | 0 | 0-1 |
     absent
 
 
@@ -739,8 +826,9 @@
 ; AVP: Reply-Message
 ; Command: AA-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Reply-Message | 0 | 0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Reply-Message | 0 | 0+ |
     absent
 
 
@@ -749,8 +837,9 @@
 ; AVP: Result-Code
 ; Command: AA-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Result-Code | 0 | 1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Result-Code | 0 | 1 |
     absent
 
 
@@ -759,8 +848,9 @@
 ; AVP: Session-Timeout
 ; Command: AA-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Timeout | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Timeout | 0 | 0-1 |
     absent
 
 
@@ -771,8 +861,9 @@
 ; AVP: ARAP-Password
 ; Command: AA-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"ARAP-Password | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> ARAP-Password | 0-1 | 0 |
     absent
 
 
@@ -781,8 +872,9 @@
 ; AVP: Called-Station-Id
 ; Command: AA-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Called-Station-Id | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Called-Station-Id | 0-1 | 0 |
     absent
 
 
@@ -791,8 +883,9 @@
 ; AVP: Calling-Station-Id
 ; Command: AA-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Calling-Station-Id | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Calling-Station-Id | 0-1 | 0 |
     absent
 
 
@@ -801,8 +894,9 @@
 ; AVP: CHAP-Auth
 ; Command: AA-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"CHAP-Auth | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> CHAP-Auth | 0-1 | 0 |
     absent
 
 
@@ -811,8 +905,9 @@
 ; AVP: CHAP-Challenge
 ; Command: AA-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"CHAP-Challenge | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> CHAP-Challenge | 0-1 | 0 |
     absent
 
 
@@ -821,8 +916,9 @@
 ; AVP: Connect-Info
 ; Command: AA-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Connect-Info | 0+ | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Connect-Info | 0+ | 0 |
     absent
 
 
@@ -831,8 +927,9 @@
 ; AVP: Destination-Host
 ; Command: AA-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Destination-Host | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Destination-Host | 0-1 | 0 |
     absent
 
 
@@ -841,8 +938,9 @@
 ; AVP: Destination-Realm
 ; Command: AA-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Destination-Realm | 1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Destination-Realm | 1 | 0 |
     absent
 
 
@@ -851,8 +949,9 @@
 ; AVP: NAS-Identifier
 ; Command: AA-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"NAS-Identifier | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> NAS-Identifier | 0-1 | 0 |
     absent
 
 
@@ -861,8 +960,9 @@
 ; AVP: NAS-IP-Address
 ; Command: AA-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"NAS-IP-Address | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> NAS-IP-Address | 0-1 | 0 |
     absent
 
 
@@ -871,8 +971,9 @@
 ; AVP: NAS-IPv6-Address
 ; Command: AA-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"NAS-IPv6-Address | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> NAS-IPv6-Address | 0-1 | 0 |
     absent
 
 
@@ -881,8 +982,9 @@
 ; AVP: NAS-Port
 ; Command: AA-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"NAS-Port | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> NAS-Port | 0-1 | 0 |
     absent
 
 
@@ -891,8 +993,9 @@
 ; AVP: NAS-Port-Id
 ; Command: AA-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"NAS-Port-Id | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> NAS-Port-Id | 0-1 | 0 |
     absent
 
 
@@ -901,8 +1004,9 @@
 ; AVP: NAS-Port-Type
 ; Command: AA-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"NAS-Port-Type | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> NAS-Port-Type | 0-1 | 0 |
     absent
 
 
@@ -911,8 +1015,9 @@
 ; AVP: Originating-Line-Info
 ; Command: AA-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Originating-Line-Info | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Originating-Line-Info | 0-1 | 0 |
     absent
 
 
@@ -921,8 +1026,9 @@
 ; AVP: User-Password
 ; Command: AA-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"User-Password | 0-1 | 0 | ------------------------------|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> User-Password | 0-1 | 0 | ------------------------------|
     absent
 
 
@@ -936,8 +1042,9 @@
 ; AVP: Error-Message
 ; Command: Accounting-Request
 ; Section: 10.2.1
-"0 The AVP MUST NOT be present in the message."
-"Error-Message | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Error-Message | 0 | 0-1 |
     absent
 
 
@@ -946,8 +1053,9 @@
 ; AVP: Error-Reporting-Host
 ; Command: Accounting-Request
 ; Section: 10.2.1
-"0 The AVP MUST NOT be present in the message."
-"Error-Reporting-Host | 0 | 0-1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Error-Reporting-Host | 0 | 0-1 |
     absent
 
 
@@ -956,8 +1064,9 @@
 ; AVP: Failed-AVP
 ; Command: Accounting-Request
 ; Section: 10.2.1
-"0 The AVP MUST NOT be present in the message."
-"Failed-AVP | 0 | 0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Failed-AVP | 0 | 0+ |
     absent
 
 
@@ -966,8 +1075,9 @@
 ; AVP: Result-Code
 ; Command: Accounting-Request
 ; Section: 10.2.1
-"0 The AVP MUST NOT be present in the message."
-"Result-Code | 0 | 1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Result-Code | 0 | 1 |
     absent
 
 
@@ -981,8 +1091,9 @@
 ; AVP: Accounting-Auth-Method
 ; Command: Accounting-Answer
 ; Section: 10.2.1
-"0 The AVP MUST NOT be present in the message."
-"Accounting-Auth-Method | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Accounting-Auth-Method | 0-1 | 0 |
     absent
 
 
@@ -991,8 +1102,9 @@
 ; AVP: Accounting-Input-Octets
 ; Command: Accounting-Answer
 ; Section: 10.2.1
-"0 The AVP MUST NOT be present in the message."
-"Accounting-Input-Octets | 1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Accounting-Input-Octets | 1 | 0 |
     absent
 
 
@@ -1001,8 +1113,9 @@
 ; AVP: Accounting-Output-Octets
 ; Command: Accounting-Answer
 ; Section: 10.2.1
-"0 The AVP MUST NOT be present in the message."
-"Accounting-Output-Octets | 1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Accounting-Output-Octets | 1 | 0 |
     absent
 
 
@@ -1011,8 +1124,9 @@
 ; AVP: Acct-Authentic
 ; Command: Accounting-Answer
 ; Section: 10.2.1
-"0 The AVP MUST NOT be present in the message."
-"Acct-Authentic | 1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Acct-Authentic | 1 | 0 |
     absent
 
 
@@ -1021,8 +1135,9 @@
 ; AVP: Acct-Delay-Time
 ; Command: Accounting-Answer
 ; Section: 10.2.1
-"0 The AVP MUST NOT be present in the message."
-"Acct-Delay-Time | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Acct-Delay-Time | 0-1 | 0 |
     absent
 
 
@@ -1031,8 +1146,9 @@
 ; AVP: Acct-Link-Count
 ; Command: Accounting-Answer
 ; Section: 10.2.1
-"0 The AVP MUST NOT be present in the message."
-"Acct-Link-Count | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Acct-Link-Count | 0-1 | 0 |
     absent
 
 
@@ -1041,8 +1157,9 @@
 ; AVP: Acct-Session-Time
 ; Command: Accounting-Answer
 ; Section: 10.2.1
-"0 The AVP MUST NOT be present in the message."
-"Acct-Session-Time | 1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Acct-Session-Time | 1 | 0 |
     absent
 
 
@@ -1051,8 +1168,9 @@
 ; AVP: Authorization-Lifetime
 ; Command: Accounting-Answer
 ; Section: 10.2.1
-"0 The AVP MUST NOT be present in the message."
-"Authorization-Lifetime | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Authorization-Lifetime | 0-1 | 0 |
     absent
 
 
@@ -1061,8 +1179,9 @@
 ; AVP: Callback-Id
 ; Command: Accounting-Answer
 ; Section: 10.2.1
-"0 The AVP MUST NOT be present in the message."
-"Callback-Id | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Callback-Id | 0-1 | 0 |
     absent
 
 
@@ -1071,8 +1190,9 @@
 ; AVP: Callback-Number
 ; Command: Accounting-Answer
 ; Section: 10.2.1
-"0 The AVP MUST NOT be present in the message."
-"Callback-Number | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Callback-Number | 0-1 | 0 |
     absent
 
 
@@ -1081,8 +1201,9 @@
 ; AVP: Called-Station-Id
 ; Command: Accounting-Answer
 ; Section: 10.2.1
-"0 The AVP MUST NOT be present in the message."
-"Called-Station-Id | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Called-Station-Id | 0-1 | 0 |
     absent
 
 
@@ -1091,8 +1212,9 @@
 ; AVP: Calling-Station-Id
 ; Command: Accounting-Answer
 ; Section: 10.2.1
-"0 The AVP MUST NOT be present in the message."
-"Calling-Station-Id | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Calling-Station-Id | 0-1 | 0 |
     absent
 
 
@@ -1102,8 +1224,9 @@
 ; AVP: Connect-Info
 ; Command: Accounting-Answer
 ; Section: 10.2.1
-"0 The AVP MUST NOT be present in the message."
-"Connection-Info | 0+ | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Connection-Info | 0+ | 0 |
     absent
 
 
@@ -1112,8 +1235,9 @@
 ; AVP: Destination-Host
 ; Command: Accounting-Answer
 ; Section: 10.2.1
-"0 The AVP MUST NOT be present in the message."
-"Destination-Host | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Destination-Host | 0-1 | 0 |
     absent
 
 
@@ -1122,8 +1246,9 @@
 ; AVP: Destination-Realm
 ; Command: Accounting-Answer
 ; Section: 10.2.1
-"0 The AVP MUST NOT be present in the message."
-"Destination-Realm | 1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Destination-Realm | 1 | 0 |
     absent
 
 
@@ -1132,8 +1257,9 @@
 ; AVP: Originating-Line-Info
 ; Command: Accounting-Answer
 ; Section: 10.2.1
-"0 The AVP MUST NOT be present in the message."
-"Originating-Line-Info | 0-1 | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Originating-Line-Info | 0-1 | 0 |
     absent
 
 
@@ -1142,6 +1268,7 @@
 ; AVP: QoS-Filter-Rule
 ; Command: Accounting-Answer
 ; Section: 10.2.1
-"0 The AVP MUST NOT be present in the message."
-"QoS-Filter-Rule | 0+ | 0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> QoS-Filter-Rule | 0+ | 0 |
     absent

@@ -36,10 +36,16 @@
 ; Messages: answers
 ; Section: 5.1.1
 ; Versions: 2.2.0
-"If this information element is absent, an application error occurs at the receiver and an answer message shall be sent back to the originator of the request with the Result-Code set to DIAMETER_MISSING_AVP."
-"This message shall also include a Failed-AVP AVP containing the missing information element i.e. the corresponding Diameter AVP defined by the AVP Code and the other fields set as expected for this information element."
+> If this information element is absent, an application error occurs at the
+> receiver and an answer message shall be sent back to the originator of the
+> request with the Result-Code set to DIAMETER_MISSING_AVP.
+>
+> This message shall also include a Failed-AVP AVP containing the missing
+> information element i.e. the corresponding Diameter AVP defined by the AVP
+> Code and the other fields set as expected for this information element.
     present-if Result-Code = DIAMETER_MISSING_AVP
-"If multiple information elements are missing, all corresponding AVP codes shall be included in the Failed-AVP AVP."
+> If multiple information elements are missing, all corresponding AVP codes
+> shall be included in the Failed-AVP AVP.
     text-only
 
 
@@ -51,7 +57,8 @@
 ; AVP: Result-Code
 ; Section: 5.2.1.1
 ; Versions: 2.2.0
-"Result-Code AVP shall be used for errors defined in the Diameter base protocol. Experimental-Result AVP shall be used for other errors."
+> Result-Code AVP shall be used for errors defined in the Diameter base
+> protocol. Experimental-Result AVP shall be used for other errors.
     text-only
 
 
@@ -62,7 +69,7 @@
 ; Command: Push-Notification-Request
 ; Section: 5.2.1.1
 ; Versions: 2.2.0
-"NOTE: The NASS User ID shall be included if available in the CLF."
+> NOTE: The NASS User ID shall be included if available in the CLF.
     text-only
 
 
@@ -74,7 +81,9 @@
 ; Command: Push-Notification-Request
 ; Section: 5.2.1.2
 ; Versions: 2.2.0
-"The CLF shall populate the Access Profile Push as follows: • The Globally-Unique-Address AVP shall contain a Frame-IP-Address or Frame-IPv6-Prefix AVP value, and an Address-Realm AVP."
+> The CLF shall populate the Access Profile Push as follows: • The
+> Globally-Unique-Address AVP shall contain a Frame-IP-Address or
+> Frame-IPv6-Prefix AVP value, and an Address-Realm AVP.
     present-if not IP-Connectivity-Status = IP-CONNECTIVITY-LOST
 
 
@@ -84,7 +93,7 @@
 ; Command: Push-Notification-Request
 ; Section: 5.2.1.2
 ; Versions: 2.2.0
-"The Logical-Access-ID AVP shall be present."
+> The Logical-Access-ID AVP shall be present.
     present-if not IP-Connectivity-Status = IP-CONNECTIVITY-LOST
 
 
@@ -102,7 +111,8 @@
 ; Application-ID: 16777231
 ; Section: 5.2.1.2
 ; Versions: 2.2.0
-"The Globally-Unique-Address AVP shall contain a Frame-IP-Address or Frame-IPv6-Prefix AVP value, and an Address-Realm AVP."
+> The Globally-Unique-Address AVP shall contain a Frame-IP-Address or
+> Frame-IPv6-Prefix AVP value, and an Address-Realm AVP.
     present-if not Framed-IPv6-Prefix
 
 
@@ -113,7 +123,8 @@
 ; Application-ID: 16777231
 ; Section: 5.2.1.2
 ; Versions: 2.2.0
-"The Globally-Unique-Address AVP shall contain a Frame-IP-Address or Frame-IPv6-Prefix AVP value, and an Address-Realm AVP."
+> The Globally-Unique-Address AVP shall contain a Frame-IP-Address or
+> Frame-IPv6-Prefix AVP value, and an Address-Realm AVP.
     present
 
 
@@ -130,7 +141,9 @@
 ; Command: Push-Notification-Answer
 ; Section: 5.2.1.3
 ; Versions: 2.2.0
-"If the Logical Access ID is not included or is invalid, the A-RACF shall return an Access Profile Push response with a Result-Code AVP value set to DIAMETER_INVALID_AVP_VALUE."
+> If the Logical Access ID is not included or is invalid, the A-RACF shall
+> return an Access Profile Push response with a Result-Code AVP value set to
+> DIAMETER_INVALID_AVP_VALUE.
     absent-if not request/IP-Connectivity-Status = IP-CONNECTIVITY-LOST and not request/Logical-Access-ID
 
 
@@ -142,7 +155,8 @@
 ; Command: User-Data-Answer
 ; Section: 5.2.2.1
 ; Versions: 2.2.0
-"Logical Access ID Logical-Access-Id M The identity of the logical access to which the user equipment is connected."
+> Logical Access ID Logical-Access-Id M The identity of the logical access to
+> which the user equipment is connected.
     present-if Result-Code = DIAMETER_SUCCESS
 
 
@@ -155,9 +169,10 @@
 ; Command: User-Data-Request
 ; Section: 5.2.2.2
 ; Versions: 2.2.0
-"The User-Name AVP or the Globally-Unique-Address AVP shall be included."
+> The User-Name AVP or the Globally-Unique-Address AVP shall be included.
     present-if not User-Name
-"The Globally-Unique-Address AVP shall be included in configurations where more than one IP address may be assigned per NASS User ID ."
+> The Globally-Unique-Address AVP shall be included in configurations where more
+> than one IP address may be assigned per NASS User ID .
     text-only
 
 
@@ -166,7 +181,10 @@
 ; AVP: Address-Realm
 ; Section: 5.2.2.2
 ; Versions: 2.2.0
-"The Address-Realm AVP shall be included and set either using configuration data (in which case all terminal equipment served by the A-RACF belong to the same addressing domain) or from the physical or logical interface over which was received the resource request that triggered the pull procedure."
+> The Address-Realm AVP shall be included and set either using configuration
+> data (in which case all terminal equipment served by the A-RACF belong to the
+> same addressing domain) or from the physical or logical interface over which
+> was received the resource request that triggered the pull procedure.
     text-only
 
 
@@ -176,7 +194,8 @@
 ; Command: User-Data-Request
 ; Section: 5.2.2.2
 ; Versions: 2.2.0
-"The AF-Application-Identifier AVP shall be present and set to the A-RACF Identity."
+> The AF-Application-Identifier AVP shall be present and set to the A-RACF
+> Identity.
     present
 
 
@@ -191,7 +210,9 @@
 ; Command: User-Data-Answer
 ; Section: 5.2.2.3
 ; Versions: 2.2.0
-"If both the Globally-Unique-Address AVP and the User-Name AVP are absent, return an Access Pull Profile response with Result-Code set to DIAMETER_MISSING_AVP."
+> If both the Globally-Unique-Address AVP and the User-Name AVP are absent,
+> return an Access Pull Profile response with Result-Code set to
+> DIAMETER_MISSING_AVP.
     absent-if not request/Globally-Unique-Address and not request/User-Name
 
 
@@ -204,7 +225,9 @@
 ; Command: Push-Notification-Request
 ; Section: 5.2.3.1
 ; Versions: 2.2.0
-"Globally unique IP Address Globally-Unique-Address M This information element contains: - The IP address of the NASS User for which profile information is being pushed. - The addressing domain in which the IP address is significant."
+> Globally unique IP Address Globally-Unique-Address M This information element
+> contains: - The IP address of the NASS User for which profile information is
+> being pushed. - The addressing domain in which the IP address is significant.
     present-if IP-Connectivity-Status = IP-CONNECTIVITY-LOST
 
 
@@ -213,7 +236,8 @@
 ; AVP: Result-Code
 ; Section: 5.2.3.1
 ; Versions: 2.2.0
-"Result-Code AVP shall be used for errors defined in the Diameter base protocol. Experimental-Result AVP shall be used for other errors."
+> Result-Code AVP shall be used for errors defined in the Diameter base
+> protocol. Experimental-Result AVP shall be used for other errors.
     text-only
 
 
@@ -224,7 +248,11 @@
 ; AVP: IP-Connectivity-Status
 ; Section: 5.2.3.2
 ; Versions: 2.2.0
-"On receipt of an external event indicating that the allocated IP address has been released or the underlying layer 2 connection has been lost, the CLF shall clear all information stored against the IP address and issue a Push-Notification-Request representing an IP-Connectivity-Release-Indication with the IP-Connectivity-Status AVP set to the value IP-CONNECTIVITY-LOST."
+> On receipt of an external event indicating that the allocated IP address has
+> been released or the underlying layer 2 connection has been lost, the CLF
+> shall clear all information stored against the IP address and issue a
+> Push-Notification-Request representing an IP-Connectivity-Release-Indication
+> with the IP-Connectivity-Status AVP set to the value IP-CONNECTIVITY-LOST.
     text-only
 
 
@@ -235,7 +263,9 @@
 ; Command: User-Data-Request
 ; Section: 6.3
 ; Versions: 2.2.0
-"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in RFC 3588 [7]."
+> The client (server) shall include in its requests (responses) the
+> Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described
+> in RFC 3588 [7].
     range 1
 
 
@@ -245,7 +275,8 @@
 ; Command: User-Data-Request
 ; Section: 6.3
 ; Versions: 2.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -255,7 +286,8 @@
 ; Command: User-Data-Request
 ; Section: 6.3
 ; Versions: 2.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -266,7 +298,9 @@
 ; Command: User-Data-Answer
 ; Section: 6.3
 ; Versions: 2.2.0
-"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in RFC 3588 [7]."
+> The client (server) shall include in its requests (responses) the
+> Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described
+> in RFC 3588 [7].
     range 1
 
 
@@ -276,7 +310,8 @@
 ; Command: User-Data-Answer
 ; Section: 6.3
 ; Versions: 2.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -286,7 +321,8 @@
 ; Command: User-Data-Answer
 ; Section: 6.3
 ; Versions: 2.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -297,7 +333,9 @@
 ; Command: Push-Notification-Request
 ; Section: 6.3
 ; Versions: 2.2.0
-"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in RFC 3588 [7]."
+> The client (server) shall include in its requests (responses) the
+> Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described
+> in RFC 3588 [7].
     range 1
 
 
@@ -307,7 +345,8 @@
 ; Command: Push-Notification-Request
 ; Section: 6.3
 ; Versions: 2.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -317,7 +356,8 @@
 ; Command: Push-Notification-Request
 ; Section: 6.3
 ; Versions: 2.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -328,7 +368,9 @@
 ; Command: Push-Notification-Answer
 ; Section: 6.3
 ; Versions: 2.2.0
-"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in RFC 3588 [7]."
+> The client (server) shall include in its requests (responses) the
+> Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described
+> in RFC 3588 [7].
     range 1
 
 
@@ -338,7 +380,8 @@
 ; Command: Push-Notification-Answer
 ; Section: 6.3
 ; Versions: 2.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -348,7 +391,8 @@
 ; Command: Push-Notification-Answer
 ; Section: 6.3
 ; Versions: 2.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -361,7 +405,8 @@
 ; Command: User-Data-Request
 ; Section: 6.5
 ; Versions: 2.2.0
-"Requests initiated by the A-RACF towards the CLF shall include both Destination-Host and Destination-Realm AVPs."
+> Requests initiated by the A-RACF towards the CLF shall include both
+> Destination-Host and Destination-Realm AVPs.
     present
 
 
@@ -380,8 +425,11 @@
 ; Command: User-Data-Answer
 ; Section: 7.2.3
 ; Versions: 2.2.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and Result-Code AVP shall be absent."
-"When this result code is used, the ETSI Vendor ID shall be included in the Vendor-Id AVP of the Experimental-Result AVP."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and Result-Code AVP shall be absent.
+>
+> When this result code is used, the ETSI Vendor ID shall be included in the
+> Vendor-Id AVP of the Experimental-Result AVP.
     excludes Result-Code and Experimental-Result/Vendor-Id = 13019 and Experimental-Result/Experimental-Result-Code = 4001
 
 
@@ -391,8 +439,11 @@
 ; Command: Push-Notification-Answer
 ; Section: 7.2.3
 ; Versions: 2.2.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and Result-Code AVP shall be absent."
-"When this result code is used, the ETSI Vendor ID shall be included in the Vendor-Id AVP of the Experimental-Result AVP."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and Result-Code AVP shall be absent.
+>
+> When this result code is used, the ETSI Vendor ID shall be included in the
+> Vendor-Id AVP of the Experimental-Result AVP.
     excludes Result-Code and Experimental-Result/Vendor-Id = 13019 and Experimental-Result/Experimental-Result-Code = 4001
 
 
@@ -404,7 +455,8 @@
 ; AVP: Address-Realm
 ; Section: 7.3.2
 ; Versions: 2.2.0
-"The Address-Realm AVP (AVP code 301 13019) is of type OctetString and contains an address realm in the form of a FQDN."
+> The Address-Realm AVP (AVP code 301 13019) is of type OctetString and contains
+> an address realm in the form of a FQDN.
     encoding labels
 
 
@@ -418,7 +470,12 @@
 ; AVP: NAS-Filter-Rule
 ; Section: 7.3.16
 ; Versions: 2.2.0
-"When used to convey filters for multicast traffic towards the NASS user the AVP value shall be set as follows: • action: \"permit\" or \"deny\" • direction: \"out\" • protocol: \"ip\" • src: IP address of the multicast source (possibly masked) and optionally ports (lists or ranges) or 0.0.0.0/0 when source-specific multicast is not in use • dst: IP address of the multicast group (possibly masked) and optionally ports (lists or ranges)"
+> When used to convey filters for multicast traffic towards the NASS user the
+> AVP value shall be set as follows: • action: "permit" or "deny" • direction:
+> "out" • protocol: "ip" • src: IP address of the multicast source (possibly
+> masked) and optionally ports (lists or ranges) or 0.0.0.0/0 when
+> source-specific multicast is not in use • dst: IP address of the multicast
+> group (possibly masked) and optionally ports (lists or ranges)
     text-only
 
 
@@ -429,7 +486,8 @@
 ; Command: User-Data-Answer
 ; Section: 7.3.22
 ; Versions: 2.2.0
-"This AVP and the Initial-Gate-Setting-Description AVP shall not be used in the same command."
+> This AVP and the Initial-Gate-Setting-Description AVP shall not be used in the
+> same command.
     excludes Initial-Gate-Setting-Description
 
 
@@ -439,5 +497,6 @@
 ; Command: Push-Notification-Request
 ; Section: 7.3.22
 ; Versions: 2.2.0
-"This AVP and the Initial-Gate-Setting-Description AVP shall not be used in the same command."
+> This AVP and the Initial-Gate-Setting-Description AVP shall not be used in the
+> same command.
     excludes Initial-Gate-Setting-Description

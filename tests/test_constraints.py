@@ -23,7 +23,7 @@ def _rule(text: str) -> ast.ConstraintRule:
     spec = parser.parse(
         "; Specification: 3GPP TS 29.999\n; Vendor-ID: 10415\n\n\n"
         "; Type: Interpreted Constraints\n; AVP: Example\n; Section: 7.3.1\n"
-        f'; Versions: *..*\n"Read."\n    {text}\n'
+        f"; Versions: *..*\n> Read.\n    {text}\n"
     )
     block = spec.sections[0]
     assert isinstance(block, ast.InterpretedConstraints)
@@ -716,7 +716,7 @@ def _answer_rule(text: str) -> ast.ConstraintRule:
         "; Specification: 3GPP TS 29.999\n; Vendor-ID: 10415\n\n\n"
         "; Type: Interpreted Constraints\n; AVP: Example\n"
         "; Command: Example-Answer\n; Section: 7.3.1\n"
-        f'; Versions: *..*\n"Read."\n    {text}\n'
+        f"; Versions: *..*\n> Read.\n    {text}\n"
     )
     block = spec.sections[0]
     assert isinstance(block, ast.InterpretedConstraints)

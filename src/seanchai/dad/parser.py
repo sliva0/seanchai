@@ -1096,7 +1096,6 @@ _BOUNDS = rf"(?P<low>{_BOUND})(?:\.\.(?P<high>{_BOUND}))?"
 # digit (TS 29.212's Event-Trigger value 3GPP_PS_DATA_OFF_CHANGE, clause
 # 5.3.7) is read whole; a name of digits only is quoted, `"16"`.
 _NAME_OR_NUMBER = rf"-?[0-9]+(?![A-Za-z0-9_-])|[A-Za-z0-9][A-Za-z0-9_-]*|{_QUOTED}"
-_QUOTE_LINE_RE = re.compile(r'^"(?P<text>(?:[^"\\]|\\["\\])*)"$')
 _LENGTH_RE = re.compile(rf"^length {_BOUNDS} (?P<unit>[a-z]+)$")
 _RANGE_RE = re.compile(rf"^range {_BOUNDS}$")
 _OCCURS_RE = re.compile(rf"^occurs {_BOUNDS}(?: if (?P<conditions>.+))?$")
@@ -1148,25 +1147,62 @@ _EQUALS_RE = re.compile(rf"^equals (?P<path>{_PATH})$")
 
 # A rule line the formatter wraps goes on in lines indented past it.
 _CONTINUED = " " * 8
+# A quote is written as lines of `> ` and its text, literal, the lines of one
+# quote read as one joined by a space; a bare `>` stands between two quotes
+# of one reading.
+_QUOTE_PREFIX = "> "
+_QUOTE_BREAK = ">"
+_BREAK_ALONE = "a bare '>' stands between two quotes of a reading"
 
 
 def _continued(
     body: list[tuple[int, str]],
 ) -> tuple[list[tuple[int, str]], dict[int, int]]:
-    """An interpreted-constraints body with each rule line's continuations,
-    lines indented past it (`_CONTINUED`), joined to it with a space, and the
-    position in the joined body of each line read."""
+    """An interpreted-constraints body with each item on one line, and the
+    position in the joined body of each line read: a rule line's
+    continuations, lines indented past it (`_CONTINUED`), joined to it with
+    a space, and a quote's `> ` lines joined with a space into one line,
+    `> ` and the quote's text. A bare `>` ends one quote before the next; it
+    is placed with the quote before it, so that each item is at its own
+    first line."""
     joined: list[tuple[int, str]] = []
     owners: dict[int, int] = {}
+    # Whether the last item is a quote a `> ` line goes on.
+    quoting = False
+    # A bare `>`'s line, while no quote has followed it.
+    pending: int | None = None
     for lineno, line in body:
-        if line.startswith(_CONTINUED) and line.strip() and joined:
+        if pending is not None and not line.startswith(_QUOTE_PREFIX):
+            raise DadParseError(pending, f"{_BREAK_ALONE}: no quote follows it")
+        if line == _QUOTE_BREAK:
+            if not quoting:
+                raise DadParseError(lineno, f"{_BREAK_ALONE}: no quote is before it")
+            quoting, pending = False, lineno
+        elif line.startswith(_QUOTE_BREAK):
+            text = line.removeprefix(_QUOTE_PREFIX)
+            if text == line or text[:1].isspace():
+                raise DadParseError(
+                    lineno,
+                    "a quote line is '> ' and the quote's text, one space after"
+                    f" the '>', not {line!r}",
+                )
+            if quoting:
+                first, before = joined[-1]
+                joined[-1] = (first, f"{before} {text}")
+            else:
+                joined.append((lineno, _QUOTE_PREFIX + text))
+            quoting, pending = True, None
+        elif line.startswith(_CONTINUED) and line.strip() and joined:
             first, text = joined[-1]
             if not text.startswith(" "):
                 raise DadParseError(lineno, "a continued line follows no rule")
             joined[-1] = (first, f"{text} {line.strip()}")
         else:
             joined.append((lineno, line))
+            quoting = False
         owners[lineno] = len(joined) - 1
+    if pending is not None:
+        raise DadParseError(pending, f"{_BREAK_ALONE}: no quote follows it")
     return joined, owners
 
 
@@ -1444,15 +1480,22 @@ def _parse_interpreted_constraints(
             ) from None
     items: list[ast.Quote | ast.ConstraintRule] = []
     for item_lineno, line in body:
-        if match := _QUOTE_LINE_RE.match(line):
+        if line.startswith(_QUOTE_PREFIX):
             with _validated(item_lineno):
-                items.append(ast.Quote(text=_ESCAPE_RE.sub(r"\1", match["text"])))
+                items.append(ast.Quote(text=line.removeprefix(_QUOTE_PREFIX)))
         elif line.startswith(" ") and line.strip():
             items.append(_constraint_rule(line.strip(), item_lineno))
+        elif line.startswith('"'):
+            raise DadParseError(
+                item_lineno,
+                "a quote is written as lines of '> ' and its text, not in"
+                f" double quotes: {line.strip()!r}",
+            )
         else:
             raise DadParseError(
                 item_lineno,
-                f"expected a quote or an indented rule, got {line.strip()!r}",
+                f"expected a quote line ('> ') or an indented rule, got"
+                f" {line.strip()!r}",
             )
     if versions is not None:
         with _validated(versions.lineno):

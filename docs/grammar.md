@@ -708,8 +708,10 @@ interpreted-constraints = "; Type: Interpreted Constraints" NL
                           1*reading
 versions      = version-bound [".." version-bound]
 version-bound = version / "*"
-reading       = 1*(quote-line NL) 1*(rule-line NL)
-quote-line    = DQUOTE 1*(name-char / SP) DQUOTE   ; as inline-text, escaped
+reading       = quote *(">" NL quote) 1*(rule-line NL)
+quote         = 1*(quote-line NL)   ; the lines read as one, joined by SP
+quote-line    = "> " word *(SP word)              ; literal, no escapes
+word          = 1*(%x21-10FFFF)     ; no whitespace, Unicode's included
 rule-line     = 4SP rule        ; wrapped after an in-list's commas:
                                 ; NL 8SP and the rest, read as one line
 rule          = length / range / exclude / encoding / predicate / default
@@ -764,7 +766,8 @@ them (TS 29.272 clauses 7.3.35 and 5.2.2.2.1):
 ; Section: 7.3.35
 ; Page: 128
 ; Versions: 19.6.0
-"The Context-Identifier in the APN-Configuration AVP shall identify that APN configuration, and it shall not have a value of zero."
+> The Context-Identifier in the APN-Configuration AVP shall identify that APN
+> configuration, and it shall not have a value of zero.
     exclude 0
 
 
@@ -776,7 +779,8 @@ them (TS 29.272 clauses 7.3.35 and 5.2.2.2.1):
 ; Table: 5.2.2.2.1/1
 ; Page: 43
 ; Versions: 19.6.0
-"This element shall be present only if the \"PDN subscription contexts Withdrawal\" bit or the \"PDP context withdrawal\" bit is set in the DSR-Flags."
+> This element shall be present only if the "PDN subscription contexts
+> Withdrawal" bit or the "PDP context withdrawal" bit is set in the DSR-Flags.
     requires DSR-Flags bit "PDN subscription contexts Withdrawal" or DSR-Flags bit "PDP contexts Withdrawal"
 ```
 
@@ -829,10 +833,27 @@ them (TS 29.272 clauses 7.3.35 and 5.2.2.2.1):
   directive is not written.
 - A quote is one or more sentences of the clause, or an information
   element's description where `; Table:` names its table, as printed once
-  whitespace is collapsed; `\"` and `\\` are its escapes. `; Versions:` is
+  whitespace is collapsed: words, one space between two. `; Versions:` is
   the range of the document's versions the quotes were checked against; a
   block of a document with one edition and no `; Version:`, an RFC, names
   none, and every other block names one.
+- A quote is written over lines of `> ` and its words, read as one joined
+  by a space, so any wrapping reads as the same quote, one long line
+  included. The formatter fills each line to 80 columns, the `> ` counted,
+  breaking only at a space, never inside a word or at a hyphen, and puts a
+  longer word alone on its line, unbroken. A bare `>` stands between two
+  quotes of one reading; a rule after a quote ends it, and the next quote
+  opens the next reading.
+- The text is literal: `"` and `\` are themselves, and only the line's
+  first two characters are its prefix, so a quote line `> > 5` holds `> 5`,
+  as a wrapped line beginning with that word must. No quote is empty: a
+  bare `>` before a rule, after another `>` or opening the body is refused,
+  and so is `> ` alone, its space being trailing whitespace. A `>` and text
+  with no space between (`>text`) or more than one (`>  text`) is refused,
+  as is more than one space between two words, or whitespace other than a
+  space, which the wrapping could not keep. As on every line, `;;` starts a
+  comment, so no quote holds it; a comment beside a bare `>` is the quote's
+  before it.
 - `length` counts the payload's octets, the digits an encoding carries, or a
   text's characters. `range` and `exclude` bound an integer value.
 - `encoding` names the layout, one of a closed set of codecs
@@ -944,7 +965,7 @@ no document: the corpus loaders read `*.dad` and refuse it by name.
 ; AVP: UE-Usage-Type
 ; Section: 7.3.202
 ; Versions: 18.7.0..19.6.0
-"The allowed values of UE-Usage-Type shall be in the range of 0 to 255."
+> The allowed values of UE-Usage-Type shall be in the range of 0 to 255.
     range 0..255
 ```
 

@@ -99,10 +99,12 @@ syn match dadRange "\d\+\%(-\|\.\.\)\d\+" contained contains=dadRangeNumber,dadR
 syn match dadRangeNumber "\d\+" contained
 syn match dadRangeOp "-\|\.\." contained
 
-" Interpreted constraints: a quote line, then the rules read from it, each
-" indented four spaces under a keyword of the closed set.
-syn match dadConstraintQuote #^"\%([^"\\]\|\\["\\]\)*"\s*\%(;;.*\)\?$# contains=dadQuote,dadComment
-syn match dadQuote #^"\%([^"\\]\|\\["\\]\)*"# contained
+" Interpreted constraints: a quote's lines, `> ` and its text, literal, a
+" bare `>` between two quotes of one reading, then the rules read from them,
+" each indented four spaces under a keyword of the closed set.
+syn match dadConstraintQuote #^>\%( .\{-}\)\=\s*\%(;;.*\)\=$# contains=dadQuoteMark,dadQuote,dadComment
+syn match dadQuoteMark #^># contained
+syn match dadQuote #\%(^> \)\@3<=.\{-}\ze\s*\%(;;.*\)\=$# contained
 " The names in a constraint's rule, of a member, a sibling or a value (see
 " `dadConstraintRule`).
 syn match dadConstraintRule "^    \%(length\|range\|exclude\|encoding\|present-if\|absent-if\|requires\|excludes\|default\|bits\|members\|unique\|values\|equals\|absent\|present\|occurs\|text-only\)\>.*$" contains=dadConstraintName,dadConstraintRoot,dadConstraintPath,dadConstraintKw,dadConstraintWord,dadConstraintOp,dadListComma,dadCodec,dadUnit,dadSpecRef,dadSection,dadElementClause,dadIpFilterWord,dadConstraintNumber,dadQuotedCell,dadComment
@@ -237,6 +239,7 @@ hi def link dadReservedKw     Keyword
 hi def link dadVoidKw         Keyword
 hi def link dadVendorSpecificKw Keyword
 hi def link dadVendorSpecificNote String
+hi def link dadQuoteMark      Delimiter
 hi def link dadQuote          String
 hi def link dadConstraintKw   Statement
 hi def link dadConstraintWord Operator

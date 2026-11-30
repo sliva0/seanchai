@@ -2056,11 +2056,33 @@ def reads_request(rule: ConstraintRule) -> bool:
     return any(each.root is Root.REQUEST for each in references_of(rule))
 
 
+# A quote's text: the clause's words with its whitespace collapsed, one space
+# between two words, so that the lines a quote is wrapped over join back
+# into it.
+def _collapsed(value: str) -> str:
+    if value.split() != value.split(" "):
+        raise ValueError(
+            "a quote is the clause's text with its whitespace collapsed: words"
+            " with one space between two, and nothing before the first or"
+            " after the last"
+        )
+    return value
+
+
+QuoteText = Annotated[
+    str,
+    pydantic.AfterValidator(_collapsed),
+    pydantic.AfterValidator(_no_comment_start),
+]
+
+
 class Quote(Node):
     """A sentence the rules after it were read from, verbatim as the clause
-    prints it once whitespace is collapsed, quoted in the file."""
+    prints it once whitespace is collapsed, written in the file as `> `
+    lines: one space between words, no other whitespace, so the lines it is
+    wrapped over join back into it."""
 
-    text: InlineText
+    text: QuoteText
 
 
 class Reading(Node):

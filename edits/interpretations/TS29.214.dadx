@@ -31,7 +31,9 @@
 ; Command: AA-Request
 ; Section: 4.4.1
 ; Versions: 18.4.0..19.3.0
-"The AF shall provide the full IP address of the UE using either Framed-IP-Address AVP or Framed-Ipv6-Prefix AVP, and the corresponding Service Information within Media-Component-Description AVP(s)."
+> The AF shall provide the full IP address of the UE using either
+> Framed-IP-Address AVP or Framed-Ipv6-Prefix AVP, and the corresponding Service
+> Information within Media-Component-Description AVP(s).
     text-only
 
 
@@ -41,7 +43,10 @@
 ; Command: AA-Answer
 ; Section: 4.4.1
 ; Versions: 18.4.0..19.3.0
-"The acknowledgement towards the AF should take place before or in parallel with any required PCC Rule provisioning towards the PCEF and shall include the Access-Network-Charging-Identifier(s) and may include the Access-Network-Charging-Address AVP, if they are available."
+> The acknowledgement towards the AF should take place before or in parallel
+> with any required PCC Rule provisioning towards the PCEF and shall include the
+> Access-Network-Charging-Identifier(s) and may include the
+> Access-Network-Charging-Address AVP, if they are available.
     text-only
 
 
@@ -51,7 +56,8 @@
 ; Command: AA-Answer
 ; Section: 4.4.1
 ; Versions: 18.4.0..19.3.0
-"The AA-Answer message shall also include the AN-GW-Address AVP, if the PCRF has previously requested to be updated with this information in the PCEF."
+> The AA-Answer message shall also include the AN-GW-Address AVP, if the PCRF
+> has previously requested to be updated with this information in the PCEF.
     text-only
 
 
@@ -61,7 +67,9 @@
 ; Command: AA-Answer
 ; Section: 4.4.1
 ; Versions: 18.4.0..19.3.0
-"The AA-Answer message shall also include the PLMN identifier within the 3GPP-SGSN-MCC-MNC AVP if the PCRF has previously requested to be updated with this information in the PCEF/BBERF."
+> The AA-Answer message shall also include the PLMN identifier within the
+> 3GPP-SGSN-MCC-MNC AVP if the PCRF has previously requested to be updated with
+> this information in the PCEF/BBERF.
     text-only
 
 
@@ -71,7 +79,8 @@
 ; Command: AA-Answer
 ; Section: 4.4.1
 ; Versions: 18.4.0..19.3.0
-"The AA-Answer message shall also include the IP-CAN-Type AVP. if the PCRF has previously requested to be updated with this information in the PCEF/BBERF."
+> The AA-Answer message shall also include the IP-CAN-Type AVP. if the PCRF has
+> previously requested to be updated with this information in the PCEF/BBERF.
     text-only
 
 
@@ -81,7 +90,9 @@
 ; Command: AA-Answer
 ; Section: 4.4.1
 ; Versions: 18.4.0..19.3.0
-"In that case, the AA-Answer message shall also include the RAT type information within the RAT-Type AVP and AN-Trusted AVP when applicable for the specific IP-CAN Type."
+> In that case, the AA-Answer message shall also include the RAT type
+> information within the RAT-Type AVP and AN-Trusted AVP when applicable for the
+> specific IP-CAN Type.
     text-only
 
 
@@ -93,7 +104,8 @@
 ; Command: AA-Request
 ; Section: 4.4.1
 ; Versions: 18.4.0..19.3.0
-"If the Reservation-Priority AVP is not specified the requested priority is DEFAULT (0)."
+> If the Reservation-Priority AVP is not specified the requested priority is
+> DEFAULT (0).
     default DEFAULT
 
 
@@ -105,7 +117,9 @@
 ; Command: AA-Answer
 ; Section: 4.4.1
 ; Versions: 18.4.0..19.3.0
-"When the AF receives the re-try interval within the Retry-Interval AVP, the AF shall not send the same service information to the PCRF again (for the same IP-CAN session) until the re-try interval has elapsed."
+> When the AF receives the re-try interval within the Retry-Interval AVP, the AF
+> shall not send the same service information to the PCRF again (for the same
+> IP-CAN session) until the re-try interval has elapsed.
     text-only
 
 
@@ -115,7 +129,8 @@
 ; Command: AA-Request
 ; Section: 4.4.2
 ; Versions: 18.4.0..19.3.0
-"The AF shall send an AA-Request command to the PCRF, only after the previous AA-Request has been acknowledged."
+> The AF shall send an AA-Request command to the PCRF, only after the previous
+> AA-Request has been acknowledged.
     text-only
 
 
@@ -127,7 +142,9 @@
 ; Command: ST-Answer
 ; Section: 4.4.4
 ; Versions: 18.4.0..19.3.0
-"The PCRF shall send then the ST-Answer to the AF including the Used-Service-Unit AVP for reporting accumulated usage within the Sponsored-Connectivity-Data AVP."
+> The PCRF shall send then the ST-Answer to the AF including the
+> Used-Service-Unit AVP for reporting accumulated usage within the
+> Sponsored-Connectivity-Data AVP.
     text-only
 
 
@@ -140,7 +157,12 @@
 ; Command: ST-Answer
 ; Section: 4.4.4
 ; Versions: 18.4.0..19.3.0
-"The PCRF shall send then the ST-Answer to the AF including the required data within the 3GPP-User-Location-Info AVP (if available), TWAN-Identifier AVP (if available), User-Location-Info-Time AVP (if available), UE-Local-IP-Address AVP (if available), UDP-Source-Port AVP (if available), TCP-Source-Port AVP (if available), 3GPP-SGSN-MCC-MNC AVP (if location info is not available) and/or 3GPP-MS-TimeZone AVP (if available)."
+> The PCRF shall send then the ST-Answer to the AF including the required data
+> within the 3GPP-User-Location-Info AVP (if available), TWAN-Identifier AVP (if
+> available), User-Location-Info-Time AVP (if available), UE-Local-IP-Address
+> AVP (if available), UDP-Source-Port AVP (if available), TCP-Source-Port AVP
+> (if available), 3GPP-SGSN-MCC-MNC AVP (if location info is not available)
+> and/or 3GPP-MS-TimeZone AVP (if available).
     text-only
 
 
@@ -150,7 +172,9 @@
 ; Command: ST-Answer
 ; Section: 4.4.4
 ; Versions: 18.4.0..19.3.0
-"Additionally, if the PCRF received from the PCEF the RAN cause and/or NAS cause, TWAN cause or untrusted WLAN cause, the PCRF shall provide the received cause(s) in the RAN-NAS-Release-Cause AVP in the ST-Answer command."
+> Additionally, if the PCRF received from the PCEF the RAN cause and/or NAS
+> cause, TWAN cause or untrusted WLAN cause, the PCRF shall provide the received
+> cause(s) in the RAN-NAS-Release-Cause AVP in the ST-Answer command.
     text-only
 
 
@@ -163,8 +187,16 @@
 ; Command: RA-Request
 ; Section: 4.4.6.6
 ; Versions: 18.4.0..19.3.0
-"When the PCRF detects that the usage threshold has been reached or the AF disables the sponsored data connectivity, the PCRF shall report the accumulated usage as provided by the PCEF/TDF to the AF in a RA-Request (RAR) command with the Specific-Action AVP set to the value USAGE_REPORT; Otherwise, when the AF session is terminated by the AF or the PCRF, the PCRF shall report the accumulated usage as provided by the PCEF/TDF to the AF in ST-Answer (STA) command."
-"The accumulated usage shall be reported in the Used-Service-Unit AVP within the Sponsored-Connectivity-Data AVP."
+> When the PCRF detects that the usage threshold has been reached or the AF
+> disables the sponsored data connectivity, the PCRF shall report the
+> accumulated usage as provided by the PCEF/TDF to the AF in a RA-Request (RAR)
+> command with the Specific-Action AVP set to the value USAGE_REPORT; Otherwise,
+> when the AF session is terminated by the AF or the PCRF, the PCRF shall report
+> the accumulated usage as provided by the PCEF/TDF to the AF in ST-Answer (STA)
+> command.
+>
+> The accumulated usage shall be reported in the Used-Service-Unit AVP within
+> the Sponsored-Connectivity-Data AVP.
     present-if Specific-Action = USAGE_REPORT
     absent-if Specific-Action = USAGE_REPORT and not Sponsored-Connectivity-Data/Used-Service-Unit
 
@@ -178,7 +210,8 @@
 ; Command: RA-Request
 ; Section: 4.4.6.7
 ; Versions: 18.4.0..19.3.0
-"If the information is provided in the RAR command, PCRF shall also provide the ACCESS_NETWORK_INFO_REPORT within Specific-Action AVP."
+> If the information is provided in the RAR command, PCRF shall also provide the
+> ACCESS_NETWORK_INFO_REPORT within Specific-Action AVP.
     text-only
 
 
@@ -188,7 +221,10 @@
 ; Command: AA-Request
 ; Section: 4.4.6.7
 ; Versions: 18.4.0..19.3.0
-"If the AF requests the PCRF to report the access network information (i.e. user location and/or user timezone information), the AF shall subscribe to the \"ACCESS_NETWORK_INFO_REPORT\" within the Specific-Action AVP and shall include the required access network information within the Required-Access-Info AVP."
+> If the AF requests the PCRF to report the access network information (i.e.
+> user location and/or user timezone information), the AF shall subscribe to the
+> "ACCESS_NETWORK_INFO_REPORT" within the Specific-Action AVP and shall include
+> the required access network information within the Required-Access-Info AVP.
     present-if Specific-Action = ACCESS_NETWORK_INFO_REPORT
 
 
@@ -201,8 +237,12 @@
 ; Command: RA-Request
 ; Section: 4.4.6.9
 ; Versions: 19.3.0
-"When the PCRF receives the EPC functions health monitoring report from PCEF, the PCRF shall provide the received information to the AF within the PC-Session-Recovery-Status AVP in a RAR command."
-"PCRF shall also provide the CN_HEALTH_MONITOR (21) value within Specific-Action AVP."
+> When the PCRF receives the EPC functions health monitoring report from PCEF,
+> the PCRF shall provide the received information to the AF within the
+> PC-Session-Recovery-Status AVP in a RAR command.
+>
+> PCRF shall also provide the CN_HEALTH_MONITOR (21) value within
+> Specific-Action AVP.
     present-if Specific-Action = CN_HEALTH_MONITOR
     requires Specific-Action = CN_HEALTH_MONITOR
 
@@ -213,7 +253,9 @@
 ; Command: AA-Request
 ; Section: 4.4.7
 ; Versions: 18.4.0..19.3.0
-"The AF shall also include the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1) in the AAR command, as described in IETF RFC 6733 [52]."
+> The AF shall also include the Auth-Session-State AVP set to the value
+> NO_STATE_MAINTAINED (1) in the AAR command, as described in IETF RFC 6733
+> [52].
     present-if Rx-Request-Type = PCSCF_RESTORATION
     values 1 if Rx-Request-Type = PCSCF_RESTORATION
 
@@ -226,8 +268,13 @@
 ; Command: AA-Request
 ; Section: 4.4.7
 ; Versions: 18.4.0..19.3.0
-"The P-CSCF acting as AF shall send an AAR command including the Rx-Request-Type AVP set to the value PCSCF_RESTORATION (2) to the PCRF in the case P-CSCF Restoration needs to be performed."
-"If the IP address is not available or if the IP address is not unique and the IP-Domain-ID is not available, the P-CSCF shall include the IMSI in the Subscription-Id AVP and the APN in the Called-Station-Id AVP."
+> The P-CSCF acting as AF shall send an AAR command including the
+> Rx-Request-Type AVP set to the value PCSCF_RESTORATION (2) to the PCRF in the
+> case P-CSCF Restoration needs to be performed.
+>
+> If the IP address is not available or if the IP address is not unique and the
+> IP-Domain-ID is not available, the P-CSCF shall include the IMSI in the
+> Subscription-Id AVP and the APN in the Called-Station-Id AVP.
     present-if Rx-Request-Type = PCSCF_RESTORATION and not Framed-IP-Address and not Framed-IPv6-Prefix
 
 
@@ -237,8 +284,13 @@
 ; Command: AA-Request
 ; Section: 4.4.7
 ; Versions: 18.4.0..19.3.0
-"The P-CSCF acting as AF shall send an AAR command including the Rx-Request-Type AVP set to the value PCSCF_RESTORATION (2) to the PCRF in the case P-CSCF Restoration needs to be performed."
-"If the IP address is not available or if the IP address is not unique and the IP-Domain-ID is not available, the P-CSCF shall include the IMSI in the Subscription-Id AVP and the APN in the Called-Station-Id AVP."
+> The P-CSCF acting as AF shall send an AAR command including the
+> Rx-Request-Type AVP set to the value PCSCF_RESTORATION (2) to the PCRF in the
+> case P-CSCF Restoration needs to be performed.
+>
+> If the IP address is not available or if the IP address is not unique and the
+> IP-Domain-ID is not available, the P-CSCF shall include the IMSI in the
+> Subscription-Id AVP and the APN in the Called-Station-Id AVP.
     present-if Rx-Request-Type = PCSCF_RESTORATION and not Framed-IP-Address and not Framed-IPv6-Prefix
 
 
@@ -250,7 +302,9 @@
 ; Command: AA-Answer
 ; Section: 4.4.7
 ; Versions: 18.4.0..19.3.0
-"The PCRF shall acknowledge the AAR command by sending an AAA command to the P-CSCF acting as AF and shall include the Auth-Session-State AVP set to NO_STATE_MAINTAINED (1)."
+> The PCRF shall acknowledge the AAR command by sending an AAA command to the
+> P-CSCF acting as AF and shall include the Auth-Session-State AVP set to
+> NO_STATE_MAINTAINED (1).
     present-if request/Rx-Request-Type = PCSCF_RESTORATION and Result-Code = DIAMETER_SUCCESS
     values 1 if request/Rx-Request-Type = PCSCF_RESTORATION and Result-Code = DIAMETER_SUCCESS
 
@@ -265,8 +319,13 @@
 ; Command: AA-Request
 ; Section: 4.4.7
 ; Versions: 18.4.0..19.3.0
-"The P-CSCF acting as AF shall send an AAR command including the Rx-Request-Type AVP set to the value PCSCF_RESTORATION (2) to the PCRF in the case P-CSCF Restoration needs to be performed."
-"If the IP address is not available or if the IP address is not unique and the IP-Domain-ID is not available, the P-CSCF shall include the IMSI in the Subscription-Id AVP and the APN in the Called-Station-Id AVP."
+> The P-CSCF acting as AF shall send an AAR command including the
+> Rx-Request-Type AVP set to the value PCSCF_RESTORATION (2) to the PCRF in the
+> case P-CSCF Restoration needs to be performed.
+>
+> If the IP address is not available or if the IP address is not unique and the
+> IP-Domain-ID is not available, the P-CSCF shall include the IMSI in the
+> Subscription-Id AVP and the APN in the Called-Station-Id AVP.
     present-if Rx-Request-Type = PCSCF_RESTORATION and not Framed-IPv6-Prefix and not Subscription-Id/Subscription-Id-Type = END_USER_IMSI
 
 
@@ -277,7 +336,10 @@
 ; Within: Flows
 ; Section: 4.4.9
 ; Versions: 18.4.0..19.3.0
-"The PCRF shall include more than one Content-Version AVPs for the same media component within the Flows AVP in a RAR command if it has received multiple content versions as described in clause 4.5.28 or clause 4a.5.18 in 3GPP TS 29.212 [8]."
+> The PCRF shall include more than one Content-Version AVPs for the same media
+> component within the Flows AVP in a RAR command if it has received multiple
+> content versions as described in clause 4.5.28 or clause 4a.5.18 in 3GPP TS
+> 29.212 [8].
     text-only
 
 
@@ -289,7 +351,8 @@
 ; AVP: Extended-Max-Requested-BW-DL
 ; Section: 4.4.10
 ; Versions: 18.4.0..19.3.0
-"For values lower or equal to 2^32-1 bps AVPs representing bitrates in bps shall be used."
+> For values lower or equal to 2^32-1 bps AVPs representing bitrates in bps
+> shall be used.
     range 4294968..*
 
 
@@ -299,7 +362,8 @@
 ; AVP: Extended-Max-Requested-BW-UL
 ; Section: 4.4.10
 ; Versions: 18.4.0..19.3.0
-"For values lower or equal to 2^32-1 bps AVPs representing bitrates in bps shall be used."
+> For values lower or equal to 2^32-1 bps AVPs representing bitrates in bps
+> shall be used.
     range 4294968..*
 
 
@@ -309,7 +373,8 @@
 ; AVP: Extended-Max-Supported-BW-DL
 ; Section: 4.4.10
 ; Versions: 18.4.0..19.3.0
-"For values lower or equal to 2^32-1 bps AVPs representing bitrates in bps shall be used."
+> For values lower or equal to 2^32-1 bps AVPs representing bitrates in bps
+> shall be used.
     range 4294968..*
 
 
@@ -319,7 +384,8 @@
 ; AVP: Extended-Max-Supported-BW-UL
 ; Section: 4.4.10
 ; Versions: 18.4.0..19.3.0
-"For values lower or equal to 2^32-1 bps AVPs representing bitrates in bps shall be used."
+> For values lower or equal to 2^32-1 bps AVPs representing bitrates in bps
+> shall be used.
     range 4294968..*
 
 
@@ -329,7 +395,8 @@
 ; AVP: Extended-Min-Desired-BW-DL
 ; Section: 4.4.10
 ; Versions: 18.4.0..19.3.0
-"For values lower or equal to 2^32-1 bps AVPs representing bitrates in bps shall be used."
+> For values lower or equal to 2^32-1 bps AVPs representing bitrates in bps
+> shall be used.
     range 4294968..*
 
 
@@ -339,7 +406,8 @@
 ; AVP: Extended-Min-Desired-BW-UL
 ; Section: 4.4.10
 ; Versions: 18.4.0..19.3.0
-"For values lower or equal to 2^32-1 bps AVPs representing bitrates in bps shall be used."
+> For values lower or equal to 2^32-1 bps AVPs representing bitrates in bps
+> shall be used.
     range 4294968..*
 
 
@@ -349,7 +417,8 @@
 ; AVP: Extended-Min-Requested-BW-DL
 ; Section: 4.4.10
 ; Versions: 18.4.0..19.3.0
-"For values lower or equal to 2^32-1 bps AVPs representing bitrates in bps shall be used."
+> For values lower or equal to 2^32-1 bps AVPs representing bitrates in bps
+> shall be used.
     range 4294968..*
 
 
@@ -359,7 +428,8 @@
 ; AVP: Extended-Min-Requested-BW-UL
 ; Section: 4.4.10
 ; Versions: 18.4.0..19.3.0
-"For values lower or equal to 2^32-1 bps AVPs representing bitrates in bps shall be used."
+> For values lower or equal to 2^32-1 bps AVPs representing bitrates in bps
+> shall be used.
     range 4294968..*
 
 
@@ -370,7 +440,11 @@
 ; AVP: Max-Requested-Bandwidth-DL
 ; Section: 4.4.10
 ; Versions: 18.4.0..19.3.0
-"When the Rx session is being established, if the AF supports the corresponding feature (as listed above) and needs to indicate bandwidth values higher than 2^32-1 bps, AVPs representing bitrate in bps shall be provided with value set to 2^32-1 bps and bandwidth AVPs representing bitrate in kbps shall be provided with the actual required bandwidth."
+> When the Rx session is being established, if the AF supports the corresponding
+> feature (as listed above) and needs to indicate bandwidth values higher than
+> 2^32-1 bps, AVPs representing bitrate in bps shall be provided with value set
+> to 2^32-1 bps and bandwidth AVPs representing bitrate in kbps shall be
+> provided with the actual required bandwidth.
     text-only
 
 
@@ -382,7 +456,14 @@
 ; Command: AA-Request
 ; Section: 4.4.12
 ; Versions: 18.4.0..19.3.0
-"To provision the AF signalling flow information, the AF shall provide the UE’s IP address using either Framed-IP-Address AVP or Framed-Ipv6-Prefix AVP. The AF shall additionally provide the MPS-Identifier AVP and a Media-Component-Description AVP containing a Media-Component-Number AVP set to \"0\", and including a Media-Sub-Component AVP that contains the Flow-Description AVP set to the AF signalling IP flow. If the AuthorizationForMpsSignalling feature is supported, the AF shall provide the MPS-Action AVP set to value AUTHORIZE_AND_ENABLE_MPS_FOR_AF_SIGNALLING (3)."
+> To provision the AF signalling flow information, the AF shall provide the UE’s
+> IP address using either Framed-IP-Address AVP or Framed-Ipv6-Prefix AVP. The
+> AF shall additionally provide the MPS-Identifier AVP and a
+> Media-Component-Description AVP containing a Media-Component-Number AVP set to
+> "0", and including a Media-Sub-Component AVP that contains the
+> Flow-Description AVP set to the AF signalling IP flow. If the
+> AuthorizationForMpsSignalling feature is supported, the AF shall provide the
+> MPS-Action AVP set to value AUTHORIZE_AND_ENABLE_MPS_FOR_AF_SIGNALLING (3).
     present-if MPS-Action = AUTHORIZE_AND_ENABLE_MPS_FOR_AF_SIGNALLING
 
 
@@ -392,7 +473,14 @@
 ; Command: AA-Request
 ; Section: 4.4.12
 ; Versions: 18.4.0..19.3.0
-"To provision the AF signalling flow information, the AF shall provide the UE’s IP address using either Framed-IP-Address AVP or Framed-Ipv6-Prefix AVP. The AF shall additionally provide the MPS-Identifier AVP and a Media-Component-Description AVP containing a Media-Component-Number AVP set to \"0\", and including a Media-Sub-Component AVP that contains the Flow-Description AVP set to the AF signalling IP flow. If the AuthorizationForMpsSignalling feature is supported, the AF shall provide the MPS-Action AVP set to value AUTHORIZE_AND_ENABLE_MPS_FOR_AF_SIGNALLING (3)."
+> To provision the AF signalling flow information, the AF shall provide the UE’s
+> IP address using either Framed-IP-Address AVP or Framed-Ipv6-Prefix AVP. The
+> AF shall additionally provide the MPS-Identifier AVP and a
+> Media-Component-Description AVP containing a Media-Component-Number AVP set to
+> "0", and including a Media-Sub-Component AVP that contains the
+> Flow-Description AVP set to the AF signalling IP flow. If the
+> AuthorizationForMpsSignalling feature is supported, the AF shall provide the
+> MPS-Action AVP set to value AUTHORIZE_AND_ENABLE_MPS_FOR_AF_SIGNALLING (3).
     present-if MPS-Action = AUTHORIZE_AND_ENABLE_MPS_FOR_AF_SIGNALLING
 
 
@@ -402,7 +490,14 @@
 ; Command: AA-Request
 ; Section: 4.4.12
 ; Versions: 18.4.0..19.3.0
-"To provision the AF signalling flow information, the AF shall provide the UE’s IP address using either Framed-IP-Address AVP or Framed-Ipv6-Prefix AVP. The AF shall additionally provide the MPS-Identifier AVP and a Media-Component-Description AVP containing a Media-Component-Number AVP set to \"0\", and including a Media-Sub-Component AVP that contains the Flow-Description AVP set to the AF signalling IP flow. If the AuthorizationForMpsSignalling feature is supported, the AF shall provide the MPS-Action AVP set to value AUTHORIZE_AND_ENABLE_MPS_FOR_AF_SIGNALLING (3)."
+> To provision the AF signalling flow information, the AF shall provide the UE’s
+> IP address using either Framed-IP-Address AVP or Framed-Ipv6-Prefix AVP. The
+> AF shall additionally provide the MPS-Identifier AVP and a
+> Media-Component-Description AVP containing a Media-Component-Number AVP set to
+> "0", and including a Media-Sub-Component AVP that contains the
+> Flow-Description AVP set to the AF signalling IP flow. If the
+> AuthorizationForMpsSignalling feature is supported, the AF shall provide the
+> MPS-Action AVP set to value AUTHORIZE_AND_ENABLE_MPS_FOR_AF_SIGNALLING (3).
     present-if MPS-Action = AUTHORIZE_AND_ENABLE_MPS_FOR_AF_SIGNALLING and not Framed-IPv6-Prefix
 
 
@@ -416,7 +511,10 @@
 ; Command: AA-Request
 ; Section: 4.4.12
 ; Versions: 18.4.0..19.3.0
-"The AF shall additionally provide the MPS-Identifier AVP and a Media-Component-Description AVP containing a Media-Component-Number AVP set to \"0\", and including a Media-Sub-Component AVP that contains the Flow-Description AVP set to the AF signalling IP flow."
+> The AF shall additionally provide the MPS-Identifier AVP and a
+> Media-Component-Description AVP containing a Media-Component-Number AVP set to
+> "0", and including a Media-Sub-Component AVP that contains the
+> Flow-Description AVP set to the AF signalling IP flow.
     requires not MPS-Action = AUTHORIZE_AND_ENABLE_MPS_FOR_AF_SIGNALLING or Media-Component-Description/Media-Component-Number = 0 and Media-Component-Description/Media-Sub-Component/Flow-Description
 
 
@@ -427,7 +525,8 @@
 ; AVP: Auth-Application-Id
 ; Section: 5.1
 ; Versions: 18.4.0..19.3.0
-"Tthe Rx application identification shall be included in the Auth-Application-Id AVP."
+> Tthe Rx application identification shall be included in the
+> Auth-Application-Id AVP.
     range 16777236
 
 
@@ -436,7 +535,8 @@
 ; AVP: Access-Network-Charging-Address
 ; Section: 5.3.2
 ; Versions: 18.4.0..19.3.0
-"The Access-Network-Charging-Address AVP should not be forwarded over an inter-operator interface."
+> The Access-Network-Charging-Address AVP should not be forwarded over an
+> inter-operator interface.
     text-only
 
 
@@ -446,9 +546,17 @@
 ; AVP: Codec-Data
 ; Section: 5.3.7
 ; Versions: 18.4.0..19.3.0
-"The first line of the value of the Codec-Data AVP shall consist of either the word \"uplink\" or the word \"downlink\" (in ASCII, without quotes) followed by a new-line character."
-"The second line of the value of the Codec-Data AVP shall consist of either the word \"offer\" or the word \"answer\", or the word \"description\" (in ASCII, without quotes) followed by a new-line character."
-"The rest of the value shall consist of SDP line(s) in ASCII encoding separated by new-line characters, as specified in IETF RFC 4566 [13]. The first of these line(s) shall be an \"m\" line."
+> The first line of the value of the Codec-Data AVP shall consist of either the
+> word "uplink" or the word "downlink" (in ASCII, without quotes) followed by a
+> new-line character.
+>
+> The second line of the value of the Codec-Data AVP shall consist of either the
+> word "offer" or the word "answer", or the word "description" (in ASCII,
+> without quotes) followed by a new-line character.
+>
+> The rest of the value shall consist of SDP line(s) in ASCII encoding separated
+> by new-line characters, as specified in IETF RFC 4566 [13]. The first of these
+> line(s) shall be an "m" line.
     text-only
 
 
@@ -462,13 +570,19 @@
 ; AVP: Flow-Description
 ; Section: 5.3.8
 ; Versions: 18.4.0..19.3.0
-"The Source Port may be omitted to indicate that any source port is allowed. Lists or ranges shall not be used."
-"Only the Action \"permit\" shall be used."
-"No \"options\" shall be used."
-"The invert modifier \"!\" for addresses shall not be used."
-"The keyword \"assigned\" shall not be used."
+> The Source Port may be omitted to indicate that any source port is allowed.
+> Lists or ranges shall not be used.
+>
+> Only the Action "permit" shall be used.
+>
+> No "options" shall be used.
+>
+> The invert modifier "!" for addresses shall not be used.
+>
+> The keyword "assigned" shall not be used.
     encoding ip-filter from any port to any
-"For the Rx interface, the Flow description AVP shall be used to describe a single IP flow."
+> For the Rx interface, the Flow description AVP shall be used to describe a
+> single IP flow.
     text-only
 
 
@@ -480,7 +594,9 @@
 ; Command: AA-Answer
 ; Section: 5.3.8
 ; Versions: 18.4.0..19.3.0
-"If any of these restrictions is not observed by the AF, the server shall send an error response to the AF containing the Experimental-Result-Code AVP with value FILTER_RESTRICTIONS."
+> If any of these restrictions is not observed by the AF, the server shall send
+> an error response to the AF containing the Experimental-Result-Code AVP with
+> value FILTER_RESTRICTIONS.
     text-only
 
 
@@ -490,7 +606,9 @@
 ; Within: Flows
 ; Section: 5.3.10
 ; Versions: 18.4.0..19.3.0
-"The Content-Version AVP(s) shall be included if it was included in the Media-Component-Description AVP when the corresponding media component was provisioned."
+> The Content-Version AVP(s) shall be included if it was included in the
+> Media-Component-Description AVP when the corresponding media component was
+> provisioned.
     text-only
 
 
@@ -499,7 +617,7 @@
 ; AVP: Flow-Usage
 ; Section: 5.3.12
 ; Versions: 18.4.0..19.3.0
-"NO_INFORMATION is the default value."
+> NO_INFORMATION is the default value.
     default NO_INFORMATION
 
 
@@ -514,7 +632,9 @@
 ; Command: AA-Request
 ; Section: 5.3.13
 ; Versions: 18.4.0..19.3.0
-"Non-one-time-specific-action value(s) may only be provided in the initial AA-Request and shall then be applicable for the entire lifetime of the Rx session."
+> Non-one-time-specific-action value(s) may only be provided in the initial
+> AA-Request and shall then be applicable for the entire lifetime of the Rx
+> session.
     values 12, 21 if Rx-Request-Type = UPDATE_REQUEST
 
 
@@ -526,8 +646,11 @@
 ; Command: RA-Request
 ; Section: 5.3.13
 ; Versions: 18.4.0..19.3.0
-"Within a RAR, this value shall be used when the server reports the access network charging identifier to the AF."
-"The Access-Network-Charging-Identifier AVP shall be included within the request."
+> Within a RAR, this value shall be used when the server reports the access
+> network charging identifier to the AF.
+>
+> The Access-Network-Charging-Identifier AVP shall be included within the
+> request.
     present-if Specific-Action = CHARGING_CORRELATION_EXCHANGE
 
 
@@ -537,28 +660,62 @@
 ; Command: RA-Request
 ; Section: 5.3.13
 ; Versions: 18.4.0..19.3.0
-"Within a RAR, this value shall be used when the server reports a loss of a bearer (in the case of GPRS PDP context bandwidth modification to 0 kbit for GBR bearers) to the AF."
-"The SDFs that are deactivated as a consequence of this loss of bearer shall be provided within the Flows AVP."
+> Within a RAR, this value shall be used when the server reports a loss of a
+> bearer (in the case of GPRS PDP context bandwidth modification to 0 kbit for
+> GBR bearers) to the AF.
+>
+> The SDFs that are deactivated as a consequence of this loss of bearer shall be
+> provided within the Flows AVP.
     present-if Specific-Action = INDICATION_OF_LOSS_OF_BEARER
-"Within a RAR, this value shall be used when the server reports a recovery of a bearer (in the case of 3GPP-GPRS or 3GPP-EPS when PGW interoperates with a Gn/Gp SGSN, PDP context bandwidth modification from 0 kbit to another value for GBR bearers) to the AF."
-"The SDFs that are re-activated as a consequence of the recovery of bearer shall be provided within the Flows AVP."
+> Within a RAR, this value shall be used when the server reports a recovery of a
+> bearer (in the case of 3GPP-GPRS or 3GPP-EPS when PGW interoperates with a
+> Gn/Gp SGSN, PDP context bandwidth modification from 0 kbit to another value
+> for GBR bearers) to the AF.
+>
+> The SDFs that are re-activated as a consequence of the recovery of bearer
+> shall be provided within the Flows AVP.
     present-if Specific-Action = INDICATION_OF_RECOVERY_OF_BEARER
-"Within a RAR, this value shall be used when the server reports the release of a bearer (e.g. PDP context removal for 3GPP-GPRS or bearer/PDP context removal for 3GPP-EPS) to the AF."
-"The SDFs that are deactivated as a consequence of this release of bearer shall be provided within the Flows AVP."
+> Within a RAR, this value shall be used when the server reports the release of
+> a bearer (e.g. PDP context removal for 3GPP-GPRS or bearer/PDP context removal
+> for 3GPP-EPS) to the AF.
+>
+> The SDFs that are deactivated as a consequence of this release of bearer shall
+> be provided within the Flows AVP.
     present-if Specific-Action = INDICATION_OF_RELEASE_OF_BEARER
-"Within a RAR, this value shall be used when the PCRF reports to the AF that SDFs have run out of credit, and that the termination action indicated by the corresponding Final-Unit-Action AVP applies (3GPP TS 32.240 [23] and 3GPP TS 32.299 [24]."
-"The SDFs that are impacted as a consequence of the out of credit condition shall be provided within the Flows AVP."
+> Within a RAR, this value shall be used when the PCRF reports to the AF that
+> SDFs have run out of credit, and that the termination action indicated by the
+> corresponding Final-Unit-Action AVP applies (3GPP TS 32.240 [23] and 3GPP TS
+> 32.299 [24].
+>
+> The SDFs that are impacted as a consequence of the out of credit condition
+> shall be provided within the Flows AVP.
     present-if Specific-Action = INDICATION_OF_OUT_OF_CREDIT
-"Within a RAR, this value shall be used by the PCRF to indicate that the resources requested for particular service information have been successfully allocated."
-"The SDFs corresponding to the resources successfully allocated shall be provided within the Flows AVP and the content version within the Content-Version AVP as included when the corresponding media component was provisioned."
+> Within a RAR, this value shall be used by the PCRF to indicate that the
+> resources requested for particular service information have been successfully
+> allocated.
+>
+> The SDFs corresponding to the resources successfully allocated shall be
+> provided within the Flows AVP and the content version within the
+> Content-Version AVP as included when the corresponding media component was
+> provisioned.
     present-if Specific-Action = INDICATION_OF_SUCCESSFUL_RESOURCES_ALLOCATION
-"Within a RAR, this value shall be used by the PCRF to indicate that the resources requested for a particular service information cannot be successfully allocated."
-"The SDFs corresponding to the resources that could not be allocated shall be provided within the Flows AVP."
+> Within a RAR, this value shall be used by the PCRF to indicate that the
+> resources requested for a particular service information cannot be
+> successfully allocated.
+>
+> The SDFs corresponding to the resources that could not be allocated shall be
+> provided within the Flows AVP.
     present-if Specific-Action = INDICATION_OF_FAILED_RESOURCES_ALLOCATION
-"Within a RAR, this value shall be used to report to the AF the SDFs for which credit has been reallocated after the former out of credit indication (3GPP TS 32.240 [23] and 3GPP TS 32.299 [24])."
-"The SDFs that are impacted as a consequence of the reallocation of credit condition shall be provided within the Flows AVP."
+> Within a RAR, this value shall be used to report to the AF the SDFs for which
+> credit has been reallocated after the former out of credit indication (3GPP TS
+> 32.240 [23] and 3GPP TS 32.299 [24]).
+>
+> The SDFs that are impacted as a consequence of the reallocation of credit
+> condition shall be provided within the Flows AVP.
     present-if Specific-Action = INDICATION_OF_REALLOCATION_OF_CREDIT
-"If an IP-CAN type or RAT type change is due to IP flow mobility and a subset of the flows within the AF session is affected, the affected service data flows shall be provided in the same request."
+> If an IP-CAN type or RAT type change is due to IP flow mobility and a subset
+> of the flows within the AF session is affected, the affected service data
+> flows shall be provided in the same request.
     text-only
 
 
@@ -571,7 +728,10 @@
 ; Command: RA-Request
 ; Section: 5.3.13
 ; Versions: 18.4.0..19.3.0
-"When used in RAR it indicates that the PCRF generated the request because of an IP-CAN or RAT change. IP-CAN-Type AVP, RAT-Type AVP (if applicable) ,AN-Trusted AVP (if applicable) and AN-GW-Address AVP (if applicable) shall be provided in the same request with the new/valid value(s)."
+> When used in RAR it indicates that the PCRF generated the request because of
+> an IP-CAN or RAT change. IP-CAN-Type AVP, RAT-Type AVP (if applicable)
+> ,AN-Trusted AVP (if applicable) and AN-GW-Address AVP (if applicable) shall be
+> provided in the same request with the new/valid value(s).
     present-if Specific-Action = IP-CAN_CHANGE and not MA-Information/IP-CAN-Type
 
 
@@ -583,7 +743,10 @@
 ; Command: RA-Request
 ; Section: 5.3.13
 ; Versions: 18.4.0..19.3.0
-"When used in RAR it indicates that the PCRF generated the request because of an IP-CAN or RAT change. IP-CAN-Type AVP, RAT-Type AVP (if applicable) ,AN-Trusted AVP (if applicable) and AN-GW-Address AVP (if applicable) shall be provided in the same request with the new/valid value(s)."
+> When used in RAR it indicates that the PCRF generated the request because of
+> an IP-CAN or RAT change. IP-CAN-Type AVP, RAT-Type AVP (if applicable)
+> ,AN-Trusted AVP (if applicable) and AN-GW-Address AVP (if applicable) shall be
+> provided in the same request with the new/valid value(s).
     text-only
 
 
@@ -593,7 +756,10 @@
 ; Command: RA-Request
 ; Section: 5.3.13
 ; Versions: 18.4.0..19.3.0
-"When used in RAR it indicates that the PCRF generated the request because of an IP-CAN or RAT change. IP-CAN-Type AVP, RAT-Type AVP (if applicable) ,AN-Trusted AVP (if applicable) and AN-GW-Address AVP (if applicable) shall be provided in the same request with the new/valid value(s)."
+> When used in RAR it indicates that the PCRF generated the request because of
+> an IP-CAN or RAT change. IP-CAN-Type AVP, RAT-Type AVP (if applicable)
+> ,AN-Trusted AVP (if applicable) and AN-GW-Address AVP (if applicable) shall be
+> provided in the same request with the new/valid value(s).
     text-only
 
 
@@ -603,7 +769,10 @@
 ; Command: RA-Request
 ; Section: 5.3.13
 ; Versions: 18.4.0..19.3.0
-"When used in RAR it indicates that the PCRF generated the request because of an IP-CAN or RAT change. IP-CAN-Type AVP, RAT-Type AVP (if applicable) ,AN-Trusted AVP (if applicable) and AN-GW-Address AVP (if applicable) shall be provided in the same request with the new/valid value(s)."
+> When used in RAR it indicates that the PCRF generated the request because of
+> an IP-CAN or RAT change. IP-CAN-Type AVP, RAT-Type AVP (if applicable)
+> ,AN-Trusted AVP (if applicable) and AN-GW-Address AVP (if applicable) shall be
+> provided in the same request with the new/valid value(s).
     text-only
 
 
@@ -613,8 +782,11 @@
 ; Command: RA-Request
 ; Section: 5.3.13
 ; Versions: 18.4.0..19.3.0
-"In the RA-Request (RAR), this value shall be used by the PCRF to indicate that there was a change of PLMN."
-"3GPP-SGSN-MCC-MNC AVP shall be provided in the same RAR command with the new value and, if available, the NID AVP."
+> In the RA-Request (RAR), this value shall be used by the PCRF to indicate that
+> there was a change of PLMN.
+>
+> 3GPP-SGSN-MCC-MNC AVP shall be provided in the same RAR command with the new
+> value and, if available, the NID AVP.
     present-if Specific-Action = PLMN_CHANGE
 
 
@@ -626,7 +798,9 @@
 ; AVP: Max-Requested-Bandwidth-DL
 ; Section: 5.3.14
 ; Versions: 18.4.0..19.3.0
-"When the Extended-Max-Requested-BW-NR feature is supported and the value to be transmitted exceeds 2^32-1, the Extended-Max-Requested-Bandwidth-DL AVP shall be used , see clause 4.4.10 and clause 5.3.52."
+> When the Extended-Max-Requested-BW-NR feature is supported and the value to be
+> transmitted exceeds 2^32-1, the Extended-Max-Requested-Bandwidth-DL AVP shall
+> be used , see clause 4.4.10 and clause 5.3.52.
     text-only
 
 
@@ -636,7 +810,9 @@
 ; AVP: Max-Requested-Bandwidth-UL
 ; Section: 5.3.15
 ; Versions: 18.4.0..19.3.0
-"When the Extended-Max-Requested-BW-NR feature is supported and the value to be transmitted exceeds 2^32-1, the Extended-Max-Requested-Bandwidth-UL AVP shall be used, see clause 4.4.10 and clause 5.3.53."
+> When the Extended-Max-Requested-BW-NR feature is supported and the value to be
+> transmitted exceeds 2^32-1, the Extended-Max-Requested-Bandwidth-UL AVP shall
+> be used, see clause 4.4.10 and clause 5.3.53.
     text-only
 
 
@@ -647,7 +823,8 @@
 ; AVP: Media-Component-Description
 ; Section: 5.3.16
 ; Versions: 18.4.0..19.3.0
-"Within one Diameter message, a single IP flow shall not be described by more than one Media-Component-Description AVP."
+> Within one Diameter message, a single IP flow shall not be described by more
+> than one Media-Component-Description AVP.
     text-only
 
 
@@ -657,7 +834,8 @@
 ; Within: Media-Component-Description
 ; Section: 5.3.16
 ; Versions: 18.4.0..19.3.0
-"If the Reservation-Priority AVP is not specified the IP flow priority is DEFAULT (0)."
+> If the Reservation-Priority AVP is not specified the IP flow priority is
+> DEFAULT (0).
     default DEFAULT
 
 
@@ -669,9 +847,12 @@
 ; Within: Media-Component-Description
 ; Section: 5.3.16
 ; Versions: 18.4.0..19.3.0
-"If the Media-Component-Description AVP contains two Codec-Data AVPs, one of them shall represent an SDP offer and the other one the corresponding SDP answer."
+> If the Media-Component-Description AVP contains two Codec-Data AVPs, one of
+> them shall represent an SDP offer and the other one the corresponding SDP
+> answer.
     text-only
-"If SDP is applied without using the offer-answer procedures, zero or one Codec-Data AVP shall be provisioned."
+> If SDP is applied without using the offer-answer procedures, zero or one
+> Codec-Data AVP shall be provisioned.
     text-only
 
 
@@ -681,8 +862,15 @@
 ; Within: Acceptable-Service-Info
 ; Section: 5.3.16
 ; Versions: 18.4.0..19.3.0
-"The PCRF may provide the Media-Component-Description AVP(s) within the Acceptable-Service-Info AVP in the AA-Answer command if the service information received from the AF is rejected."
-"For this usage, the Media-Component-Description AVP shall only include the appropriate Media-Component-Number AVP and the Max-Requested-Bandwidth-UL and/or Max-Requested-Bandwidth-DL AVPs and/ or the Extended-Max-Requested-BW-UL AVP and/or the Extended-Max-Requested-BW-DL AVP (see clause 4.4.10) indicating the maximum acceptable bandwidth."
+> The PCRF may provide the Media-Component-Description AVP(s) within the
+> Acceptable-Service-Info AVP in the AA-Answer command if the service
+> information received from the AF is rejected.
+>
+> For this usage, the Media-Component-Description AVP shall only include the
+> appropriate Media-Component-Number AVP and the Max-Requested-Bandwidth-UL
+> and/or Max-Requested-Bandwidth-DL AVPs and/ or the
+> Extended-Max-Requested-BW-UL AVP and/or the Extended-Max-Requested-BW-DL AVP
+> (see clause 4.4.10) indicating the maximum acceptable bandwidth.
     members only Media-Component-Number Max-Requested-Bandwidth-UL Max-Requested-Bandwidth-DL Extended-Max-Requested-BW-UL Extended-Max-Requested-BW-DL
 
 
@@ -694,7 +882,8 @@
 ; Within: Media-Component-Description
 ; Section: 5.3.17
 ; Versions: 18.4.0..19.3.0
-"When this AVP refers to AF signalling, this is indicated by using the value 0 according to the rules in Annex B."
+> When this AVP refers to AF signalling, this is indicated by using the value 0
+> according to the rules in Annex B.
     values 0 if Media-Sub-Component/Flow-Usage = AF_SIGNALLING
 
 
@@ -704,7 +893,8 @@
 ; Within: Media-Sub-Component
 ; Section: 5.3.18
 ; Versions: 18.4.0..19.3.0
-"The AF-Signalling-Protocol AVP may be included only if the Flow-Usage AVP has a value of ‘AF_SIGNALLING’."
+> The AF-Signalling-Protocol AVP may be included only if the Flow-Usage AVP has
+> a value of ‘AF_SIGNALLING’.
     requires Flow-Usage = AF_SIGNALLING
 
 
@@ -714,7 +904,7 @@
 ; AVP: SIP-Forking-Indication
 ; Section: 5.3.22
 ; Versions: 18.4.0..19.3.0
-"This is the default value applicable if the AVP is omitted."
+> This is the default value applicable if the AVP is omitted.
     default SINGLE_DIALOGUE
 
 
@@ -724,7 +914,8 @@
 ; AVP: Service-URN
 ; Section: 5.3.23
 ; Versions: 18.4.0..19.3.0
-"The string \"urn:service:\" in the beginning of the URN shall be omitted in the AVP and all subsequent text shall be included."
+> The string "urn:service:" in the beginning of the URN shall be omitted in the
+> AVP and all subsequent text shall be included.
     text-only
 
 
@@ -733,7 +924,8 @@
 ; AVP: Service-Info-Status
 ; Section: 5.3.25
 ; Versions: 18.4.0..19.3.0
-"If the Service-Info-Status AVP is not provided in the AA request, the value FINAL SERVICE INFORMATION shall be assumed."
+> If the Service-Info-Status AVP is not provided in the AA request, the value
+> FINAL SERVICE INFORMATION shall be assumed.
     default "FINAL SERVICE INFORMATION"
 
 
@@ -742,7 +934,8 @@
 ; AVP: AF-Signalling-Protocol
 ; Section: 5.3.26
 ; Versions: 18.4.0..19.3.0
-"If the AF-Signalling-Protocol AVP is not provided in the AA-Request, the value NO_INFORMATION shall be assumed."
+> If the AF-Signalling-Protocol AVP is not provided in the AA-Request, the value
+> NO_INFORMATION shall be assumed.
     default NO_INFORMATION
 
 
@@ -756,9 +949,14 @@
 ; Command: AA-Request
 ; Section: 5.3.27
 ; Versions: 18.4.0..19.3.0
-"The Sponsor-Identity AVP identifies the sponsor. It shall be included by the AF in the Sponsored-Connectivity-Data AVP except for the case of disabling sponsored data connectivity."
+> The Sponsor-Identity AVP identifies the sponsor. It shall be included by the
+> AF in the Sponsored-Connectivity-Data AVP except for the case of disabling
+> sponsored data connectivity.
     absent-if not Sponsored-Connectivity-Data/Sponsor-Identity and not Sponsored-Connectivity-Data/Sponsoring-Action = DISABLE_SPONSORING
-"The Application-Service-Provider-Identity AVP identifies the application service provider. It shall be included by the AF in the Sponsored-Connectivity-Data AVP except for the case of disabling sponsored data connectivity."
+> The Application-Service-Provider-Identity AVP identifies the application
+> service provider. It shall be included by the AF in the
+> Sponsored-Connectivity-Data AVP except for the case of disabling sponsored
+> data connectivity.
     absent-if not Sponsored-Connectivity-Data/Application-Service-Provider-Identity and not Sponsored-Connectivity-Data/Sponsoring-Action = DISABLE_SPONSORING
 
 
@@ -769,7 +967,8 @@
 ; Within: Sponsored-Connectivity-Data
 ; Section: 5.3.27
 ; Versions: 18.4.0..19.3.0
-"Reporting shall be done, as requested by the AF, in CC-Total-Octets, CC-Input-Octets, CC-Output-Octets or CC-Time of the Used-Service-Unit AVP."
+> Reporting shall be done, as requested by the AF, in CC-Total-Octets,
+> CC-Input-Octets, CC-Output-Octets or CC-Time of the Used-Service-Unit AVP.
     text-only
 
 
@@ -779,9 +978,12 @@
 ; AVP: Sharing-Key-DL
 ; Section: 5.3.37
 ; Versions: 18.4.0..19.3.0
-"If resource sharing applies between media components across AF sessions for the same user, the same value of the Sharing-Key-DL AVP shall be used;"
+> If resource sharing applies between media components across AF sessions for
+> the same user, the same value of the Sharing-Key-DL AVP shall be used;
     text-only
-"If resource sharing does not apply between media components across AF sessions for the same user, a different value of the Sharing-Key-DL AVP shall be used for each media component."
+> If resource sharing does not apply between media components across AF sessions
+> for the same user, a different value of the Sharing-Key-DL AVP shall be used
+> for each media component.
     text-only
 
 
@@ -790,9 +992,12 @@
 ; AVP: Sharing-Key-UL
 ; Section: 5.3.38
 ; Versions: 18.4.0..19.3.0
-"If resource sharing applies between media components across AF sessions for the same user, the same value of the Sharing-Key-UL AVP shall be used;"
+> If resource sharing applies between media components across AF sessions for
+> the same user, the same value of the Sharing-Key-UL AVP shall be used;
     text-only
-"If resource sharing does not apply between media components across AF sessions for the same user, a different value of the Sharing-Key-UL AVP shall be used for each media component."
+> If resource sharing does not apply between media components across AF sessions
+> for the same user, a different value of the Sharing-Key-UL AVP shall be used
+> for each media component.
     text-only
 
 
@@ -802,7 +1007,7 @@
 ; AVP: Priority-Sharing-Indicator
 ; Section: 5.3.47
 ; Versions: 18.4.0..19.3.0
-"This is the default value applicable if this AVP is not supplied."
+> This is the default value applicable if this AVP is not supplied.
     default PRIORITY_SHARING_DISABLED
 
 
@@ -812,7 +1017,7 @@
 ; AVP: Media-Component-Status
 ; Section: 5.3.48
 ; Versions: 18.4.0..19.3.0
-"This is the default value applicable if this AVP is not supplied."
+> This is the default value applicable if this AVP is not supplied.
     default 1
 
 
@@ -821,7 +1026,8 @@
 ; AVP: Content-Version
 ; Section: 5.3.49
 ; Versions: 18.4.0..19.3.0
-"The content version shall be unique for the content and for the lifetime of that content."
+> The content version shall be unique for the content and for the lifetime of
+> that content.
     text-only
 
 
@@ -830,7 +1036,7 @@
 ; AVP: Pre-emption-Control-Info
 ; Section: 5.3.51
 ; Versions: 18.4.0..19.3.0
-"The following values are defined, only one bit shall be set at the same time:"
+> The following values are defined, only one bit shall be set at the same time:
     bits at-most-one 0 1 2
 
 
@@ -840,7 +1046,8 @@
 ; AVP: FLUS-Identifier
 ; Section: 5.3.63
 ; Versions: 18.4.0..19.3.0
-"It contains the string after \"a=label:\" starting with \"flus\" and may be followed by more characters as described in 3GPP TS 26.238 [69]."
+> It contains the string after "a=label:" starting with "flus" and may be
+> followed by more characters as described in 3GPP TS 26.238 [69].
     text-only
 
 
@@ -849,7 +1056,7 @@
 ; AVP: MA-Information-Action
 ; Section: 5.3.67
 ; Versions: 18.4.0..19.3.0
-"0 (ADD) is the default value."
+> 0 (ADD) is the default value.
     default 0
 
 
@@ -858,7 +1065,9 @@
 ; AVP: NID
 ; Section: 5.3.68
 ; Versions: 18.4.0..19.3.0
-"The NID AVP (AVP code 569) is of type OctetString, and it indicates Network Identifier (NID) consisting on 44 bits (11 hexadecimal digits), as specified in 3GPP TS 23.003 [38], clause 12.7."
+> The NID AVP (AVP code 569) is of type OctetString, and it indicates Network
+> Identifier (NID) consisting on 44 bits (11 hexadecimal digits), as specified
+> in 3GPP TS 23.003 [38], clause 12.7.
     encoding element TS23.003 12.7.1 "NID"
 
 
@@ -867,7 +1076,8 @@
 ; AVP: 5GMM-Cause
 ; Section: 5.3.70
 ; Versions: 18.4.0..19.3.0
-"The AVP shall be coded as per the 5GMM Cause in clause 9.11.3.2 of 3GPP TS 24.501 [70]."
+> The AVP shall be coded as per the 5GMM Cause in clause 9.11.3.2 of 3GPP TS
+> 24.501 [70].
     encoding element TS24.501 9.11.3.2 "5GMM cause"
 
 
@@ -876,7 +1086,8 @@
 ; AVP: 5GSM-Cause
 ; Section: 5.3.71
 ; Versions: 18.4.0..19.3.0
-"The AVP shall be coded as per the 5GSM Cause in clause 9.11.4.2 of 3GPP TS 24.501 [70]."
+> The AVP shall be coded as per the 5GSM Cause in clause 9.11.4.2 of 3GPP TS
+> 24.501 [70].
     encoding element TS24.501 9.11.4.2 "5GSM cause"
 
 
@@ -885,7 +1096,8 @@
 ; AVP: NGAP-Group
 ; Section: 5.3.73
 ; Versions: 18.4.0..19.3.0
-"The value of this IE shall equal to the ASN.1 value of the specified NGAP cause group"
+> The value of this IE shall equal to the ASN.1 value of the specified NGAP
+> cause group
     encoding element TS38.413 9.4.5 "Cause"
 
 
@@ -896,7 +1108,8 @@
 ; AVP: Wireline-User-Location-Info
 ; Section: 5.3.75
 ; Versions: 18.4.0..19.3.0
-"The Wireline-User-Location-Info AVP (AVP code 578) is of type Grouped and contains either wireline Cable or wireline BBF user location information."
+> The Wireline-User-Location-Info AVP (AVP code 578) is of type Grouped and
+> contains either wireline Cable or wireline BBF user location information.
     members at-least-one HFC-Node-Identifier GLI-Identifier
 
 
@@ -906,7 +1119,8 @@
 ; Within: Wireline-User-Location-Info
 ; Section: 5.3.75
 ; Versions: 18.4.0..19.3.0
-"The Wireline-User-Location-Info AVP (AVP code 578) is of type Grouped and contains either wireline Cable or wireline BBF user location information."
+> The Wireline-User-Location-Info AVP (AVP code 578) is of type Grouped and
+> contains either wireline Cable or wireline BBF user location information.
     excludes GLI-Identifier
 
 
@@ -916,7 +1130,9 @@
 ; Within: Wireline-User-Location-Info
 ; Section: 5.3.75
 ; Versions: 18.4.0..19.3.0
-"The GLI-Identifier AVP indicates wireline BBF location and contains a Global Line Identifier. The Line-Type AVP indicates the type of line included in the GLI-Identifier AVP."
+> The GLI-Identifier AVP indicates wireline BBF location and contains a Global
+> Line Identifier. The Line-Type AVP indicates the type of line included in the
+> GLI-Identifier AVP.
     requires GLI-Identifier
 
 
@@ -926,7 +1142,8 @@
 ; AVP: HFC-Node-Identifier
 ; Section: 5.3.76
 ; Versions: 18.4.0..19.3.0
-"The HFC-Node-Identifier AVP (AVP code 579) is of type OctetString and contains an HFC Node Identifier as specified in CableLabs WR-TR-5WWC-ARCH [73]."
+> The HFC-Node-Identifier AVP (AVP code 579) is of type OctetString and contains
+> an HFC Node Identifier as specified in CableLabs WR-TR-5WWC-ARCH [73].
     text-only
 
 
@@ -937,7 +1154,10 @@
 ; AVP: GLI-Identifier
 ; Section: 5.3.77
 ; Versions: 18.4.0..19.3.0
-"The GLI-Identifier AVP (AVP code 580) is of type OctetString and contains a Global Line Identifier (see clause 28.16.3 of 3GPP TS 23.003 [38]) encoded as base64-encoded characters, representing the GLI value (up to 150 bytes) as specified in BBF WT-470 [74]."
+> The GLI-Identifier AVP (AVP code 580) is of type OctetString and contains a
+> Global Line Identifier (see clause 28.16.3 of 3GPP TS 23.003 [38]) encoded as
+> base64-encoded characters, representing the GLI value (up to 150 bytes) as
+> specified in BBF WT-470 [74].
     encoding base64
     length *..200 octets
 
@@ -950,8 +1170,10 @@
 ; Section: 5.4.0
 ; Table: 5.4.0.1
 ; Versions: 18.4.0..19.3.0
-"Coding for type values between 0 and 134 shall be done as defined in 3GPP TS 29.274 [33]."
-"Coding for these type values shall be done as defined in 3GPP TS 29.061 [34]"
+> Coding for type values between 0 and 134 shall be done as defined in 3GPP TS
+> 29.274 [33].
+>
+> Coding for these type values shall be done as defined in 3GPP TS 29.061 [34]
     text-only
 
 
@@ -964,9 +1186,12 @@
 ; Section: 5.4.0
 ; Table: 5.4.0.1
 ; Versions: 18.4.0..19.3.0
-"The encoding of the value within this Octet String type AVP shall be as defined in RFC 3162 [20], clause 2.3. The \"Reserved\", \"Prefix-Length\" and \"Prefix\" fields shall be included in this order."
+> The encoding of the value within this Octet String type AVP shall be as
+> defined in RFC 3162 [20], clause 2.3. The "Reserved", "Prefix-Length" and
+> "Prefix" fields shall be included in this order.
     encoding element RFC3162 2.3 "Framed-IPv6-Prefix"
-"The AF shall set the \"Prefix Length\" to 128 and encode the Ipv6 address of the UE within the \"Prefix\" field."
+> The AF shall set the "Prefix Length" to 128 and encode the Ipv6 address of the
+> UE within the "Prefix" field.
     encoding element TS29.214 5.4.0 "Framed-IPv6-Prefix"
 
 
@@ -980,7 +1205,8 @@
 ; Section: 5.4.0
 ; Table: 5.4.0.1
 ; Versions: 18.4.0..19.3.0
-"Only CC-Total-Octets, one of the CC-Input-Octets and CC-Output-Octets, or CC-Time AVPs are reused."
+> Only CC-Total-Octets, one of the CC-Input-Octets and CC-Output-Octets, or
+> CC-Time AVPs are reused.
     members only CC-Total-Octets CC-Input-Octets CC-Output-Octets CC-Time
 
 
@@ -991,7 +1217,8 @@
 ; Section: 5.4.0
 ; Table: 5.4.0.1
 ; Versions: 18.4.0..19.3.0
-"Only CC-Total-Octets, one of the CC-Input-Octets and CC-Output-Octets, or CC-Time AVPs are reused."
+> Only CC-Total-Octets, one of the CC-Input-Octets and CC-Output-Octets, or
+> CC-Time AVPs are reused.
     members only CC-Total-Octets CC-Input-Octets CC-Output-Octets CC-Time
 
 
@@ -1001,7 +1228,8 @@
 ; Section: 5.4.0
 ; Table: 5.4.0.1
 ; Versions: 18.4.0..19.3.0
-"The first octet contains the DSCP code and the second octet contains the mask field set to 11111100."
+> The first octet contains the DSCP code and the second octet contains the mask
+> field set to 11111100.
     length 2 octets
     bits set 2 3 4 5 6 7
     bits clear 0 1
@@ -1014,7 +1242,8 @@
 ; Section: 5.4.0
 ; Table: 5.4.0.1
 ; Versions: 18.4.0..19.3.0
-"When the User-Equipment-Info-Type is set to IMEISV(0), the value within the User-Equipment-Info-Value shall be a UTF-8 encoded decimal."
+> When the User-Equipment-Info-Type is set to IMEISV(0), the value within the
+> User-Equipment-Info-Value shall be a UTF-8 encoded decimal.
     text-only
 
 
@@ -1025,7 +1254,8 @@
 ; Section: 5.4.0
 ; Table: 5.4.0.1
 ; Versions: 18.4.0..19.3.0
-"When the User-Equipment-Info-IMEISV or the User-Equipment-Info-IMEI is used, it shall be a UTF-8 encoded decimal."
+> When the User-Equipment-Info-IMEISV or the User-Equipment-Info-IMEI is used,
+> it shall be a UTF-8 encoded decimal.
     text-only
 
 
@@ -1039,7 +1269,9 @@
 ; Command: AA-Request
 ; Section: 5.4.1
 ; Versions: 18.4.0..19.3.0
-"On the Rx reference point, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415)."
+> On the Rx reference point, the Supported-Features AVP is used to identify
+> features that have been defined by 3GPP and hence, for features defined in
+> this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415).
     text-only
 
 
@@ -1054,13 +1286,23 @@
 ; Command: AA-Answer
 ; Section: 5.4.1
 ; Versions: 18.4.0..19.3.0
-"On the Rx reference point, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415)."
+> On the Rx reference point, the Supported-Features AVP is used to identify
+> features that have been defined by 3GPP and hence, for features defined in
+> this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415).
     text-only
-"The following exceptions apply to the initial and stateless AAR/AAA command pair:"
-"If the AAR command contains the Supported-Features AVP(s), the PCRF shall include the Supported-Features AVP(s) in the AAA command, with the ‘M’ bit cleared, indicating only the features that both the PCRF and AF support."
+> The following exceptions apply to the initial and stateless AAR/AAA command
+> pair:
+>
+> If the AAR command contains the Supported-Features AVP(s), the PCRF shall
+> include the Supported-Features AVP(s) in the AAA command, with the ‘M’ bit
+> cleared, indicating only the features that both the PCRF and AF support.
     present-if request/Rx-Request-Type = INITIAL_REQUEST and request/Supported-Features and Result-Code = DIAMETER_SUCCESS or request/Rx-Request-Type = PCSCF_RESTORATION and request/Supported-Features and Result-Code = DIAMETER_SUCCESS
-"The following exceptions apply to the initial and stateless AAR/AAA command pair:"
-"If the AAR command does not contain any Supported-Features AVP(s) and the PCRF supports Rel-7 Rx functionality, the AAA command shall not include the Supported-Features AVP."
+> The following exceptions apply to the initial and stateless AAR/AAA command
+> pair:
+>
+> If the AAR command does not contain any Supported-Features AVP(s) and the PCRF
+> supports Rel-7 Rx functionality, the AAA command shall not include the
+> Supported-Features AVP.
     text-only
 
 
@@ -1071,7 +1313,7 @@
 ; Command: AA-Answer
 ; Section: 5.5.1
 ; Versions: 18.4.0..19.3.0
-"The Vendor-ID AVP shall be set to 3GPP (10415)."
+> The Vendor-ID AVP shall be set to 3GPP (10415).
     requires Experimental-Result/Vendor-Id = 10415
 
 
@@ -1081,7 +1323,7 @@
 ; Command: RA-Answer
 ; Section: 5.5.1
 ; Versions: 18.4.0..19.3.0
-"The Vendor-ID AVP shall be set to 3GPP (10415)."
+> The Vendor-ID AVP shall be set to 3GPP (10415).
     requires Experimental-Result/Vendor-Id = 10415
 
 
@@ -1091,5 +1333,6 @@
 ; AVP: Media-Component-Number
 ; Section: B.1.1
 ; Versions: 18.4.0..19.3.0
-"The ordinal number of a media component shall not be changed when the session description information is modified."
+> The ordinal number of a media component shall not be changed when the session
+> description information is modified.
     text-only

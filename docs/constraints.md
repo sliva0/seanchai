@@ -54,7 +54,8 @@ TS 29.272's file prints it:
 ; Section: 7.3.4
 ; Page: 100
 ; Versions: 19.6.0
-"It should consist of 14 digits, including the 8-digit Type Allocation Code (TAC) and the 6-digit Serial Number (SNR). It may also include a 15th digit."
+> It should consist of 14 digits, including the 8-digit Type Allocation Code
+> (TAC) and the 6-digit Serial Number (SNR). It may also include a 15th digit.
     encoding digits
     length 14..15 digits
 
@@ -64,7 +65,7 @@ TS 29.272's file prints it:
 ; Section: 7.3.202
 ; Page: 166
 ; Versions: 19.6.0
-"The allowed values of UE-Usage-Type shall be in the range of 0 to 255."
+> The allowed values of UE-Usage-Type shall be in the range of 0 to 255.
     range 0..255
 
 
@@ -74,7 +75,8 @@ TS 29.272's file prints it:
 ; Section: 7.3.35
 ; Page: 128
 ; Versions: 19.6.0
-"The Non-IP-Data-Delivery-Mechanism shall only be present when Non-IP-PDN-Type-Indicator is set to TRUE (1)."
+> The Non-IP-Data-Delivery-Mechanism shall only be present when
+> Non-IP-PDN-Type-Indicator is set to TRUE (1).
     requires Non-IP-PDN-Type-Indicator = TRUE
 ```
 
@@ -625,7 +627,8 @@ specification:
 ; Within: APN-Configuration
 ; Section: 7.3.35
 ; Versions: 18.7.0..19.6.0
-"The Non-IP-Data-Delivery-Mechanism shall only be present when Non-IP-PDN-Type-Indicator is set to TRUE (1)."
+> The Non-IP-Data-Delivery-Mechanism shall only be present when
+> Non-IP-PDN-Type-Indicator is set to TRUE (1).
     requires Non-IP-PDN-Type-Indicator = TRUE
 ```
 

@@ -197,8 +197,9 @@ and in its raw mirror alike, each describing its own file's lines. Every
   `quoted_from_pdf`, true for a hand transcription's block, its quotes held
   to the text of the PDF the document was copied from
   ([constraints.md](constraints.md#the-interpretations-file));
-  its scope and `Versions` in `fields`; and `readings`, each `quotes` (`line`
-  and `text`, unescaped) and `rules`, each at its `line`, the first of a rule
+  its scope and `Versions` in `fields`; and `readings`, each `quotes` (`line`,
+  the first of the `> ` lines a quote is wrapped over, and `text`, its lines
+  joined) and `rules`, each at its `line`, the first of a rule
   wrapped over several, with `kind` and the fields of the dictionary's rule
   ([consumers.md](consumers.md#the-dictionary)), an `encoding element`
   rule's `element_entry` being omitted where the element registry has no

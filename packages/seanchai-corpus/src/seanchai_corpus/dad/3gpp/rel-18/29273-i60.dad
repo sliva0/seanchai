@@ -1599,7 +1599,9 @@ Equipment-Status       TS29.272   -
 ; Table: 4.1.2.1/1
 ; Page: 18
 ; Versions: 18.6.0..19.2.0
-"if the access network needs to receive the IMSI of the UE in the authentication response, then this information element shall be present, and it shall contain the value \"BBF\" (see clause 5.2.3.19)."
+> if the access network needs to receive the IMSI of the UE in the
+> authentication response, then this information element shall be present, and
+> it shall contain the value "BBF" (see clause 5.2.3.19).
     text-only
 
 
@@ -1611,7 +1613,7 @@ Equipment-Status       TS29.272   -
 ; Table: 4.1.2.1/1
 ; Page: 18
 ; Versions: 18.6.0..19.2.0
-"AUTHORIZE_AUTHENTICATE shall be used in this case."
+> AUTHORIZE_AUTHENTICATE shall be used in this case.
     range 3
 
 
@@ -1623,7 +1625,8 @@ Equipment-Status       TS29.272   -
 ; Table: 4.1.2.1/1
 ; Page: 18
 ; Versions: 18.6.0..19.2.0
-"It shall be included if the non-3GPP access network selects the EAP-AKA' authentication method."
+> It shall be included if the non-3GPP access network selects the EAP-AKA'
+> authentication method.
     text-only
 
 
@@ -1635,7 +1638,8 @@ Equipment-Status       TS29.272   -
 ; Table: 4.1.2.1/1
 ; Page: 18
 ; Versions: 18.6.0..19.2.0
-"This information element shall be sent to the 3GPP AAA Server if the UE has access priority"
+> This information element shall be sent to the 3GPP AAA Server if the UE has
+> access priority
     text-only
 
 
@@ -1647,7 +1651,7 @@ Equipment-Status       TS29.272   -
 ; Table: 4.1.2.1/2
 ; Page: 18
 ; Versions: 18.6.0..19.2.0
-"It shall contain the value AUTHORIZE_AUTHENTICATE."
+> It shall contain the value AUTHORIZE_AUTHENTICATE.
     range 3
 
 
@@ -1659,7 +1663,7 @@ Equipment-Status       TS29.272   -
 ; Table: 4.1.2.1/2
 ; Page: 18
 ; Versions: 18.6.0..19.2.0
-"This IE shall be present if the Result-Code AVP is set to DIAMETER_SUCCESS."
+> This IE shall be present if the Result-Code AVP is set to DIAMETER_SUCCESS.
     present-if Result-Code = DIAMETER_SUCCESS
 
 
@@ -1671,7 +1675,8 @@ Equipment-Status       TS29.272   -
 ; Table: 4.1.2.1/2
 ; Page: 18
 ; Versions: 18.6.0..19.2.0
-"This information element shall be present if the Result-Code value is set to DIAMETER_REDIRECT_INDICATION."
+> This information element shall be present if the Result-Code value is set to
+> DIAMETER_REDIRECT_INDICATION.
     present-if Result-Code = DIAMETER_REDIRECT_INDICATION
 
 
@@ -1683,7 +1688,7 @@ Equipment-Status       TS29.272   -
 ; Table: 4.1.2.1/2
 ; Page: 18
 ; Versions: 18.6.0..19.2.0
-"For the SWa case, the value \"UNTRUSTED\" shall be used."
+> For the SWa case, the value "UNTRUSTED" shall be used.
     range 1
 
 
@@ -1696,10 +1701,14 @@ Equipment-Status       TS29.272   -
 ; Table: 4.1.2.1/2
 ; Page: 18
 ; Versions: 18.6.0..19.2.0
-"This information element shall only be sent if the Result-Code AVP is set to DIAMETER_SUCCESS and if the Transport Access Type in the request command indicated that the UE is accessing the EPC from a Fixed Broadband access network"
+> This information element shall only be sent if the Result-Code AVP is set to
+> DIAMETER_SUCCESS and if the Transport Access Type in the request command
+> indicated that the UE is accessing the EPC from a Fixed Broadband access
+> network
     requires Result-Code = DIAMETER_SUCCESS
     requires request/Transport-Access-Type = BBF
-"This IE shall not include the leading digit prepended in front of the IMSI used to differentiate between authentication schemes."
+> This IE shall not include the leading digit prepended in front of the IMSI
+> used to differentiate between authentication schemes.
     text-only
 
 
@@ -1711,7 +1720,8 @@ Equipment-Status       TS29.272   -
 ; Table: 4.1.2.1/2
 ; Page: 18
 ; Versions: 18.6.0..19.2.0
-"This information element shall be sent to the non-3GPP WLAN access if the UE has an MPS subscription in the HSS."
+> This information element shall be sent to the non-3GPP WLAN access if the UE
+> has an MPS subscription in the HSS.
     text-only
 
 
@@ -1777,7 +1787,7 @@ Result                      Result-Code/Experimental-Result   M
 ; Table: 4.1.2.4.1/1
 ; Page: 22
 ; Versions: 18.6.0..19.2.0
-"AUTHORIZE_AUTHENTICATE shall be used in this case."
+> AUTHORIZE_AUTHENTICATE shall be used in this case.
     range 1
 
 
@@ -1789,7 +1799,8 @@ Result                      Result-Code/Experimental-Result   M
 ; Table: 4.1.2.4.1/3
 ; Page: 22
 ; Versions: 18.6.0..19.2.0
-"This information element shall be sent to the 3GPP AAA Server if the UE has access priority"
+> This information element shall be sent to the 3GPP AAA Server if the UE has
+> access priority
     text-only
 
 
@@ -1801,7 +1812,7 @@ Result                      Result-Code/Experimental-Result   M
 ; Table: 4.1.2.4.1/4
 ; Page: 22
 ; Versions: 18.6.0..19.2.0
-"This IE shall be sent if Result-Code AVP is set to DIAMETER_SUCCESS."
+> This IE shall be sent if Result-Code AVP is set to DIAMETER_SUCCESS.
     present-if Result-Code = DIAMETER_SUCCESS
 
 
@@ -1813,7 +1824,8 @@ Result                      Result-Code/Experimental-Result   M
 ; Table: 4.1.2.4.1/4
 ; Page: 22
 ; Versions: 18.6.0..19.2.0
-"This information element shall be sent to the non-3GPP access network if the UE has an MPS subscription in the HSS."
+> This information element shall be sent to the non-3GPP access network if the
+> UE has an MPS subscription in the HSS.
     text-only
 
 
@@ -1824,7 +1836,8 @@ Result                      Result-Code/Experimental-Result   M
 ; Section: 4.2.4
 ; Page: 26
 ; Versions: 18.6.0..19.2.0
-"The session handling for the SWa interface is the same as the STa session handling described in the clause 5.2.4."
+> The session handling for the SWa interface is the same as the STa session
+> handling described in the clause 5.2.4.
     absent
 
 
@@ -1835,7 +1848,8 @@ Result                      Result-Code/Experimental-Result   M
 ; Section: 4.2.4
 ; Page: 26
 ; Versions: 18.6.0..19.2.0
-"The session handling for the SWa interface is the same as the STa session handling described in the clause 5.2.4."
+> The session handling for the SWa interface is the same as the STa session
+> handling described in the clause 5.2.4.
     absent
 
 
@@ -1847,7 +1861,8 @@ Result                      Result-Code/Experimental-Result   M
 ; Section: 4.2.4
 ; Page: 26
 ; Versions: 18.6.0..19.2.0
-"The session handling for the SWa interface is the same as the STa session handling described in the clause 5.2.4."
+> The session handling for the SWa interface is the same as the STa session
+> handling described in the clause 5.2.4.
     absent
 
 
@@ -1859,7 +1874,8 @@ Result                      Result-Code/Experimental-Result   M
 ; Section: 4.2.4
 ; Page: 26
 ; Versions: 18.6.0..19.2.0
-"The session handling for the SWa interface is the same as the STa session handling described in the clause 5.2.4."
+> The session handling for the SWa interface is the same as the STa session
+> handling described in the clause 5.2.4.
     absent
 
 
@@ -1947,7 +1963,7 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/1
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"AUTHORIZE_AUTHENTICATE shall be used in this case."
+> AUTHORIZE_AUTHENTICATE shall be used in this case.
     range 3
 
 
@@ -1960,9 +1976,14 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/1
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"The PMIP6_SUPPORTED flag and/or the GTPv2 SUPPORTED flag shall be set if the non-3GPP access supports PMIPv6 and/or GTPv2."
-"The flag MIP6_INTEGRATED shall be set if DHCPv6 based Home Agent address discovery is supported as defined in IETF RFC 5447 [6]."
-"The MIP4_SUPPORTED flag shall be set if the non-3GPP access supports MIPv4 FA-CoA mode."
+> The PMIP6_SUPPORTED flag and/or the GTPv2 SUPPORTED flag shall be set if the
+> non-3GPP access supports PMIPv6 and/or GTPv2.
+>
+> The flag MIP6_INTEGRATED shall be set if DHCPv6 based Home Agent address
+> discovery is supported as defined in IETF RFC 5447 [6].
+>
+> The MIP4_SUPPORTED flag shall be set if the non-3GPP access supports MIPv4
+> FA-CoA mode.
     text-only
 
 
@@ -1975,7 +1996,7 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/1
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"If the Visited Network Identifier is present, this AVP shall be set."
+> If the Visited Network Identifier is present, this AVP shall be set.
     present-if Visited-Network-Identifier
 
 
@@ -1988,7 +2009,7 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/1
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"If the Visited Network Identifier is present, this AVP shall be set."
+> If the Visited Network Identifier is present, this AVP shall be set.
     present-if Visited-Network-Identifier
 
 
@@ -1998,7 +2019,9 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/1
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"if the access network needs to receive the IMSI of the UE in the authentication response, then this information element shall be present, and it shall contain the value \"BBF\" (see clause 5.2.3.19)."
+> if the access network needs to receive the IMSI of the UE in the
+> authentication response, then this information element shall be present, and
+> it shall contain the value "BBF" (see clause 5.2.3.19).
     text-only
 
 
@@ -2011,8 +2034,11 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/1
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"This information element shall be present if the 3GPP AAA Server has previously authorized the SCM to be used for EPC access."
-"If the requested connectivity has been granted, the following information elements shall be included:"
+> This information element shall be present if the 3GPP AAA Server has
+> previously authorized the SCM to be used for EPC access.
+>
+> If the requested connectivity has been granted, the following information
+> elements shall be included:
     text-only
 
 
@@ -2023,8 +2049,11 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/1
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"If the requested connectivity has been granted, the following information elements shall be included:"
-"The absence of both an IPv4 address and an IPv6 Interface Identifier indicates that the requested connectivity could not be granted."
+> If the requested connectivity has been granted, the following information
+> elements shall be included:
+>
+> The absence of both an IPv4 address and an IPv6 Interface Identifier indicates
+> that the requested connectivity could not be granted.
     present-if Served-Party-IP-Address
 
 
@@ -2035,8 +2064,11 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/1
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"If the requested connectivity has been granted, the following information elements shall be included:"
-"The absence of both an IPv4 address and an IPv6 Interface Identifier indicates that the requested connectivity could not be granted."
+> If the requested connectivity has been granted, the following information
+> elements shall be included:
+>
+> The absence of both an IPv4 address and an IPv6 Interface Identifier indicates
+> that the requested connectivity could not be granted.
     present-if Served-Party-IP-Address
 
 
@@ -2047,8 +2079,11 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/1
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"If the requested connectivity has been granted, the following information elements shall be included:"
-"The absence of both an IPv4 address and an IPv6 Interface Identifier indicates that the requested connectivity could not be granted."
+> If the requested connectivity has been granted, the following information
+> elements shall be included:
+>
+> The absence of both an IPv4 address and an IPv6 Interface Identifier indicates
+> that the requested connectivity could not be granted.
     present-if Served-Party-IP-Address
 
 
@@ -2061,7 +2096,8 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/1
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"The TWAN shall include this IE if it indicates support of the MCM in the Supported TWAN Connection Modes IE."
+> The TWAN shall include this IE if it indicates support of the MCM in the
+> Supported TWAN Connection Modes IE.
     present-if TWAN-Connection-Mode bit MC-MODE
 
 
@@ -2071,7 +2107,8 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/1
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"The 3GPP AAA Proxy shall include this IE if it has performed an IMEI check in the VPLMN."
+> The 3GPP AAA Proxy shall include this IE if it has performed an IMEI check in
+> the VPLMN.
     text-only
 
 
@@ -2084,7 +2121,9 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/1
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"Based on operator policy, this information element shall be sent to the 3GPP AAA Server if the UE has access priority conveyed in an EAP response/identity message"
+> Based on operator policy, this information element shall be sent to the 3GPP
+> AAA Server if the UE has access priority conveyed in an EAP response/identity
+> message
     text-only
 
 
@@ -2097,7 +2136,7 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"It shall contain the value AUTHORIZE_AUTHENTICATE."
+> It shall contain the value AUTHORIZE_AUTHENTICATE.
     range 3
 
 
@@ -2110,7 +2149,9 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"This IE shall not be included if the UE has been authenticated and the 3GPP AAA Server authorizes the SCM for EPC access for the UE and the Result-Code AVP is set to DIAMETER_MULTI_ROUND_AUTH."
+> This IE shall not be included if the UE has been authenticated and the 3GPP
+> AAA Server authorizes the SCM for EPC access for the UE and the Result-Code
+> AVP is set to DIAMETER_MULTI_ROUND_AUTH.
     absent-if Result-Code = DIAMETER_MULTI_ROUND_AUTH and DEA-Flags bit TWAN-S2a-Connectivity-Indicator
 
 
@@ -2124,7 +2165,7 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"This IE shall be present if Result-Code AVP is set to DIAMETER_SUCCESS."
+> This IE shall be present if Result-Code AVP is set to DIAMETER_SUCCESS.
     present-if Result-Code = DIAMETER_SUCCESS and not request/DER-Flags bit ERP-Re-Authentication
 
 
@@ -2137,7 +2178,12 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"It shall only be included if NBM is authorized for use, the non-3GPP access network was decided to be trusted, the Emergency-Indication bit of the Emergency-Services AVP is not set in the Authentication and Authorization Answer and the Result-Code AVP is set to either: - DIAMETER_SUCCESS or - DIAMETER_MULTI_ROUND_AUTH, and TWAN-S2a-Connectivity-Indicator is set in DEA-Flags."
+> It shall only be included if NBM is authorized for use, the non-3GPP access
+> network was decided to be trusted, the Emergency-Indication bit of the
+> Emergency-Services AVP is not set in the Authentication and Authorization
+> Answer and the Result-Code AVP is set to either: - DIAMETER_SUCCESS or -
+> DIAMETER_MULTI_ROUND_AUTH, and TWAN-S2a-Connectivity-Indicator is set in
+> DEA-Flags.
     requires Result-Code = DIAMETER_SUCCESS or Result-Code = DIAMETER_MULTI_ROUND_AUTH and DEA-Flags bit TWAN-S2a-Connectivity-Indicator
     absent-if Emergency-Services bit Emergency-Indication
 
@@ -2151,7 +2197,11 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"It shall only be included if NBM is authorized for use, the Emergency-Indication bit of the Emergency-Services AVP is not set in the Authentication and Authorization Answer and the Result-Code AVP is set to either: - DIAMETER_SUCCESS or - DIAMETER_MULTI_ROUND_AUTH, and TWAN-S2a-Connectivity-Indicator is set in DEA-Flags."
+> It shall only be included if NBM is authorized for use, the
+> Emergency-Indication bit of the Emergency-Services AVP is not set in the
+> Authentication and Authorization Answer and the Result-Code AVP is set to
+> either: - DIAMETER_SUCCESS or - DIAMETER_MULTI_ROUND_AUTH, and
+> TWAN-S2a-Connectivity-Indicator is set in DEA-Flags.
     requires Result-Code = DIAMETER_SUCCESS or Result-Code = DIAMETER_MULTI_ROUND_AUTH and DEA-Flags bit TWAN-S2a-Connectivity-Indicator
     absent-if Emergency-Services bit Emergency-Indication
 
@@ -2165,7 +2215,11 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"This information element shall only be sent if EPC Access is authorized, the Emergency-Indication bit of the Emergency-Services AVP is not set in the Authentication and Authorization Answer and the Result-Code AVP is set to either: - DIAMETER_SUCCESS or - DIAMETER_MULTI_ROUND_AUTH, and TWAN-S2a-Connectivity-Indicator is set in DEA-Flags."
+> This information element shall only be sent if EPC Access is authorized, the
+> Emergency-Indication bit of the Emergency-Services AVP is not set in the
+> Authentication and Authorization Answer and the Result-Code AVP is set to
+> either: - DIAMETER_SUCCESS or - DIAMETER_MULTI_ROUND_AUTH, and
+> TWAN-S2a-Connectivity-Indicator is set in DEA-Flags.
     requires Result-Code = DIAMETER_SUCCESS or Result-Code = DIAMETER_MULTI_ROUND_AUTH and DEA-Flags bit TWAN-S2a-Connectivity-Indicator
     absent-if Emergency-Services bit Emergency-Indication
 
@@ -2179,7 +2233,10 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"This information element shall only be sent if EPC Access is authorized and if the Result-Code AVP is set to either: - DIAMETER_SUCCESS or - DIAMETER_MULTI_ROUND_AUTH, and TWAN-S2a-Connectivity-Indicator is set in DEA-Flags."
+> This information element shall only be sent if EPC Access is authorized and if
+> the Result-Code AVP is set to either: - DIAMETER_SUCCESS or -
+> DIAMETER_MULTI_ROUND_AUTH, and TWAN-S2a-Connectivity-Indicator is set in
+> DEA-Flags.
     requires Result-Code = DIAMETER_SUCCESS or Result-Code = DIAMETER_MULTI_ROUND_AUTH and DEA-Flags bit TWAN-S2a-Connectivity-Indicator
 
 
@@ -2192,9 +2249,13 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"This information element shall only be sent if the Result-Code AVP is set to either: - DIAMETER_SUCCESS or - DIAMETER_MULTI_ROUND_AUTH, and TWAN-S2a-Connectivity-Indicator is set in DEA-Flags."
+> This information element shall only be sent if the Result-Code AVP is set to
+> either: - DIAMETER_SUCCESS or - DIAMETER_MULTI_ROUND_AUTH, and
+> TWAN-S2a-Connectivity-Indicator is set in DEA-Flags.
     requires Result-Code = DIAMETER_SUCCESS or Result-Code = DIAMETER_MULTI_ROUND_AUTH and DEA-Flags bit TWAN-S2a-Connectivity-Indicator
-"If this IE contains an identity based on IMSI, this IE shall not include the leading digit prepended in front of the IMSI used to differentiate between authentication schemes."
+> If this IE contains an identity based on IMSI, this IE shall not include the
+> leading digit prepended in front of the IMSI used to differentiate between
+> authentication schemes.
     text-only
 
 
@@ -2207,7 +2268,8 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"This information element shall be sent if the Result-Code value is set to DIAMETER_REDIRECT_INDICATION."
+> This information element shall be sent if the Result-Code value is set to
+> DIAMETER_REDIRECT_INDICATION.
     present-if Result-Code = DIAMETER_REDIRECT_INDICATION
 
 
@@ -2220,7 +2282,8 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"It shall be present only if the non-3GPP access network was decided to be trusted, the Result-Code AVP is set to DIAMETER_SUCCESS and ANID is \"HRPD\"."
+> It shall be present only if the non-3GPP access network was decided to be
+> trusted, the Result-Code AVP is set to DIAMETER_SUCCESS and ANID is "HRPD".
     requires Result-Code = DIAMETER_SUCCESS
 
 
@@ -2233,9 +2296,10 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"This AVP shall be included only in the first authentication and authorization response."
+> This AVP shall be included only in the first authentication and authorization
+> response.
     text-only
-"For the STa case, the value \"TRUSTED\" shall be used."
+> For the STa case, the value "TRUSTED" shall be used.
     text-only
 
 
@@ -2248,7 +2312,9 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"This AVP shall be present if MIPv4 FACoA mode is used, the MN-FA authentication extension is supported and the Result-Code AVP is set to DIAMETER_SUCCESS."
+> This AVP shall be present if MIPv4 FACoA mode is used, the MN-FA
+> authentication extension is supported and the Result-Code AVP is set to
+> DIAMETER_SUCCESS.
     text-only
 
 
@@ -2261,7 +2327,7 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"This AVP shall be present if MIP-FA-RK is present"
+> This AVP shall be present if MIP-FA-RK is present
     present-if MIP-FA-RK
 
 
@@ -2274,11 +2340,15 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"This information element shall only be sent if the Result-Code AVP is set to either: - DIAMETER_SUCCESS or - DIAMETER_MULTI_ROUND_AUTH, and TWAN-S2a-Connectivity-Indicator is set in DEA-Flags."
+> This information element shall only be sent if the Result-Code AVP is set to
+> either: - DIAMETER_SUCCESS or - DIAMETER_MULTI_ROUND_AUTH, and
+> TWAN-S2a-Connectivity-Indicator is set in DEA-Flags.
     requires Result-Code = DIAMETER_SUCCESS or Result-Code = DIAMETER_MULTI_ROUND_AUTH and DEA-Flags bit TWAN-S2a-Connectivity-Indicator
-"This AVP shall be included if the subscriber and equipment trace has been activated for the user in the HSS and signalling based activation is used to download the trace activation from the HSS to the non-3GPP access network."
+> This AVP shall be included if the subscriber and equipment trace has been
+> activated for the user in the HSS and signalling based activation is used to
+> download the trace activation from the HSS to the non-3GPP access network.
     text-only
-"Only the Trace-Data AVP shall be included to the Trace-Info AVP"
+> Only the Trace-Data AVP shall be included to the Trace-Info AVP
     members only Trace-Data
 
 
@@ -2291,7 +2361,10 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"This AVP shall contain the MSISDN of the UE and shall be sent if it is available and the non-3GPP access network is trusted and the Result-Code AVP is set to either: - DIAMETER_SUCCESS or - DIAMETER_MULTI_ROUND_AUTH, and TWAN-S2a-Connectivity-Indicator is set in DEA-Flags."
+> This AVP shall contain the MSISDN of the UE and shall be sent if it is
+> available and the non-3GPP access network is trusted and the Result-Code AVP
+> is set to either: - DIAMETER_SUCCESS or - DIAMETER_MULTI_ROUND_AUTH, and
+> TWAN-S2a-Connectivity-Indicator is set in DEA-Flags.
     requires Subscription-Id/Subscription-Id-Type = END_USER_E164
 
 
@@ -2304,10 +2377,15 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"The 3GPP AAA Server shall include this IE if it selects either the SCM or MCM and the Result-Code AVP is set to either: - DIAMETER_SUCCESS or - DIAMETER_MULTI_ROUND_AUTH, and TWAN-S2a-Connectivity-Indicator is set in DEA-Flags."
-"If this IE is not present, the TWAN shall use TSCM."
+> The 3GPP AAA Server shall include this IE if it selects either the SCM or MCM
+> and the Result-Code AVP is set to either: - DIAMETER_SUCCESS or -
+> DIAMETER_MULTI_ROUND_AUTH, and TWAN-S2a-Connectivity-Indicator is set in
+> DEA-Flags.
+>
+> If this IE is not present, the TWAN shall use TSCM.
     text-only
-"When present, this IE shall indicate the selected mode of operation (either SCM or MCM)."
+> When present, this IE shall indicate the selected mode of operation (either
+> SCM or MCM).
     bits only 1 2
     bits at-least-one 1 2
     bits at-most-one 1 2
@@ -2322,9 +2400,13 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"This IE shall contain the requested connectivity parameters received from the UE if the 3GPP AAA Server authorizes the SCM for TWAN and the Result-Code AVP is set to DIAMETER_MULTI_ROUND_AUTH, and TWAN-S2a-Connectivity-Indicator is set in DEA-Flags."
+> This IE shall contain the requested connectivity parameters received from the
+> UE if the 3GPP AAA Server authorizes the SCM for TWAN and the Result-Code AVP
+> is set to DIAMETER_MULTI_ROUND_AUTH, and TWAN-S2a-Connectivity-Indicator is
+> set in DEA-Flags.
     text-only
-"When present, the following information elements shall be included: - attach type (initial attach or handover)"
+> When present, the following information elements shall be included: - attach
+> type (initial attach or handover)
     members at-least-one Connectivity-Flags
     members at-least-one PDN-Type
 
@@ -2338,7 +2420,8 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"This IE shall be present if the Result-Code AVP is set to DIAMETER_SUCCESS and the selected TWAN Connection Mode is MCM."
+> This IE shall be present if the Result-Code AVP is set to DIAMETER_SUCCESS and
+> the selected TWAN Connection Mode is MCM.
     present-if Result-Code = DIAMETER_SUCCESS and TWAN-Connection-Mode bit MC-MODE
 
 
@@ -2351,9 +2434,11 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"For a trusted WLAN access, the 3GPP AAA Server shall include this IE if the user's Mobile Equipment Identity is available."
+> For a trusted WLAN access, the 3GPP AAA Server shall include this IE if the
+> user's Mobile Equipment Identity is available.
     text-only
-"When present, this grouped AVP shall contain the IMEI AVP and, if available, the Software Version AVP."
+> When present, this grouped AVP shall contain the IMEI AVP and, if available,
+> the Software Version AVP.
     members at-least-one IMEI
 
 
@@ -2366,7 +2451,8 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"it shall include this IE and set the Emergency-Indication bit when the UE indicates an Emergency Attach in EAP-AKA' signalling."
+> it shall include this IE and set the Emergency-Indication bit when the UE
+> indicates an Emergency Attach in EAP-AKA' signalling.
     text-only
 
 
@@ -2379,7 +2465,11 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"It shall be present for a non-roaming authenticated user, if this information was received from the HSS, the TWAN indicated support of IMS Emergency sessions and the Result-Code AVP is set to either: - DIAMETER_SUCCESS or - DIAMETER_MULTI_ROUND_AUTH and TWAN-S2a-Connectivity-Indicator is set in DEA-Flags."
+> It shall be present for a non-roaming authenticated user, if this information
+> was received from the HSS, the TWAN indicated support of IMS Emergency
+> sessions and the Result-Code AVP is set to either: - DIAMETER_SUCCESS or -
+> DIAMETER_MULTI_ROUND_AUTH and TWAN-S2a-Connectivity-Indicator is set in
+> DEA-Flags.
     text-only
 
 
@@ -2392,7 +2482,10 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"If the 3GPP AAA Server supports ERP, this IE shall be present if the Result-Code AVP is set to DIAMETER_SUCCESS, the domain-specific re-authentication key was requested and the use of ERP is authorized for this user (see clause 8.2.3.27)."
+> If the 3GPP AAA Server supports ERP, this IE shall be present if the
+> Result-Code AVP is set to DIAMETER_SUCCESS, the domain-specific
+> re-authentication key was requested and the use of ERP is authorized for this
+> user (see clause 8.2.3.27).
     text-only
 
 
@@ -2405,7 +2498,7 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"This IE shall be present if the ERP Keying Material is present."
+> This IE shall be present if the ERP Keying Material is present.
     present-if Key and EAP-Master-Session-Key
 
 
@@ -2418,7 +2511,8 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"This IE shall be present if this information is available in the user subscription."
+> This IE shall be present if this information is available in the user
+> subscription.
     text-only
 
 
@@ -2431,7 +2525,8 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"Based on operator policy, this information element shall be sent to the non-3GPP WLAN access if the UE has an MPS subscription in the HSS."
+> Based on operator policy, this information element shall be sent to the
+> non-3GPP WLAN access if the UE has an MPS subscription in the HSS.
     text-only
 
 
@@ -2444,7 +2539,7 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/1
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"AUTHORIZE_AUTHENTICATE shall be used in this case."
+> AUTHORIZE_AUTHENTICATE shall be used in this case.
     range 3
 
 
@@ -2457,7 +2552,7 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"It shall contain the value AUTHORIZE_AUTHENTICATE."
+> It shall contain the value AUTHORIZE_AUTHENTICATE.
     range 3
 
 
@@ -2470,7 +2565,9 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"This IE shall not be included if the UE has been authenticated and the 3GPP AAA Server authorizes the SCM for EPC access for the UE and the Result-Code AVP is set to DIAMETER_MULTI_ROUND_AUTH."
+> This IE shall not be included if the UE has been authenticated and the 3GPP
+> AAA Server authorizes the SCM for EPC access for the UE and the Result-Code
+> AVP is set to DIAMETER_MULTI_ROUND_AUTH.
     absent-if Result-Code = DIAMETER_MULTI_ROUND_AUTH and DEA-Flags bit TWAN-S2a-Connectivity-Indicator
 
 
@@ -2484,7 +2581,7 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"This IE shall be present if Result-Code AVP is set to DIAMETER_SUCCESS."
+> This IE shall be present if Result-Code AVP is set to DIAMETER_SUCCESS.
     present-if Result-Code = DIAMETER_SUCCESS and not request/DER-Flags bit ERP-Re-Authentication
 
 
@@ -2497,7 +2594,12 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"It shall only be included if NBM is authorized for use, the non-3GPP access network was decided to be trusted, the Emergency-Indication bit of the Emergency-Services AVP is not set in the Authentication and Authorization Answer and the Result-Code AVP is set to either: - DIAMETER_SUCCESS or - DIAMETER_MULTI_ROUND_AUTH, and TWAN-S2a-Connectivity-Indicator is set in DEA-Flags."
+> It shall only be included if NBM is authorized for use, the non-3GPP access
+> network was decided to be trusted, the Emergency-Indication bit of the
+> Emergency-Services AVP is not set in the Authentication and Authorization
+> Answer and the Result-Code AVP is set to either: - DIAMETER_SUCCESS or -
+> DIAMETER_MULTI_ROUND_AUTH, and TWAN-S2a-Connectivity-Indicator is set in
+> DEA-Flags.
     requires Result-Code = DIAMETER_SUCCESS or Result-Code = DIAMETER_MULTI_ROUND_AUTH and DEA-Flags bit TWAN-S2a-Connectivity-Indicator
     absent-if Emergency-Services bit Emergency-Indication
 
@@ -2511,7 +2613,11 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"It shall only be included if NBM is authorized for use, the Emergency-Indication bit of the Emergency-Services AVP is not set in the Authentication and Authorization Answer and the Result-Code AVP is set to either: - DIAMETER_SUCCESS or - DIAMETER_MULTI_ROUND_AUTH, and TWAN-S2a-Connectivity-Indicator is set in DEA-Flags."
+> It shall only be included if NBM is authorized for use, the
+> Emergency-Indication bit of the Emergency-Services AVP is not set in the
+> Authentication and Authorization Answer and the Result-Code AVP is set to
+> either: - DIAMETER_SUCCESS or - DIAMETER_MULTI_ROUND_AUTH, and
+> TWAN-S2a-Connectivity-Indicator is set in DEA-Flags.
     requires Result-Code = DIAMETER_SUCCESS or Result-Code = DIAMETER_MULTI_ROUND_AUTH and DEA-Flags bit TWAN-S2a-Connectivity-Indicator
     absent-if Emergency-Services bit Emergency-Indication
 
@@ -2525,7 +2631,11 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"This information element shall only be sent if EPC Access is authorized, the Emergency-Indication bit of the Emergency-Services AVP is not set in the Authentication and Authorization Answer and the Result-Code AVP is set to either: - DIAMETER_SUCCESS or - DIAMETER_MULTI_ROUND_AUTH, and TWAN-S2a-Connectivity-Indicator is set in DEA-Flags."
+> This information element shall only be sent if EPC Access is authorized, the
+> Emergency-Indication bit of the Emergency-Services AVP is not set in the
+> Authentication and Authorization Answer and the Result-Code AVP is set to
+> either: - DIAMETER_SUCCESS or - DIAMETER_MULTI_ROUND_AUTH, and
+> TWAN-S2a-Connectivity-Indicator is set in DEA-Flags.
     requires Result-Code = DIAMETER_SUCCESS or Result-Code = DIAMETER_MULTI_ROUND_AUTH and DEA-Flags bit TWAN-S2a-Connectivity-Indicator
     absent-if Emergency-Services bit Emergency-Indication
 
@@ -2539,7 +2649,10 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"This information element shall only be sent if EPC Access is authorized and if the Result-Code AVP is set to either: - DIAMETER_SUCCESS or - DIAMETER_MULTI_ROUND_AUTH, and TWAN-S2a-Connectivity-Indicator is set in DEA-Flags."
+> This information element shall only be sent if EPC Access is authorized and if
+> the Result-Code AVP is set to either: - DIAMETER_SUCCESS or -
+> DIAMETER_MULTI_ROUND_AUTH, and TWAN-S2a-Connectivity-Indicator is set in
+> DEA-Flags.
     requires Result-Code = DIAMETER_SUCCESS or Result-Code = DIAMETER_MULTI_ROUND_AUTH and DEA-Flags bit TWAN-S2a-Connectivity-Indicator
 
 
@@ -2552,7 +2665,9 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"This information element shall only be sent if the Result-Code AVP is set to either: - DIAMETER_SUCCESS or - DIAMETER_MULTI_ROUND_AUTH, and TWAN-S2a-Connectivity-Indicator is set in DEA-Flags."
+> This information element shall only be sent if the Result-Code AVP is set to
+> either: - DIAMETER_SUCCESS or - DIAMETER_MULTI_ROUND_AUTH, and
+> TWAN-S2a-Connectivity-Indicator is set in DEA-Flags.
     requires Result-Code = DIAMETER_SUCCESS or Result-Code = DIAMETER_MULTI_ROUND_AUTH and DEA-Flags bit TWAN-S2a-Connectivity-Indicator
 
 
@@ -2565,7 +2680,8 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"This information element shall be sent if the Result-Code value is set to DIAMETER_REDIRECT_INDICATION."
+> This information element shall be sent if the Result-Code value is set to
+> DIAMETER_REDIRECT_INDICATION.
     present-if Result-Code = DIAMETER_REDIRECT_INDICATION
 
 
@@ -2578,7 +2694,7 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"This AVP shall be present if MIP-FA-RK is present"
+> This AVP shall be present if MIP-FA-RK is present
     present-if MIP-FA-RK
 
 
@@ -2591,9 +2707,11 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"This information element shall only be sent if the Result-Code AVP is set to either: - DIAMETER_SUCCESS or - DIAMETER_MULTI_ROUND_AUTH, and TWAN-S2a-Connectivity-Indicator is set in DEA-Flags."
+> This information element shall only be sent if the Result-Code AVP is set to
+> either: - DIAMETER_SUCCESS or - DIAMETER_MULTI_ROUND_AUTH, and
+> TWAN-S2a-Connectivity-Indicator is set in DEA-Flags.
     requires Result-Code = DIAMETER_SUCCESS or Result-Code = DIAMETER_MULTI_ROUND_AUTH and DEA-Flags bit TWAN-S2a-Connectivity-Indicator
-"Only the Trace-Data AVP shall be included to the Trace-Info AVP"
+> Only the Trace-Data AVP shall be included to the Trace-Info AVP
     members only Trace-Data
 
 
@@ -2606,7 +2724,10 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"This AVP shall contain the MSISDN of the UE and shall be sent if it is available and the non-3GPP access network is trusted and the Result-Code AVP is set to either: - DIAMETER_SUCCESS or - DIAMETER_MULTI_ROUND_AUTH, and TWAN-S2a-Connectivity-Indicator is set in DEA-Flags."
+> This AVP shall contain the MSISDN of the UE and shall be sent if it is
+> available and the non-3GPP access network is trusted and the Result-Code AVP
+> is set to either: - DIAMETER_SUCCESS or - DIAMETER_MULTI_ROUND_AUTH, and
+> TWAN-S2a-Connectivity-Indicator is set in DEA-Flags.
     requires Subscription-Id/Subscription-Id-Type = END_USER_E164
 
 
@@ -2619,7 +2740,8 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"When present, this IE shall indicate the selected mode of operation (either SCM or MCM)."
+> When present, this IE shall indicate the selected mode of operation (either
+> SCM or MCM).
     bits only 1 2
     bits at-least-one 1 2
     bits at-most-one 1 2
@@ -2634,7 +2756,8 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"When present, the following information elements shall be included: - attach type (initial attach or handover)"
+> When present, the following information elements shall be included: - attach
+> type (initial attach or handover)
     members at-least-one Connectivity-Flags
     members at-least-one PDN-Type
 
@@ -2648,7 +2771,8 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"This IE shall be present if the Result-Code AVP is set to DIAMETER_SUCCESS and the selected TWAN Connection Mode is MCM."
+> This IE shall be present if the Result-Code AVP is set to DIAMETER_SUCCESS and
+> the selected TWAN Connection Mode is MCM.
     present-if Result-Code = DIAMETER_SUCCESS and TWAN-Connection-Mode bit MC-MODE
 
 
@@ -2661,7 +2785,8 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"When present, this grouped AVP shall contain the IMEI AVP and, if available, the Software Version AVP."
+> When present, this grouped AVP shall contain the IMEI AVP and, if available,
+> the Software Version AVP.
     members at-least-one IMEI
 
 
@@ -2674,7 +2799,7 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
-"This IE shall be present if the ERP Keying Material is present."
+> This IE shall be present if the ERP Keying Material is present.
     present-if Key and EAP-Master-Session-Key
 
 
@@ -2832,7 +2957,7 @@ MSISDN                          Subscription-Id                            C ;; 
 ; Table: 5.1.2.3.1/3
 ; Page: 51
 ; Versions: 18.6.0..19.2.0
-"In this case, it shall have the value: AUTHORIZE_ONLY"
+> In this case, it shall have the value: AUTHORIZE_ONLY
     range 2
 
 
@@ -2844,9 +2969,11 @@ MSISDN                          Subscription-Id                            C ;; 
 ; Table: 5.1.2.3.1/3
 ; Page: 51
 ; Versions: 18.6.0..19.2.0
-"This AVP shall be included only if optimized idle mode mobility from E-UTRAN to HRPD access is executed."
+> This AVP shall be included only if optimized idle mode mobility from E-UTRAN
+> to HRPD access is executed.
     text-only
-"When included, the PMIP_SUPPORTED and the OPTIMIZED_IDLE_MODE_MOBILITY flags shall be set."
+> When included, the PMIP_SUPPORTED and the OPTIMIZED_IDLE_MODE_MOBILITY flags
+> shall be set.
     bits set 40 45
 
 
@@ -2858,7 +2985,8 @@ MSISDN                          Subscription-Id                            C ;; 
 ; Table: 5.1.2.3.1/3
 ; Page: 51
 ; Versions: 18.6.0..19.2.0
-"Based on operator policy, this information element shall be sent to the 3GPP AAA Server if the UE has access priority"
+> Based on operator policy, this information element shall be sent to the 3GPP
+> AAA Server if the UE has access priority
     text-only
 
 
@@ -2870,7 +2998,7 @@ MSISDN                          Subscription-Id                            C ;; 
 ; Table: 5.1.2.3.1/4
 ; Page: 51
 ; Versions: 18.6.0..19.2.0
-"It shall contain the value AUTHORIZE_ONLY."
+> It shall contain the value AUTHORIZE_ONLY.
     range 2
 
 
@@ -2882,7 +3010,9 @@ MSISDN                          Subscription-Id                            C ;; 
 ; Table: 5.1.2.3.1/4
 ; Page: 51
 ; Versions: 18.6.0..19.2.0
-"It shall only be included if NBM is authorized for use, the Emergency-Indication AVP was not present in the initial Authentication and Authorization Answer and the Result-Code AVP is set to DIAMETER_SUCCESS."
+> It shall only be included if NBM is authorized for use, the
+> Emergency-Indication AVP was not present in the initial Authentication and
+> Authorization Answer and the Result-Code AVP is set to DIAMETER_SUCCESS.
     requires Result-Code = DIAMETER_SUCCESS
 
 
@@ -2894,7 +3024,10 @@ MSISDN                          Subscription-Id                            C ;; 
 ; Table: 5.1.2.3.1/4
 ; Page: 51
 ; Versions: 18.6.0..19.2.0
-"It shall only be included if NBM is authorized for use, the Emergency-Indication bit of the Emergency-Services AVP was not set in the initial Authentication and Authorization Answer and the Result-Code AVP is set to DIAMETER_SUCCESS."
+> It shall only be included if NBM is authorized for use, the
+> Emergency-Indication bit of the Emergency-Services AVP was not set in the
+> initial Authentication and Authorization Answer and the Result-Code AVP is set
+> to DIAMETER_SUCCESS.
     requires Result-Code = DIAMETER_SUCCESS
 
 
@@ -2906,7 +3039,9 @@ MSISDN                          Subscription-Id                            C ;; 
 ; Table: 5.1.2.3.1/4
 ; Page: 51
 ; Versions: 18.6.0..19.2.0
-"This information element shall only be sent if the Emergency-Indication bit of the Emergency-Services AVP was not set in the initial Authentication and Authorization Answer and the Result-Code AVP is set to DIAMETER_SUCCESS."
+> This information element shall only be sent if the Emergency-Indication bit of
+> the Emergency-Services AVP was not set in the initial Authentication and
+> Authorization Answer and the Result-Code AVP is set to DIAMETER_SUCCESS.
     requires Result-Code = DIAMETER_SUCCESS
 
 
@@ -2916,7 +3051,8 @@ MSISDN                          Subscription-Id                            C ;; 
 ; Table: 5.1.2.3.1/4
 ; Page: 51
 ; Versions: 18.6.0..19.2.0
-"It shall be present if the Result-Code AVP is set to DIAMETER_SUCCESS and ANID is \"HRPD\"."
+> It shall be present if the Result-Code AVP is set to DIAMETER_SUCCESS and ANID
+> is "HRPD".
     text-only
 
 
@@ -2929,9 +3065,12 @@ MSISDN                          Subscription-Id                            C ;; 
 ; Table: 5.1.2.3.1/4
 ; Page: 51
 ; Versions: 18.6.0..19.2.0
-"This information element shall only be sent if it has been received in the corresponding authorization request and the Result-Code AVP is set to DIAMETER_SUCCESS."
+> This information element shall only be sent if it has been received in the
+> corresponding authorization request and the Result-Code AVP is set to
+> DIAMETER_SUCCESS.
     requires request/MIP6-Feature-Vector and Result-Code = DIAMETER_SUCCESS
-"When included, the PMIP_SUPPORTED and the OPTIMIZED_IDLE_MODE_MOBILITY flags shall be set."
+> When included, the PMIP_SUPPORTED and the OPTIMIZED_IDLE_MODE_MOBILITY flags
+> shall be set.
     bits set 40 45
 
 
@@ -2943,9 +3082,12 @@ MSISDN                          Subscription-Id                            C ;; 
 ; Table: 5.1.2.3.1/4
 ; Page: 51
 ; Versions: 18.6.0..19.2.0
-"This AVP shall be included if the subscriber and equipment trace has been activated for the user in the HSS and signalling based activation is used to download the trace activation from the HSS to the trusted non-3GPP access network."
+> This AVP shall be included if the subscriber and equipment trace has been
+> activated for the user in the HSS and signalling based activation is used to
+> download the trace activation from the HSS to the trusted non-3GPP access
+> network.
     text-only
-"Only the Trace-Data AVP shall be included to the Trace-Info AVP"
+> Only the Trace-Data AVP shall be included to the Trace-Info AVP
     members only Trace-Data
 
 
@@ -2957,7 +3099,8 @@ MSISDN                          Subscription-Id                            C ;; 
 ; Table: 5.1.2.3.1/4
 ; Page: 51
 ; Versions: 18.6.0..19.2.0
-"This AVP shall contain the MSISDN of the UE and shall be sent if it is available and the Result-Code AVP is set to DIAMETER_SUCCESS."
+> This AVP shall contain the MSISDN of the UE and shall be sent if it is
+> available and the Result-Code AVP is set to DIAMETER_SUCCESS.
     requires Subscription-Id/Subscription-Id-Type = END_USER_E164
 
 
@@ -2969,7 +3112,9 @@ MSISDN                          Subscription-Id                            C ;; 
 ; Table: 5.1.2.3.1/4
 ; Page: 51
 ; Versions: 18.6.0..19.2.0
-"It shall be present for a non-roaming authenticated user, if this information was received from the HSS, the TWAN indicated support of IMS Emergency Sessions and the Result-Code AVP is set to DIAMETER_SUCCESS."
+> It shall be present for a non-roaming authenticated user, if this information
+> was received from the HSS, the TWAN indicated support of IMS Emergency
+> Sessions and the Result-Code AVP is set to DIAMETER_SUCCESS.
     text-only
 
 
@@ -2981,7 +3126,8 @@ MSISDN                          Subscription-Id                            C ;; 
 ; Table: 5.1.2.3.1/4
 ; Page: 51
 ; Versions: 18.6.0..19.2.0
-"This IE shall be present if this information is available in the user subscription."
+> This IE shall be present if this information is available in the user
+> subscription.
     text-only
 
 
@@ -2993,7 +3139,8 @@ MSISDN                          Subscription-Id                            C ;; 
 ; Table: 5.1.2.3.1/4
 ; Page: 51
 ; Versions: 18.6.0..19.2.0
-"Based on operator policy, this information element shall be sent to the non-3GPP WLAN access if the UE has an MPS subscription in the HSS."
+> Based on operator policy, this information element shall be sent to the
+> non-3GPP WLAN access if the UE has an MPS subscription in the HSS.
     text-only
 
 
@@ -3006,7 +3153,8 @@ MSISDN                          Subscription-Id                            C ;; 
 ; Table: 5.1.2.3.1/5
 ; Page: 51
 ; Versions: 18.6.0..19.2.0
-"Based on operator policy, this information element shall be sent to the 3GPP AAA Server if the UE has access priority"
+> Based on operator policy, this information element shall be sent to the 3GPP
+> AAA Server if the UE has access priority
     text-only
 
 
@@ -3020,7 +3168,7 @@ MSISDN                          Subscription-Id                            C ;; 
 ; Table: 5.1.2.3.1/6
 ; Page: 51
 ; Versions: 18.6.0..19.2.0
-"This IE shall be sent if Result-Code AVP is set to DIAMETER_SUCCESS."
+> This IE shall be sent if Result-Code AVP is set to DIAMETER_SUCCESS.
     present-if Result-Code = DIAMETER_SUCCESS and not request/DER-Flags bit ERP-Re-Authentication
 
 
@@ -3033,7 +3181,10 @@ MSISDN                          Subscription-Id                            C ;; 
 ; Table: 5.1.2.3.1/6
 ; Page: 51
 ; Versions: 18.6.0..19.2.0
-"It shall only be included if NBM is authorized for use, the Emergency-Indication bit of the Emergency-Services AVP was not set in the initial Authentication and Authorization Answer and the Result-Code AVP is set to DIAMETER_SUCCESS."
+> It shall only be included if NBM is authorized for use, the
+> Emergency-Indication bit of the Emergency-Services AVP was not set in the
+> initial Authentication and Authorization Answer and the Result-Code AVP is set
+> to DIAMETER_SUCCESS.
     text-only
 
 
@@ -3046,7 +3197,10 @@ MSISDN                          Subscription-Id                            C ;; 
 ; Table: 5.1.2.3.1/6
 ; Page: 51
 ; Versions: 18.6.0..19.2.0
-"It shall only be included if NBM is authorized for use, the Emergency-Indication bit of the Emergency-Services AVP was not set in the initial Authentication and Authorization Answer and the Result-Code AVP is set to DIAMETER_SUCCESS."
+> It shall only be included if NBM is authorized for use, the
+> Emergency-Indication bit of the Emergency-Services AVP was not set in the
+> initial Authentication and Authorization Answer and the Result-Code AVP is set
+> to DIAMETER_SUCCESS.
     text-only
 
 
@@ -3059,7 +3213,10 @@ MSISDN                          Subscription-Id                            C ;; 
 ; Table: 5.1.2.3.1/6
 ; Page: 51
 ; Versions: 18.6.0..19.2.0
-"This information element shall only be sent if the non-3GPP access network was decided to be trusted, the Emergency-Indication bit of the Emergency-Services AVP was not set in the initial Authentication and Authorization Answer and the Result-Code AVP is set to DIAMETER_SUCCESS."
+> This information element shall only be sent if the non-3GPP access network was
+> decided to be trusted, the Emergency-Indication bit of the Emergency-Services
+> AVP was not set in the initial Authentication and Authorization Answer and the
+> Result-Code AVP is set to DIAMETER_SUCCESS.
     text-only
 
 
@@ -3072,7 +3229,8 @@ MSISDN                          Subscription-Id                            C ;; 
 ; Table: 5.1.2.3.1/6
 ; Page: 51
 ; Versions: 18.6.0..19.2.0
-"It shall be present only if the non-3GPP access network was decided to be trusted, the Result-Code AVP is set to DIAMETER_SUCCESS and ANID is \"HRPD\"."
+> It shall be present only if the non-3GPP access network was decided to be
+> trusted, the Result-Code AVP is set to DIAMETER_SUCCESS and ANID is "HRPD".
     requires Result-Code = DIAMETER_SUCCESS
 
 
@@ -3085,7 +3243,8 @@ MSISDN                          Subscription-Id                            C ;; 
 ; Table: 5.1.2.3.1/6
 ; Page: 51
 ; Versions: 18.6.0..19.2.0
-"This AVP shall be present if MIPv4 is used, MN-FA authentication extension is supported and the Result-Code AVP is set to DIAMETER_SUCCESS."
+> This AVP shall be present if MIPv4 is used, MN-FA authentication extension is
+> supported and the Result-Code AVP is set to DIAMETER_SUCCESS.
     text-only
 
 
@@ -3098,7 +3257,7 @@ MSISDN                          Subscription-Id                            C ;; 
 ; Table: 5.1.2.3.1/6
 ; Page: 51
 ; Versions: 18.6.0..19.2.0
-"This AVP shall be present if MIP-FA-RK is present"
+> This AVP shall be present if MIP-FA-RK is present
     present-if MIP-FA-RK
 
 
@@ -3111,9 +3270,12 @@ MSISDN                          Subscription-Id                            C ;; 
 ; Table: 5.1.2.3.1/6
 ; Page: 51
 ; Versions: 18.6.0..19.2.0
-"This AVP shall be included if the subscriber and equipment trace has been activated for the user in the HSS and signalling based activation is used to download the trace activation from the HSS to the trusted non-3GPP access network."
+> This AVP shall be included if the subscriber and equipment trace has been
+> activated for the user in the HSS and signalling based activation is used to
+> download the trace activation from the HSS to the trusted non-3GPP access
+> network.
     text-only
-"Only the Trace-Data AVP shall be included to the Trace-Info AVP"
+> Only the Trace-Data AVP shall be included to the Trace-Info AVP
     members only Trace-Data
 
 
@@ -3126,7 +3288,8 @@ MSISDN                          Subscription-Id                            C ;; 
 ; Table: 5.1.2.3.1/6
 ; Page: 51
 ; Versions: 18.6.0..19.2.0
-"This AVP shall contain the MSISDN of the UE and shall be sent if it is available and the Result-Code AVP is set to DIAMETER_SUCCESS."
+> This AVP shall contain the MSISDN of the UE and shall be sent if it is
+> available and the Result-Code AVP is set to DIAMETER_SUCCESS.
     requires Subscription-Id/Subscription-Id-Type = END_USER_E164
 
 
@@ -3139,7 +3302,8 @@ MSISDN                          Subscription-Id                            C ;; 
 ; Table: 5.1.2.3.1/6
 ; Page: 51
 ; Versions: 18.6.0..19.2.0
-"This IE shall be present if the Result-Code AVP is set to DIAMETER_SUCCESS and the TWAN Connection Mode previously selected is MCM."
+> This IE shall be present if the Result-Code AVP is set to DIAMETER_SUCCESS and
+> the TWAN Connection Mode previously selected is MCM.
     text-only
 
 
@@ -3152,7 +3316,9 @@ MSISDN                          Subscription-Id                            C ;; 
 ; Table: 5.1.2.3.1/6
 ; Page: 51
 ; Versions: 18.6.0..19.2.0
-"It shall be present for a non-roaming authenticated user, if this information was received from the HSS, the TWAN indicated support of IMS Emergency Sessions and the Result-Code AVP is set to DIAMETER_SUCCESS."
+> It shall be present for a non-roaming authenticated user, if this information
+> was received from the HSS, the TWAN indicated support of IMS Emergency
+> Sessions and the Result-Code AVP is set to DIAMETER_SUCCESS.
     text-only
 
 
@@ -3165,7 +3331,8 @@ MSISDN                          Subscription-Id                            C ;; 
 ; Table: 5.1.2.3.1/6
 ; Page: 51
 ; Versions: 18.6.0..19.2.0
-"This IE shall be present if this information is available in the user subscription."
+> This IE shall be present if this information is available in the user
+> subscription.
     text-only
 
 
@@ -3178,7 +3345,8 @@ MSISDN                          Subscription-Id                            C ;; 
 ; Table: 5.1.2.3.1/6
 ; Page: 51
 ; Versions: 18.6.0..19.2.0
-"Based on operator policy, this information element shall be sent to the non-3GPP access network if the UE has an MPS subscription in the HSS."
+> Based on operator policy, this information element shall be sent to the
+> non-3GPP access network if the UE has an MPS subscription in the HSS.
     text-only
 
 
@@ -3240,7 +3408,7 @@ EAP-Finish                      "EAP payload"                              O
 ; Table: 5.1.2.5.1/2
 ; Page: 64
 ; Versions: 18.6.0..19.2.0
-"This IE shall be present if the ERP re-authentication is successful."
+> This IE shall be present if the ERP re-authentication is successful.
     present-if Result-Code = DIAMETER_SUCCESS and request/DER-Flags bit ERP-Re-Authentication
 
 
@@ -3262,7 +3430,8 @@ GTPv2_SUPPORTED              = 46
 ; Section: 5.2.3.5
 ; Page: 74
 ; Versions: 18.6.0..19.2.0
-"The contents of the Service-Selection AVP shall be formatted as a character string composed of one or more labels separated by dots (\".\")."
+> The contents of the Service-Selection AVP shall be formatted as a character
+> string composed of one or more labels separated by dots (".").
     encoding labels
 
 
@@ -3271,7 +3440,8 @@ GTPv2_SUPPORTED              = 46
 ; Section: 5.2.3.7
 ; Page: 75
 ; Versions: 18.6.0..19.2.0
-"The ANID AVP is of type UTF8String; this AVP contains the Access Network Identity; see"
+> The ANID AVP is of type UTF8String; this AVP contains the Access Network
+> Identity; see
     encoding element TS24.302 8.1.1 "Access Network Identity"
 
 
@@ -3291,7 +3461,8 @@ AN-Trusted ::= < Enumerated AVP header: 1503 10415 >
 ; Section: 5.2.3.10
 ; Page: 75
 ; Versions: 18.6.0..19.2.0
-"For this release, the Feature-List-ID AVP value shall be set to 1 for the STa/SWa application."
+> For this release, the Feature-List-ID AVP value shall be set to 1 for the
+> STa/SWa application.
     values 1 if Vendor-Id = 10415
 
 
@@ -3300,7 +3471,9 @@ AN-Trusted ::= < Enumerated AVP header: 1503 10415 >
 ; Section: 5.2.3.12
 ; Page: 75
 ; Versions: 18.6.0..19.2.0
-"The MIP-FA-RK AVP is of type OctetString; this AVP contains the FA-RK used to calculate the security parameters needed for the MN-FA authentication extension as defined by"
+> The MIP-FA-RK AVP is of type OctetString; this AVP contains the FA-RK used to
+> calculate the security parameters needed for the MN-FA authentication
+> extension as defined by
     encoding element TS33.402 9.2.1.2.2 "FA-RK"
 
 
@@ -3309,7 +3482,8 @@ AN-Trusted ::= < Enumerated AVP header: 1503 10415 >
 ; Section: 5.2.3.13
 ; Page: 75
 ; Versions: 18.6.0..19.2.0
-"The MIP-FA-RK-SPI AVP is of type Unsigned32; this AVP contains the security index used in identifying the security context for the FA-RK as defined by"
+> The MIP-FA-RK-SPI AVP is of type Unsigned32; this AVP contains the security
+> index used in identifying the security context for the FA-RK as defined by
     encoding element TS33.402 9.2.1.2.2 "FA-RK-SPI"
 
 
@@ -3318,7 +3492,9 @@ AN-Trusted ::= < Enumerated AVP header: 1503 10415 >
 ; Section: 5.2.3.14
 ; Page: 75
 ; Versions: 18.6.0..19.2.0
-"The Full-Network-Name AVP is of type OctetString; this AVP shall contain the Full Network Name and be encoded as the Full name value field of the AT_FULL_NAME_FOR_NETWORK attribute specified in clause 8.2.5.1"
+> The Full-Network-Name AVP is of type OctetString; this AVP shall contain the
+> Full Network Name and be encoded as the Full name value field of the
+> AT_FULL_NAME_FOR_NETWORK attribute specified in clause 8.2.5.1
     encoding element TS24.302 8.2.5.1 "Full name value"
 
 
@@ -3327,7 +3503,9 @@ AN-Trusted ::= < Enumerated AVP header: 1503 10415 >
 ; Section: 5.2.3.15
 ; Page: 75
 ; Versions: 18.6.0..19.2.0
-"The Short-Network-Name AVP is of type OctetString; this AVP shall contain the Short Network Name and be encoded as the Short name value field of the AT_SHORT_NAME_FOR_NETWORK attribute specified in clause 8.2.5.2"
+> The Short-Network-Name AVP is of type OctetString; this AVP shall contain the
+> Short Network Name and be encoded as the Short name value field of the
+> AT_SHORT_NAME_FOR_NETWORK attribute specified in clause 8.2.5.2
     encoding element TS24.302 8.2.5.2 "Short name value"
 
 
@@ -3370,7 +3548,8 @@ ERP-Re-Authentication           = 6
 ; Table: 5.2.3.20/1
 ; Page: 76
 ; Versions: 18.6.0..19.2.0
-"NOTE: Bits not defined in this table shall be cleared by the sender and discarded by the receiver of the command."
+> NOTE: Bits not defined in this table shall be cleared by the sender and
+> discarded by the receiver of the command.
     bits only 0 1 2 3 4 5 6
 
 
@@ -3391,7 +3570,8 @@ IMEI-Check-Request-In-VPLMN     = 2
 ; Table: 5.2.3.21/1
 ; Page: 77
 ; Versions: 18.6.0..19.2.0
-"NOTE: Bits not defined in this table shall be cleared by the sender and discarded by the recever of the command."
+> NOTE: Bits not defined in this table shall be cleared by the sender and
+> discarded by the recever of the command.
     bits only 0 1 2
 
 
@@ -3400,7 +3580,7 @@ IMEI-Check-Request-In-VPLMN     = 2
 ; Section: 5.2.3.22
 ; Page: 78
 ; Versions: 18.6.0..19.2.0
-"It shall contain a string of 1 to 32 octets."
+> It shall contain a string of 1 to 32 octets.
     length 1..32 octets
 
 
@@ -3409,7 +3589,11 @@ IMEI-Check-Request-In-VPLMN     = 2
 ; Section: 5.2.3.23
 ; Page: 78
 ; Versions: 18.6.0..19.2.0
-"The HESSID AVP is of type UTF8String and it shall contain a 6-octet MAC address that identifies the Homogenous Extended Service Set (see IEEE Std 802.11-2012 [40]). It shall be encoded in upper-case ASCII characters with the octet values separated by dash characters. It shall contain a string of 17 octets."
+> The HESSID AVP is of type UTF8String and it shall contain a 6-octet MAC
+> address that identifies the Homogenous Extended Service Set (see IEEE Std
+> 802.11-2012 [40]). It shall be encoded in upper-case ASCII characters with the
+> octet values separated by dash characters. It shall contain a string of 17
+> octets.
     encoding mac-address
     length 17 octets
 
@@ -3433,8 +3617,13 @@ Access-Network-Info ::= < AVP header: 1526 10415 >
 ; Section: 5.2.3.24
 ; Page: 78
 ; Versions: 18.6.0..19.2.0
-"For a Trusted WLAN, it shall contain the SSID of the WLAN and, unless otherwise determined by the TWAN operator's policies, it shall contain at least one of the following elements:"
-"For an untrusted WLAN, it shall contain the same information as specified above for a trusted WLAN, where the operator name indicates the WLAN operator name."
+> For a Trusted WLAN, it shall contain the SSID of the WLAN and, unless
+> otherwise determined by the TWAN operator's policies, it shall contain at
+> least one of the following elements:
+>
+> For an untrusted WLAN, it shall contain the same information as specified
+> above for a trusted WLAN, where the operator name indicates the WLAN operator
+> name.
     members at-least-one SSID
 
 
@@ -3444,7 +3633,9 @@ Access-Network-Info ::= < AVP header: 1526 10415 >
 ; Section: 5.2.3.24
 ; Page: 78
 ; Versions: 18.6.0..19.2.0
-"The Location-Data and Location-Information AVPs are defined in IETF RFC 5580 [46]; the content of Location-Information shall indicate that the encoding follows a civic location profile, by setting the \"Code\" field to 0."
+> The Location-Data and Location-Information AVPs are defined in IETF RFC 5580
+> [46]; the content of Location-Information shall indicate that the encoding
+> follows a civic location profile, by setting the "Code" field to 0.
     encoding element TS29.273 5.2.3.24 "Location-Information"
 
 
@@ -3453,7 +3644,8 @@ Access-Network-Info ::= < AVP header: 1526 10415 >
 ; Section: 5.2.3.24
 ; Page: 78
 ; Versions: 18.6.0..19.2.0
-"The Location-Data and Location-Information AVPs are defined in IETF RFC 5580 [46]"
+> The Location-Data and Location-Information AVPs are defined in IETF RFC 5580
+> [46]
     encoding element RFC5580 4.2 "Location-Information"
 
 
@@ -3462,7 +3654,8 @@ Access-Network-Info ::= < AVP header: 1526 10415 >
 ; Section: 5.2.3.24
 ; Page: 78
 ; Versions: 18.6.0..19.2.0
-"The Location-Data and Location-Information AVPs are defined in IETF RFC 5580 [46]"
+> The Location-Data and Location-Information AVPs are defined in IETF RFC 5580
+> [46]
     encoding element RFC5580 4.3 "Location-Data"
 
 
@@ -3471,7 +3664,7 @@ Access-Network-Info ::= < AVP header: 1526 10415 >
 ; Section: 5.2.3.24
 ; Page: 78
 ; Versions: 18.6.0..19.2.0
-"The Operator-Name AVP is defined in IETF RFC 5580 [46]"
+> The Operator-Name AVP is defined in IETF RFC 5580 [46]
     encoding element RFC5580 4.1 "Operator-Name"
 
 
@@ -3481,7 +3674,10 @@ Access-Network-Info ::= < AVP header: 1526 10415 >
 ; Section: 5.2.3.24
 ; Page: 78
 ; Versions: 18.6.0..19.2.0
-"The Operator-Name AVP is defined in IETF RFC 5580 [46]; the first 8 bits contain the Namespace ID field, whose values are managed by IANA, and are encoded as a single ASCII character. Only values \"1\" (Realm) and \"2\" (E212, containing MCC and MNC values) shall be used in this specification."
+> The Operator-Name AVP is defined in IETF RFC 5580 [46]; the first 8 bits
+> contain the Namespace ID field, whose values are managed by IANA, and are
+> encoded as a single ASCII character. Only values "1" (Realm) and "2" (E212,
+> containing MCC and MNC values) shall be used in this specification.
     encoding element TS29.273 5.2.3.24 "Operator-Name"
 
 
@@ -3502,7 +3698,8 @@ MC-MODE  = 2
 ; Table: 5.2.3.25/1
 ; Page: 79
 ; Versions: 18.6.0..19.2.0
-"NOTE: Bits not defined in this table shall be cleared by the sender and discarded by the receiver of the command."
+> NOTE: Bits not defined in this table shall be cleared by the sender and
+> discarded by the receiver of the command.
     bits only 0 1 2
 
 
@@ -3528,7 +3725,8 @@ TWAN-Connectivity-Parameters ::= < AVP header: 1528 10415 >
 ; Section: 5.2.3.26
 ; Page: 79
 ; Versions: 18.6.0..19.2.0
-"It shall contain both the network identifier part and the operator identifier part of the Access Point Name."
+> It shall contain both the network identifier part and the operator identifier
+> part of the Access Point Name.
     text-only
 
 
@@ -3538,7 +3736,7 @@ TWAN-Connectivity-Parameters ::= < AVP header: 1528 10415 >
 ; Section: 5.2.3.26
 ; Page: 79
 ; Versions: 18.6.0..19.2.0
-"It may be set to IPv4, IPv6 or IPv4v6."
+> It may be set to IPv4, IPv6 or IPv4v6.
     range 0..2
 
 
@@ -3548,9 +3746,11 @@ TWAN-Connectivity-Parameters ::= < AVP header: 1528 10415 >
 ; Section: 5.2.3.26
 ; Page: 79
 ; Versions: 18.6.0..19.2.0
-"These AVPs shall be present if the S2a connection was successfully established, and they shall contain either of:"
+> These AVPs shall be present if the S2a connection was successfully
+> established, and they shall contain either of:
     encoding ip-address
-"For the IPv6 interface identifier, the higher 64 bits of the address shall be set to zero."
+> For the IPv6 interface identifier, the higher 64 bits of the address shall be
+> set to zero.
     text-only
 
 
@@ -3569,7 +3769,8 @@ Initial-Attach-Indicator = 0
 ; Table: 5.2.3.26/1
 ; Page: 80
 ; Versions: 18.6.0..19.2.0
-"NOTE: Bits not defined in this table shall be cleared by the sender and discarded by the receiver of the command."
+> NOTE: Bits not defined in this table shall be cleared by the sender and
+> discarded by the receiver of the command.
     bits only 0
 
 
@@ -3578,7 +3779,9 @@ Initial-Attach-Indicator = 0
 ; Section: 5.2.3.29
 ; Page: 80
 ; Versions: 18.6.0..19.2.0
-"The TWAG-CP-Address AVP is of type Address and shall contain the TWAG control-plane IPv4 and/or IPv6 address that the TWAG supports, to be used for WLCP by the UE if MCM is selected."
+> The TWAG-CP-Address AVP is of type Address and shall contain the TWAG
+> control-plane IPv4 and/or IPv6 address that the TWAG supports, to be used for
+> WLCP by the UE if MCM is selected.
     encoding ip-address
 
 
@@ -3587,8 +3790,13 @@ Initial-Attach-Indicator = 0
 ; Section: 5.2.3.30
 ; Page: 80
 ; Versions: 18.6.0..19.2.0
-"The TWAG-UP-Address AVP is of type UTF8String and shall contain a 6-octet MAC address that identifies the TWAG user-plane MAC address to be used for encapsulating user plane packets between the UE and the TWAN, when SCM is used."
-"It shall be encoded in upper-case ASCII characters with the octet values separated by dash characters. It shall contain a string of 17 octets."
+> The TWAG-UP-Address AVP is of type UTF8String and shall contain a 6-octet MAC
+> address that identifies the TWAG user-plane MAC address to be used for
+> encapsulating user plane packets between the UE and the TWAN, when SCM is
+> used.
+>
+> It shall be encoded in upper-case ASCII characters with the octet values
+> separated by dash characters. It shall contain a string of 17 octets.
     encoding mac-address
     length 17 octets
 
@@ -3619,7 +3827,9 @@ Initial-Attach-Indicator = 0
 ; Section: 5.2.3.33
 ; Page: 81
 ; Versions: 18.6.0..19.2.0
-"The WLCP-Key AVP (AVP Code 1535) is of type OctetString and it shall contain the WLCP Key used for protecting the WLCP signalling between the UE and the TWAN, as specified in"
+> The WLCP-Key AVP (AVP Code 1535) is of type OctetString and it shall contain
+> the WLCP Key used for protecting the WLCP signalling between the UE and the
+> TWAN, as specified in
     encoding element TS33.402 A.3 "WLCP key"
 
 
@@ -3648,7 +3858,8 @@ HPA_Configured = 0
 ; Table: 5.2.3.36/1
 ; Page: 82
 ; Versions: 18.6.0..19.2.0
-"NOTE: Bits not defined in this table shall be cleared by the sending TWAN and discarded by the receiving AAA Server."
+> NOTE: Bits not defined in this table shall be cleared by the sending TWAN and
+> discarded by the receiving AAA Server.
     bits only 0
 
 
@@ -3660,7 +3871,9 @@ HPA_Configured = 0
 ; Section: 5.2.4
 ; Page: 82
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that the session state is to be maintained, the Diameter client and server shall not include the Auth-Session-State AVP, either in the request or in the response messages"
+> In order to indicate that the session state is to be maintained, the Diameter
+> client and server shall not include the Auth-Session-State AVP, either in the
+> request or in the response messages
     absent
 
 
@@ -3672,7 +3885,9 @@ HPA_Configured = 0
 ; Section: 5.2.4
 ; Page: 82
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that the session state is to be maintained, the Diameter client and server shall not include the Auth-Session-State AVP, either in the request or in the response messages"
+> In order to indicate that the session state is to be maintained, the Diameter
+> client and server shall not include the Auth-Session-State AVP, either in the
+> request or in the response messages
     absent
 
 
@@ -3684,7 +3899,9 @@ HPA_Configured = 0
 ; Section: 5.2.4
 ; Page: 82
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that the session state is to be maintained, the Diameter client and server shall not include the Auth-Session-State AVP, either in the request or in the response messages"
+> In order to indicate that the session state is to be maintained, the Diameter
+> client and server shall not include the Auth-Session-State AVP, either in the
+> request or in the response messages
     absent
 
 
@@ -3696,7 +3913,9 @@ HPA_Configured = 0
 ; Section: 5.2.4
 ; Page: 82
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that the session state is to be maintained, the Diameter client and server shall not include the Auth-Session-State AVP, either in the request or in the response messages"
+> In order to indicate that the session state is to be maintained, the Diameter
+> client and server shall not include the Auth-Session-State AVP, either in the
+> request or in the response messages
     absent
 
 
@@ -3708,7 +3927,9 @@ HPA_Configured = 0
 ; Section: 5.2.4
 ; Page: 82
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that the session state is to be maintained, the Diameter client and server shall not include the Auth-Session-State AVP, either in the request or in the response messages"
+> In order to indicate that the session state is to be maintained, the Diameter
+> client and server shall not include the Auth-Session-State AVP, either in the
+> request or in the response messages
     absent
 
 
@@ -3720,7 +3941,9 @@ HPA_Configured = 0
 ; Section: 5.2.4
 ; Page: 82
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that the session state is to be maintained, the Diameter client and server shall not include the Auth-Session-State AVP, either in the request or in the response messages"
+> In order to indicate that the session state is to be maintained, the Diameter
+> client and server shall not include the Auth-Session-State AVP, either in the
+> request or in the response messages
     absent
 
 
@@ -3732,7 +3955,9 @@ HPA_Configured = 0
 ; Section: 5.2.4
 ; Page: 82
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that the session state is to be maintained, the Diameter client and server shall not include the Auth-Session-State AVP, either in the request or in the response messages"
+> In order to indicate that the session state is to be maintained, the Diameter
+> client and server shall not include the Auth-Session-State AVP, either in the
+> request or in the response messages
     absent
 
 
@@ -3744,7 +3969,9 @@ HPA_Configured = 0
 ; Section: 5.2.4
 ; Page: 82
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that the session state is to be maintained, the Diameter client and server shall not include the Auth-Session-State AVP, either in the request or in the response messages"
+> In order to indicate that the session state is to be maintained, the Diameter
+> client and server shall not include the Auth-Session-State AVP, either in the
+> request or in the response messages
     absent
 
 
@@ -3756,7 +3983,9 @@ HPA_Configured = 0
 ; Section: 5.2.4
 ; Page: 82
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that the session state is to be maintained, the Diameter client and server shall not include the Auth-Session-State AVP, either in the request or in the response messages"
+> In order to indicate that the session state is to be maintained, the Diameter
+> client and server shall not include the Auth-Session-State AVP, either in the
+> request or in the response messages
     absent
 
 
@@ -3768,7 +3997,9 @@ HPA_Configured = 0
 ; Section: 5.2.4
 ; Page: 82
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that the session state is to be maintained, the Diameter client and server shall not include the Auth-Session-State AVP, either in the request or in the response messages"
+> In order to indicate that the session state is to be maintained, the Diameter
+> client and server shall not include the Auth-Session-State AVP, either in the
+> request or in the response messages
     absent
 
 
@@ -3780,7 +4011,9 @@ HPA_Configured = 0
 ; Section: 5.2.4
 ; Page: 82
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that the session state is to be maintained, the Diameter client and server shall not include the Auth-Session-State AVP, either in the request or in the response messages"
+> In order to indicate that the session state is to be maintained, the Diameter
+> client and server shall not include the Auth-Session-State AVP, either in the
+> request or in the response messages
     absent
 
 
@@ -3792,7 +4025,9 @@ HPA_Configured = 0
 ; Section: 5.2.4
 ; Page: 82
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that the session state is to be maintained, the Diameter client and server shall not include the Auth-Session-State AVP, either in the request or in the response messages"
+> In order to indicate that the session state is to be maintained, the Diameter
+> client and server shall not include the Auth-Session-State AVP, either in the
+> request or in the response messages
     absent
 
 
@@ -3804,7 +4039,9 @@ HPA_Configured = 0
 ; Section: 5.2.4
 ; Page: 82
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that the session state is to be maintained, the Diameter client and server shall not include the Auth-Session-State AVP, either in the request or in the response messages"
+> In order to indicate that the session state is to be maintained, the Diameter
+> client and server shall not include the Auth-Session-State AVP, either in the
+> request or in the response messages
     absent
 
 
@@ -3848,9 +4085,14 @@ HPA_Configured = 0
 ; Table: 6.1.2.1.1-1
 ; Page: 83
 ; Versions: 18.6.0..19.2.0
-"The PMIP6_SUPPORTED flag and/or the GTPv2_SUPPORTED flag shall be set if the trusted non-3GPP access network supports PMIPv6 and/or GTPv2."
-"The flag MIP6_INTEGRATED shall be set if DHCPv6 based Home Agent address discovery is supported as defined in IETF RFC 5447 [6]."
-"The MIP4_SUPPORTED flag shall be set if the trusted non-3GPP access supports MIPv4 FA-CoA mode."
+> The PMIP6_SUPPORTED flag and/or the GTPv2_SUPPORTED flag shall be set if the
+> trusted non-3GPP access network supports PMIPv6 and/or GTPv2.
+>
+> The flag MIP6_INTEGRATED shall be set if DHCPv6 based Home Agent address
+> discovery is supported as defined in IETF RFC 5447 [6].
+>
+> The MIP4_SUPPORTED flag shall be set if the trusted non-3GPP access supports
+> MIPv4 FA-CoA mode.
     text-only
 
 
@@ -3860,7 +4102,9 @@ HPA_Configured = 0
 ; Table: 6.1.2.1.1-1
 ; Page: 83
 ; Versions: 18.6.0..19.2.0
-"if the access network needs to receive the IMSI of the UE in the authentication response, then this information element shall be present, and it shall contain the value \"BBF\" (see clause 5.2.3.19)."
+> if the access network needs to receive the IMSI of the UE in the
+> authentication response, then this information element shall be present, and
+> it shall contain the value "BBF" (see clause 5.2.3.19).
     text-only
 
 
@@ -3873,8 +4117,11 @@ HPA_Configured = 0
 ; Table: 6.1.2.1.1-1
 ; Page: 83
 ; Versions: 18.6.0..19.2.0
-"This information element shall be present if the 3GPP AAA Server has previously authorized the SCM to be used for EPC access."
-"If the requested connectivity has been granted, the following information elements shall be included:"
+> This information element shall be present if the 3GPP AAA Server has
+> previously authorized the SCM to be used for EPC access.
+>
+> If the requested connectivity has been granted, the following information
+> elements shall be included:
     text-only
 
 
@@ -3887,7 +4134,7 @@ HPA_Configured = 0
 ; Table: 6.1.2.1.1-1
 ; Page: 83
 ; Versions: 18.6.0..19.2.0
-"If the Visited Network Identifier is present, this AVP shall be set."
+> If the Visited Network Identifier is present, this AVP shall be set.
     text-only
 
 
@@ -3900,7 +4147,7 @@ HPA_Configured = 0
 ; Table: 6.1.2.1.1-1
 ; Page: 83
 ; Versions: 18.6.0..19.2.0
-"If the Visited Network Identifier is present, this AVP shall be set."
+> If the Visited Network Identifier is present, this AVP shall be set.
     text-only
 
 
@@ -3913,7 +4160,8 @@ HPA_Configured = 0
 ; Table: 6.1.2.1.1-1
 ; Page: 83
 ; Versions: 18.6.0..19.2.0
-"The TWAN shall include this IE if it indicates support of the MCM in the Supported TWAN Connection Modes IE."
+> The TWAN shall include this IE if it indicates support of the MCM in the
+> Supported TWAN Connection Modes IE.
     present-if TWAN-Connection-Mode bit MC-MODE
 
 
@@ -3926,7 +4174,8 @@ HPA_Configured = 0
 ; Table: 6.1.2.1.1-1
 ; Page: 83
 ; Versions: 18.6.0..19.2.0
-"This information element shall be sent to the 3GPP AAA Server if the UE has access priority"
+> This information element shall be sent to the 3GPP AAA Server if the UE has
+> access priority
     text-only
 
 
@@ -4006,7 +4255,7 @@ MSISDN                                           Subscription-Id                
 ; Table: 7.1.2.1.1/1
 ; Page: 94
 ; Versions: 18.6.0..19.2.0
-"It shall have the value of AUTHORIZE_AUTHENTICATE."
+> It shall have the value of AUTHORIZE_AUTHENTICATE.
     range 3
 
 
@@ -4018,9 +4267,12 @@ MSISDN                                           Subscription-Id                
 ; Table: 7.1.2.1.1/1
 ; Page: 94
 ; Versions: 18.6.0..19.2.0
-"This AVP shall be present if the ePDG has received an APN from the UE and the UE did not indicate the establishment of an emergency session in the IKEv2 signalling."
+> This AVP shall be present if the ePDG has received an APN from the UE and the
+> UE did not indicate the establishment of an emergency session in the IKEv2
+> signalling.
     text-only
-"This AVP shall be absent if the UE indicated the establishment of an emergency session during the IKEv2 tunnel establishment"
+> This AVP shall be absent if the UE indicated the establishment of an emergency
+> session during the IKEv2 tunnel establishment
     absent-if Emergency-Services bit Emergency-Indication
 
 
@@ -4032,7 +4284,8 @@ MSISDN                                           Subscription-Id                
 ; Table: 7.1.2.1.1/1
 ; Page: 94
 ; Versions: 18.6.0..19.2.0
-"This AVP shall be present if the ePDG is not in the UE's home network i.e. the UE is roaming."
+> This AVP shall be present if the ePDG is not in the UE's home network i.e. the
+> UE is roaming.
     text-only
 
 
@@ -4044,8 +4297,11 @@ MSISDN                                           Subscription-Id                
 ; Table: 7.1.2.1.1/1
 ; Page: 94
 ; Versions: 18.6.0..19.2.0
-"This information element shall be present if the access type is known by the ePDG."
-"When not known by the ePDG, this information element should be present and, in that case, it shall take the value VIRTUAL (1)."
+> This information element shall be present if the access type is known by the
+> ePDG.
+>
+> When not known by the ePDG, this information element should be present and, in
+> that case, it shall take the value VIRTUAL (1).
     text-only
 
 
@@ -4057,9 +4313,11 @@ MSISDN                                           Subscription-Id                
 ; Table: 7.1.2.1.1/1
 ; Page: 94
 ; Versions: 18.6.0..19.2.0
-"The ePDG shall include this IE and set it to the user's Mobile Equipment Identity, if this information is available."
+> The ePDG shall include this IE and set it to the user's Mobile Equipment
+> Identity, if this information is available.
     text-only
-"For an untrusted WLAN access, this grouped AVP shall contain the IMEI AVP and, if available, the Software-Version AVP."
+> For an untrusted WLAN access, this grouped AVP shall contain the IMEI AVP and,
+> if available, the Software-Version AVP.
     requires not RAT-Type = WLAN or Terminal-Information/IMEI
 
 
@@ -4071,7 +4329,9 @@ MSISDN                                           Subscription-Id                
 ; Table: 7.1.2.1.1/1
 ; Page: 94
 ; Versions: 18.6.0..19.2.0
-"An ePDG which supports emergency services shall include this information element, with the Emergency-Indication bit set, if the UE indicated the establishment of an emergency session during the IKEv2 tunnel establishment"
+> An ePDG which supports emergency services shall include this information
+> element, with the Emergency-Indication bit set, if the UE indicated the
+> establishment of an emergency session during the IKEv2 tunnel establishment
     text-only
 
 
@@ -4083,7 +4343,8 @@ MSISDN                                           Subscription-Id                
 ; Table: 7.1.2.1.1/1
 ; Page: 94
 ; Versions: 18.6.0..19.2.0
-"Based on operator policy, this information element shall be sent to the 3GPP AAA Server if the UE has access priority"
+> Based on operator policy, this information element shall be sent to the 3GPP
+> AAA Server if the UE has access priority
     text-only
 
 
@@ -4095,7 +4356,7 @@ MSISDN                                           Subscription-Id                
 ; Table: 7.1.2.1.1/2
 ; Page: 94
 ; Versions: 18.6.0..19.2.0
-"It shall contain the value AUTHORIZE_AUTHENTICATE."
+> It shall contain the value AUTHORIZE_AUTHENTICATE.
     range 3
 
 
@@ -4107,7 +4368,7 @@ MSISDN                                           Subscription-Id                
 ; Table: 7.1.2.1.1/2
 ; Page: 94
 ; Versions: 18.6.0..19.2.0
-"It shall be present when Result Code is set to DIAMETER_SUCCESS."
+> It shall be present when Result Code is set to DIAMETER_SUCCESS.
     present-if Result-Code = DIAMETER_SUCCESS
 
 
@@ -4119,7 +4380,8 @@ MSISDN                                           Subscription-Id                
 ; Table: 7.1.2.1.1/2
 ; Page: 94
 ; Versions: 18.6.0..19.2.0
-"This information element shall be sent if the Result-Code value is set to DIAMETER_REDIRECT_INDICATION."
+> This information element shall be sent if the Result-Code value is set to
+> DIAMETER_REDIRECT_INDICATION.
     present-if Result-Code = DIAMETER_REDIRECT_INDICATION
 
 
@@ -4131,7 +4393,9 @@ MSISDN                                           Subscription-Id                
 ; Table: 7.1.2.1.1/2
 ; Page: 94
 ; Versions: 18.6.0..19.2.0
-"It shall only be included if NBM is used, the Emergency-Indication bit of the Emergency-Services AVP is not set in the Authentication and Authorization Request and the Result-Code AVP is set to DIAMETER_SUCCESS."
+> It shall only be included if NBM is used, the Emergency-Indication bit of the
+> Emergency-Services AVP is not set in the Authentication and Authorization
+> Request and the Result-Code AVP is set to DIAMETER_SUCCESS.
     requires Result-Code = DIAMETER_SUCCESS
     absent-if request/Emergency-Services bit Emergency-Indication
 
@@ -4144,7 +4408,9 @@ MSISDN                                           Subscription-Id                
 ; Table: 7.1.2.1.1/2
 ; Page: 94
 ; Versions: 18.6.0..19.2.0
-"This information element shall only be sent if the Result-Code AVP is set to DIAMETER_SUCCESS and the Emergency-Indication bit of the Emergency-Services AVP is not set in the Authentication and Authorization Request."
+> This information element shall only be sent if the Result-Code AVP is set to
+> DIAMETER_SUCCESS and the Emergency-Indication bit of the Emergency-Services
+> AVP is not set in the Authentication and Authorization Request.
     requires Result-Code = DIAMETER_SUCCESS
     absent-if request/Emergency-Services bit Emergency-Indication
 
@@ -4157,9 +4423,11 @@ MSISDN                                           Subscription-Id                
 ; Table: 7.1.2.1.1/2
 ; Page: 94
 ; Versions: 18.6.0..19.2.0
-"This AVP shall be included if the subscriber and equipment trace has been activated for the user in the HSS and signalling based activation is used to download the trace activation from the HSS to the ePDG."
+> This AVP shall be included if the subscriber and equipment trace has been
+> activated for the user in the HSS and signalling based activation is used to
+> download the trace activation from the HSS to the ePDG.
     text-only
-"Only the Trace-Data AVP shall be included to the Trace-Info AVP"
+> Only the Trace-Data AVP shall be included to the Trace-Info AVP
     members only Trace-Data
 
 
@@ -4171,7 +4439,8 @@ MSISDN                                           Subscription-Id                
 ; Table: 7.1.2.1.1/2
 ; Page: 94
 ; Versions: 18.6.0..19.2.0
-"This AVP shall contain the MSISDN of the UE and shall be sent only if it is available."
+> This AVP shall contain the MSISDN of the UE and shall be sent only if it is
+> available.
     requires Subscription-Id/Subscription-Id-Type = END_USER_E164
 
 
@@ -4183,8 +4452,11 @@ MSISDN                                           Subscription-Id                
 ; Table: 7.1.2.1.1/2
 ; Page: 94
 ; Versions: 18.6.0..19.2.0
-"This information element shall be present if NBM is used."
-"If this IE contains an identity based on IMSI, this IE shall not include the leading digit prepended in front of the IMSI used to differentiate between authentication schemes."
+> This information element shall be present if NBM is used.
+>
+> If this IE contains an identity based on IMSI, this IE shall not include the
+> leading digit prepended in front of the IMSI used to differentiate between
+> authentication schemes.
     text-only
 
 
@@ -4196,7 +4468,7 @@ MSISDN                                           Subscription-Id                
 ; Table: 7.1.2.1.1/2
 ; Page: 94
 ; Versions: 18.6.0..19.2.0
-"This IE should be present if the WLAN Location Information IE is present."
+> This IE should be present if the WLAN Location Information IE is present.
     text-only
 
 
@@ -4208,9 +4480,13 @@ MSISDN                                           Subscription-Id                
 ; Table: 7.1.2.1.1/2
 ; Page: 94
 ; Versions: 18.6.0..19.2.0
-"This IE shall only be present if the Result-Code AVP is set to DIAMETER_SUCCESS."
+> This IE shall only be present if the Result-Code AVP is set to
+> DIAMETER_SUCCESS.
     requires Result-Code = DIAMETER_SUCCESS
-"It shall be present for a non-roaming authenticated user, if this information was received from the HSS and if the Emergency-Services AVP is present, with the Emergency-Indication bit set, in the Authentication and Authorization Request."
+> It shall be present for a non-roaming authenticated user, if this information
+> was received from the HSS and if the Emergency-Services AVP is present, with
+> the Emergency-Indication bit set, in the Authentication and Authorization
+> Request.
     text-only
 
 
@@ -4222,7 +4498,8 @@ MSISDN                                           Subscription-Id                
 ; Table: 7.1.2.1.1/2
 ; Page: 94
 ; Versions: 18.6.0..19.2.0
-"This IE shall be present if this information is available in the user subscription."
+> This IE shall be present if this information is available in the user
+> subscription.
     text-only
 
 
@@ -4234,7 +4511,8 @@ MSISDN                                           Subscription-Id                
 ; Table: 7.1.2.1.1/2
 ; Page: 94
 ; Versions: 18.6.0..19.2.0
-"This IE shall be present if this information is available in the user subscription."
+> This IE shall be present if this information is available in the user
+> subscription.
     text-only
 
 
@@ -4246,7 +4524,8 @@ MSISDN                                           Subscription-Id                
 ; Table: 7.1.2.1.1/2
 ; Page: 94
 ; Versions: 18.6.0..19.2.0
-"Based on operator policy, this information element shall be sent to the ePDG if the UE has an MPS subscription in the HSS."
+> Based on operator policy, this information element shall be sent to the ePDG
+> if the UE has an MPS subscription in the HSS.
     text-only
 
 
@@ -4297,7 +4576,7 @@ MSISDN                        Subscription-Id                           C ;; cor
 ; Table: 7.1.2.2.1/1
 ; Page: 107
 ; Versions: 18.6.0..19.2.0
-"It shall have the value AUTHORIZE_ONLY."
+> It shall have the value AUTHORIZE_ONLY.
     range 2
 
 
@@ -4309,7 +4588,9 @@ MSISDN                        Subscription-Id                           C ;; cor
 ; Table: 7.1.2.2.1/1
 ; Page: 107
 ; Versions: 18.6.0..19.2.0
-"This IE shall be present if the ePDG provided the UE Local IP address in the initial Authentication and Authorization Request and the UE Local IP address has changed."
+> This IE shall be present if the ePDG provided the UE Local IP address in the
+> initial Authentication and Authorization Request and the UE Local IP address
+> has changed.
     text-only
 
 
@@ -4321,7 +4602,8 @@ MSISDN                        Subscription-Id                           C ;; cor
 ; Table: 7.1.2.2.1/1
 ; Page: 107
 ; Versions: 18.6.0..19.2.0
-"Based on operator policy, this information element shall be sent to the 3GPP AAA Server if the UE has access priority"
+> Based on operator policy, this information element shall be sent to the 3GPP
+> AAA Server if the UE has access priority
     text-only
 
 
@@ -4333,7 +4615,7 @@ MSISDN                        Subscription-Id                           C ;; cor
 ; Table: 7.1.2.2.1/2
 ; Page: 107
 ; Versions: 18.6.0..19.2.0
-"It shall contain the value AUTHORIZE_ONLY."
+> It shall contain the value AUTHORIZE_ONLY.
     range 2
 
 
@@ -4345,7 +4627,9 @@ MSISDN                        Subscription-Id                           C ;; cor
 ; Table: 7.1.2.2.1/2
 ; Page: 107
 ; Versions: 18.6.0..19.2.0
-"It shall only be included if NBM is used, the Emergency-Indication bit of the Emergency-Services AVP was not set in the initial Authentication and Authorization Request, and the Result-Code AVP is set to DIAMETER_SUCCESS."
+> It shall only be included if NBM is used, the Emergency-Indication bit of the
+> Emergency-Services AVP was not set in the initial Authentication and
+> Authorization Request, and the Result-Code AVP is set to DIAMETER_SUCCESS.
     requires Result-Code = DIAMETER_SUCCESS
 
 
@@ -4357,7 +4641,9 @@ MSISDN                        Subscription-Id                           C ;; cor
 ; Table: 7.1.2.2.1/2
 ; Page: 107
 ; Versions: 18.6.0..19.2.0
-"This information element shall only be sent if the Result-Code AVP is set to DIAMETER_SUCCESS and the Emergency-Indication bit of the Emergency-Services AVP was not set in the initial Authentication and Authorization Request."
+> This information element shall only be sent if the Result-Code AVP is set to
+> DIAMETER_SUCCESS and the Emergency-Indication bit of the Emergency-Services
+> AVP was not set in the initial Authentication and Authorization Request.
     requires Result-Code = DIAMETER_SUCCESS
 
 
@@ -4369,9 +4655,13 @@ MSISDN                        Subscription-Id                           C ;; cor
 ; Table: 7.1.2.2.1/2
 ; Page: 107
 ; Versions: 18.6.0..19.2.0
-"This AVP shall be included if the subscriber and equipment trace has been activated for the user in the HSS and signalling based activation is used to download the trace activation from the HSS to the ePDG."
+> This AVP shall be included if the subscriber and equipment trace has been
+> activated for the user in the HSS and signalling based activation is used to
+> download the trace activation from the HSS to the ePDG.
     text-only
-"Only the Trace-Data AVP shall be included if trace activation is requested. Only the Trace-Reference AVP shall be included if trace deactivation is requested."
+> Only the Trace-Data AVP shall be included if trace activation is requested.
+> Only the Trace-Reference AVP shall be included if trace deactivation is
+> requested.
     members only Trace-Data Trace-Reference
 
 
@@ -4383,7 +4673,8 @@ MSISDN                        Subscription-Id                           C ;; cor
 ; Table: 7.1.2.2.1/2
 ; Page: 107
 ; Versions: 18.6.0..19.2.0
-"This AVP shall contain the MSISDN of the UE and shall be sent only if it is available."
+> This AVP shall contain the MSISDN of the UE and shall be sent only if it is
+> available.
     requires Subscription-Id/Subscription-Id-Type = END_USER_E164
 
 
@@ -4395,7 +4686,7 @@ MSISDN                        Subscription-Id                           C ;; cor
 ; Table: 7.1.2.2.1/2
 ; Page: 107
 ; Versions: 18.6.0..19.2.0
-"This IE should be present if the WLAN Location Information IE is present."
+> This IE should be present if the WLAN Location Information IE is present.
     text-only
 
 
@@ -4407,7 +4698,8 @@ MSISDN                        Subscription-Id                           C ;; cor
 ; Table: 7.1.2.2.1/2
 ; Page: 107
 ; Versions: 18.6.0..19.2.0
-"This IE shall be present if this information is available in the user subscription."
+> This IE shall be present if this information is available in the user
+> subscription.
     text-only
 
 
@@ -4419,7 +4711,8 @@ MSISDN                        Subscription-Id                           C ;; cor
 ; Table: 7.1.2.2.1/2
 ; Page: 107
 ; Versions: 18.6.0..19.2.0
-"Based on operator policy, this information element shall be sent to the ePDG if the UE has an MPS subscription in the HSS."
+> Based on operator policy, this information element shall be sent to the ePDG
+> if the UE has an MPS subscription in the HSS.
     text-only
 
 
@@ -4516,7 +4809,7 @@ Result                      Result-Code   M
 ; Table: 7.1.2.5.1/1
 ; Page: 116
 ; Versions: 18.6.0..19.2.0
-"AUTHORIZE_ONLY shall be set in this case."
+> AUTHORIZE_ONLY shall be set in this case.
     range 0
 
 
@@ -4538,7 +4831,8 @@ DIAMETER_UNABLE_TO_COMPLY
 ; Section: 7.2.3.2
 ; Page: 124
 ; Versions: 18.6.0..19.2.0
-"For this release, the Feature-List-ID AVP value shall be set to 1 for the SWm application."
+> For this release, the Feature-List-ID AVP value shall be set to 1 for the SWm
+> application.
     values 1 if Vendor-Id = 10415
 
 
@@ -4557,7 +4851,8 @@ Emergency-Indication = 0
 ; Table: 7.2.3.4/1
 ; Page: 124
 ; Versions: 18.6.0..19.2.0
-"NOTE: Bits not defined in this table shall be cleared by the sender and discarded by the receiver."
+> NOTE: Bits not defined in this table shall be cleared by the sender and
+> discarded by the receiver.
     bits only 0
 
 
@@ -4576,7 +4871,8 @@ WLAN-Location-Info-Request = 0
 ; Table: 7.2.3.5/1
 ; Page: 125
 ; Versions: 18.6.0..19.2.0
-"NOTE: Bits not defined in this table shall be cleared by the sender and discarded by the receiver."
+> NOTE: Bits not defined in this table shall be cleared by the sender and
+> discarded by the receiver.
     bits only 0
 
 
@@ -4588,7 +4884,9 @@ WLAN-Location-Info-Request = 0
 ; Section: 7.2.4
 ; Page: 125
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that the session state is to be maintained, the Diameter client and server shall not include the Auth-Session-State AVP, either in the request or in the response messages"
+> In order to indicate that the session state is to be maintained, the Diameter
+> client and server shall not include the Auth-Session-State AVP, either in the
+> request or in the response messages
     absent
 
 
@@ -4600,7 +4898,9 @@ WLAN-Location-Info-Request = 0
 ; Section: 7.2.4
 ; Page: 125
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that the session state is to be maintained, the Diameter client and server shall not include the Auth-Session-State AVP, either in the request or in the response messages"
+> In order to indicate that the session state is to be maintained, the Diameter
+> client and server shall not include the Auth-Session-State AVP, either in the
+> request or in the response messages
     absent
 
 
@@ -4612,7 +4912,9 @@ WLAN-Location-Info-Request = 0
 ; Section: 7.2.4
 ; Page: 125
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that the session state is to be maintained, the Diameter client and server shall not include the Auth-Session-State AVP, either in the request or in the response messages"
+> In order to indicate that the session state is to be maintained, the Diameter
+> client and server shall not include the Auth-Session-State AVP, either in the
+> request or in the response messages
     absent
 
 
@@ -4624,7 +4926,9 @@ WLAN-Location-Info-Request = 0
 ; Section: 7.2.4
 ; Page: 125
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that the session state is to be maintained, the Diameter client and server shall not include the Auth-Session-State AVP, either in the request or in the response messages"
+> In order to indicate that the session state is to be maintained, the Diameter
+> client and server shall not include the Auth-Session-State AVP, either in the
+> request or in the response messages
     absent
 
 
@@ -4636,7 +4940,9 @@ WLAN-Location-Info-Request = 0
 ; Section: 7.2.4
 ; Page: 125
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that the session state is to be maintained, the Diameter client and server shall not include the Auth-Session-State AVP, either in the request or in the response messages"
+> In order to indicate that the session state is to be maintained, the Diameter
+> client and server shall not include the Auth-Session-State AVP, either in the
+> request or in the response messages
     absent
 
 
@@ -4648,7 +4954,9 @@ WLAN-Location-Info-Request = 0
 ; Section: 7.2.4
 ; Page: 125
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that the session state is to be maintained, the Diameter client and server shall not include the Auth-Session-State AVP, either in the request or in the response messages"
+> In order to indicate that the session state is to be maintained, the Diameter
+> client and server shall not include the Auth-Session-State AVP, either in the
+> request or in the response messages
     absent
 
 
@@ -4660,7 +4968,9 @@ WLAN-Location-Info-Request = 0
 ; Section: 7.2.4
 ; Page: 125
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that the session state is to be maintained, the Diameter client and server shall not include the Auth-Session-State AVP, either in the request or in the response messages"
+> In order to indicate that the session state is to be maintained, the Diameter
+> client and server shall not include the Auth-Session-State AVP, either in the
+> request or in the response messages
     absent
 
 
@@ -4672,7 +4982,9 @@ WLAN-Location-Info-Request = 0
 ; Section: 7.2.4
 ; Page: 125
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that the session state is to be maintained, the Diameter client and server shall not include the Auth-Session-State AVP, either in the request or in the response messages"
+> In order to indicate that the session state is to be maintained, the Diameter
+> client and server shall not include the Auth-Session-State AVP, either in the
+> request or in the response messages
     absent
 
 
@@ -4684,7 +4996,9 @@ WLAN-Location-Info-Request = 0
 ; Section: 7.2.4
 ; Page: 125
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that the session state is to be maintained, the Diameter client and server shall not include the Auth-Session-State AVP, either in the request or in the response messages"
+> In order to indicate that the session state is to be maintained, the Diameter
+> client and server shall not include the Auth-Session-State AVP, either in the
+> request or in the response messages
     absent
 
 
@@ -4696,7 +5010,9 @@ WLAN-Location-Info-Request = 0
 ; Section: 7.2.4
 ; Page: 125
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that the session state is to be maintained, the Diameter client and server shall not include the Auth-Session-State AVP, either in the request or in the response messages"
+> In order to indicate that the session state is to be maintained, the Diameter
+> client and server shall not include the Auth-Session-State AVP, either in the
+> request or in the response messages
     absent
 
 
@@ -4708,7 +5024,9 @@ WLAN-Location-Info-Request = 0
 ; Section: 7.2.4
 ; Page: 125
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that the session state is to be maintained, the Diameter client and server shall not include the Auth-Session-State AVP, either in the request or in the response messages"
+> In order to indicate that the session state is to be maintained, the Diameter
+> client and server shall not include the Auth-Session-State AVP, either in the
+> request or in the response messages
     absent
 
 
@@ -4793,7 +5111,7 @@ Result                                           Result-Code/Experimental-Result
 ; Table: 8.1.2.1.1/1
 ; Page: 125
 ; Versions: 18.6.0..19.2.0
-"This information element shall contain the user IMSI, formatted according to"
+> This information element shall contain the user IMSI, formatted according to
     encoding digits
     length 6..15 digits
 
@@ -4805,7 +5123,8 @@ Result                                           Result-Code/Experimental-Result
 ; Table: 8.1.2.1.1/1
 ; Page: 125
 ; Versions: 18.6.0..19.2.0
-"The 3GPP AAA Server shall include this information element when received from signalling across the SWd."
+> The 3GPP AAA Server shall include this information element when received from
+> signalling across the SWd.
     text-only
 
 
@@ -4816,7 +5135,7 @@ Result                                           Result-Code/Experimental-Result
 ; Table: 8.1.2.1.1/1
 ; Page: 125
 ; Versions: 18.6.0..19.2.0
-"If the 3GPP AAA Server knows the HSS name, this AVP shall be present."
+> If the 3GPP AAA Server knows the HSS name, this AVP shall be present.
     text-only
 
 
@@ -4827,7 +5146,7 @@ Result                                           Result-Code/Experimental-Result
 ; Table: 8.1.2.1.1/1
 ; Page: 125
 ; Versions: 18.6.0..19.2.0
-"This IE shall be present if the Authentication Method is EAP-AKA'."
+> This IE shall be present if the Authentication Method is EAP-AKA'.
     text-only
 
 
@@ -4838,7 +5157,7 @@ Result                                           Result-Code/Experimental-Result
 ; Table: 8.1.2.1.1/4
 ; Page: 125
 ; Versions: 18.6.0..19.2.0
-"This information element shall contain the user IMSI, formatted according to"
+> This information element shall contain the user IMSI, formatted according to
     encoding digits
     length 6..15 digits
 
@@ -4850,9 +5169,10 @@ Result                                           Result-Code/Experimental-Result
 ; Table: 8.1.2.1.1/4
 ; Page: 125
 ; Versions: 18.6.0..19.2.0
-"It shall be present when the result is DIAMETER_SUCCESS."
+> It shall be present when the result is DIAMETER_SUCCESS.
     present-if Result-Code = DIAMETER_SUCCESS
-"This AVP shall indicate the number of authentication vectors delivered in the Authentication Data information element."
+> This AVP shall indicate the number of authentication vectors delivered in the
+> Authentication Data information element.
     text-only
 
 
@@ -4863,7 +5183,8 @@ Result                                           Result-Code/Experimental-Result
 ; Table: 8.1.2.1.1/4
 ; Page: 125
 ; Versions: 18.6.0..19.2.0
-"If the SIP-Number-Auth-Items AVP is equal to zero or it is not present, then this AVP shall not be present."
+> If the SIP-Number-Auth-Items AVP is equal to zero or it is not present, then
+> this AVP shall not be present.
     requires SIP-Number-Auth-Items
     absent-if SIP-Number-Auth-Items = 0
 
@@ -4875,7 +5196,9 @@ Result                                           Result-Code/Experimental-Result
 ; Table: 8.1.2.1.1/4
 ; Page: 125
 ; Versions: 18.6.0..19.2.0
-"This AVP shall be sent when the user has been previously authenticated by another 3GPP AAA Server and therefore there is another 3GPP AAA Server serving the user."
+> This AVP shall be sent when the user has been previously authenticated by
+> another 3GPP AAA Server and therefore there is another 3GPP AAA Server serving
+> the user.
     text-only
 
 
@@ -4886,7 +5209,9 @@ Result                                           Result-Code/Experimental-Result
 ; Table: 8.1.2.1.1/5
 ; Page: 125
 ; Versions: 18.6.0..19.2.0
-"This information element shall be present in a SIP-Auth-Data-Item grouped AVP in circumstances where there are multiple occurrences of SIP-Auth-Data-Item AVPs, and the order in which they should be processed is significant."
+> This information element shall be present in a SIP-Auth-Data-Item grouped AVP
+> in circumstances where there are multiple occurrences of SIP-Auth-Data-Item
+> AVPs, and the order in which they should be processed is significant.
     text-only
 
 
@@ -4898,7 +5223,7 @@ Result                                           Result-Code/Experimental-Result
 ; Table: 8.1.2.1.1/2
 ; Page: 125
 ; Versions: 18.6.0..19.2.0
-"It shall contain one of the values EAP-AKA or EAP-AKA'."
+> It shall contain one of the values EAP-AKA or EAP-AKA'.
     text-only
 
 
@@ -4910,7 +5235,8 @@ Result                                           Result-Code/Experimental-Result
 ; Table: 8.1.2.1.1/5
 ; Page: 125
 ; Versions: 18.6.0..19.2.0
-"This IE shall contain, binary encoded, the concatenation of the authentication challenge RAND and the token AUTN."
+> This IE shall contain, binary encoded, the concatenation of the authentication
+> challenge RAND and the token AUTN.
     length 32 octets
 
 
@@ -4922,7 +5248,7 @@ Result                                           Result-Code/Experimental-Result
 ; Table: 8.1.2.1.1/5
 ; Page: 125
 ; Versions: 18.6.0..19.2.0
-"This IE shall contain binary encoded, the expected response XRES."
+> This IE shall contain binary encoded, the expected response XRES.
     text-only
 
 
@@ -4963,7 +5289,8 @@ IMSI                                             User-Name                      
 ; Section: 8.1.2.2.2.1
 ; Table: 8.1.2.2.2.1/1
 ; Versions: 18.6.0..19.2.0
-"This information element shall contain the user IMSI and shall be formatted according to"
+> This information element shall contain the user IMSI and shall be formatted
+> according to
     encoding digits
     length 6..15 digits
 
@@ -4974,7 +5301,7 @@ IMSI                                             User-Name                      
 ; Section: 8.1.2.2.2.1
 ; Table: 8.1.2.2.2.1/1
 ; Versions: 18.6.0..19.2.0
-"Any other value shall be considered as an error case."
+> Any other value shall be considered as an error case.
     range 1..14
     exclude 2, 3, 4, 6, 7, 11
 
@@ -4985,7 +5312,7 @@ IMSI                                             User-Name                      
 ; Section: 8.1.2.2.2.1
 ; Table: 8.1.2.2.2.1/1
 ; Versions: 18.6.0..19.2.0
-"If the 3GPP AAA Server knows the HSS name this AVP shall be present."
+> If the 3GPP AAA Server knows the HSS name this AVP shall be present.
     text-only
 
 
@@ -4995,7 +5322,10 @@ IMSI                                             User-Name                      
 ; Section: 8.1.2.2.2.1
 ; Table: 8.1.2.2.2.1/1
 ; Versions: 18.6.0..19.2.0
-"This IE shall contain, either the identity of the dynamically allocated PDN GW, or the identity of a dynamically allocated PDN GW selected for the establishment of emergency PDN connections, and is included if the Server-Assignment-Type is set to PGW_UPDATE."
+> This IE shall contain, either the identity of the dynamically allocated PDN
+> GW, or the identity of a dynamically allocated PDN GW selected for the
+> establishment of emergency PDN connections, and is included if the
+> Server-Assignment-Type is set to PGW_UPDATE.
     present-if Server-Assignment-Type = 13
     members at-least-one MIP-Home-Agent-Address MIP-Home-Agent-Host
 
@@ -5006,7 +5336,8 @@ IMSI                                             User-Name                      
 ; Section: 8.1.2.2.2.1
 ; Table: 8.1.2.2.2.1/1
 ; Versions: 18.6.0..19.2.0
-"For emergency PDN connection establishment, this information element shall be left absent."
+> For emergency PDN connection establishment, this information element shall be
+> left absent.
     absent-if Emergency-Services bit Emergency-Indication
 
 
@@ -5016,7 +5347,8 @@ IMSI                                             User-Name                      
 ; Section: 8.1.2.2.2.1
 ; Table: 8.1.2.2.2.1/1
 ; Versions: 18.6.0..19.2.0
-"It shall be present when the PGW Identity is present and does not contain an FQDN."
+> It shall be present when the PGW Identity is present and does not contain an
+> FQDN.
     present-if MIP6-Agent-Info and not MIP6-Agent-Info/MIP-Home-Agent-Host
 
 
@@ -5026,10 +5358,13 @@ IMSI                                             User-Name                      
 ; Section: 8.1.2.2.2.1
 ; Table: 8.1.2.2.2.1/1
 ; Versions: 18.6.0..19.2.0
-"For non-emergency PDN connection establishment, this information element shall contain the Network Identifier part of the APN, and it shall be included if the Server-Assignment-Type is set to PGW_UPDATE."
+> For non-emergency PDN connection establishment, this information element shall
+> contain the Network Identifier part of the APN, and it shall be included if
+> the Server-Assignment-Type is set to PGW_UPDATE.
     present-if Server-Assignment-Type = PGW_UPDATE and not Emergency-Services bit Emergency-Indication
     encoding apn-ni
-"For emergency PDN connection establishment, this information element shall be left absent."
+> For emergency PDN connection establishment, this information element shall be
+> left absent.
     absent-if Emergency-Services bit Emergency-Indication
 
 
@@ -5039,9 +5374,16 @@ IMSI                                             User-Name                      
 ; Section: 8.1.2.2.2.1
 ; Table: 8.1.2.2.2.1/1
 ; Versions: 18.6.0..19.2.0
-"The 3GPP AAA Server shall include this IE and set it to the user's Mobile Equipment Identity, if this information is available, and if the Server-Assignment-Type is set to REGISTRATION."
-"This IE shall also be present, independently of the value of the Server-Assignment-Type, if the Terminal-Information has changed from the last value previously reported to the HSS."
-"This grouped AVP shall contain the IMEI AVP and, if available, the Software-Version AVP, for a trusted or untrusted WLAN access."
+> The 3GPP AAA Server shall include this IE and set it to the user's Mobile
+> Equipment Identity, if this information is available, and if the
+> Server-Assignment-Type is set to REGISTRATION.
+>
+> This IE shall also be present, independently of the value of the
+> Server-Assignment-Type, if the Terminal-Information has changed from the last
+> value previously reported to the HSS.
+>
+> This grouped AVP shall contain the IMEI AVP and, if available, the
+> Software-Version AVP, for a trusted or untrusted WLAN access.
     text-only
 
 
@@ -5051,9 +5393,12 @@ IMSI                                             User-Name                      
 ; Section: 8.1.2.2.2.1
 ; Table: 8.1.2.2.2.1/1
 ; Versions: 18.6.0..19.2.0
-"The 3GPP AAA Server shall include this information element, and set the Emergency-Indication bit, to notify the HSS that a new PDN-GW has been selected for the establishment of an emergency PDN connection"
+> The 3GPP AAA Server shall include this information element, and set the
+> Emergency-Indication bit, to notify the HSS that a new PDN-GW has been
+> selected for the establishment of an emergency PDN connection
     bits set 0
-"This IE shall only be included when the Server-Assignment-Type is set to PGW_UPDATE."
+> This IE shall only be included when the Server-Assignment-Type is set to
+> PGW_UPDATE.
     requires Server-Assignment-Type = 13
 
 
@@ -5063,7 +5408,8 @@ IMSI                                             User-Name                      
 ; Section: 8.1.2.2.2.1
 ; Table: 8.1.2.2.2.1/2
 ; Versions: 18.6.0..19.2.0
-"This information element shall contain the user IMSI and shall be formatted according to"
+> This information element shall contain the user IMSI and shall be formatted
+> according to
     encoding digits
     length 6..15 digits
 
@@ -5074,7 +5420,9 @@ IMSI                                             User-Name                      
 ; Section: 8.1.2.2.2.1
 ; Table: 8.1.2.2.2.1/2
 ; Versions: 18.6.0..19.2.0
-"It shall be present when Server-Assignment-Type in the request is equal to AAA_USER_DATA_REQUEST or REGISTRATION and the Result-Code is equal to DIAMETER_SUCCESS."
+> It shall be present when Server-Assignment-Type in the request is equal to
+> AAA_USER_DATA_REQUEST or REGISTRATION and the Result-Code is equal to
+> DIAMETER_SUCCESS.
     present-if request/Server-Assignment-Type = AAA_USER_DATA_REQUEST and Result-Code = DIAMETER_SUCCESS or request/Server-Assignment-Type = REGISTRATION and Result-Code = DIAMETER_SUCCESS
 
 
@@ -5084,7 +5432,9 @@ IMSI                                             User-Name                      
 ; Section: 8.1.2.2.2.1
 ; Table: 8.1.2.2.2.1/2
 ; Versions: 18.6.0..19.2.0
-"This AVP shall be present when the user has been previously authenticated by another 3GPP AAA Server and therefore there is another 3GPP AAA Server serving the user."
+> This AVP shall be present when the user has been previously authenticated by
+> another 3GPP AAA Server and therefore there is another 3GPP AAA Server serving
+> the user.
     text-only
 
 
@@ -5116,7 +5466,8 @@ Result                                           Result-Code/Experimental-Result
 ; Section: 8.1.2.2.3.1
 ; Table: 8.3.2.3
 ; Versions: 18.6.0..19.2.0
-"This information element shall contain the user IMSI and shall be formatted according to"
+> This information element shall contain the user IMSI and shall be formatted
+> according to
     encoding digits
     length 6..15 digits
 
@@ -5155,7 +5506,8 @@ Result                                           Result-Code/Experimental-Result
 ; Table: 8.1.2.3.1/1
 ; Page: 135
 ; Versions: 18.6.0..19.2.0
-"This information element shall contain the user IMSI and shall be formatted according to"
+> This information element shall contain the user IMSI and shall be formatted
+> according to
     text-only
 
 
@@ -5165,7 +5517,10 @@ Result                                           Result-Code/Experimental-Result
 ; Section: 8.1.2.3.2
 ; Page: 137
 ; Versions: 18.6.0..19.2.0
-"In this case, the HSS shall set the \"P-CSCF Restoration Request\" bit in the PPR Flags and the procedure shall only be used for the purpose of the P-CSCF restoration for WLAN; then, the Non-3GPP-User-Data AVP shall be included as an empty AVP."
+> In this case, the HSS shall set the "P-CSCF Restoration Request" bit in the
+> PPR Flags and the procedure shall only be used for the purpose of the P-CSCF
+> restoration for WLAN; then, the Non-3GPP-User-Data AVP shall be included as an
+> empty AVP.
     present-if PPR-Flags bit "P-CSCF Restoration Request"
 
 
@@ -5207,7 +5562,9 @@ Result                                           Result-Code/Experimental-Result
 ; Section: 8.1.2.4.1.1
 ; Table: 8.1.2.4.1.1/1
 ; Versions: 18.6.0..19.2.0
-"It shall contain either: - The string \"*\", if all users are affected by the restart - The leading digits of the IMSI series of the set of users affected by the restart."
+> It shall contain either: - The string "*", if all users are affected by the
+> restart - The leading digits of the IMSI series of the set of users affected
+> by the restart.
     text-only
 
 
@@ -5240,8 +5597,10 @@ IMSI                                             User-Name                      
 ; Section: 8.1.2.4.2.1
 ; Table: 8.1.2.4.2.1/1
 ; Versions: 18.6.0..19.2.0
-"For the explicitly subscribed APNs, the following information shall be present:"
-"For the Wildcard APN, the following information shall be present:"
+> For the explicitly subscribed APNs, the following information shall be
+> present:
+>
+> For the Wildcard APN, the following information shall be present:
     text-only
 
 
@@ -5278,7 +5637,10 @@ Non-3GPP-User-Data ::= < AVP header: 1500 10415 >
 ; Section: 8.2.3.1
 ; Page: 147
 ; Versions: 18.6.0..19.2.0
-"The Subscription-ID, if present in this grouped AVP, shall contain either an MSISDN (if this identity is present in the subscription), or an External Identifier (if the subscriber does not have an MSISDN identity but has an External Identifier in the subscription)."
+> The Subscription-ID, if present in this grouped AVP, shall contain either an
+> MSISDN (if this identity is present in the subscription), or an External
+> Identifier (if the subscriber does not have an MSISDN identity but has an
+> External Identifier in the subscription).
     text-only
 
 
@@ -5288,7 +5650,8 @@ Non-3GPP-User-Data ::= < AVP header: 1500 10415 >
 ; Section: 8.2.3.1
 ; Page: 147
 ; Versions: 18.6.0..19.2.0
-"The AMBR included in this grouped AVP shall include the AMBR associated to the user's subscription (UE-AMBR)."
+> The AMBR included in this grouped AVP shall include the AMBR associated to the
+> user's subscription (UE-AMBR).
     text-only
 
 
@@ -5298,7 +5661,8 @@ Non-3GPP-User-Data ::= < AVP header: 1500 10415 >
 ; Section: 8.2.3.1
 ; Page: 147
 ; Versions: 18.6.0..19.2.0
-"The APN-OI-Replacement included in this grouped AVP shall include the UE level APN-OI-Replacement associated to the user's subscription."
+> The APN-OI-Replacement included in this grouped AVP shall include the UE level
+> APN-OI-Replacement associated to the user's subscription.
     text-only
 
 
@@ -5308,9 +5672,15 @@ Non-3GPP-User-Data ::= < AVP header: 1500 10415 >
 ; Section: 8.2.3.1
 ; Page: 147
 ; Versions: 18.6.0..19.2.0
-"The Non-3GPP-User-Data AVP shall only contain APN-Configuration AVP(s) configured in the user subscription with an IP PDN type."
+> The Non-3GPP-User-Data AVP shall only contain APN-Configuration AVP(s)
+> configured in the user subscription with an IP PDN type.
     excludes APN-Configuration/Non-IP-PDN-Type-Indicator = TRUE or APN-Configuration/Ethernet-PDN-Type-Indicator = TRUE
-"If the Non-3GPP-User-Data AVP is not empty, the Non-3GPP-IP-Acess AVP, the Non-3GPP-IP-Access-APN AVP, the Context-Identifier AVP and at least one item of the APN-Configuration AVP shall always be included, except when the Non-3GPP-User-Data AVP is used for downloading trace activation or deactivation information on the SWx interface, for an already registered user, or when the Non-3GPP-User-Data is used for downloading the Emergency-Info."
+> If the Non-3GPP-User-Data AVP is not empty, the Non-3GPP-IP-Acess AVP, the
+> Non-3GPP-IP-Access-APN AVP, the Context-Identifier AVP and at least one item
+> of the APN-Configuration AVP shall always be included, except when the
+> Non-3GPP-User-Data AVP is used for downloading trace activation or
+> deactivation information on the SWx interface, for an already registered user,
+> or when the Non-3GPP-User-Data is used for downloading the Emergency-Info.
     present-if Non-3GPP-IP-Access and not Trace-Info and not Emergency-Info or Non-3GPP-IP-Access-APN and not Trace-Info and not Emergency-Info or Context-Identifier and not Trace-Info and not Emergency-Info or Subscription-Id and not Trace-Info and not Emergency-Info or RAT-Type and not Trace-Info and not Emergency-Info or Session-Timeout and not Trace-Info and not Emergency-Info or MIP6-Feature-Vector and not Trace-Info and not Emergency-Info or AMBR and not Trace-Info and not Emergency-Info or 3GPP-Charging-Characteristics and not Trace-Info and not Emergency-Info or APN-OI-Replacement and not Trace-Info and not Emergency-Info or TWAN-Default-APN-Context-Id and not Trace-Info and not Emergency-Info or TWAN-Access-Info and not Trace-Info and not Emergency-Info or UE-Usage-Type and not Trace-Info and not Emergency-Info or ERP-Authorization and not Trace-Info and not Emergency-Info or Core-Network-Restrictions and not Trace-Info and not Emergency-Info or MPS-Priority and not Trace-Info and not Emergency-Info
 
 
@@ -5320,9 +5690,15 @@ Non-3GPP-User-Data ::= < AVP header: 1500 10415 >
 ; Section: 8.2.3.1
 ; Page: 147
 ; Versions: 18.6.0..19.2.0
-"The Context-Identifier in this grouped AVP shall identify the user's default APN configuration."
+> The Context-Identifier in this grouped AVP shall identify the user's default
+> APN configuration.
     text-only
-"If the Non-3GPP-User-Data AVP is not empty, the Non-3GPP-IP-Acess AVP, the Non-3GPP-IP-Access-APN AVP, the Context-Identifier AVP and at least one item of the APN-Configuration AVP shall always be included, except when the Non-3GPP-User-Data AVP is used for downloading trace activation or deactivation information on the SWx interface, for an already registered user, or when the Non-3GPP-User-Data is used for downloading the Emergency-Info."
+> If the Non-3GPP-User-Data AVP is not empty, the Non-3GPP-IP-Acess AVP, the
+> Non-3GPP-IP-Access-APN AVP, the Context-Identifier AVP and at least one item
+> of the APN-Configuration AVP shall always be included, except when the
+> Non-3GPP-User-Data AVP is used for downloading trace activation or
+> deactivation information on the SWx interface, for an already registered user,
+> or when the Non-3GPP-User-Data is used for downloading the Emergency-Info.
     present-if Non-3GPP-IP-Access and not Trace-Info and not Emergency-Info or Non-3GPP-IP-Access-APN and not Trace-Info and not Emergency-Info or APN-Configuration and not Trace-Info and not Emergency-Info or Subscription-Id and not Trace-Info and not Emergency-Info or RAT-Type and not Trace-Info and not Emergency-Info or Session-Timeout and not Trace-Info and not Emergency-Info or MIP6-Feature-Vector and not Trace-Info and not Emergency-Info or AMBR and not Trace-Info and not Emergency-Info or 3GPP-Charging-Characteristics and not Trace-Info and not Emergency-Info or APN-OI-Replacement and not Trace-Info and not Emergency-Info or TWAN-Default-APN-Context-Id and not Trace-Info and not Emergency-Info or TWAN-Access-Info and not Trace-Info and not Emergency-Info or UE-Usage-Type and not Trace-Info and not Emergency-Info or ERP-Authorization and not Trace-Info and not Emergency-Info or Core-Network-Restrictions and not Trace-Info and not Emergency-Info or MPS-Priority and not Trace-Info and not Emergency-Info
 
 
@@ -5332,7 +5708,9 @@ Non-3GPP-User-Data ::= < AVP header: 1500 10415 >
 ; Section: 8.2.3.1
 ; Page: 147
 ; Versions: 18.6.0..19.2.0
-"This AVP shall be present if the default APN configuration for EPC access over Trusted WLAN differs from the default APN configuration for 3GPP access and other non-3GPP accesses."
+> This AVP shall be present if the default APN configuration for EPC access over
+> Trusted WLAN differs from the default APN configuration for 3GPP access and
+> other non-3GPP accesses.
     text-only
 
 
@@ -5342,7 +5720,8 @@ Non-3GPP-User-Data ::= < AVP header: 1500 10415 >
 ; Section: 8.2.3.1
 ; Page: 147
 ; Versions: 18.6.0..19.2.0
-"The RAT-Type AVP(s) shall include the access technology type(s) not allowed for the user"
+> The RAT-Type AVP(s) shall include the access technology type(s) not allowed
+> for the user
     text-only
 
 
@@ -5352,7 +5731,8 @@ Non-3GPP-User-Data ::= < AVP header: 1500 10415 >
 ; Section: 8.2.3.1
 ; Page: 147
 ; Versions: 18.6.0..19.2.0
-"The Emergency-Info AVP shall contain the identity of the PDN-GW used for the establishment of emergency PDN connections."
+> The Emergency-Info AVP shall contain the identity of the PDN-GW used for the
+> establishment of emergency PDN connections.
     text-only
 
 
@@ -5362,7 +5742,8 @@ Non-3GPP-User-Data ::= < AVP header: 1500 10415 >
 ; Section: 8.2.3.1
 ; Page: 147
 ; Versions: 18.6.0..19.2.0
-"The MPS-Priority AVP shall be present if an MPS subscription exists in the HSS for the UE."
+> The MPS-Priority AVP shall be present if an MPS subscription exists in the HSS
+> for the UE.
     text-only
 
 
@@ -5371,8 +5752,15 @@ Non-3GPP-User-Data ::= < AVP header: 1500 10415 >
 ; Section: 8.2.3.1
 ; Page: 147
 ; Versions: 18.6.0..19.2.0
-"For the conditions specified in clause 8.1.2.3.2, the Non-3GPP-User-Data AVP shall be empty, i.e. not include any AVP."
-"If the Non-3GPP-User-Data AVP is not empty, the Non-3GPP-IP-Acess AVP, the Non-3GPP-IP-Access-APN AVP, the Context-Identifier AVP and at least one item of the APN-Configuration AVP shall always be included, except when the Non-3GPP-User-Data AVP is used for downloading trace activation or deactivation information on the SWx interface, for an already registered user, or when the Non-3GPP-User-Data is used for downloading the Emergency-Info."
+> For the conditions specified in clause 8.1.2.3.2, the Non-3GPP-User-Data AVP
+> shall be empty, i.e. not include any AVP.
+>
+> If the Non-3GPP-User-Data AVP is not empty, the Non-3GPP-IP-Acess AVP, the
+> Non-3GPP-IP-Access-APN AVP, the Context-Identifier AVP and at least one item
+> of the APN-Configuration AVP shall always be included, except when the
+> Non-3GPP-User-Data AVP is used for downloading trace activation or
+> deactivation information on the SWx interface, for an already registered user,
+> or when the Non-3GPP-User-Data is used for downloading the Emergency-Info.
     text-only
 
 
@@ -5382,7 +5770,12 @@ Non-3GPP-User-Data ::= < AVP header: 1500 10415 >
 ; Section: 8.2.3.1
 ; Page: 147
 ; Versions: 18.6.0..19.2.0
-"If the Non-3GPP-User-Data AVP is not empty, the Non-3GPP-IP-Acess AVP, the Non-3GPP-IP-Access-APN AVP, the Context-Identifier AVP and at least one item of the APN-Configuration AVP shall always be included, except when the Non-3GPP-User-Data AVP is used for downloading trace activation or deactivation information on the SWx interface, for an already registered user, or when the Non-3GPP-User-Data is used for downloading the Emergency-Info."
+> If the Non-3GPP-User-Data AVP is not empty, the Non-3GPP-IP-Acess AVP, the
+> Non-3GPP-IP-Access-APN AVP, the Context-Identifier AVP and at least one item
+> of the APN-Configuration AVP shall always be included, except when the
+> Non-3GPP-User-Data AVP is used for downloading trace activation or
+> deactivation information on the SWx interface, for an already registered user,
+> or when the Non-3GPP-User-Data is used for downloading the Emergency-Info.
     present-if Non-3GPP-IP-Access-APN and not Trace-Info and not Emergency-Info or Context-Identifier and not Trace-Info and not Emergency-Info or APN-Configuration and not Trace-Info and not Emergency-Info or Subscription-Id and not Trace-Info and not Emergency-Info or RAT-Type and not Trace-Info and not Emergency-Info or Session-Timeout and not Trace-Info and not Emergency-Info or MIP6-Feature-Vector and not Trace-Info and not Emergency-Info or AMBR and not Trace-Info and not Emergency-Info or 3GPP-Charging-Characteristics and not Trace-Info and not Emergency-Info or APN-OI-Replacement and not Trace-Info and not Emergency-Info or TWAN-Default-APN-Context-Id and not Trace-Info and not Emergency-Info or TWAN-Access-Info and not Trace-Info and not Emergency-Info or UE-Usage-Type and not Trace-Info and not Emergency-Info or ERP-Authorization and not Trace-Info and not Emergency-Info or Core-Network-Restrictions and not Trace-Info and not Emergency-Info or MPS-Priority and not Trace-Info and not Emergency-Info
 
 
@@ -5392,7 +5785,12 @@ Non-3GPP-User-Data ::= < AVP header: 1500 10415 >
 ; Section: 8.2.3.1
 ; Page: 147
 ; Versions: 18.6.0..19.2.0
-"If the Non-3GPP-User-Data AVP is not empty, the Non-3GPP-IP-Acess AVP, the Non-3GPP-IP-Access-APN AVP, the Context-Identifier AVP and at least one item of the APN-Configuration AVP shall always be included, except when the Non-3GPP-User-Data AVP is used for downloading trace activation or deactivation information on the SWx interface, for an already registered user, or when the Non-3GPP-User-Data is used for downloading the Emergency-Info."
+> If the Non-3GPP-User-Data AVP is not empty, the Non-3GPP-IP-Acess AVP, the
+> Non-3GPP-IP-Access-APN AVP, the Context-Identifier AVP and at least one item
+> of the APN-Configuration AVP shall always be included, except when the
+> Non-3GPP-User-Data AVP is used for downloading trace activation or
+> deactivation information on the SWx interface, for an already registered user,
+> or when the Non-3GPP-User-Data is used for downloading the Emergency-Info.
     present-if Non-3GPP-IP-Access and not Trace-Info and not Emergency-Info or Context-Identifier and not Trace-Info and not Emergency-Info or APN-Configuration and not Trace-Info and not Emergency-Info or Subscription-Id and not Trace-Info and not Emergency-Info or RAT-Type and not Trace-Info and not Emergency-Info or Session-Timeout and not Trace-Info and not Emergency-Info or MIP6-Feature-Vector and not Trace-Info and not Emergency-Info or AMBR and not Trace-Info and not Emergency-Info or 3GPP-Charging-Characteristics and not Trace-Info and not Emergency-Info or APN-OI-Replacement and not Trace-Info and not Emergency-Info or TWAN-Default-APN-Context-Id and not Trace-Info and not Emergency-Info or TWAN-Access-Info and not Trace-Info and not Emergency-Info or UE-Usage-Type and not Trace-Info and not Emergency-Info or ERP-Authorization and not Trace-Info and not Emergency-Info or Core-Network-Restrictions and not Trace-Info and not Emergency-Info or MPS-Priority and not Trace-Info and not Emergency-Info
 
 
@@ -5411,7 +5809,7 @@ Subscription-Id ::= < AVP header: 443 >
 ; Section: 8.2.3.2
 ; Page: 148
 ; Versions: 18.6.0..19.2.0
-"EPC shall make use only of the MSISDN and External Identifier values."
+> EPC shall make use only of the MSISDN and External Identifier values.
     exclude 1, 2, 4
 
 
@@ -5462,7 +5860,7 @@ Trace-Info ::= < AVP header: 1505 10415 >
 ; Section: 8.2.3.13
 ; Page: 150
 ; Versions: 18.6.0..19.2.0
-"Either the Trace-Data or the Trace-Reference AVP shall be included."
+> Either the Trace-Data or the Trace-Reference AVP shall be included.
     members at-least-one Trace-Data Trace-Reference
 
 
@@ -5472,7 +5870,7 @@ Trace-Info ::= < AVP header: 1505 10415 >
 ; Section: 8.2.3.13
 ; Page: 150
 ; Versions: 18.6.0..19.2.0
-"Either the Trace-Data or the Trace-Reference AVP shall be included."
+> Either the Trace-Data or the Trace-Reference AVP shall be included.
     excludes Trace-Data
 
 
@@ -5483,7 +5881,8 @@ Trace-Info ::= < AVP header: 1505 10415 >
 ; Section: 8.2.3.15
 ; Page: 150
 ; Versions: 18.6.0..19.2.0
-"For this release, the Feature-List-ID AVP value shall be set to 1 for the SWx application."
+> For this release, the Feature-List-ID AVP value shall be set to 1 for the SWx
+> application.
     values 1 if Vendor-Id = 10415
 
 
@@ -5511,7 +5910,10 @@ ERP                                  = 5 ; O
 ; Table: 8.2.3.16/1
 ; Page: 150
 ; Versions: 18.6.0..19.2.0
-"If the 3GPP AAA Server does not indicate support of this feature in the SAR command, the HSS shall not send DCN-related subscription data (e.g., UE Usage Type) in SAA, and shall not send subsequent PPR commands when such subscription data are updated."
+> If the 3GPP AAA Server does not indicate support of this feature in the SAR
+> command, the HSS shall not send DCN-related subscription data (e.g., UE Usage
+> Type) in SAA, and shall not send subsequent PPR commands when such
+> subscription data are updated.
     excludes Non-3GPP-User-Data/UE-Usage-Type and not request/Supported-Features/Feature-List bit "Dedicated Core Networks"
 
 
@@ -5533,7 +5935,8 @@ UE-Local-Time-Zone-Request   = 2
 ; Table: 8.2.3.17/1
 ; Page: 153
 ; Versions: 18.6.0..19.2.0
-"NOTE: Bits not defined in this table shall be cleared by the sending HSS and discarded by the receiving 3GPP AAA Server."
+> NOTE: Bits not defined in this table shall be cleared by the sending HSS and
+> discarded by the receiving 3GPP AAA Server.
     bits only 0 1 2 3
 
 
@@ -5553,11 +5956,13 @@ TWAN-Access-Info ::= < AVP header: 1510 10415 >
 ; Section: 8.2.3.19
 ; Page: 153
 ; Versions: 18.6.0..19.2.0
-"If no WLAN-Identifier AVP is included in the TWAN-Access-Info AVP, the allowed access methods shall apply to any arbitrary Trusted WLAN."
+> If no WLAN-Identifier AVP is included in the TWAN-Access-Info AVP, the allowed
+> access methods shall apply to any arbitrary Trusted WLAN.
     text-only
-"A specific Trusted-WLAN shall appear in at most one TWAN-Access-Info AVP."
+> A specific Trusted-WLAN shall appear in at most one TWAN-Access-Info AVP.
     unique
-"There shall be at most one TWAN-Access-Info AVP not including any WLAN-Identifier."
+> There shall be at most one TWAN-Access-Info AVP not including any
+> WLAN-Identifier.
     text-only
 
 
@@ -5567,7 +5972,9 @@ TWAN-Access-Info ::= < AVP header: 1510 10415 >
 ; Section: 8.2.3.19
 ; Page: 153
 ; Versions: 18.6.0..19.2.0
-"If the Access-Authorization-Flags AVP is not present in the TWAN-Access-Info AVP, EPC access and Non-Seamless WLAN Offload shall be considered to be not allowed."
+> If the Access-Authorization-Flags AVP is not present in the TWAN-Access-Info
+> AVP, EPC access and Non-Seamless WLAN Offload shall be considered to be not
+> allowed.
     default 0
 
 
@@ -5587,7 +5994,8 @@ NSWO-Access-Authorization = 1
 ; Table: 8.2.3.20/1
 ; Page: 154
 ; Versions: 18.6.0..19.2.0
-"NOTE: Bits not defined in this table shall be cleared by the sending HSS and discarded by the receiving 3GPP AAA Server."
+> NOTE: Bits not defined in this table shall be cleared by the sending HSS and
+> discarded by the receiving 3GPP AAA Server.
     bits only 0 1
 
 
@@ -5606,7 +6014,8 @@ NSWO-Access-Authorization = 1
 ; Table: 8.2.3.21/1
 ; Page: 154
 ; Versions: 18.6.0..19.2.0
-"NOTE: Bits not defined in this table shall be cleared by the sender and discarded by the receiver."
+> NOTE: Bits not defined in this table shall be cleared by the sender and
+> discarded by the receiver.
     bits only 0
 
 
@@ -5636,7 +6045,9 @@ GTPv2_SUPPORTED = 46
 ; Section: 8.2.4
 ; Page: 155
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that session state shall not be maintained, the diameter client and server shall include the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [58]."
+> In order to indicate that session state shall not be maintained, the diameter
+> client and server shall include the Auth-Session-State AVP set to the value
+> NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [58].
     range 1
 
 
@@ -5646,7 +6057,9 @@ GTPv2_SUPPORTED = 46
 ; Section: 8.2.4
 ; Page: 155
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that session state shall not be maintained, the diameter client and server shall include the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [58]."
+> In order to indicate that session state shall not be maintained, the diameter
+> client and server shall include the Auth-Session-State AVP set to the value
+> NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [58].
     range 1
 
 
@@ -5656,7 +6069,9 @@ GTPv2_SUPPORTED = 46
 ; Section: 8.2.4
 ; Page: 155
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that session state shall not be maintained, the diameter client and server shall include the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [58]."
+> In order to indicate that session state shall not be maintained, the diameter
+> client and server shall include the Auth-Session-State AVP set to the value
+> NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [58].
     range 1
 
 
@@ -5666,7 +6081,9 @@ GTPv2_SUPPORTED = 46
 ; Section: 8.2.4
 ; Page: 155
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that session state shall not be maintained, the diameter client and server shall include the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [58]."
+> In order to indicate that session state shall not be maintained, the diameter
+> client and server shall include the Auth-Session-State AVP set to the value
+> NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [58].
     range 1
 
 
@@ -5676,7 +6093,9 @@ GTPv2_SUPPORTED = 46
 ; Section: 8.2.4
 ; Page: 155
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that session state shall not be maintained, the diameter client and server shall include the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [58]."
+> In order to indicate that session state shall not be maintained, the diameter
+> client and server shall include the Auth-Session-State AVP set to the value
+> NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [58].
     range 1
 
 
@@ -5686,7 +6105,9 @@ GTPv2_SUPPORTED = 46
 ; Section: 8.2.4
 ; Page: 155
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that session state shall not be maintained, the diameter client and server shall include the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [58]."
+> In order to indicate that session state shall not be maintained, the diameter
+> client and server shall include the Auth-Session-State AVP set to the value
+> NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [58].
     range 1
 
 
@@ -5696,7 +6117,9 @@ GTPv2_SUPPORTED = 46
 ; Section: 8.2.4
 ; Page: 155
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that session state shall not be maintained, the diameter client and server shall include the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [58]."
+> In order to indicate that session state shall not be maintained, the diameter
+> client and server shall include the Auth-Session-State AVP set to the value
+> NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [58].
     range 1
 
 
@@ -5706,7 +6129,9 @@ GTPv2_SUPPORTED = 46
 ; Section: 8.2.4
 ; Page: 155
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that session state shall not be maintained, the diameter client and server shall include the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [58]."
+> In order to indicate that session state shall not be maintained, the diameter
+> client and server shall include the Auth-Session-State AVP set to the value
+> NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [58].
     range 1
 
 
@@ -5718,7 +6143,8 @@ GTPv2_SUPPORTED = 46
 ; Section: 8.2.4
 ; Page: 155
 ; Versions: 18.6.0..19.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -5730,7 +6156,8 @@ GTPv2_SUPPORTED = 46
 ; Section: 8.2.4
 ; Page: 155
 ; Versions: 18.6.0..19.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -5742,7 +6169,8 @@ GTPv2_SUPPORTED = 46
 ; Section: 8.2.4
 ; Page: 155
 ; Versions: 18.6.0..19.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -5754,7 +6182,8 @@ GTPv2_SUPPORTED = 46
 ; Section: 8.2.4
 ; Page: 155
 ; Versions: 18.6.0..19.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -5766,7 +6195,8 @@ GTPv2_SUPPORTED = 46
 ; Section: 8.2.4
 ; Page: 155
 ; Versions: 18.6.0..19.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -5778,7 +6208,8 @@ GTPv2_SUPPORTED = 46
 ; Section: 8.2.4
 ; Page: 155
 ; Versions: 18.6.0..19.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -5790,7 +6221,8 @@ GTPv2_SUPPORTED = 46
 ; Section: 8.2.4
 ; Page: 155
 ; Versions: 18.6.0..19.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -5802,7 +6234,8 @@ GTPv2_SUPPORTED = 46
 ; Section: 8.2.4
 ; Page: 155
 ; Versions: 18.6.0..19.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -5814,7 +6247,8 @@ GTPv2_SUPPORTED = 46
 ; Section: 8.2.4
 ; Page: 155
 ; Versions: 18.6.0..19.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -5826,7 +6260,8 @@ GTPv2_SUPPORTED = 46
 ; Section: 8.2.4
 ; Page: 155
 ; Versions: 18.6.0..19.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -5838,7 +6273,8 @@ GTPv2_SUPPORTED = 46
 ; Section: 8.2.4
 ; Page: 155
 ; Versions: 18.6.0..19.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -5850,7 +6286,8 @@ GTPv2_SUPPORTED = 46
 ; Section: 8.2.4
 ; Page: 155
 ; Versions: 18.6.0..19.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -5862,7 +6299,8 @@ GTPv2_SUPPORTED = 46
 ; Section: 8.2.4
 ; Page: 155
 ; Versions: 18.6.0..19.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -5874,7 +6312,8 @@ GTPv2_SUPPORTED = 46
 ; Section: 8.2.4
 ; Page: 155
 ; Versions: 18.6.0..19.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -5886,7 +6325,8 @@ GTPv2_SUPPORTED = 46
 ; Section: 8.2.4
 ; Page: 155
 ; Versions: 18.6.0..19.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -5898,7 +6338,8 @@ GTPv2_SUPPORTED = 46
 ; Section: 8.2.4
 ; Page: 155
 ; Versions: 18.6.0..19.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -5958,7 +6399,7 @@ APN                                              Service-Selection            O
 ; Table: 9.1.2.1/1
 ; Page: 157
 ; Versions: 18.6.0..19.2.0
-"AUTHORIZE_AUTHENTICATE shall be used in this case."
+> AUTHORIZE_AUTHENTICATE shall be used in this case.
     range 3
 
 
@@ -5970,7 +6411,7 @@ APN                                              Service-Selection            O
 ; Table: 9.1.2.1/1
 ; Page: 157
 ; Versions: 18.6.0..19.2.0
-"It shall be present when the PGW Identity does not contain an FQDN."
+> It shall be present when the PGW Identity does not contain an FQDN.
     present-if MIP6-Agent-Info and not MIP6-Agent-Info/MIP-Home-Agent-Host
 
 
@@ -5982,7 +6423,7 @@ APN                                              Service-Selection            O
 ; Table: 9.1.2.1/1
 ; Page: 157
 ; Versions: 18.6.0..19.2.0
-"This IE shall be present if it is available when the PDN GW sends the request."
+> This IE shall be present if it is available when the PDN GW sends the request.
     text-only
 
 
@@ -5994,7 +6435,7 @@ APN                                              Service-Selection            O
 ; Table: 9.1.2.1/2
 ; Page: 157
 ; Versions: 18.6.0..19.2.0
-"It shall contain the value AUTHORIZE_AUTHENTICATE."
+> It shall contain the value AUTHORIZE_AUTHENTICATE.
     range 3
 
 
@@ -6006,7 +6447,7 @@ APN                                              Service-Selection            O
 ; Table: 9.1.2.1/2
 ; Page: 157
 ; Versions: 18.6.0..19.2.0
-"It shall be present only if the result code is set to success."
+> It shall be present only if the result code is set to success.
     requires Result-Code = DIAMETER_SUCCESS
 
 
@@ -6018,9 +6459,10 @@ APN                                              Service-Selection            O
 ; Table: 9.1.2.1/2
 ; Page: 157
 ; Versions: 18.6.0..19.2.0
-"This AVP shall be present if the authorization was successful."
+> This AVP shall be present if the authorization was successful.
     present-if Result-Code = DIAMETER_SUCCESS
-"None of the PMIP6_SUPPORTED or MIP4_SUPPORTED flags shall be set, since DSMIPv6 is used in this case."
+> None of the PMIP6_SUPPORTED or MIP4_SUPPORTED flags shall be set, since
+> DSMIPv6 is used in this case.
     text-only
 
 
@@ -6032,9 +6474,11 @@ APN                                              Service-Selection            O
 ; Table: 9.1.2.1/2
 ; Page: 157
 ; Versions: 18.6.0..19.2.0
-"This information element shall only be sent if the Result-Code AVP is set to DIAMETER_SUCCESS."
+> This information element shall only be sent if the Result-Code AVP is set to
+> DIAMETER_SUCCESS.
     requires Result-Code = DIAMETER_SUCCESS
-"This IE shall not include the leading digit prepended in front of the IMSI used to differentiate between authentication schemes."
+> This IE shall not include the leading digit prepended in front of the IMSI
+> used to differentiate between authentication schemes.
     text-only
 
 
@@ -6046,7 +6490,8 @@ APN                                              Service-Selection            O
 ; Table: 9.1.2.1/2
 ; Page: 157
 ; Versions: 18.6.0..19.2.0
-"This information element shall only be sent if the Result-Code AVP is set to DIAMETER_SUCCESS."
+> This information element shall only be sent if the Result-Code AVP is set to
+> DIAMETER_SUCCESS.
     requires Result-Code = DIAMETER_SUCCESS
 
 
@@ -6058,7 +6503,9 @@ APN                                              Service-Selection            O
 ; Table: 9.1.2.1/2
 ; Page: 157
 ; Versions: 18.6.0..19.2.0
-"This information element shall only be sent if the Result-Code AVP is set to DIAMETER_SUCCESS_RELOCATE_HA indicating to the PDN GW that it shall initiate a HA switch procedure towards the UE."
+> This information element shall only be sent if the Result-Code AVP is set to
+> DIAMETER_SUCCESS_RELOCATE_HA indicating to the PDN GW that it shall initiate a
+> HA switch procedure towards the UE.
     requires Result-Code = 2009
 
 
@@ -6070,10 +6517,11 @@ APN                                              Service-Selection            O
 ; Table: 9.1.2.1/2
 ; Page: 157
 ; Versions: 18.6.0..19.2.0
-"This AVP shall be included only if the QoS-Capability AVP was received in the authorization request and the authorization succeeded."
+> This AVP shall be included only if the QoS-Capability AVP was received in the
+> authorization request and the authorization succeeded.
     requires request/QoS-Capability
     requires Result-Code in 2000..2999
-"The QoS profile template value in this IE shall be set to 0."
+> The QoS profile template value in this IE shall be set to 0.
     text-only
 
 
@@ -6085,7 +6533,8 @@ APN                                              Service-Selection            O
 ; Table: 9.1.2.1/2
 ; Page: 157
 ; Versions: 18.6.0..19.2.0
-"This information element shall be sent if the Result-Code value is set to DIAMETER_REDIRECT_INDICATION."
+> This information element shall be sent if the Result-Code value is set to
+> DIAMETER_REDIRECT_INDICATION.
     present-if Result-Code = DIAMETER_REDIRECT_INDICATION
 
 
@@ -6095,7 +6544,8 @@ APN                                              Service-Selection            O
 ; Table: 9.1.2.1/2
 ; Page: 157
 ; Versions: 18.6.0..19.2.0
-"This AVP shall be present if the 3GPP AAA Server is able to make decision on whether the access network is Trusted or Untrusted."
+> This AVP shall be present if the 3GPP AAA Server is able to make decision on
+> whether the access network is Trusted or Untrusted.
     text-only
 
 
@@ -6107,9 +6557,11 @@ APN                                              Service-Selection            O
 ; Table: 9.1.2.1/2
 ; Page: 157
 ; Versions: 18.6.0..19.2.0
-"This AVP shall be included if the subscriber and equipment trace has been activated for the user in the HSS and signalling based activation is to be used to download the trace activation from the HSS to the PDN GW."
+> This AVP shall be included if the subscriber and equipment trace has been
+> activated for the user in the HSS and signalling based activation is to be
+> used to download the trace activation from the HSS to the PDN GW.
     text-only
-"Only the Trace-Data AVP shall be included to the Trace-Info AVP"
+> Only the Trace-Data AVP shall be included to the Trace-Info AVP
     members only Trace-Data
 
 
@@ -6120,7 +6572,10 @@ APN                                              Service-Selection            O
 ; Section: 9.1.2.1.3
 ; Page: 162
 ; Versions: 18.6.0..19.2.0
-"If the HSS indicates that the user is currently being served by a different PDN GW, the 3GPP AAA Server shall respond to to the PDN GW with the Result-Code set to DIAMETER_SUCCESS_RELOCATE_HA and include the new assigned PDN GW identity in the MIP6-Agent-Info AVP."
+> If the HSS indicates that the user is currently being served by a different
+> PDN GW, the 3GPP AAA Server shall respond to to the PDN GW with the
+> Result-Code set to DIAMETER_SUCCESS_RELOCATE_HA and include the new assigned
+> PDN GW identity in the MIP6-Agent-Info AVP.
     present-if Result-Code = 2009
     members at-least-one MIP-Home-Agent-Address MIP-Home-Agent-Host
 
@@ -6172,7 +6627,7 @@ APN                                              Service-Selection            M
 ; Table: 9.1.2.2.1/1
 ; Page: 163
 ; Versions: 18.6.0..19.2.0
-"AUTHORIZE_ONLY shall be used in this case."
+> AUTHORIZE_ONLY shall be used in this case.
     range 2
 
 
@@ -6185,9 +6640,11 @@ APN                                              Service-Selection            M
 ; Table: 9.1.2.2.1/1
 ; Page: 163
 ; Versions: 18.6.0..19.2.0
-"It shall be present on the first authorization request sent by the PGW to the 3GPP AAA Server for a given APN."
+> It shall be present on the first authorization request sent by the PGW to the
+> 3GPP AAA Server for a given APN.
     text-only
-"Also, it shall be present to communicate to the 3GPP AAA Server the identity of the PDN GW used for the establishment of emergency PDN connections."
+> Also, it shall be present to communicate to the 3GPP AAA Server the identity
+> of the PDN GW used for the establishment of emergency PDN connections.
     present-if Emergency-Services bit Emergency-Indication
     members at-least-one MIP-Home-Agent-Address MIP-Home-Agent-Host
 
@@ -6201,7 +6658,8 @@ APN                                              Service-Selection            M
 ; Table: 9.1.2.2.1/1
 ; Page: 163
 ; Versions: 18.6.0..19.2.0
-"It shall be present when the PGW Identity is present and does not contain an FQDN."
+> It shall be present when the PGW Identity is present and does not contain an
+> FQDN.
     present-if MIP6-Agent-Info and not MIP6-Agent-Info/MIP-Home-Agent-Host
 
 
@@ -6214,7 +6672,8 @@ APN                                              Service-Selection            M
 ; Table: 9.1.2.2.1/1
 ; Page: 163
 ; Versions: 18.6.0..19.2.0
-"The PDN GW shall not include this IE if the Emergency-Indication bit of the Emergency-Services AVP is set in the message."
+> The PDN GW shall not include this IE if the Emergency-Indication bit of the
+> Emergency-Services AVP is set in the message.
     absent-if Emergency-Services bit Emergency-Indication
 
 
@@ -6227,7 +6686,9 @@ APN                                              Service-Selection            M
 ; Table: 9.1.2.2.1/1
 ; Page: 163
 ; Versions: 18.6.0..19.2.0
-"The PGW shall include this IE if it received the Origination Time Stamp from the MME/SGSN or TWAN/ePDG and if the PGW supports the procedure specified in clause 13.2"
+> The PGW shall include this IE if it received the Origination Time Stamp from
+> the MME/SGSN or TWAN/ePDG and if the PGW supports the procedure specified in
+> clause 13.2
     text-only
 
 
@@ -6240,8 +6701,13 @@ APN                                              Service-Selection            M
 ; Table: 9.1.2.2.1/1
 ; Page: 163
 ; Versions: 18.6.0..19.2.0
-"The PGW shall include this IE if it received the Maximum Wait Time from the MME/SGSN or TWAN/ePDG, and the PGW supports the procedure specified in clause 13.3"
-"and the 3GPP AAA Server pertains to the same PLMN as the PGW or if the 3GPP AAA Server pertains to a different PLMN and operator policy in the PGW allows to use this procedure towards this PLMN."
+> The PGW shall include this IE if it received the Maximum Wait Time from the
+> MME/SGSN or TWAN/ePDG, and the PGW supports the procedure specified in clause
+> 13.3
+>
+> and the 3GPP AAA Server pertains to the same PLMN as the PGW or if the 3GPP
+> AAA Server pertains to a different PLMN and operator policy in the PGW allows
+> to use this procedure towards this PLMN.
     text-only
 
 
@@ -6254,7 +6720,8 @@ APN                                              Service-Selection            M
 ; Table: 9.1.2.2.1/1
 ; Page: 163
 ; Versions: 18.6.0..19.2.0
-"The PGW shall include this information element, with the Emergency-Indication bit set, during the establishment of an emergency PDN connection."
+> The PGW shall include this information element, with the Emergency-Indication
+> bit set, during the establishment of an emergency PDN connection.
     text-only
 
 
@@ -6267,7 +6734,7 @@ APN                                              Service-Selection            M
 ; Table: 9.1.2.2.1/2
 ; Page: 163
 ; Versions: 18.6.0..19.2.0
-"It shall contain the value AUTHORIZE_ONLY."
+> It shall contain the value AUTHORIZE_ONLY.
     range 2
 
 
@@ -6281,9 +6748,10 @@ APN                                              Service-Selection            M
 ; Table: 9.1.2.2.1/2
 ; Page: 163
 ; Versions: 18.6.0..19.2.0
-"The 3GPP AAA Server shall insert this AVP if the authorization was successful."
+> The 3GPP AAA Server shall insert this AVP if the authorization was successful.
     present-if Result-Code = DIAMETER_SUCCESS and request/MIP6-Feature-Vector
-"The PMIP6_SUPPORTED or the GTPv2_SUPPORTED flag shall be set according to the value received in the Authorization request."
+> The PMIP6_SUPPORTED or the GTPv2_SUPPORTED flag shall be set according to the
+> value received in the Authorization request.
     text-only
 
 
@@ -6297,9 +6765,12 @@ APN                                              Service-Selection            M
 ; Table: 9.1.2.2.1/2
 ; Page: 163
 ; Versions: 18.6.0..19.2.0
-"This information element shall only be sent if the Result-Code AVP is set to DIAMETER_SUCCESS."
+> This information element shall only be sent if the Result-Code AVP is set to
+> DIAMETER_SUCCESS.
     requires Result-Code = DIAMETER_SUCCESS
-"This information element shall not be included in the Authorization Answer if the Emergency-Indication bit of the Emergency-Services AVP is set in the Authorization Request."
+> This information element shall not be included in the Authorization Answer if
+> the Emergency-Indication bit of the Emergency-Services AVP is set in the
+> Authorization Request.
     absent-if request/Emergency-Services bit Emergency-Indication
 
 
@@ -6313,9 +6784,10 @@ APN                                              Service-Selection            M
 ; Table: 9.1.2.2.1/2
 ; Page: 163
 ; Versions: 18.6.0..19.2.0
-"This AVP shall be included only if the QoS-Capability AVP was received in the authorization request and the authorization succeeded."
+> This AVP shall be included only if the QoS-Capability AVP was received in the
+> authorization request and the authorization succeeded.
     requires request/QoS-Capability and Result-Code = DIAMETER_SUCCESS or not request/MIP6-Feature-Vector
-"The QoS profile template value in this IE shall be set to 0."
+> The QoS profile template value in this IE shall be set to 0.
     text-only
 
 
@@ -6328,7 +6800,8 @@ APN                                              Service-Selection            M
 ; Table: 9.1.2.2.1/2
 ; Page: 163
 ; Versions: 18.6.0..19.2.0
-"This information element shall be sent if the Result-Code value is set to DIAMETER_REDIRECT_INDICATION."
+> This information element shall be sent if the Result-Code value is set to
+> DIAMETER_REDIRECT_INDICATION.
     present-if Result-Code = DIAMETER_REDIRECT_INDICATION
 
 
@@ -6341,8 +6814,13 @@ APN                                              Service-Selection            M
 ; Table: 9.1.2.2.1/2
 ; Page: 163
 ; Versions: 18.6.0..19.2.0
-"In an authorization response sent during the authorization procedure at PDN connection setup, the Trace-Data AVP shall be included."
-"In an authorization response sent during the service authorization information update procedure, - the Trace-data AVP shall be included if trace activation is requested - the Trace-Reference AVP shall be included, if trace deactivation is requested."
+> In an authorization response sent during the authorization procedure at PDN
+> connection setup, the Trace-Data AVP shall be included.
+>
+> In an authorization response sent during the service authorization information
+> update procedure, - the Trace-data AVP shall be included if trace activation
+> is requested - the Trace-Reference AVP shall be included, if trace
+> deactivation is requested.
     text-only
 
 
@@ -6470,7 +6948,7 @@ APN                             Service-Selection            O
 ; Table: 9.1.2.5.1/1
 ; Page: 173
 ; Versions: 18.6.0..19.2.0
-"AUTHORIZE_ONLY shall be used in this case."
+> AUTHORIZE_ONLY shall be used in this case.
     range 0
 
 
@@ -6481,7 +6959,9 @@ APN                             Service-Selection            O
 ; Section: 9.1.2.5.1
 ; Page: 173
 ; Versions: 18.6.0..19.2.0
-"If the re-authorization request is used for the purpose of the P-CSCF restoration for WLAN, only the P-CSCF Restoration Request bit shall be set in the RAR Flags."
+> If the re-authorization request is used for the purpose of the P-CSCF
+> restoration for WLAN, only the P-CSCF Restoration Request bit shall be set in
+> the RAR Flags.
     bits at-most-one 0 1
 
 
@@ -6494,7 +6974,7 @@ APN                             Service-Selection            O
 ; Table: 9.1.2.5.1/3
 ; Page: 173
 ; Versions: 18.6.0..19.2.0
-"It shall be present when the PGW Identity does not contain an FQDN."
+> It shall be present when the PGW Identity does not contain an FQDN.
     present-if MIP6-Agent-Info and not MIP6-Agent-Info/MIP-Home-Agent-Host
 
 
@@ -6507,7 +6987,7 @@ APN                             Service-Selection            O
 ; Table: 9.1.2.5.1/3
 ; Page: 173
 ; Versions: 18.6.0..19.2.0
-"The PGW shall include this IE only during UE the initial attach."
+> The PGW shall include this IE only during UE the initial attach.
     text-only
 
 
@@ -6520,7 +7000,8 @@ APN                             Service-Selection            O
 ; Table: 9.1.2.5.1/4
 ; Page: 173
 ; Versions: 18.6.0..19.2.0
-"This information element shall only be sent if the Result-Code AVP is set to DIAMETER_SUCCESS."
+> This information element shall only be sent if the Result-Code AVP is set to
+> DIAMETER_SUCCESS.
     requires Result-Code = DIAMETER_SUCCESS
 
 
@@ -6533,8 +7014,10 @@ APN                             Service-Selection            O
 ; Table: 9.1.2.5.1/4
 ; Page: 173
 ; Versions: 18.6.0..19.2.0
-"Trace-data AVP shall be included (directly under the Trace-Info) if trace activation is requested"
-"Trace-Reference AVP shall be included, if trace deactivation is requested."
+> Trace-data AVP shall be included (directly under the Trace-Info) if trace
+> activation is requested
+>
+> Trace-Reference AVP shall be included, if trace deactivation is requested.
     text-only
 
 
@@ -6547,7 +7030,10 @@ APN                             Service-Selection            O
 ; Table: 9.1.2.5.1/4
 ; Page: 173
 ; Versions: 18.6.0..19.2.0
-"This AVP shall be sent if this re-authorization procedure is triggered by the authentication and authorization via STa or SWm, when the 3GPP AAA Server detects that an S6b session already exists for the UE and the S6b session was established as a result of an authentication request for DSMIPv6."
+> This AVP shall be sent if this re-authorization procedure is triggered by the
+> authentication and authorization via STa or SWm, when the 3GPP AAA Server
+> detects that an S6b session already exists for the UE and the S6b session was
+> established as a result of an authentication request for DSMIPv6.
     text-only
 
 
@@ -6558,7 +7044,8 @@ APN                             Service-Selection            O
 ; Section: 9.1.2.5.2
 ; Page: 177
 ; Versions: 18.6.0..19.2.0
-"If it indicates AUTHORIZE_AUTHENTICATE, Result-Code shall be set to DIAMETER_INVALID_AVP_VALUE."
+> If it indicates AUTHORIZE_AUTHENTICATE, Result-Code shall be set to
+> DIAMETER_INVALID_AVP_VALUE.
     excludes Result-Code = DIAMETER_SUCCESS and request/Re-Auth-Request-Type = AUTHORIZE_AUTHENTICATE
 
 
@@ -6607,7 +7094,7 @@ APN                                              Service-Selection            C
 ; Table: 9.1.2.6.1/1
 ; Page: 178
 ; Versions: 18.6.0..19.2.0
-"AUTHORIZE_ONLY shall be used in this case."
+> AUTHORIZE_ONLY shall be used in this case.
     range 2
 
 
@@ -6620,7 +7107,8 @@ APN                                              Service-Selection            C
 ; Table: 9.1.2.6.1/1
 ; Page: 178
 ; Versions: 18.6.0..19.2.0
-"It shall be present when the PGW Identity is present and does not contain an FQDN."
+> It shall be present when the PGW Identity is present and does not contain an
+> FQDN.
     present-if MIP6-Agent-Info and not MIP6-Agent-Info/MIP-Home-Agent-Host
 
 
@@ -6633,7 +7121,8 @@ APN                                              Service-Selection            C
 ; Table: 9.1.2.6.1/1
 ; Page: 178
 ; Versions: 18.6.0..19.2.0
-"It shall be included when the PDN-GW does not have the MN-HA shared key required to verify the MIPv4 RRQ message."
+> It shall be included when the PDN-GW does not have the MN-HA shared key
+> required to verify the MIPv4 RRQ message.
     text-only
 
 
@@ -6646,7 +7135,7 @@ APN                                              Service-Selection            C
 ; Table: 9.1.2.6.1/2
 ; Page: 178
 ; Versions: 18.6.0..19.2.0
-"It shall contain the value AUTHORIZE_ONLY."
+> It shall contain the value AUTHORIZE_ONLY.
     range 2
 
 
@@ -6659,9 +7148,9 @@ APN                                              Service-Selection            C
 ; Table: 9.1.2.6.1/2
 ; Page: 178
 ; Versions: 18.6.0..19.2.0
-"The 3GPP AAA Server shall insert this AVP if the authorization was successful."
+> The 3GPP AAA Server shall insert this AVP if the authorization was successful.
     present-if Result-Code = DIAMETER_SUCCESS
-"The MIP4_SUPPORTED flag shall be set."
+> The MIP4_SUPPORTED flag shall be set.
     text-only
 
 
@@ -6675,10 +7164,11 @@ APN                                              Service-Selection            C
 ; Table: 9.1.2.6.1/2
 ; Page: 178
 ; Versions: 18.6.0..19.2.0
-"This AVP shall be included only if the QoS-Capability AVP was received in the authorization request and the authorization succeeded."
+> This AVP shall be included only if the QoS-Capability AVP was received in the
+> authorization request and the authorization succeeded.
     requires request/QoS-Capability
     requires Result-Code = DIAMETER_SUCCESS
-"The QoS profile template value in this IE shall be set to 0."
+> The QoS profile template value in this IE shall be set to 0.
     text-only
 
 
@@ -6691,7 +7181,8 @@ APN                                              Service-Selection            C
 ; Table: 9.1.2.6.1/2
 ; Page: 178
 ; Versions: 18.6.0..19.2.0
-"This information element shall be sent if the Result-Code value is set to DIAMETER_REDIRECT_INDICATION."
+> This information element shall be sent if the Result-Code value is set to
+> DIAMETER_REDIRECT_INDICATION.
     present-if Result-Code = DIAMETER_REDIRECT_INDICATION
 
 
@@ -6705,7 +7196,8 @@ APN                                              Service-Selection            C
 ; Table: 9.1.2.6.1/2
 ; Page: 178
 ; Versions: 18.6.0..19.2.0
-"it shall be included if the Result-Code value is set to DIAMETER_SUCCESS and the MIP-MN-HA-SPI was sent in the authorization request."
+> it shall be included if the Result-Code value is set to DIAMETER_SUCCESS and
+> the MIP-MN-HA-SPI was sent in the authorization request.
     present-if Result-Code = DIAMETER_SUCCESS and request/MIP-MN-HA-SPI
 
 
@@ -6718,7 +7210,8 @@ APN                                              Service-Selection            C
 ; Table: 9.1.2.6.1/2
 ; Page: 178
 ; Versions: 18.6.0..19.2.0
-"This information element shall only be sent if the Result-Code AVP is set to DIAMETER_SUCCESS."
+> This information element shall only be sent if the Result-Code AVP is set to
+> DIAMETER_SUCCESS.
     requires Result-Code = DIAMETER_SUCCESS
 
 
@@ -6727,8 +7220,9 @@ APN                                              Service-Selection            C
 ; Section: 9.2.3.1.2
 ; Page: 189
 ; Versions: 18.6.0..19.2.0
-"The AVP shall be encoded as:"
-"mnc<MNC>.mcc<MCC>.3gppnetwork.org"
+> The AVP shall be encoded as:
+>
+> mnc<MNC>.mcc<MCC>.3gppnetwork.org
     text-only
 
 
@@ -6739,9 +7233,13 @@ APN                                              Service-Selection            C
 ; Section: 9.2.3.1.2
 ; Page: 189
 ; Versions: 18.6.0..19.2.0
-"The AVP shall be encoded as:"
-"mnc<MNC>.mcc<MCC>.3gppnetwork.org"
-"If MNC consists of only 2 digits, a leading digit \"0\" shall be added to the MNC value (e.g., if MNC=15 and MCC=234, the value of Visited-Network-Identifier shall be \"mnc015.mcc234.3gppnetwork.org\")."
+> The AVP shall be encoded as:
+>
+> mnc<MNC>.mcc<MCC>.3gppnetwork.org
+>
+> If MNC consists of only 2 digits, a leading digit "0" shall be added to the
+> MNC value (e.g., if MNC=15 and MCC=234, the value of
+> Visited-Network-Identifier shall be "mnc015.mcc234.3gppnetwork.org").
     encoding plmn-domain
     length 29 octets
 
@@ -6754,9 +7252,13 @@ APN                                              Service-Selection            C
 ; Section: 9.2.3.1.2
 ; Page: 189
 ; Versions: 18.6.0..19.2.0
-"The AVP shall be encoded as:"
-"mnc<MNC>.mcc<MCC>.3gppnetwork.org"
-"If MNC consists of only 2 digits, a leading digit \"0\" shall be added to the MNC value (e.g., if MNC=15 and MCC=234, the value of Visited-Network-Identifier shall be \"mnc015.mcc234.3gppnetwork.org\")."
+> The AVP shall be encoded as:
+>
+> mnc<MNC>.mcc<MCC>.3gppnetwork.org
+>
+> If MNC consists of only 2 digits, a leading digit "0" shall be added to the
+> MNC value (e.g., if MNC=15 and MCC=234, the value of
+> Visited-Network-Identifier shall be "mnc015.mcc234.3gppnetwork.org").
     encoding plmn-domain
     length 29 octets
 
@@ -6769,9 +7271,13 @@ APN                                              Service-Selection            C
 ; Section: 9.2.3.1.2
 ; Page: 189
 ; Versions: 18.6.0..19.2.0
-"The AVP shall be encoded as:"
-"mnc<MNC>.mcc<MCC>.3gppnetwork.org"
-"If MNC consists of only 2 digits, a leading digit \"0\" shall be added to the MNC value (e.g., if MNC=15 and MCC=234, the value of Visited-Network-Identifier shall be \"mnc015.mcc234.3gppnetwork.org\")."
+> The AVP shall be encoded as:
+>
+> mnc<MNC>.mcc<MCC>.3gppnetwork.org
+>
+> If MNC consists of only 2 digits, a leading digit "0" shall be added to the
+> MNC value (e.g., if MNC=15 and MCC=234, the value of
+> Visited-Network-Identifier shall be "mnc015.mcc234.3gppnetwork.org").
     encoding plmn-domain
     length 29 octets
 
@@ -6792,7 +7298,8 @@ Trust-Relationship-Update-indication = 0
 ; Table: 9.2.3.1.5/1
 ; Page: 189
 ; Versions: 18.6.0..19.2.0
-"NOTE: Bits not defined in this table shall be cleared by the sender and discarded by the recever of the command."
+> NOTE: Bits not defined in this table shall be cleared by the sender and
+> discarded by the recever of the command.
     bits only 0 1
 
 
@@ -6813,8 +7320,9 @@ MIP6-Agent-Info ::= < AVP header: 486 >
 ; Section: 9.2.3.2.2
 ; Page: 190
 ; Versions: 18.6.0..19.2.0
-"In all other cases the PDN GW shall use its FQDN."
-"MAG/AAA/HSS shall use FQDN if known."
+> In all other cases the PDN GW shall use its FQDN.
+>
+> MAG/AAA/HSS shall use FQDN if known.
     text-only
 
 
@@ -6825,7 +7333,8 @@ MIP6-Agent-Info ::= < AVP header: 486 >
 ; Section: 9.2.3.2.2
 ; Page: 190
 ; Versions: 18.6.0..19.2.0
-"The AVP MIP6-Home-Link-Prefix is not used in S6b, but it is included here to reflect the complete IETF definition of the grouped AVP."
+> The AVP MIP6-Home-Link-Prefix is not used in S6b, but it is included here to
+> reflect the complete IETF definition of the grouped AVP.
     absent
 
 
@@ -6850,7 +7359,8 @@ QoS-Resources     RFC5777
 ; Section: 9.2.3.4
 ; Page: 191
 ; Versions: 18.6.0..19.2.0
-"For this release, the Feature-List-ID AVP value shall be set to 1 for the S6b application."
+> For this release, the Feature-List-ID AVP value shall be set to 1 for the S6b
+> application.
     values 1 if Vendor-Id = 10415
 
 
@@ -6874,8 +7384,9 @@ QoS-Resources     RFC5777
 ; Section: 9.2.3.6.2
 ; Page: 192
 ; Versions: 18.6.0..19.2.0
-"In all other cases the PDN GW shall use its FQDN."
-"The FA/3GPP AAA Server/HSS shall use FQDN if known."
+> In all other cases the PDN GW shall use its FQDN.
+>
+> The FA/3GPP AAA Server/HSS shall use FQDN if known.
     text-only
 
 
@@ -6886,7 +7397,8 @@ QoS-Resources     RFC5777
 ; Section: 9.2.3.6.2
 ; Page: 192
 ; Versions: 18.6.0..19.2.0
-"The AVP MIP6-Home-Link-Prefix is not used in S6b, but it is included here to reflect the complete IETF definition of the grouped AVP."
+> The AVP MIP6-Home-Link-Prefix is not used in S6b, but it is included here to
+> reflect the complete IETF definition of the grouped AVP.
     text-only
 
 
@@ -6933,7 +7445,8 @@ Initial-Attach-Indicator = 0
 ; Table: 9.2.3.7/1
 ; Page: 193
 ; Versions: 18.6.0..19.2.0
-"NOTE: Bits not defined in this table shall be cleared by the sender and discarded by the receiver of the command."
+> NOTE: Bits not defined in this table shall be cleared by the sender and
+> discarded by the receiver of the command.
     bits only 0
 
 
@@ -6945,7 +7458,9 @@ Initial-Attach-Indicator = 0
 ; Section: 9.2.4
 ; Page: 193
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that the session state is to be maintained, the Diameter client and server shall not include the Auth-Session-State AVP, either in the request or in the response messages"
+> In order to indicate that the session state is to be maintained, the Diameter
+> client and server shall not include the Auth-Session-State AVP, either in the
+> request or in the response messages
     absent
 
 
@@ -6957,7 +7472,9 @@ Initial-Attach-Indicator = 0
 ; Section: 9.2.4
 ; Page: 193
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that the session state is to be maintained, the Diameter client and server shall not include the Auth-Session-State AVP, either in the request or in the response messages"
+> In order to indicate that the session state is to be maintained, the Diameter
+> client and server shall not include the Auth-Session-State AVP, either in the
+> request or in the response messages
     absent
 
 
@@ -6969,7 +7486,9 @@ Initial-Attach-Indicator = 0
 ; Section: 9.2.4
 ; Page: 193
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that the session state is to be maintained, the Diameter client and server shall not include the Auth-Session-State AVP, either in the request or in the response messages"
+> In order to indicate that the session state is to be maintained, the Diameter
+> client and server shall not include the Auth-Session-State AVP, either in the
+> request or in the response messages
     absent
 
 
@@ -6981,7 +7500,9 @@ Initial-Attach-Indicator = 0
 ; Section: 9.2.4
 ; Page: 193
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that the session state is to be maintained, the Diameter client and server shall not include the Auth-Session-State AVP, either in the request or in the response messages"
+> In order to indicate that the session state is to be maintained, the Diameter
+> client and server shall not include the Auth-Session-State AVP, either in the
+> request or in the response messages
     absent
 
 
@@ -6993,7 +7514,9 @@ Initial-Attach-Indicator = 0
 ; Section: 9.2.4
 ; Page: 193
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that the session state is to be maintained, the Diameter client and server shall not include the Auth-Session-State AVP, either in the request or in the response messages"
+> In order to indicate that the session state is to be maintained, the Diameter
+> client and server shall not include the Auth-Session-State AVP, either in the
+> request or in the response messages
     absent
 
 
@@ -7005,7 +7528,9 @@ Initial-Attach-Indicator = 0
 ; Section: 9.2.4
 ; Page: 193
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that the session state is to be maintained, the Diameter client and server shall not include the Auth-Session-State AVP, either in the request or in the response messages"
+> In order to indicate that the session state is to be maintained, the Diameter
+> client and server shall not include the Auth-Session-State AVP, either in the
+> request or in the response messages
     absent
 
 
@@ -7017,7 +7542,9 @@ Initial-Attach-Indicator = 0
 ; Section: 9.2.4
 ; Page: 193
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that the session state is to be maintained, the Diameter client and server shall not include the Auth-Session-State AVP, either in the request or in the response messages"
+> In order to indicate that the session state is to be maintained, the Diameter
+> client and server shall not include the Auth-Session-State AVP, either in the
+> request or in the response messages
     absent
 
 
@@ -7029,7 +7556,9 @@ Initial-Attach-Indicator = 0
 ; Section: 9.2.4
 ; Page: 193
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that the session state is to be maintained, the Diameter client and server shall not include the Auth-Session-State AVP, either in the request or in the response messages"
+> In order to indicate that the session state is to be maintained, the Diameter
+> client and server shall not include the Auth-Session-State AVP, either in the
+> request or in the response messages
     absent
 
 
@@ -7041,7 +7570,9 @@ Initial-Attach-Indicator = 0
 ; Section: 9.2.4
 ; Page: 193
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that the session state is to be maintained, the Diameter client and server shall not include the Auth-Session-State AVP, either in the request or in the response messages"
+> In order to indicate that the session state is to be maintained, the Diameter
+> client and server shall not include the Auth-Session-State AVP, either in the
+> request or in the response messages
     absent
 
 
@@ -7053,7 +7584,9 @@ Initial-Attach-Indicator = 0
 ; Section: 9.2.4
 ; Page: 193
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that the session state is to be maintained, the Diameter client and server shall not include the Auth-Session-State AVP, either in the request or in the response messages"
+> In order to indicate that the session state is to be maintained, the Diameter
+> client and server shall not include the Auth-Session-State AVP, either in the
+> request or in the response messages
     absent
 
 
@@ -7065,7 +7598,9 @@ Initial-Attach-Indicator = 0
 ; Section: 9.2.4
 ; Page: 193
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that the session state is to be maintained, the Diameter client and server shall not include the Auth-Session-State AVP, either in the request or in the response messages"
+> In order to indicate that the session state is to be maintained, the Diameter
+> client and server shall not include the Auth-Session-State AVP, either in the
+> request or in the response messages
     absent
 
 
@@ -7077,7 +7612,9 @@ Initial-Attach-Indicator = 0
 ; Section: 9.2.4
 ; Page: 193
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that the session state is to be maintained, the Diameter client and server shall not include the Auth-Session-State AVP, either in the request or in the response messages"
+> In order to indicate that the session state is to be maintained, the Diameter
+> client and server shall not include the Auth-Session-State AVP, either in the
+> request or in the response messages
     absent
 
 
@@ -7089,7 +7626,9 @@ Initial-Attach-Indicator = 0
 ; Section: 9.2.4
 ; Page: 193
 ; Versions: 18.6.0..19.2.0
-"In order to indicate that the session state is to be maintained, the Diameter client and server shall not include the Auth-Session-State AVP, either in the request or in the response messages"
+> In order to indicate that the session state is to be maintained, the Diameter
+> client and server shall not include the Auth-Session-State AVP, either in the
+> request or in the response messages
     absent
 
 
@@ -7119,7 +7658,8 @@ DIAMETER_ERROR_UNTRUSTED_NON_3GPP_ACCESS_NOT_ALLOWED = 5456 ; 10.3.13
 ; Section: 10.3.1
 ; Page: 194
 ; Versions: 18.6.0..19.2.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
 
 
@@ -7131,7 +7671,8 @@ DIAMETER_ERROR_UNTRUSTED_NON_3GPP_ACCESS_NOT_ALLOWED = 5456 ; 10.3.13
 ; Section: 10.3.1
 ; Page: 194
 ; Versions: 18.6.0..19.2.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
 
 
@@ -7143,7 +7684,8 @@ DIAMETER_ERROR_UNTRUSTED_NON_3GPP_ACCESS_NOT_ALLOWED = 5456 ; 10.3.13
 ; Section: 10.3.1
 ; Page: 194
 ; Versions: 18.6.0..19.2.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
 
 
@@ -7155,7 +7697,8 @@ DIAMETER_ERROR_UNTRUSTED_NON_3GPP_ACCESS_NOT_ALLOWED = 5456 ; 10.3.13
 ; Section: 10.3.1
 ; Page: 194
 ; Versions: 18.6.0..19.2.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
 
 
@@ -7167,7 +7710,8 @@ DIAMETER_ERROR_UNTRUSTED_NON_3GPP_ACCESS_NOT_ALLOWED = 5456 ; 10.3.13
 ; Section: 10.3.1
 ; Page: 194
 ; Versions: 18.6.0..19.2.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
 
 
@@ -7179,7 +7723,8 @@ DIAMETER_ERROR_UNTRUSTED_NON_3GPP_ACCESS_NOT_ALLOWED = 5456 ; 10.3.13
 ; Section: 10.3.1
 ; Page: 194
 ; Versions: 18.6.0..19.2.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
 
 
@@ -7191,7 +7736,8 @@ DIAMETER_ERROR_UNTRUSTED_NON_3GPP_ACCESS_NOT_ALLOWED = 5456 ; 10.3.13
 ; Section: 10.3.1
 ; Page: 194
 ; Versions: 18.6.0..19.2.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
 
 
@@ -7203,7 +7749,8 @@ DIAMETER_ERROR_UNTRUSTED_NON_3GPP_ACCESS_NOT_ALLOWED = 5456 ; 10.3.13
 ; Section: 10.3.1
 ; Page: 194
 ; Versions: 18.6.0..19.2.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
 
 
@@ -7215,7 +7762,8 @@ DIAMETER_ERROR_UNTRUSTED_NON_3GPP_ACCESS_NOT_ALLOWED = 5456 ; 10.3.13
 ; Section: 10.3.1
 ; Page: 194
 ; Versions: 18.6.0..19.2.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
 
 
@@ -7227,7 +7775,8 @@ DIAMETER_ERROR_UNTRUSTED_NON_3GPP_ACCESS_NOT_ALLOWED = 5456 ; 10.3.13
 ; Section: 10.3.1
 ; Page: 194
 ; Versions: 18.6.0..19.2.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
 
 
@@ -7239,7 +7788,8 @@ DIAMETER_ERROR_UNTRUSTED_NON_3GPP_ACCESS_NOT_ALLOWED = 5456 ; 10.3.13
 ; Section: 10.3.1
 ; Page: 194
 ; Versions: 18.6.0..19.2.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
 
 
@@ -7251,7 +7801,8 @@ DIAMETER_ERROR_UNTRUSTED_NON_3GPP_ACCESS_NOT_ALLOWED = 5456 ; 10.3.13
 ; Section: 10.3.1
 ; Page: 194
 ; Versions: 18.6.0..19.2.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
 
 
@@ -7263,7 +7814,8 @@ DIAMETER_ERROR_UNTRUSTED_NON_3GPP_ACCESS_NOT_ALLOWED = 5456 ; 10.3.13
 ; Section: 10.3.1
 ; Page: 194
 ; Versions: 18.6.0..19.2.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
 
 
@@ -7275,7 +7827,8 @@ DIAMETER_ERROR_UNTRUSTED_NON_3GPP_ACCESS_NOT_ALLOWED = 5456 ; 10.3.13
 ; Section: 10.3.1
 ; Page: 194
 ; Versions: 18.6.0..19.2.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
 
 
@@ -7287,7 +7840,8 @@ DIAMETER_ERROR_UNTRUSTED_NON_3GPP_ACCESS_NOT_ALLOWED = 5456 ; 10.3.13
 ; Section: 10.3.1
 ; Page: 194
 ; Versions: 18.6.0..19.2.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
 
 
@@ -7298,7 +7852,8 @@ DIAMETER_ERROR_UNTRUSTED_NON_3GPP_ACCESS_NOT_ALLOWED = 5456 ; 10.3.13
 ; Section: 10.3.1
 ; Page: 194
 ; Versions: 18.6.0..19.2.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     absent-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code in DIAMETER_ERROR_USER_UNKNOWN,
         DIAMETER_ERROR_IDENTITY_NOT_REGISTERED,
         DIAMETER_ERROR_ROAMING_NOT_ALLOWED,
@@ -7320,7 +7875,8 @@ DIAMETER_ERROR_UNTRUSTED_NON_3GPP_ACCESS_NOT_ALLOWED = 5456 ; 10.3.13
 ; Section: 10.3.1
 ; Page: 194
 ; Versions: 18.6.0..19.2.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     absent-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code in DIAMETER_ERROR_USER_UNKNOWN,
         DIAMETER_ERROR_IDENTITY_NOT_REGISTERED,
         DIAMETER_ERROR_ROAMING_NOT_ALLOWED,
@@ -7342,7 +7898,8 @@ DIAMETER_ERROR_UNTRUSTED_NON_3GPP_ACCESS_NOT_ALLOWED = 5456 ; 10.3.13
 ; Section: 10.3.1
 ; Page: 194
 ; Versions: 18.6.0..19.2.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     absent-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code in DIAMETER_ERROR_USER_UNKNOWN,
         DIAMETER_ERROR_IDENTITY_NOT_REGISTERED,
         DIAMETER_ERROR_ROAMING_NOT_ALLOWED,
@@ -7364,7 +7921,8 @@ DIAMETER_ERROR_UNTRUSTED_NON_3GPP_ACCESS_NOT_ALLOWED = 5456 ; 10.3.13
 ; Section: 10.3.1
 ; Page: 194
 ; Versions: 18.6.0..19.2.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     absent-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code in DIAMETER_ERROR_USER_UNKNOWN,
         DIAMETER_ERROR_IDENTITY_NOT_REGISTERED,
         DIAMETER_ERROR_ROAMING_NOT_ALLOWED,
@@ -7387,7 +7945,8 @@ DIAMETER_ERROR_UNTRUSTED_NON_3GPP_ACCESS_NOT_ALLOWED = 5456 ; 10.3.13
 ; Section: 10.3.1
 ; Page: 194
 ; Versions: 18.6.0..19.2.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
 
 
@@ -7399,7 +7958,8 @@ DIAMETER_ERROR_UNTRUSTED_NON_3GPP_ACCESS_NOT_ALLOWED = 5456 ; 10.3.13
 ; Section: 10.3.1
 ; Page: 194
 ; Versions: 18.6.0..19.2.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
 
 
@@ -7411,7 +7971,8 @@ DIAMETER_ERROR_UNTRUSTED_NON_3GPP_ACCESS_NOT_ALLOWED = 5456 ; 10.3.13
 ; Section: 10.3.1
 ; Page: 194
 ; Versions: 18.6.0..19.2.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
 
 
@@ -7423,7 +7984,8 @@ DIAMETER_ERROR_UNTRUSTED_NON_3GPP_ACCESS_NOT_ALLOWED = 5456 ; 10.3.13
 ; Section: 10.3.1
 ; Page: 194
 ; Versions: 18.6.0..19.2.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
 
 
@@ -7435,7 +7997,8 @@ DIAMETER_ERROR_UNTRUSTED_NON_3GPP_ACCESS_NOT_ALLOWED = 5456 ; 10.3.13
 ; Section: 10.3.1
 ; Page: 194
 ; Versions: 18.6.0..19.2.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
 
 
@@ -7447,7 +8010,8 @@ DIAMETER_ERROR_UNTRUSTED_NON_3GPP_ACCESS_NOT_ALLOWED = 5456 ; 10.3.13
 ; Section: 10.3.1
 ; Page: 194
 ; Versions: 18.6.0..19.2.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
 
 
@@ -7459,7 +8023,8 @@ DIAMETER_ERROR_UNTRUSTED_NON_3GPP_ACCESS_NOT_ALLOWED = 5456 ; 10.3.13
 ; Section: 10.3.1
 ; Page: 194
 ; Versions: 18.6.0..19.2.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
 
 
@@ -7491,7 +8056,8 @@ Result               Result-Code/Experimental-Result   M
 ; Table: 11.1.2.1.1/2
 ; Page: 196
 ; Versions: 18.6.0..19.2.0
-"It shall be present if the result of the ME Identity Check is DIAMETER_SUCCESS."
+> It shall be present if the result of the ME Identity Check is
+> DIAMETER_SUCCESS.
     text-only
 
 
@@ -7501,7 +8067,8 @@ Result               Result-Code/Experimental-Result   M
 ; Table: 11.1.2.1.1/1
 ; Page: 196
 ; Versions: 18.6.0..19.2.0
-"Within this Information Element, only the IMEI and the Software-Version AVPs shall be used on the 3GPP AAA Server/Proxy"
+> Within this Information Element, only the IMEI and the Software-Version AVPs
+> shall be used on the 3GPP AAA Server/Proxy
     text-only
 
 
@@ -7509,5 +8076,7 @@ Result               Result-Code/Experimental-Result   M
 ; AVP: DRMP
 ; Section: D.2
 ; Versions: 18.6.0..19.2.0
-"Diameter requests related to high priority traffic (e.g, MPS, emergency) shall contain a DRMP AVP with a high priority of which the level value is operator dependent."
+> Diameter requests related to high priority traffic (e.g, MPS, emergency) shall
+> contain a DRMP AVP with a high priority of which the level value is operator
+> dependent.
     text-only

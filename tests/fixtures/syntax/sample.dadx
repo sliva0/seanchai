@@ -9,7 +9,7 @@
 ; Within: ACME-Data
 ; Section: 7.3.5
 ; Versions: *..1.2.0
-"The ACME-Id shall be 1 to 15 characters long."
+> The ACME-Id shall be 1 to 15 characters long.
     length 1..15 characters ;; the characters, not the octets
 
 
@@ -22,7 +22,7 @@
 ; Section: 7.3.6
 ; Table: 7.3.6/1
 ; Versions: 1.0.0..1.2.0 ;; widened by --expand-ranges
-"It shall be present only if the Withdraw Data bit is set."
+> It shall be present only if the Withdraw Data bit is set.
     present-if ACME-Flags bit "Withdraw Data"
 
 
@@ -32,7 +32,7 @@
 ; Command: ACME-Request
 ; Section: 7.3.7
 ; Versions: 1.2.0
-"It is absent with one of the ACME codes or a 5xxx one."
+> It is absent with one of the ACME codes or a 5xxx one.
     absent-if ACME-Code in DIAMETER_ERROR_ACME, "ACME odd code", 3GPP_ACME_CODE,
         5000..5999 or not ACME-Flags in 1, 2
 
@@ -43,5 +43,17 @@
 ; Messages: answers
 ; Section: 7.3.8
 ; Versions: 1.2.0
-"Every answer carries the request's ACME-Trace."
+> Every answer carries the request's ACME-Trace.
     present-if request/ACME-Trace
+
+
+; Type: Interpreted Constraints
+; Id: id-as-printed
+; AVP: ACME-Id
+; Section: 7.3.9
+; Versions: 1.2.0
+> The ACME-Id is written "as printed", a backslash \ kept, and the sentence runs
+> on past the end of its line. ;; one quote over two lines
+>
+> A second quote of the same reading.
+    text-only

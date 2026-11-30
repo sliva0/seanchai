@@ -1077,7 +1077,7 @@ def test_a_wrapped_rule_is_at_the_line_its_kind_opens_on(tmp_path):
         "ACME-Data ::= < AVP header: 1 99999 >\n         [ ACME-Token ]\n"
         "         [ ACME-Kind ]\n\n\n; Type: Interpreted Constraints\n"
         "; AVP: ACME-Token\n; Within: ACME-Data\n; Section: 2\n"
-        '"The token is sent only with a kind of one to nine."\n'
+        "> The token is sent only with a kind of one to nine.\n"
         "    requires ACME-Kind in 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13,"
         " 14, 15, 16,\n        17, 18, 19\n    length 1..* octets\n"
     )

@@ -196,7 +196,7 @@ _DADX = """\
 ; AVP: A
 ; Section: 7.3.1
 ; Versions: 19.5.0 ;; read at its last version
-"Q."
+> Q.
     text-only
 
 
@@ -205,7 +205,7 @@ _DADX = """\
 ; AVP: B
 ; Section: 7.3.2
 ; Versions: 19.5.0
-"Q."
+> Q.
     text-only
 
 
@@ -214,7 +214,7 @@ _DADX = """\
 ; AVP: C
 ; Section: 7.3.3
 ; Versions: 19.0.0..*
-"Q."
+> Q.
     text-only
 """
 

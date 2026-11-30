@@ -602,7 +602,7 @@ _ASKED = """\
 ; Command: Example-Request
 ; Section: 6.1.1
 ; Versions: 19.0.0
-"It is always sent, though the body prints it optional."
+> It is always sent, though the body prints it optional.
     present
 
 
@@ -611,7 +611,7 @@ _ASKED = """\
 ; Command: Example-Request
 ; Section: 6.3.13
 ; Versions: 19.0.0
-"Its own clause says so again."
+> Its own clause says so again.
     present
 
 
@@ -620,7 +620,7 @@ _ASKED = """\
 ; Command: Example-Answer
 ; Section: 6.3.4
 ; Versions: 19.0.0
-"Its own clause says so again."
+> Its own clause says so again.
     present-if request/Example-Flags bit 0
 
 
@@ -629,7 +629,7 @@ _ASKED = """\
 ; Command: Example-Request
 ; Section: 6.1.1
 ; Versions: 19.0.0
-"It is sent twice at most."
+> It is sent twice at most.
     occurs 0..2
 
 
@@ -638,7 +638,7 @@ _ASKED = """\
 ; Command: Example-Request
 ; Section: 6.1.1
 ; Versions: 19.0.0
-"Beside an identity, the set holds flags."
+> Beside an identity, the set holds flags.
     members at-least-one Example-Flags if Example-Id
 
 
@@ -655,7 +655,7 @@ Ex-One ::= < AVP header: 15 10415 >
 ; AVP: Ex-One
 ; Section: 6.3.14
 ; Versions: 19.0.0
-"It holds exactly one of the two."
+> It holds exactly one of the two.
     members exactly-one Example-Left Example-Right
 
 
@@ -664,7 +664,7 @@ Ex-One ::= < AVP header: 15 10415 >
 ; Command: Example-Answer
 ; Section: 6.1.2
 ; Versions: 19.0.0
-"It is present if the request asks for it."
+> It is present if the request asks for it.
     present-if request/Example-Flags bit 0
 
 
@@ -673,7 +673,7 @@ Ex-One ::= < AVP header: 15 10415 >
 ; Command: Example-Answer
 ; Section: 6.1.2
 ; Versions: 19.0.0
-"It is absent if the request withholds it."
+> It is absent if the request withholds it.
     absent-if request/Example-Flags bit 1
 
 
@@ -682,7 +682,7 @@ Ex-One ::= < AVP header: 15 10415 >
 ; Command: Example-Answer
 ; Section: 6.1.2
 ; Versions: 19.0.0
-"It is sent only if the request carried an identity, and not with a report."
+> It is sent only if the request carried an identity, and not with a report.
     requires request/Example-Id and not Example-Report
 
 
@@ -691,7 +691,7 @@ Ex-One ::= < AVP header: 15 10415 >
 ; Command: Example-Answer
 ; Section: 6.1.2
 ; Versions: 19.0.0
-"It is the request's."
+> It is the request's.
     equals request/Example-Id
 
 
@@ -700,7 +700,7 @@ Ex-One ::= < AVP header: 15 10415 >
 ; Command: Example-Answer
 ; Section: 6.1.2
 ; Versions: 19.0.0
-"It is never sent, though * [ AVP ] admits it."
+> It is never sent, though * [ AVP ] admits it.
     absent
 
 
@@ -709,7 +709,7 @@ Ex-One ::= < AVP header: 15 10415 >
 ; Command: Example-Answer
 ; Section: 6.1.2
 ; Versions: 19.0.0
-"It is present if the request's group asks, and the answer's does not."
+> It is present if the request's group asks, and the answer's does not.
     present-if request/Ex-Set/Example-Flags bit 2 and not Ex-Set/Example-Flags bit 2
 
 
@@ -734,7 +734,7 @@ Ex-Pair ::= < AVP header: 11 10415 >
 ; Within: Ex-Pair
 ; Section: 6.3.12
 ; Versions: 19.0.0
-"A count goes with a mode."
+> A count goes with a mode.
     requires Example-Mode
 
 
@@ -743,7 +743,7 @@ Ex-Pair ::= < AVP header: 11 10415 >
 ; Within: Ex-Pair
 ; Section: 6.3.12
 ; Versions: 19.0.0
-"Mode 1 carries one tag or more."
+> Mode 1 carries one tag or more.
     occurs 1..* if Example-Mode = 1
 
 
@@ -751,9 +751,9 @@ Ex-Pair ::= < AVP header: 11 10415 >
 ; AVP: Ex-Pair
 ; Section: 6.3.12
 ; Versions: 19.0.0
-"It is not sent with mode 2."
+> It is not sent with mode 2.
     excludes Ex-Pair/Example-Mode = 2
-"Mode 3 holds its tags alone."
+> Mode 3 holds its tags alone.
     members only Example-Mode Example-Tag if Ex-Pair/Example-Mode = 3
 
 
@@ -1075,7 +1075,7 @@ Ch-Id ::= < AVP header: 1 10415 >
 ; Command: Choice-Request
 ; Section: 6.1.1
 ; Versions: 19.0.0
-"It holds a name or a number, not both."
+> It holds a name or a number, not both.
     requires Ch-Id/Ch-Name or Ch-Id/Ch-Number
     excludes Ch-Id/Ch-Name and Ch-Id/Ch-Number
 
@@ -1084,7 +1084,7 @@ Ch-Id ::= < AVP header: 1 10415 >
 ; AVP: Ch-Id
 ; Section: 6.2.1
 ; Versions: 19.0.0
-"It is never empty."
+> It is never empty.
     members at-least-one Ch-Other Ch-Name Ch-Number
 
 
@@ -1172,7 +1172,7 @@ Nu-Id ::= < AVP header: 1 10415 >
 ; Command: Number-Request
 ; Section: 6.1.1
 ; Versions: 19.0.0
-"It holds the application's number."
+> It holds the application's number.
     requires Nu-Id/Nu-Auth = 16777997
 
 
@@ -1181,7 +1181,7 @@ Nu-Id ::= < AVP header: 1 10415 >
 ; Within: Nu-Id
 ; Section: 6.2.1
 ; Versions: 19.0.0
-"It holds one of the two."
+> It holds one of the two.
     excludes Nu-Acct
 
 
@@ -1490,7 +1490,7 @@ De-Middle ::= < AVP header: 2 10415 >
 ; Command: Deep-Request
 ; Section: 6.1.1
 ; Versions: 19.0.0
-"It holds a leaf of 7 within its middle, and no note."
+> It holds a leaf of 7 within its middle, and no note.
     requires De-Outer/De-Middle/De-Leaf = 7
     excludes De-Outer/De-Middle/De-Note
 
@@ -1606,7 +1606,7 @@ Ec-Status ::= < AVP header: 1 10415 >
 ; Command: Echo-Answer
 ; Section: 6.1.2
 ; Versions: 19.0.0
-"It holds the reference the request provided."
+> It holds the reference the request provided.
     requires Ec-Status/Ec-Ref = request/Ec-Ref
 
 
@@ -1615,7 +1615,7 @@ Ec-Status ::= < AVP header: 1 10415 >
 ; Command: Echo-Request
 ; Section: 6.1.1
 ; Versions: 19.0.0
-"The request's key is empty."
+> The request's key is empty.
     length 0 octets
 
 
@@ -1624,7 +1624,7 @@ Ec-Status ::= < AVP header: 1 10415 >
 ; Command: Echo-Answer
 ; Section: 6.1.2
 ; Versions: 19.0.0
-"The answer carries a key only if the request carried an empty one."
+> The answer carries a key only if the request carried an empty one.
     requires request/Ec-Key
 
 

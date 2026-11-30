@@ -11,7 +11,9 @@
 ; Command: Accounting-Request
 ; Section: 6.1.1
 ; Versions: 1.0
-"Service Context Id Mandatory This data element contains a value to identify the service/enabler specification in the context of which the charging events must be interpreted."
+> Service Context Id Mandatory This data element contains a value to identify
+> the service/enabler specification in the context of which the charging events
+> must be interpreted.
     text-only
 
 
@@ -19,7 +21,10 @@
 ; AVP: Inter-Operator-Identifier
 ; Section: 6.1.1
 ; Versions: 1.0
-"Inter-Operator Id Optional The IOI identifies both originating and terminating networks involved in a session/transaction. 2 Originating IOI Mandatory Identifies the originating network. 2 Terminating IOI Mandatory Identifies the terminating network."
+> Inter-Operator Id Optional The IOI identifies both originating and terminating
+> networks involved in a session/transaction. 2 Originating IOI Mandatory
+> Identifies the originating network. 2 Terminating IOI Mandatory Identifies the
+> terminating network.
     text-only
 
 
@@ -27,7 +32,10 @@
 ; AVP: Inter-Operator-Identifier
 ; Section: 6.1.3
 ; Versions: 1.0
-"Inter-Operator Id Optional The IOI identifies both originating and terminating networks involved in a session/transaction. 2 Originating IOI Mandatory Identifies the originating network. 2 Terminating IOI Mandatory Identifies the terminating network."
+> Inter-Operator Id Optional The IOI identifies both originating and terminating
+> networks involved in a session/transaction. 2 Originating IOI Mandatory
+> Identifies the originating network. 2 Terminating IOI Mandatory Identifies the
+> terminating network.
     text-only
 
 
@@ -35,7 +43,7 @@
 ; AVP: Currency-Code
 ; Section: 6.1.4
 ; Versions: 1.0
-"3 Currency Code Optional Ommited if the amount is in non-monetary units units"
+> 3 Currency Code Optional Ommited if the amount is in non-monetary units units
     text-only
 
 
@@ -75,7 +83,8 @@ Application-Service-Type ::= < Enumerated AVP header: 2102 10415 >
 ; Command: Credit-Control-Answer
 ; Section: 6.2.10
 ; Versions: 1.0
-"It is applicable only when the Requested Action element indicates BALANCE_CHECK in the corresponding request message."
+> It is applicable only when the Requested Action element indicates
+> BALANCE_CHECK in the corresponding request message.
     requires request/Requested-Action = CHECK_BALANCE
 
 
@@ -83,7 +92,8 @@ Application-Service-Type ::= < Enumerated AVP header: 2102 10415 >
 ; AVP: CC-Money
 ; Section: 6.2.29
 ; Versions: 1.0
-"The Currency Code data element should be included when this data element is included."
+> The Currency Code data element should be included when this data element is
+> included.
     text-only
 
 
@@ -102,9 +112,12 @@ PoC-Server-Role ::= < Enumerated AVP header: 883 10415 >
 ; AVP: Service-Identifier
 ; Section: 6.2.46
 ; Versions: 1.0
-"The specific service the request relates to is uniquely identified by the combination of Service-Context-Id and Service-Identifier."
+> The specific service the request relates to is uniquely identified by the
+> combination of Service-Context-Id and Service-Identifier.
     text-only
-"BCAST SUBSCRIBE 100 SUBSCRIPTION_UPDATE 101 UNSUBSCRIBE 102 TOKEN_PURCHASE 103 SERVICE_INTERACTION 104 SIMPLE_IM PAGER_MODE 200 LARGE_MESSAGE_MODE 201 SESSION_MODE 202 CONVERSATION_HISTORY 203"
+> BCAST SUBSCRIBE 100 SUBSCRIPTION_UPDATE 101 UNSUBSCRIBE 102 TOKEN_PURCHASE 103
+> SERVICE_INTERACTION 104 SIMPLE_IM PAGER_MODE 200 LARGE_MESSAGE_MODE 201
+> SESSION_MODE 202 CONVERSATION_HISTORY 203
     text-only
 
 
@@ -112,7 +125,8 @@ PoC-Server-Role ::= < Enumerated AVP header: 883 10415 >
 ; AVP: CC-Service-Specific-Units
 ; Section: 6.2.48
 ; Versions: 1.0
-"The service specific units always refer to the service identified in the Service Identifier data element."
+> The service specific units always refer to the service identified in the
+> Service Identifier data element.
     text-only
 
 
@@ -134,7 +148,7 @@ AoC-Request-Type ::= < Enumerated AVP header: 2055 10415 >
 ; Command: Accounting-Request
 ; Section: 6.2.77
 ; Versions: 1.0
-"AoC-Cost-Information is used only in the Credit Control Answer."
+> AoC-Cost-Information is used only in the Credit Control Answer.
     text-only
 
 
@@ -143,7 +157,7 @@ AoC-Request-Type ::= < Enumerated AVP header: 2055 10415 >
 ; Command: Credit-Control-Request
 ; Section: 6.2.77
 ; Versions: 1.0
-"AoC-Cost-Information is used only in the Credit Control Answer."
+> AoC-Cost-Information is used only in the Credit Control Answer.
     text-only
 
 
@@ -152,7 +166,7 @@ AoC-Request-Type ::= < Enumerated AVP header: 2055 10415 >
 ; Command: Accounting-Request
 ; Section: 6.2.77
 ; Versions: 1.0
-"AoC-Cost-Information is used only in the Credit Control Answer."
+> AoC-Cost-Information is used only in the Credit Control Answer.
     absent
 
 
@@ -161,7 +175,7 @@ AoC-Request-Type ::= < Enumerated AVP header: 2055 10415 >
 ; Command: Accounting-Answer
 ; Section: 6.2.77
 ; Versions: 1.0
-"AoC-Cost-Information is used only in the Credit Control Answer."
+> AoC-Cost-Information is used only in the Credit Control Answer.
     absent
 
 
@@ -170,7 +184,7 @@ AoC-Request-Type ::= < Enumerated AVP header: 2055 10415 >
 ; Command: Credit-Control-Request
 ; Section: 6.2.77
 ; Versions: 1.0
-"AoC-Cost-Information is used only in the Credit Control Answer."
+> AoC-Cost-Information is used only in the Credit Control Answer.
     absent
 
 
@@ -250,7 +264,8 @@ AoC-Request-Type ::= < Enumerated AVP header: 2055 10415 >
 ; Section: 8.1.2
 ; Page: 36
 ; Versions: 1.0
-"The value of this AVP will be the same one contained in the same AVP of the corresponding request."
+> The value of this AVP will be the same one contained in the same AVP of the
+> corresponding request.
     equals request/Accounting-Record-Type
 
 
@@ -335,7 +350,8 @@ AoC-Request-Type ::= < Enumerated AVP header: 2055 10415 >
 ; Section: 8.2.2
 ; Page: 37
 ; Versions: 1.0
-"The value of this AVP will be the same one contained in the same AVP of the corresponding request."
+> The value of this AVP will be the same one contained in the same AVP of the
+> corresponding request.
     equals request/CC-Request-Type
 
 
@@ -628,7 +644,8 @@ Volume-Quota-Threshold                     TS32.299
 ; Section: 8.5.1
 ; Page: 43
 ; Versions: 1.0
-"Since the protocol used on CH-1 is Diameter Accounting, this AVP shall contain the value of 3 as defined in [RFC3588]."
+> Since the protocol used on CH-1 is Diameter Accounting, this AVP shall contain
+> the value of 3 as defined in [RFC3588].
     range 3
 
 
@@ -638,7 +655,8 @@ Volume-Quota-Threshold                     TS32.299
 ; Section: 8.5.1
 ; Page: 43
 ; Versions: 1.0
-"Since the protocol used on CH-1 is Diameter Accounting, this AVP shall contain the value of 3 as defined in [RFC3588]."
+> Since the protocol used on CH-1 is Diameter Accounting, this AVP shall contain
+> the value of 3 as defined in [RFC3588].
     range 3
 
 
@@ -659,7 +677,8 @@ Accounting-Record-Type ::= < Enumerated AVP header: 480 >
 ; Section: 8.5.3
 ; Page: 44
 ; Versions: 1.0
-"Since the protocol used on CH-2 is Diameter Credit Control, this AVP shall contain the value of 4 as defined in [RFC4006]."
+> Since the protocol used on CH-2 is Diameter Credit Control, this AVP shall
+> contain the value of 4 as defined in [RFC4006].
     range 4
 
 
@@ -669,7 +688,8 @@ Accounting-Record-Type ::= < Enumerated AVP header: 480 >
 ; Section: 8.5.3
 ; Page: 44
 ; Versions: 1.0
-"Since the protocol used on CH-2 is Diameter Credit Control, this AVP shall contain the value of 4 as defined in [RFC4006]."
+> Since the protocol used on CH-2 is Diameter Credit Control, this AVP shall
+> contain the value of 4 as defined in [RFC4006].
     range 4
 
 
@@ -745,7 +765,9 @@ Requested-Action ::= < Enumerated AVP header: 436 >
 ; Section: 8.5.8
 ; Page: 45
 ; Versions: 1.0
-"The Requested-Action AVP (AVP Code 436) is of type Enumerated and contains the requested action being sent by Credit-Control-Request command where the CC-Request-Type is set to EVENT_REQUEST."
+> The Requested-Action AVP (AVP Code 436) is of type Enumerated and contains the
+> requested action being sent by Credit-Control-Request command where the
+> CC-Request-Type is set to EVENT_REQUEST.
     text-only
 
 
@@ -753,11 +775,14 @@ Requested-Action ::= < Enumerated AVP header: 436 >
 ; AVP: Service-Context-Id
 ; Section: 8.5.9
 ; Versions: 1.0
-"The format of the Service-Context-Id is: “extensions”.”Release”.”service-context” “@” “domain”"
+> The format of the Service-Context-Id is:
+> “extensions”.”Release”.”service-context” “@” “domain”
     text-only
-"The OMA specific value for “domain” is “openmobilealliance.org”. The OMA specific values for the “service-context” SHALL be derived from the service enabler names."
+> The OMA specific value for “domain” is “openmobilealliance.org”. The OMA
+> specific values for the “service-context” SHALL be derived from the service
+> enabler names.
     text-only
-"For valid values see section 6.2.45."
+> For valid values see section 6.2.45.
     text-only
 
 

@@ -17,7 +17,8 @@
 ; Command: Profile-Update-Request
 ; Section: 6.1.3
 ; Versions: 18.0.0..19.1.0
-"NOTE: More than one Data-Reference AVP may be present in the message only if both the AS and the HSS support the Update-Eff-Enhance feature."
+> NOTE: More than one Data-Reference AVP may be present in the message only if
+> both the AS and the HSS support the Update-Eff-Enhance feature.
     text-only
 
 
@@ -27,7 +28,8 @@
 ; Command: Profile-Update-Answer
 ; Section: 6.1.4
 ; Versions: 18.0.0..19.1.0
-"NOTE: The Data-Reference AVP may be present in the message only if both the AS and the HSS support the Update-Eff-Enhance feature."
+> NOTE: The Data-Reference AVP may be present in the message only if both the AS
+> and the HSS support the Update-Eff-Enhance feature.
     text-only
 
 
@@ -43,7 +45,8 @@
 ; Command: User-Data-Answer
 ; Section: 6.2
 ; Versions: 18.0.0..19.1.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and Result-Code AVP shall be absent.
     excludes Result-Code and Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code in DIAMETER_ERROR_USER_DATA_NOT_RECOGNIZED,
         DIAMETER_ERROR_OPERATION_NOT_ALLOWED,
         DIAMETER_ERROR_USER_DATA_CANNOT_BE_READ,
@@ -63,7 +66,8 @@
 ; Command: Profile-Update-Answer
 ; Section: 6.2
 ; Versions: 18.0.0..19.1.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and Result-Code AVP shall be absent.
     excludes Result-Code and Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code in DIAMETER_ERROR_USER_DATA_NOT_RECOGNIZED,
         DIAMETER_ERROR_OPERATION_NOT_ALLOWED,
         DIAMETER_ERROR_USER_DATA_CANNOT_BE_READ,
@@ -83,7 +87,8 @@
 ; Command: Subscribe-Notifications-Answer
 ; Section: 6.2
 ; Versions: 18.0.0..19.1.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and Result-Code AVP shall be absent.
     excludes Result-Code and Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code in DIAMETER_ERROR_USER_DATA_NOT_RECOGNIZED,
         DIAMETER_ERROR_OPERATION_NOT_ALLOWED,
         DIAMETER_ERROR_USER_DATA_CANNOT_BE_READ,
@@ -103,7 +108,8 @@
 ; Command: Push-Notification-Answer
 ; Section: 6.2
 ; Versions: 18.0.0..19.1.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and Result-Code AVP shall be absent.
     excludes Result-Code and Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code in DIAMETER_ERROR_USER_DATA_NOT_RECOGNIZED,
         DIAMETER_ERROR_OPERATION_NOT_ALLOWED,
         DIAMETER_ERROR_USER_DATA_CANNOT_BE_READ,
@@ -127,7 +133,8 @@
 ; AVP: Result-Code
 ; Section: 6.2
 ; Versions: 18.0.0..19.1.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and Result-Code AVP shall be absent.
     exclude 4100, 4101, 5100, 5101, 5102, 5103, 5104, 5105, 5106, 5107, 5108
 
 
@@ -138,7 +145,8 @@
 ; AVP: User-Identity
 ; Section: 6.3.1
 ; Versions: 18.0.0..19.1.0
-"This AVP contains either a Public- Identity AVP or an MSISDN AVP or an External-Identifier AVP."
+> This AVP contains either a Public- Identity AVP or an MSISDN AVP or an
+> External-Identifier AVP.
     members at-least-one Public-Identity MSISDN External-Identifier
 
 
@@ -148,7 +156,8 @@
 ; Within: User-Identity
 ; Section: 6.3.1
 ; Versions: 18.0.0..19.1.0
-"This AVP contains either a Public- Identity AVP or an MSISDN AVP or an External-Identifier AVP."
+> This AVP contains either a Public- Identity AVP or an MSISDN AVP or an
+> External-Identifier AVP.
     excludes MSISDN or External-Identifier
 
 
@@ -158,7 +167,8 @@
 ; Within: User-Identity
 ; Section: 6.3.1
 ; Versions: 18.0.0..19.1.0
-"This AVP contains either a Public- Identity AVP or an MSISDN AVP or an External-Identifier AVP."
+> This AVP contains either a Public- Identity AVP or an MSISDN AVP or an
+> External-Identifier AVP.
     excludes External-Identifier
 
 
@@ -167,7 +177,11 @@
 ; AVP: MSISDN
 ; Section: 6.3.2
 ; Versions: 18.0.0..19.1.0
-"This AVP contains an MSISDN, in international number format as described in ITU-T Rec E.164 [8], encoded as a TBCD-string, i.e. digits from 0 through 9 are encoded 0000 to 1001; 1111 is used as a filler when there is an odd number of digits; bits 8 to 5 of octet n encode digit 2n; bits 4 to 1 of octet n encode digit 2(n-1)+1."
+> This AVP contains an MSISDN, in international number format as described in
+> ITU-T Rec E.164 [8], encoded as a TBCD-string, i.e. digits from 0 through 9
+> are encoded 0000 to 1001; 1111 is used as a filler when there is an odd number
+> of digits; bits 8 to 5 of octet n encode digit 2n; bits 4 to 1 of octet n
+> encode digit 2(n-1)+1.
     encoding e164-tbcd
 
 
@@ -176,7 +190,8 @@
 ; AVP: User-Data
 ; Section: 6.3.3
 ; Versions: 18.0.0..19.1.0
-"The exact content and format of this AVP is described in 3GPP TS 29.328 [1] Annex C as Sh-Data."
+> The exact content and format of this AVP is described in 3GPP TS 29.328 [1]
+> Annex C as Sh-Data.
     encoding element TS29.328 C "Sh-Data"
 
 
@@ -187,7 +202,7 @@
 ; AVP: Wildcarded-Public-Identity
 ; Section: 6.3.19
 ; Versions: 18.0.0..19.1.0
-"This AVP only contains a Wildcarded PSI over Sh interface."
+> This AVP only contains a Wildcarded PSI over Sh interface.
     text-only
 
 
@@ -200,7 +215,7 @@
 ; Command: Subscribe-Notifications-Request
 ; Section: 6.3.22
 ; Versions: 18.0.0..19.1.0
-"This AVP is only applicable to UE reachability for IP (25)"
+> This AVP is only applicable to UE reachability for IP (25)
     requires Data-Reference = 25
 
 
@@ -209,7 +224,8 @@
 ; AVP: Pre-paging-Supported
 ; Section: 6.3.26
 ; Versions: 18.0.0..19.1.0
-"If this AVP is not present in the command, the default value is PREPAGING_NOT_SUPPORTED (0)."
+> If this AVP is not present in the command, the default value is
+> PREPAGING_NOT_SUPPORTED (0).
     default PREPAGING_NOT_SUPPORTED
 
 
@@ -219,7 +235,8 @@
 ; Section: 6.3.28
 ; Table: 6.3.28/1
 ; Versions: 18.0.0..19.1.0
-"NOTE: Bits not defined in this table shall be cleared by the sender of the request and discarded by the receiver of the request."
+> NOTE: Bits not defined in this table shall be cleared by the sender of the
+> request and discarded by the receiver of the request.
     bits only 0 1
 
 
@@ -228,7 +245,7 @@
 ; AVP: Call-Reference-Number
 ; Section: 6.3.30
 ; Versions: 18.0.0..19.1.0
-"The exact content and format of this AVP is described in 3GPP TS 29.002 [11]."
+> The exact content and format of this AVP is described in 3GPP TS 29.002 [11].
     encoding element TS29.002 17.7.3 "CallReferenceNumber"
 
 
@@ -237,7 +254,8 @@
 ; AVP: AS-Number
 ; Section: 6.3.31
 ; Versions: 18.0.0..19.1.0
-"The exact content and format of this AVP corresponds to the gmsc-address parameter described in 3GPP TS 29.002 [11]."
+> The exact content and format of this AVP corresponds to the gmsc-address
+> parameter described in 3GPP TS 29.002 [11].
     encoding element TS29.002 17.7.8 "ISDN-AddressString"
 
 
@@ -252,5 +270,6 @@
 ; Section: 7.1
 ; Table: 7.1.1
 ; Versions: 18.0.0..19.1.0
-"This feature is an enhancement of the Update-Eff feature and requires Update-Eff is supported."
+> This feature is an enhancement of the Update-Eff feature and requires
+> Update-Eff is supported.
     excludes Vendor-Id = 10415 and Feature-List-ID = 1 and Feature-List bit Update-Eff-Enhance and not Feature-List bit Update-Eff

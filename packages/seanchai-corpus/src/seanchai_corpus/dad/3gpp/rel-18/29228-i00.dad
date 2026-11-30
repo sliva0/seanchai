@@ -38,13 +38,24 @@
 ; Table: 6.1.1.1
 ; Page: 14
 ; Versions: 18.0.0..19.2.0
-"If the request corresponds to a de-registration, i.e. Expires field or expires parameter in Contact field in the REGISTER method is equal to zero, this AVP shall be present in the command and the value shall be set to DE-REGISTRATION."
+> If the request corresponds to a de-registration, i.e. Expires field or expires
+> parameter in Contact field in the REGISTER method is equal to zero, this AVP
+> shall be present in the command and the value shall be set to DE-REGISTRATION.
     text-only
-"If the request corresponds to an initial registration or a re-registration, i.e. Expires field or expires parameter in Contact field in the REGISTER method is not equal to zero then this AVP may be absent from the command. If present its value shall be set to REGISTRATION."
+> If the request corresponds to an initial registration or a re-registration,
+> i.e. Expires field or expires parameter in Contact field in the REGISTER
+> method is not equal to zero then this AVP may be absent from the command. If
+> present its value shall be set to REGISTRATION.
     text-only
-"If the request corresponds to an initial registration or a re-registration or a de-registration and the I-CSCF explicitly queries the S-CSCF capabilities, then this AVP shall be present in the command and the value shall be set to REGISTRATION_AND_CAPABILITIES."
+> If the request corresponds to an initial registration or a re-registration or
+> a de-registration and the I-CSCF explicitly queries the S-CSCF capabilities,
+> then this AVP shall be present in the command and the value shall be set to
+> REGISTRATION_AND_CAPABILITIES.
     text-only
-"The I-CSCF shall also use this value for RLOS related registrations when the S-CSCF currently assigned to the Public User Identity in the HSS does not support RLOS (see 3GPP TS 23.228 [1] annex Z) and a new S-CSCF (supporting RLOS) needs to be selected."
+> The I-CSCF shall also use this value for RLOS related registrations when the
+> S-CSCF currently assigned to the Public User Identity in the HSS does not
+> support RLOS (see 3GPP TS 23.228 [1] annex Z) and a new S-CSCF (supporting
+> RLOS) needs to be selected.
     text-only
 
 
@@ -54,7 +65,10 @@
 ; Table: 6.1.1.1
 ; Page: 14
 ; Versions: 18.0.0..19.2.0
-"If the I-CSCF knows HSS name Destination-Host AVP shall be present in the command. Otherwise, only Destination-Realm AVP shall be present and the command shall be routed to the next Diameter node, e.g. SLF, based on the Diameter routing table in the I-CSCF."
+> If the I-CSCF knows HSS name Destination-Host AVP shall be present in the
+> command. Otherwise, only Destination-Realm AVP shall be present and the
+> command shall be routed to the next Diameter node, e.g. SLF, based on the
+> Diameter routing table in the I-CSCF.
     text-only
 
 
@@ -64,7 +78,8 @@
 ; Table: 6.1.1.2
 ; Page: 14
 ; Versions: 18.0.0..19.2.0
-"Result of the operation. Result-Code AVP shall be used for errors defined in the Diameter base protocol (see IETF RFC 6733 [31])."
+> Result of the operation. Result-Code AVP shall be used for errors defined in
+> the Diameter base protocol (see IETF RFC 6733 [31]).
     text-only
 
 
@@ -75,7 +90,9 @@
 ; Table: 6.1.1.2
 ; Page: 14
 ; Versions: 18.0.0..19.2.0
-"Experimental-Result AVP shall be used for Cx/Dx errors. This is a grouped AVP which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in the Experimental-Result-Code AVP."
+> Experimental-Result AVP shall be used for Cx/Dx errors. This is a grouped AVP
+> which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in
+> the Experimental-Result-Code AVP.
     requires Experimental-Result/Vendor-Id = 10415
 
 
@@ -85,18 +102,32 @@
 ; Section: 6.1.1.1
 ; Page: 16
 ; Versions: 18.0.0..19.2.0
-"Experimental-Result-Code shall be set to DIAMETER_FIRST_REGISTRATION. The HSS shall not return any S-CSCF name."
+> Experimental-Result-Code shall be set to DIAMETER_FIRST_REGISTRATION. The HSS
+> shall not return any S-CSCF name.
     absent-if Experimental-Result/Experimental-Result-Code = DIAMETER_FIRST_REGISTRATION
-"If it is unregistered (i.e. registered as a consequence of an originating or terminating request or there is an S-CSCF keeping the user profile stored) and User-Authorization-Type is equal to DE-REGISTRATION, the HSS shall return the stored S-CSCF name and the Result-Code shall be set to DIAMETER_SUCCESS."
+> If it is unregistered (i.e. registered as a consequence of an originating or
+> terminating request or there is an S-CSCF keeping the user profile stored) and
+> User-Authorization-Type is equal to DE-REGISTRATION, the HSS shall return the
+> stored S-CSCF name and the Result-Code shall be set to DIAMETER_SUCCESS.
     present-if Result-Code = DIAMETER_SUCCESS and request/User-Authorization-Type = DE_REGISTRATION
-"If the User-Authorization-Type is equal to REGISTRATION or is absent, then the HSS shall return the stored S-CSCF name and the Experimental-Result-Code set to DIAMETER_SUBSEQUENT_REGISTRATION."
+> If the User-Authorization-Type is equal to REGISTRATION or is absent, then the
+> HSS shall return the stored S-CSCF name and the Experimental-Result-Code set
+> to DIAMETER_SUBSEQUENT_REGISTRATION.
     present-if Experimental-Result/Experimental-Result-Code = DIAMETER_SUBSEQUENT_REGISTRATION
-"Otherwise, if Authentication pending flag is not set, the HSS shall not return any S-CSCF name or S-CSCF capabilities. The HSS shall set the Experimental-Result-Code to DIAMETER_ERROR_IDENTITY_NOT_REGISTERED in the response."
+> Otherwise, if Authentication pending flag is not set, the HSS shall not return
+> any S-CSCF name or S-CSCF capabilities. The HSS shall set the
+> Experimental-Result-Code to DIAMETER_ERROR_IDENTITY_NOT_REGISTERED in the
+> response.
     absent-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code = DIAMETER_ERROR_IDENTITY_NOT_REGISTERED
-"If it is REGISTRATION_AND_CAPABILITIES, the HSS shall check whether the UAR Flags indicate that this is an IMS Emergency Registration:"
-"Result-Code shall be set to DIAMETER_SUCCESS. The HSS shall not return any S-CSCF name. Stop processing."
+> If it is REGISTRATION_AND_CAPABILITIES, the HSS shall check whether the UAR
+> Flags indicate that this is an IMS Emergency Registration:
+>
+> Result-Code shall be set to DIAMETER_SUCCESS. The HSS shall not return any
+> S-CSCF name. Stop processing.
     absent-if Result-Code = DIAMETER_SUCCESS and request/User-Authorization-Type = REGISTRATION_AND_CAPABILITIES
-"If the HSS cannot fulfil received request, e.g. due to database error, it shall set Result-Code to DIAMETER_UNABLE_TO_COMPLY. No S-CSCF name or S-CSCF capabilities shall be present in the response."
+> If the HSS cannot fulfil received request, e.g. due to database error, it
+> shall set Result-Code to DIAMETER_UNABLE_TO_COMPLY. No S-CSCF name or S-CSCF
+> capabilities shall be present in the response.
     absent-if Result-Code = DIAMETER_UNABLE_TO_COMPLY
 
 
@@ -106,14 +137,35 @@
 ; Section: 6.1.1.1
 ; Page: 16
 ; Versions: 18.0.0..19.2.0
-"If it is registered, the HSS shall return the stored S-CSCF name. No S-CSCF capabilities shall be present in the response. If User-Authorization-Type is equal to REGISTRATION or is absent, Experimental-Result-Code shall be set to DIAMETER_SUBSEQUENT_REGISTRATION. If User-Authorization-Type is equal to DE-REGISTRATION, Result-Code shall be set to DIAMETER_SUCCESS."
-"If it is unregistered (i.e. registered as a consequence of an originating or terminating request or there is an S-CSCF keeping the user profile stored) and User-Authorization-Type is equal to DE-REGISTRATION, the HSS shall return the stored S-CSCF name and the Result-Code shall be set to DIAMETER_SUCCESS. If the User-Authorization-Type is equal to REGISTRATION or is absent, then the HSS shall return the stored S-CSCF name and the Experimental-Result-Code set to DIAMETER_SUBSEQUENT_REGISTRATION. The HSS shall not return any S-CSCF capabilities."
+> If it is registered, the HSS shall return the stored S-CSCF name. No S-CSCF
+> capabilities shall be present in the response. If User-Authorization-Type is
+> equal to REGISTRATION or is absent, Experimental-Result-Code shall be set to
+> DIAMETER_SUBSEQUENT_REGISTRATION. If User-Authorization-Type is equal to
+> DE-REGISTRATION, Result-Code shall be set to DIAMETER_SUCCESS.
+>
+> If it is unregistered (i.e. registered as a consequence of an originating or
+> terminating request or there is an S-CSCF keeping the user profile stored) and
+> User-Authorization-Type is equal to DE-REGISTRATION, the HSS shall return the
+> stored S-CSCF name and the Result-Code shall be set to DIAMETER_SUCCESS. If
+> the User-Authorization-Type is equal to REGISTRATION or is absent, then the
+> HSS shall return the stored S-CSCF name and the Experimental-Result-Code set
+> to DIAMETER_SUBSEQUENT_REGISTRATION. The HSS shall not return any S-CSCF
+> capabilities.
     absent-if Result-Code = DIAMETER_SUCCESS and request/User-Authorization-Type = DE_REGISTRATION
-"If there is at least one Public User Identity within the IMS Subscription that is registered, the HSS shall return the S-CSCF name assigned for that Public User Identity and Experimental-Result-Code set to DIAMETER_SUBSEQUENT_REGISTRATION. The HSS shall not return any S-CSCF capabilities."
+> If there is at least one Public User Identity within the IMS Subscription that
+> is registered, the HSS shall return the S-CSCF name assigned for that Public
+> User Identity and Experimental-Result-Code set to
+> DIAMETER_SUBSEQUENT_REGISTRATION. The HSS shall not return any S-CSCF
+> capabilities.
     absent-if Experimental-Result/Experimental-Result-Code = DIAMETER_SUBSEQUENT_REGISTRATION
-"Otherwise, if Authentication pending flag is not set, the HSS shall not return any S-CSCF name or S-CSCF capabilities. The HSS shall set the Experimental-Result-Code to DIAMETER_ERROR_IDENTITY_NOT_REGISTERED in the response."
+> Otherwise, if Authentication pending flag is not set, the HSS shall not return
+> any S-CSCF name or S-CSCF capabilities. The HSS shall set the
+> Experimental-Result-Code to DIAMETER_ERROR_IDENTITY_NOT_REGISTERED in the
+> response.
     absent-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code = DIAMETER_ERROR_IDENTITY_NOT_REGISTERED
-"If the HSS cannot fulfil received request, e.g. due to database error, it shall set Result-Code to DIAMETER_UNABLE_TO_COMPLY. No S-CSCF name or S-CSCF capabilities shall be present in the response."
+> If the HSS cannot fulfil received request, e.g. due to database error, it
+> shall set Result-Code to DIAMETER_UNABLE_TO_COMPLY. No S-CSCF name or S-CSCF
+> capabilities shall be present in the response.
     absent-if Result-Code = DIAMETER_UNABLE_TO_COMPLY
 
 
@@ -166,12 +218,18 @@
 ; Table: 6.1.2.1
 ; Page: 18
 ; Versions: 18.0.0..19.2.0
-"One and only one Public Identity shall be present if the Server-Assignment-Type is any value other than TIMEOUT_DEREGISTRATION, USER_DEREGISTRATION, DEREGISTRATION_TOO_MUCH_DATA, TIMEOUT_DEREGISTRATION_STORE_SERVER_NAME, USER_DEREGISTRATION_STORE_SERVER_NAME or ADMINISTRATIVE_DEREGISTRATION."
+> One and only one Public Identity shall be present if the
+> Server-Assignment-Type is any value other than TIMEOUT_DEREGISTRATION,
+> USER_DEREGISTRATION, DEREGISTRATION_TOO_MUCH_DATA,
+> TIMEOUT_DEREGISTRATION_STORE_SERVER_NAME,
+> USER_DEREGISTRATION_STORE_SERVER_NAME or ADMINISTRATIVE_DEREGISTRATION.
     occurs 1 if not Server-Assignment-Type in TIMEOUT_DEREGISTRATION,
         USER_DEREGISTRATION, DEREGISTRATION_TOO_MUCH_DATA,
         TIMEOUT_DEREGISTRATION_STORE_SERVER_NAME,
         USER_DEREGISTRATION_STORE_SERVER_NAME, ADMINISTRATIVE_DEREGISTRATION
-"If Server-Assignment-Type indicates deregistration of some type and Private Identity is not present in the request, at least one Public Identity shall be present."
+> If Server-Assignment-Type indicates deregistration of some type and Private
+> Identity is not present in the request, at least one Public Identity shall be
+> present.
     present-if not User-Name and Server-Assignment-Type in TIMEOUT_DEREGISTRATION,
         USER_DEREGISTRATION, DEREGISTRATION_TOO_MUCH_DATA,
         TIMEOUT_DEREGISTRATION_STORE_SERVER_NAME,
@@ -185,9 +243,15 @@
 ; Table: 6.1.2.1
 ; Page: 18
 ; Versions: 18.0.0..19.2.0
-"It may be absent during the initiation of a session to an unregistered Public Identity (Server-Assignment-Type shall contain the value UNREGISTERED_USER) or after S-CSCF recovery upon originating request different than REGISTER (Server-Assignment-Type shall contain the value NO_ASSIGNMENT)."
+> It may be absent during the initiation of a session to an unregistered Public
+> Identity (Server-Assignment-Type shall contain the value UNREGISTERED_USER) or
+> after S-CSCF recovery upon originating request different than REGISTER
+> (Server-Assignment-Type shall contain the value NO_ASSIGNMENT).
     text-only
-"In case of de-registration, Server-Assignment-Type equal to TIMEOUT_DEREGISTRATION, ADMINISTRATIVE_DEREGISTRATION, DEREGISTRATION_TOO_MUCH_DATA or TIMEOUT_DEREGISTRATION_STORE_SERVER_NAME if no Public-Identity AVPs are present then User-Name AVP shall be present."
+> In case of de-registration, Server-Assignment-Type equal to
+> TIMEOUT_DEREGISTRATION, ADMINISTRATIVE_DEREGISTRATION,
+> DEREGISTRATION_TOO_MUCH_DATA or TIMEOUT_DEREGISTRATION_STORE_SERVER_NAME if no
+> Public-Identity AVPs are present then User-Name AVP shall be present.
     present-if not Public-Identity and Server-Assignment-Type in TIMEOUT_DEREGISTRATION,
         ADMINISTRATIVE_DEREGISTRATION, DEREGISTRATION_TOO_MUCH_DATA,
         TIMEOUT_DEREGISTRATION_STORE_SERVER_NAME
@@ -199,7 +263,10 @@
 ; Table: 6.1.2.2
 ; Page: 18
 ; Versions: 18.0.0..19.2.0
-"Private Identity. It shall be present if it is available when the HSS sends the response. It may be absent in the following error case: when the Server-Assignment-Type of the request is UNREGISTERED_USER and the received Public Identity is not known by the HSS."
+> Private Identity. It shall be present if it is available when the HSS sends
+> the response. It may be absent in the following error case: when the
+> Server-Assignment-Type of the request is UNREGISTERED_USER and the received
+> Public Identity is not known by the HSS.
     text-only
 
 
@@ -209,7 +276,8 @@
 ; Table: 6.1.2.1
 ; Page: 18
 ; Versions: 18.0.0..19.2.0
-"If the S-CSCF knows the HSS name, the Destination-Host AVP shall be present in the command."
+> If the S-CSCF knows the HSS name, the Destination-Host AVP shall be present in
+> the command.
     text-only
 
 
@@ -219,7 +287,12 @@
 ; Table: 6.1.2.1
 ; Page: 18
 ; Versions: 18.0.0..19.2.0
-"If the request refers to a Wildcarded PSI or Wildcarded Public User Identity, and the Server-Asignment-Type is set to UNREGISTERED_USER, NO_ASSIGNMENT, TIMEOUT_DEREGISTRATION_STORE_SERVER_NAME, ADMINISTRATIVE_DEREGISTRATION, DEREGISTRATION_TOO_MUCH_DATA or TIMEOUT_DEREGISTRATION, the S-CSCF may include the corresponding Wildcarded PSI or Wildcarded Public User Identity in this information element."
+> If the request refers to a Wildcarded PSI or Wildcarded Public User Identity,
+> and the Server-Asignment-Type is set to UNREGISTERED_USER, NO_ASSIGNMENT,
+> TIMEOUT_DEREGISTRATION_STORE_SERVER_NAME, ADMINISTRATIVE_DEREGISTRATION,
+> DEREGISTRATION_TOO_MUCH_DATA or TIMEOUT_DEREGISTRATION, the S-CSCF may include
+> the corresponding Wildcarded PSI or Wildcarded Public User Identity in this
+> information element.
     text-only
 
 
@@ -230,9 +303,13 @@
 ; Table: 6.1.2.1
 ; Page: 18
 ; Versions: 18.0.0..19.2.0
-"When the S-CSCF supports IMS Restoration Procedures, if Server-Assignment-Type is REGISTRATION or RE_REGISTRATION, and any of the related restoration information changed compared to the previous one, the S-CSCF shall send this information element to the HSS."
+> When the S-CSCF supports IMS Restoration Procedures, if Server-Assignment-Type
+> is REGISTRATION or RE_REGISTRATION, and any of the related restoration
+> information changed compared to the previous one, the S-CSCF shall send this
+> information element to the HSS.
     text-only
-"If those conditions are not fulfilled, the Information Element shall be absent."
+> If those conditions are not fulfilled, the Information Element shall be
+> absent.
     requires Server-Assignment-Type in REGISTRATION, RE_REGISTRATION
 
 
@@ -243,9 +320,14 @@
 ; Table: 6.1.2.1
 ; Page: 18
 ; Versions: 18.0.0..19.2.0
-"When the S-CSCF supports IMS Restoration Procedures, if Server-Assignment-Type is REGISTRATION and the registration is a multiple registration and the Public User Identity is not stored as registered with the Private User Identity as in the request in the S-CSCF, the S-CSCF shall send this information element to the HSS."
+> When the S-CSCF supports IMS Restoration Procedures, if Server-Assignment-Type
+> is REGISTRATION and the registration is a multiple registration and the Public
+> User Identity is not stored as registered with the Private User Identity as in
+> the request in the S-CSCF, the S-CSCF shall send this information element to
+> the HSS.
     text-only
-"If those conditions are not fulfilled, the Information Element shall be absent."
+> If those conditions are not fulfilled, the Information Element shall be
+> absent.
     requires Server-Assignment-Type = REGISTRATION
 
 
@@ -256,7 +338,9 @@
 ; Table: 6.1.2.1
 ; Page: 18
 ; Versions: 18.0.0..19.2.0
-"If present, this Information Element shall contain the address (FQDN and/or IP addresses) of a failed P-CSCF; it shall only be included if the SAR Flags IE contains the \"P-CSCF Restoration Indication\" (see clause 7.28)."
+> If present, this Information Element shall contain the address (FQDN and/or IP
+> addresses) of a failed P-CSCF; it shall only be included if the SAR Flags IE
+> contains the "P-CSCF Restoration Indication" (see clause 7.28).
     requires SAR-Flags bit "P-CSCF Restoration Indication"
 
 
@@ -266,7 +350,8 @@
 ; Table: 6.1.2.2
 ; Page: 18
 ; Versions: 18.0.0..19.2.0
-"Result of registration. Result-Code AVP shall be used for errors defined in the Diameter base protocol (see IETF RFC 6733 [31])."
+> Result of registration. Result-Code AVP shall be used for errors defined in
+> the Diameter base protocol (see IETF RFC 6733 [31]).
     text-only
 
 
@@ -277,7 +362,9 @@
 ; Table: 6.1.2.2
 ; Page: 18
 ; Versions: 18.0.0..19.2.0
-"Experimental-Result AVP shall be used for Cx/Dx errors. This is a grouped AVP which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in the Experimental-Result-Code AVP."
+> Experimental-Result AVP shall be used for Cx/Dx errors. This is a grouped AVP
+> which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in
+> the Experimental-Result-Code AVP.
     requires Experimental-Result/Vendor-Id = 10415
 
 
@@ -287,7 +374,9 @@
 ; Table: 6.1.2.2
 ; Page: 18
 ; Versions: 18.0.0..19.2.0
-"Relevant user profile. It shall be present when Server-Assignment-Type in the request is equal to NO_ASSIGNMENT, REGISTRATION, RE_REGISTRATION or UNREGISTERED_USER according to the rules defined in clause 6.6."
+> Relevant user profile. It shall be present when Server-Assignment-Type in the
+> request is equal to NO_ASSIGNMENT, REGISTRATION, RE_REGISTRATION or
+> UNREGISTERED_USER according to the rules defined in clause 6.6.
     text-only
 
 
@@ -298,11 +387,15 @@
 ; Table: 6.1.2.2
 ; Page: 18
 ; Versions: 18.0.0..19.2.0
-"Addresses of the charging functions. It shall be present when the User-Data AVP is sent to the S-CSCF according to the rules defined in clause 6.6."
+> Addresses of the charging functions. It shall be present when the User-Data
+> AVP is sent to the S-CSCF according to the rules defined in clause 6.6.
     present-if User-Data
-"If those conditions are not fulfilled, the Information Element shall be absent."
+> If those conditions are not fulfilled, the Information Element shall be
+> absent.
     requires User-Data
-"When this parameter is included, either the Primary-Charging-Collection-Function-Name AVP or the Primary-Event-Charging-Function-Name AVP shall be included."
+> When this parameter is included, either the
+> Primary-Charging-Collection-Function-Name AVP or the
+> Primary-Event-Charging-Function-Name AVP shall be included.
     members at-least-one Primary-Charging-Collection-Function-Name Primary-Event-Charging-Function-Name
 
 
@@ -312,7 +405,8 @@
 ; Table: 6.1.2.2
 ; Page: 18
 ; Versions: 18.0.0..19.2.0
-"If the IMS subscription contains only single Private Identity this AVP shall not be present."
+> If the IMS subscription contains only single Private Identity this AVP shall
+> not be present.
     text-only
 
 
@@ -322,7 +416,10 @@
 ; Table: 6.1.2.2
 ; Page: 18
 ; Versions: 18.0.0..19.2.0
-"If the loose-route mechanism is required, this AVP shall be present and set to LOOSE_ROUTE_REQUIRED. If the Loose-Route mechanism is not required, this AVP may be either absent or present. If present, it shall be set to LOOSE_ROUTE_NOT_REQUIRED."
+> If the loose-route mechanism is required, this AVP shall be present and set to
+> LOOSE_ROUTE_REQUIRED. If the Loose-Route mechanism is not required, this AVP
+> may be either absent or present. If present, it shall be set to
+> LOOSE_ROUTE_NOT_REQUIRED.
     text-only
 
 
@@ -333,12 +430,21 @@
 ; Table: 6.1.2.2
 ; Page: 18
 ; Versions: 18.0.0..19.2.0
-"This information shall be present if it was stored by the S-CSCF in the HSS and Server-Assignment-Type is either UNREGISTERED_USER or NO_ASSIGNMENT."
+> This information shall be present if it was stored by the S-CSCF in the HSS
+> and Server-Assignment-Type is either UNREGISTERED_USER or NO_ASSIGNMENT.
     text-only
-"This information shall also be present if it was stored by the S-CSCF in the HSS and the SAR indicates it is related to a multiple registration and Server-Assignment-Type is REGISTRATION."
+> This information shall also be present if it was stored by the S-CSCF in the
+> HSS and the SAR indicates it is related to a multiple registration and
+> Server-Assignment-Type is REGISTRATION.
     text-only
-"This information may be present if it was stored by the S-CSCF in the HSS and Server-Assignment-Type is either REGISTRATION or RE-REGISTRATION and there are other Private Identities different from the Private Identity received in the SAR command being registered with the Public Identity received in the SAR command."
-"If those conditions are not fulfilled, the Information Element shall be absent."
+> This information may be present if it was stored by the S-CSCF in the HSS and
+> Server-Assignment-Type is either REGISTRATION or RE-REGISTRATION and there are
+> other Private Identities different from the Private Identity received in the
+> SAR command being registered with the Public Identity received in the SAR
+> command.
+>
+> If those conditions are not fulfilled, the Information Element shall be
+> absent.
     absent-if not request/Server-Assignment-Type in UNREGISTERED_USER,
         NO_ASSIGNMENT, REGISTRATION, RE_REGISTRATION
 
@@ -350,7 +456,12 @@
 ; Table: 6.1.2.2
 ; Page: 18
 ; Versions: 18.0.0..19.2.0
-"The HSS shall send this information element if the IMS Restoration Procedures are supported and the value of Server-Assignment-Type in the request is REGISTRATION or RE_REGISTRATION and there are other Private Identities different from the Private Identity received in the SAR command being registered with the Public Identity received in the SAR command. Otherwise, this AVP shall not be present."
+> The HSS shall send this information element if the IMS Restoration Procedures
+> are supported and the value of Server-Assignment-Type in the request is
+> REGISTRATION or RE_REGISTRATION and there are other Private Identities
+> different from the Private Identity received in the SAR command being
+> registered with the Public Identity received in the SAR command. Otherwise,
+> this AVP shall not be present.
     absent-if not request/Server-Assignment-Type in REGISTRATION,
         RE_REGISTRATION
 
@@ -361,7 +472,9 @@
 ; Table: 6.1.2.2
 ; Page: 18
 ; Versions: 18.0.0..19.2.0
-"Name of the assigned S-CSCF. This AVP shall be present, if the requesting S-CSCF name is different from the previously assigned S-CSCF name stored in the HSS."
+> Name of the assigned S-CSCF. This AVP shall be present, if the requesting
+> S-CSCF name is different from the previously assigned S-CSCF name stored in
+> the HSS.
     text-only
 
 
@@ -372,9 +485,14 @@
 ; Table: 6.1.2.2
 ; Page: 18
 ; Versions: 18.0.0..19.2.0
-"This AVP shall be present if: - the value of Server-Assignment-Type in the request was UNREGISTERED_USER or NO_ASSIGNMENT and - the Wildcarded-Public-Identity AVP in the request was not present and - the Public Identity in the request fell within the range of a Wildcarded Public User Identity in the HSS whose state is registered/unregistered."
+> This AVP shall be present if: - the value of Server-Assignment-Type in the
+> request was UNREGISTERED_USER or NO_ASSIGNMENT and - the
+> Wildcarded-Public-Identity AVP in the request was not present and - the Public
+> Identity in the request fell within the range of a Wildcarded Public User
+> Identity in the HSS whose state is registered/unregistered.
     text-only
-"If those conditions are not fulfilled, the Information Element shall be absent."
+> If those conditions are not fulfilled, the Information Element shall be
+> absent.
     requires request/Server-Assignment-Type in UNREGISTERED_USER,
         NO_ASSIGNMENT and not request/Wildcarded-Public-Identity
 
@@ -386,7 +504,8 @@
 ; Table: 6.1.2.2
 ; Page: 18
 ; Versions: 18.0.0..19.2.0
-"If not present, it means that the Private User Identity is not considered a priviledged sender."
+> If not present, it means that the Private User Identity is not considered a
+> priviledged sender.
     default NOT_PRIVILEDGED_SENDER
 
 
@@ -397,9 +516,11 @@
 ; Table: 6.1.2.2
 ; Page: 18
 ; Versions: 18.0.0..19.2.0
-"This AVP shall be present if both a) it is applicable for the subscription and b) the User-Data AVP is present."
+> This AVP shall be present if both a) it is applicable for the subscription and
+> b) the User-Data AVP is present.
     text-only
-"If those conditions are not fulfilled, the Information Element shall be absent."
+> If those conditions are not fulfilled, the Information Element shall be
+> absent.
     requires User-Data
 
 
@@ -409,15 +530,30 @@
 ; Section: 6.1.2.1
 ; Page: 24
 ; Versions: 18.0.0..19.2.0
-"Relevant user profile. It shall be present when Server-Assignment-Type in the request is equal to NO_ASSIGNMENT, REGISTRATION, RE_REGISTRATION or UNREGISTERED_USER according to the rules defined in clause 6.6."
-"If there is no S-CSCF assigned to the user or the requesting S-CSCF is the same as the previously assigned S-CSCF stored in the HSS, the HSS shall download the relevant user information taking into consideration the value set in the User-Data-Already-Available AVP (see clause 6.6)."
-"If the registration state of the Public Identity is not registered or unregistered, the HSS shall set or keep the registration state of the Public Identity as unregistered, i.e. registered as a consequence of an originating or terminating request and if a P-CSCF-Restoration-Indication is not included in SAR-Flags AVP download the relevant user information."
+> Relevant user profile. It shall be present when Server-Assignment-Type in the
+> request is equal to NO_ASSIGNMENT, REGISTRATION, RE_REGISTRATION or
+> UNREGISTERED_USER according to the rules defined in clause 6.6.
+>
+> If there is no S-CSCF assigned to the user or the requesting S-CSCF is the
+> same as the previously assigned S-CSCF stored in the HSS, the HSS shall
+> download the relevant user information taking into consideration the value set
+> in the User-Data-Already-Available AVP (see clause 6.6).
+>
+> If the registration state of the Public Identity is not registered or
+> unregistered, the HSS shall set or keep the registration state of the Public
+> Identity as unregistered, i.e. registered as a consequence of an originating
+> or terminating request and if a P-CSCF-Restoration-Indication is not included
+> in SAR-Flags AVP download the relevant user information.
     present-if Result-Code = DIAMETER_SUCCESS and request/User-Data-Already-Available = USER_DATA_NOT_AVAILABLE and not request/SAR-Flags bit "P-CSCF Restoration Indication" and request/Server-Assignment-Type in NO_ASSIGNMENT,
         REGISTRATION, RE_REGISTRATION, UNREGISTERED_USER
-"If those conditions are not fulfilled, the Information Element shall be absent."
+> If those conditions are not fulfilled, the Information Element shall be
+> absent.
     absent-if not request/Server-Assignment-Type in NO_ASSIGNMENT, REGISTRATION,
         RE_REGISTRATION, UNREGISTERED_USER
-"If the HSS cannot fulfil the received request, e.g. due to database error, it shall set the Result-Code to DIAMETER_UNABLE_TO_COMPLY. The HSS shall not modify any registration state nor download any Public Identity information to the S-CSCF."
+> If the HSS cannot fulfil the received request, e.g. due to database error, it
+> shall set the Result-Code to DIAMETER_UNABLE_TO_COMPLY. The HSS shall not
+> modify any registration state nor download any Public Identity information to
+> the S-CSCF.
     absent-if Result-Code = DIAMETER_UNABLE_TO_COMPLY
 
 
@@ -427,8 +563,20 @@
 ; Section: 6.1.2.1
 ; Page: 24
 ; Versions: 18.0.0..19.2.0
-"If there is already an S-CSCF assigned to the user and the requesting S-CSCF is not the same as the previously assigned S-CSCF, and IMS restoration procedures are not supported or the S-CSCF reassignment pending flag is not set, the HSS shall include the name of the previously assigned S-CSCF in the response message and the Experimental-Result-Code shall be set to DIAMETER_ERROR_IDENTITY_ALREADY_REGISTERED."
-"If there is already an S-CSCF assigned to the user and the requesting S-CSCF is not the same as the previously assigned S-CSCF, and IMS restoration procedures are not supported or the S-CSCF reassignment pending flag is not set and a P-CSCF-Restoration-Indication is not included in SAR-Flags AVP, the HSS shall include the name of the previously assigned S-CSCF in the response message and the Experimental-Result-Code shall be set to DIAMETER_ERROR_IDENTITY_ALREADY_REGISTERED."
+> If there is already an S-CSCF assigned to the user and the requesting S-CSCF
+> is not the same as the previously assigned S-CSCF, and IMS restoration
+> procedures are not supported or the S-CSCF reassignment pending flag is not
+> set, the HSS shall include the name of the previously assigned S-CSCF in the
+> response message and the Experimental-Result-Code shall be set to
+> DIAMETER_ERROR_IDENTITY_ALREADY_REGISTERED.
+>
+> If there is already an S-CSCF assigned to the user and the requesting S-CSCF
+> is not the same as the previously assigned S-CSCF, and IMS restoration
+> procedures are not supported or the S-CSCF reassignment pending flag is not
+> set and a P-CSCF-Restoration-Indication is not included in SAR-Flags AVP, the
+> HSS shall include the name of the previously assigned S-CSCF in the response
+> message and the Experimental-Result-Code shall be set to
+> DIAMETER_ERROR_IDENTITY_ALREADY_REGISTERED.
     present-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code = DIAMETER_ERROR_IDENTITY_ALREADY_REGISTERED and request/Server-Assignment-Type in REGISTRATION,
         RE_REGISTRATION or Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code = DIAMETER_ERROR_IDENTITY_ALREADY_REGISTERED and request/Server-Assignment-Type = UNREGISTERED_USER and not request/SAR-Flags bit "P-CSCF Restoration Indication"
 
@@ -438,7 +586,12 @@
 ; Section: 6.1.2.1
 ; Page: 24
 ; Versions: 18.0.0..19.2.0
-"The Public-Identity AVP and User-Data AVPs in this command pair shall contain only one type of identities i.e. either only Public User Identities, or only Public Service Identities. User initiated registration/deregistration procedures (i.e. server-assignment-type is set to RE_REGISTRATION, USER_DEREGISTRATION, etc.) shall only be allowed for distinct Public User Identities."
+> The Public-Identity AVP and User-Data AVPs in this command pair shall contain
+> only one type of identities i.e. either only Public User Identities, or only
+> Public Service Identities. User initiated registration/deregistration
+> procedures (i.e. server-assignment-type is set to RE_REGISTRATION,
+> USER_DEREGISTRATION, etc.) shall only be allowed for distinct Public User
+> Identities.
     text-only
 
 
@@ -476,7 +629,8 @@
 ; Table: 6.1.3.1
 ; Page: 29
 ; Versions: 18.0.0..19.2.0
-"Public-Identity AVP shall be present if the de-registration reason code is NEW_SERVER_ASSIGNED. It may be present with the other reason codes."
+> Public-Identity AVP shall be present if the de-registration reason code is
+> NEW_SERVER_ASSIGNED. It may be present with the other reason codes.
     present-if Deregistration-Reason/Reason-Code = NEW_SERVER_ASSIGNED
 
 
@@ -486,7 +640,10 @@
 ; Table: 6.1.3.1
 ; Page: 29
 ; Versions: 18.0.0..19.2.0
-"It contains the name of the S-CSCF which originated the last update of the name of the multimedia server stored in the HSS for a given IMS Subscription. The address of the S-CSCF is the same as the Origin-Host AVP in the message sent from the S-CSCF."
+> It contains the name of the S-CSCF which originated the last update of the
+> name of the multimedia server stored in the HSS for a given IMS Subscription.
+> The address of the S-CSCF is the same as the Origin-Host AVP in the message
+> sent from the S-CSCF.
     text-only
 
 
@@ -495,9 +652,11 @@
 ; Section: 6.1.3
 ; Page: 29
 ; Versions: 18.0.0..19.2.0
-"If the IMS subscription contains only a single Private Identity, this AVP shall not be present."
+> If the IMS subscription contains only a single Private Identity, this AVP
+> shall not be present.
     text-only
-"This AVP shall be present if the S-CSCF de-registered more than one Private Identity with the request."
+> This AVP shall be present if the S-CSCF de-registered more than one Private
+> Identity with the request.
     text-only
 
 
@@ -507,7 +666,9 @@
 ; Table: 6.1.3.2
 ; Page: 29
 ; Versions: 18.0.0..19.2.0
-"This information element indicates the result of de-registration. Result-Code AVP shall be used for errors defined in the Diameter base protocol (see IETF RFC 6733 [31]). Experimental-Result AVP shall be used for Cx/Dx errors."
+> This information element indicates the result of de-registration. Result-Code
+> AVP shall be used for errors defined in the Diameter base protocol (see IETF
+> RFC 6733 [31]). Experimental-Result AVP shall be used for Cx/Dx errors.
     text-only
 
 
@@ -518,7 +679,9 @@
 ; Table: 6.1.3.2
 ; Page: 29
 ; Versions: 18.0.0..19.2.0
-"Experimental-Result AVP shall be used for Cx/Dx errors. This is a grouped AVP which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in the Experimental-Result-Code AVP."
+> Experimental-Result AVP shall be used for Cx/Dx errors. This is a grouped AVP
+> which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in
+> the Experimental-Result-Code AVP.
     requires Experimental-Result/Vendor-Id = 10415
 
 
@@ -528,11 +691,18 @@
 ; Section: 6.1.3.1
 ; Page: 30
 ; Versions: 18.0.0..19.2.0
-"Public Identities which are emergency registered in the S-CSCF shall not be de-registered when a Cx-Deregistration request with a -reason code of PERMANENT_TERMINATION or REMOVE_S-CSCF is received from the HSS."
+> Public Identities which are emergency registered in the S-CSCF shall not be
+> de-registered when a Cx-Deregistration request with a -reason code of
+> PERMANENT_TERMINATION or REMOVE_S-CSCF is received from the HSS.
     text-only
-"if all to be de-registered identities are emergency registered, a Result-Code set to DIAMETER_UNABLE_TO_COMPLY and a list of Private / Public Identity pairs which are emergency registered shall be returned to the HSS"
+> if all to be de-registered identities are emergency registered, a Result-Code
+> set to DIAMETER_UNABLE_TO_COMPLY and a list of Private / Public Identity pairs
+> which are emergency registered shall be returned to the HSS
     text-only
-"if a proper subset of the to be de-registered identities are emergency registered, a Result-Code of DIAMETER_LIMITED_SUCCESS and a list of Private Identity / Public Identity pairs which are emergency registered shall be returned to the HSS."
+> if a proper subset of the to be de-registered identities are emergency
+> registered, a Result-Code of DIAMETER_LIMITED_SUCCESS and a list of Private
+> Identity / Public Identity pairs which are emergency registered shall be
+> returned to the HSS.
     present-if Result-Code = DIAMETER_LIMITED_SUCCESS and request/Deregistration-Reason/Reason-Code in PERMANENT_TERMINATION,
         REMOVE_S-CSCF
 
@@ -571,7 +741,10 @@
 ; Table: 6.1.4.1
 ; Page: 32
 ; Versions: 18.0.0..19.2.0
-"If the I-CSCF knows HSS name Destination-Host AVP shall be present in the command. Otherwise, only Destination-Realm AVP shall be present and the command shall be routed to the next Diameter node, e.g. SLF, based on the Diameter routing table in the I-CSCF."
+> If the I-CSCF knows HSS name Destination-Host AVP shall be present in the
+> command. Otherwise, only Destination-Realm AVP shall be present and the
+> command shall be routed to the next Diameter node, e.g. SLF, based on the
+> Diameter routing table in the I-CSCF.
     text-only
 
 
@@ -582,9 +755,13 @@
 ; Table: 6.1.4.1
 ; Page: 32
 ; Versions: 18.0.0..19.2.0
-"This information element shall be present and set to REGISTRATION_AND_CAPABILITIES by the I-CSCF if IMS Restoration Procedures are supported and the S-CSCF currently assigned to the Public User Identity in the HSS cannot be contacted."
+> This information element shall be present and set to
+> REGISTRATION_AND_CAPABILITIES by the I-CSCF if IMS Restoration Procedures are
+> supported and the S-CSCF currently assigned to the Public User Identity in the
+> HSS cannot be contacted.
     text-only
-"If those conditions are not fulfilled, the Information Element shall be absent."
+> If those conditions are not fulfilled, the Information Element shall be
+> absent.
     range 2
 
 
@@ -594,7 +771,8 @@
 ; Table: 6.1.4.2
 ; Page: 32
 ; Versions: 18.0.0..19.2.0
-"Result of the operation. Result-Code AVP shall be used for errors defined in the Diameter base protocol (see IETF RFC 6733 [31])."
+> Result of the operation. Result-Code AVP shall be used for errors defined in
+> the Diameter base protocol (see IETF RFC 6733 [31]).
     text-only
 
 
@@ -605,7 +783,9 @@
 ; Table: 6.1.4.2
 ; Page: 32
 ; Versions: 18.0.0..19.2.0
-"Experimental-Result AVP shall be used for Cx/Dx errors. This is a grouped AVP which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in the Experimental-Result-Code AVP."
+> Experimental-Result AVP shall be used for Cx/Dx errors. This is a grouped AVP
+> which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in
+> the Experimental-Result-Code AVP.
     requires Experimental-Result/Vendor-Id = 10415
 
 
@@ -615,7 +795,10 @@
 ; Table: 6.1.4.2
 ; Page: 32
 ; Versions: 18.0.0..19.2.0
-"If the requests refers to a Wildcarded PSI or Wildcarded Public User Identity (the Public Identity in the request matches a Wildcarded PSI or Wildcarded Public User Identity in the HSS), the HSS shall include the corresponding Wildcarded Public Identity in this information element."
+> If the requests refers to a Wildcarded PSI or Wildcarded Public User Identity
+> (the Public Identity in the request matches a Wildcarded PSI or Wildcarded
+> Public User Identity in the HSS), the HSS shall include the corresponding
+> Wildcarded Public Identity in this information element.
     text-only
 
 
@@ -625,11 +808,17 @@
 ; Section: 6.1.4.1
 ; Page: 33
 ; Versions: 18.0.0..19.2.0
-"Otherwise, the HSS shall return the AS name and the Result-Code AVP shall be set to DIAMETER_SUCCESS. HSS may set PSI Direct Routing Indication bit in LIA-Flags AVP, then I-CSCF shall not perform IMS Restoration Procedures (see clause 4.3.3 in TS 23.380 [19])."
+> Otherwise, the HSS shall return the AS name and the Result-Code AVP shall be
+> set to DIAMETER_SUCCESS. HSS may set PSI Direct Routing Indication bit in
+> LIA-Flags AVP, then I-CSCF shall not perform IMS Restoration Procedures (see
+> clause 4.3.3 in TS 23.380 [19]).
     present-if LIA-Flags bit "PSI Direct Routing Indication"
-"The Server-Name AVP shall not be present. The Experimental-Result-Code shall be set to DIAMETER_UNREGISTERED_SERVICE."
+> The Server-Name AVP shall not be present. The Experimental-Result-Code shall
+> be set to DIAMETER_UNREGISTERED_SERVICE.
     absent-if Experimental-Result/Experimental-Result-Code = DIAMETER_UNREGISTERED_SERVICE
-"If the HSS cannot fulfil the received request, e.g. due to database error, it shall set Result-Code to DIAMETER_UNABLE_TO_COMPLY. No S-CSCF name or S-CSCF capabilities shall be present in the response."
+> If the HSS cannot fulfil the received request, e.g. due to database error, it
+> shall set Result-Code to DIAMETER_UNABLE_TO_COMPLY. No S-CSCF name or S-CSCF
+> capabilities shall be present in the response.
     absent-if Result-Code = DIAMETER_UNABLE_TO_COMPLY
 
 
@@ -639,10 +828,15 @@
 ; Section: 6.1.4.1
 ; Page: 33
 ; Versions: 18.0.0..19.2.0
-"Check if the name of the AS hosting the Public Service Identity is stored in the HSS and that the request does not contain the Originating-Request AVP."
-"The Server-Name AVP shall contain the SIP URI of the server. The Server-Capabilities AVP shall not be present."
+> Check if the name of the AS hosting the Public Service Identity is stored in
+> the HSS and that the request does not contain the Originating-Request AVP.
+>
+> The Server-Name AVP shall contain the SIP URI of the server. The
+> Server-Capabilities AVP shall not be present.
     absent-if Server-Name and request/Originating-Request
-"If the HSS cannot fulfil the received request, e.g. due to database error, it shall set Result-Code to DIAMETER_UNABLE_TO_COMPLY. No S-CSCF name or S-CSCF capabilities shall be present in the response."
+> If the HSS cannot fulfil the received request, e.g. due to database error, it
+> shall set Result-Code to DIAMETER_UNABLE_TO_COMPLY. No S-CSCF name or S-CSCF
+> capabilities shall be present in the response.
     absent-if Result-Code = DIAMETER_UNABLE_TO_COMPLY
 
 
@@ -652,8 +846,13 @@
 ; Section: 6.1.4.1
 ; Page: 33
 ; Versions: 18.0.0..19.2.0
-"Check if the name of the AS hosting the Public Service Identity is stored in the HSS and that the request does not contain the Originating-Request AVP."
-"Otherwise, the HSS shall return the AS name and the Result-Code AVP shall be set to DIAMETER_SUCCESS. HSS may set PSI Direct Routing Indication bit in LIA-Flags AVP, then I-CSCF shall not perform IMS Restoration Procedures (see clause 4.3.3 in TS 23.380 [19])."
+> Check if the name of the AS hosting the Public Service Identity is stored in
+> the HSS and that the request does not contain the Originating-Request AVP.
+>
+> Otherwise, the HSS shall return the AS name and the Result-Code AVP shall be
+> set to DIAMETER_SUCCESS. HSS may set PSI Direct Routing Indication bit in
+> LIA-Flags AVP, then I-CSCF shall not perform IMS Restoration Procedures (see
+> clause 4.3.3 in TS 23.380 [19]).
     absent-if LIA-Flags bit "PSI Direct Routing Indication" and request/Originating-Request or LIA-Flags bit "PSI Direct Routing Indication" and not Result-Code = DIAMETER_SUCCESS
 
 
@@ -689,7 +888,9 @@
 ; Table: 6.2.2.1
 ; Page: 34
 ; Versions: 18.0.0..19.2.0
-"It shall be present if the user profile is changed in the HSS. If the User-Data AVP is not present, the SIP-Auth-Data-Item or Charging-Information AVP or Allowed-WAF-WWSF-Identities AVP shall be present."
+> It shall be present if the user profile is changed in the HSS. If the
+> User-Data AVP is not present, the SIP-Auth-Data-Item or Charging-Information
+> AVP or Allowed-WAF-WWSF-Identities AVP shall be present.
     present-if not SIP-Auth-Data-Item and not Charging-Information and not Allowed-WAF-WWSF-Identities
 
 
@@ -699,7 +900,9 @@
 ; Table: 6.2.2.1
 ; Page: 34
 ; Versions: 18.0.0..19.2.0
-"SIP Digest authentication information. It shall be present if the used authentication scheme is SIP Digest and when password change has occurred in the HSS."
+> SIP Digest authentication information. It shall be present if the used
+> authentication scheme is SIP Digest and when password change has occurred in
+> the HSS.
     text-only
 
 
@@ -710,9 +913,11 @@
 ; Table: 6.2.2.1
 ; Page: 34
 ; Versions: 18.0.0..19.2.0
-"It shall be present if the charging addresses are changed in the HSS."
+> It shall be present if the charging addresses are changed in the HSS.
     text-only
-"When this parameter is included, either the Primary-Charging-Collection-Function-Name AVP or the Primary-Event-Charging-Function-Name AVP shall be included."
+> When this parameter is included, either the
+> Primary-Charging-Collection-Function-Name AVP or the
+> Primary-Event-Charging-Function-Name AVP shall be included.
     members at-least-one Primary-Charging-Collection-Function-Name Primary-Event-Charging-Function-Name
 
 
@@ -722,7 +927,8 @@
 ; Table: 6.2.2.1
 ; Page: 34
 ; Versions: 18.0.0..19.2.0
-"It shall be present if the allowed WAF and/or WWSF identities are changed in the HSS."
+> It shall be present if the allowed WAF and/or WWSF identities are changed in
+> the HSS.
     text-only
 
 
@@ -732,7 +938,10 @@
 ; Table: 6.2.2.2
 ; Page: 34
 ; Versions: 18.0.0..19.2.0
-"This information element indicates the result of the update of User Profile in the S-CSCF. Result-Code AVP shall be used for errors defined in the Diameter base protocol (see IETF RFC 6733 [31]). Experimental-Result AVP shall be used for Cx/Dx errors."
+> This information element indicates the result of the update of User Profile in
+> the S-CSCF. Result-Code AVP shall be used for errors defined in the Diameter
+> base protocol (see IETF RFC 6733 [31]). Experimental-Result AVP shall be used
+> for Cx/Dx errors.
     text-only
 
 
@@ -743,7 +952,9 @@
 ; Table: 6.2.2.2
 ; Page: 34
 ; Versions: 18.0.0..19.2.0
-"Experimental-Result AVP shall be used for Cx/Dx errors. This is a grouped AVP which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in the Experimental-Result-Code AVP."
+> Experimental-Result AVP shall be used for Cx/Dx errors. This is a grouped AVP
+> which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in
+> the Experimental-Result-Code AVP.
     requires Experimental-Result/Vendor-Id = 10415
 
 
@@ -845,7 +1056,7 @@ DIAMETER_UNABLE_TO_COMPLY
 ; Table: 6.3.1
 ; Page: 37
 ; Versions: 18.0.0..19.2.0
-"If the S-CSCF knows the HSS name this AVP shall be present."
+> If the S-CSCF knows the HSS name this AVP shall be present.
     text-only
 
 
@@ -856,8 +1067,10 @@ DIAMETER_UNABLE_TO_COMPLY
 ; Table: 6.3.2
 ; Page: 37
 ; Versions: 18.0.0..19.2.0
-"A mandatory Information Element shall always be present in the command."
-"This information element indicates the authentication scheme. See 3GPP TS 29.229 [5] for a list of values"
+> A mandatory Information Element shall always be present in the command.
+>
+> This information element indicates the authentication scheme. See 3GPP TS
+> 29.229 [5] for a list of values
     members at-least-one SIP-Authentication-Scheme
 
 
@@ -867,7 +1080,7 @@ DIAMETER_UNABLE_TO_COMPLY
 ; Table: 6.3.2
 ; Page: 37
 ; Versions: 18.0.0..19.2.0
-"It shall be absent for IMS-AKA authentication schemes."
+> It shall be absent for IMS-AKA authentication schemes.
     text-only
 
 
@@ -876,9 +1089,12 @@ DIAMETER_UNABLE_TO_COMPLY
 ; Section: 6.3
 ; Page: 37
 ; Versions: 18.0.0..19.2.0
-"This information element shall only be present for a request due to an IMS-AKA synchronization failure. If present, only IMS-AKA authentication schemes are allowed."
+> This information element shall only be present for a request due to an IMS-AKA
+> synchronization failure. If present, only IMS-AKA authentication schemes are
+> allowed.
     text-only
-"This information element shall only be present for IMS-AKA authentication schemes."
+> This information element shall only be present for IMS-AKA authentication
+> schemes.
     text-only
 
 
@@ -889,7 +1105,7 @@ DIAMETER_UNABLE_TO_COMPLY
 ; Table: 6.3.4
 ; Page: 37
 ; Versions: 18.0.0..19.2.0
-"Public User Identity. It shall be present when the result is DIAMETER_SUCCESS."
+> Public User Identity. It shall be present when the result is DIAMETER_SUCCESS.
     present-if Result-Code = DIAMETER_SUCCESS
 
 
@@ -900,7 +1116,8 @@ DIAMETER_UNABLE_TO_COMPLY
 ; Table: 6.3.4
 ; Page: 37
 ; Versions: 18.0.0..19.2.0
-"Private User Identity. It shall be present when the result is DIAMETER_SUCCESS."
+> Private User Identity. It shall be present when the result is
+> DIAMETER_SUCCESS.
     present-if Result-Code = DIAMETER_SUCCESS
 
 
@@ -911,9 +1128,10 @@ DIAMETER_UNABLE_TO_COMPLY
 ; Table: 6.3.4
 ; Page: 37
 ; Versions: 18.0.0..19.2.0
-"It shall be present when the result is DIAMETER_SUCCESS."
+> It shall be present when the result is DIAMETER_SUCCESS.
     present-if Result-Code = DIAMETER_SUCCESS
-"For SIP Digest, NASS Bundled authentication and GIBA this AVP shall be set to a value of 1."
+> For SIP Digest, NASS Bundled authentication and GIBA this AVP shall be set to
+> a value of 1.
     text-only
 
 
@@ -924,16 +1142,22 @@ DIAMETER_UNABLE_TO_COMPLY
 ; Table: 6.3.4
 ; Page: 37
 ; Versions: 18.0.0..19.2.0
-"This information element indicates the number of authentication vectors delivered in the Authentication Data information element."
+> This information element indicates the number of authentication vectors
+> delivered in the Authentication Data information element.
     present-if SIP-Number-Auth-Items and not SIP-Number-Auth-Items = 0
     occurs 1 if SIP-Number-Auth-Items = 1
-"If the SIP-Number-Auth-Items AVP is equal to zero or it is not present, then this information element shall not be present."
+> If the SIP-Number-Auth-Items AVP is equal to zero or it is not present, then
+> this information element shall not be present.
     absent-if not SIP-Number-Auth-Items or SIP-Number-Auth-Items = 0
-"A mandatory Information Element shall always be present in the command."
-"This information element indicates the authentication scheme."
+> A mandatory Information Element shall always be present in the command.
+>
+> This information element indicates the authentication scheme.
     members at-least-one SIP-Authentication-Scheme
-"If the IP Address of the User is an IPv6 address, this AVP shall be included."
-"If and only if the IP Address of the User is an IPv6 address and the Framed-IPv6-Prefix AVP alone is not unique for the user this AVP shall be included."
+> If the IP Address of the User is an IPv6 address, this AVP shall be included.
+>
+> If and only if the IP Address of the User is an IPv6 address and the
+> Framed-IPv6-Prefix AVP alone is not unique for the user this AVP shall be
+> included.
     absent-if SIP-Auth-Data-Item/Framed-Interface-Id and not SIP-Auth-Data-Item/Framed-IPv6-Prefix
 
 
@@ -943,7 +1167,9 @@ DIAMETER_UNABLE_TO_COMPLY
 ; Table: 6.3.4
 ; Page: 37
 ; Versions: 18.0.0..19.2.0
-"It shall be mapped to Result-Code AVP for errors defined in the Diameter base protocol (see IETF RFC 6733 [31]). It shall be mapped to Experimental-Result AVP for Cx/Dx errors."
+> It shall be mapped to Result-Code AVP for errors defined in the Diameter base
+> protocol (see IETF RFC 6733 [31]). It shall be mapped to Experimental-Result
+> AVP for Cx/Dx errors.
     text-only
 
 
@@ -954,7 +1180,9 @@ DIAMETER_UNABLE_TO_COMPLY
 ; Table: 6.3.4
 ; Page: 37
 ; Versions: 18.0.0..19.2.0
-"This information element is mapped to a grouped AVP which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in the Experimental-Result-Code AVP."
+> This information element is mapped to a grouped AVP which contains the 3GPP
+> Vendor ID in the Vendor-Id AVP, and the error code in the
+> Experimental-Result-Code AVP.
     requires Experimental-Result/Vendor-Id = 10415
 
 
@@ -964,7 +1192,11 @@ DIAMETER_UNABLE_TO_COMPLY
 ; Table: 6.3.5
 ; Page: 37
 ; Versions: 18.0.0..19.2.0
-"This information element shall only be present for IMS-AKA authentication schemes. This information element shall be present when there are multiple occurrences of the Authentication Data information element in the Authentication Request Response, and the order in which they should be processed is significant."
+> This information element shall only be present for IMS-AKA authentication
+> schemes. This information element shall be present when there are multiple
+> occurrences of the Authentication Data information element in the
+> Authentication Request Response, and the order in which they should be
+> processed is significant.
     text-only
 
 
@@ -974,7 +1206,8 @@ DIAMETER_UNABLE_TO_COMPLY
 ; Table: 6.3.5
 ; Page: 37
 ; Versions: 18.0.0..19.2.0
-"This information element shall only be present for IMS-AKA authentication schemes."
+> This information element shall only be present for IMS-AKA authentication
+> schemes.
     text-only
 
 
@@ -984,7 +1217,8 @@ DIAMETER_UNABLE_TO_COMPLY
 ; Table: 6.3.5
 ; Page: 37
 ; Versions: 18.0.0..19.2.0
-"This information element shall be present for IMS AKA authentication schemes. It shall contain the confidentiality key."
+> This information element shall be present for IMS AKA authentication schemes.
+> It shall contain the confidentiality key.
     text-only
 
 
@@ -994,7 +1228,8 @@ DIAMETER_UNABLE_TO_COMPLY
 ; Table: 6.3.5
 ; Page: 37
 ; Versions: 18.0.0..19.2.0
-"This information element shall only be present for IMS-AKA authentication schemes. This information element shall contain the integrity key."
+> This information element shall only be present for IMS-AKA authentication
+> schemes. This information element shall contain the integrity key.
     text-only
 
 
@@ -1004,7 +1239,8 @@ DIAMETER_UNABLE_TO_COMPLY
 ; Table: 6.3.5
 ; Page: 37
 ; Versions: 18.0.0..19.2.0
-"This information element shall only be present for SIP Digest authentication scheme."
+> This information element shall only be present for SIP Digest authentication
+> scheme.
     text-only
 
 
@@ -1014,7 +1250,8 @@ DIAMETER_UNABLE_TO_COMPLY
 ; Table: 6.3.5
 ; Page: 37
 ; Versions: 18.0.0..19.2.0
-"This information element shall only be present for NASS Bundled authentication scheme."
+> This information element shall only be present for NASS Bundled authentication
+> scheme.
     text-only
 
 
@@ -1024,7 +1261,9 @@ DIAMETER_UNABLE_TO_COMPLY
 ; Table: 6.3.5
 ; Page: 37
 ; Versions: 18.0.0..19.2.0
-"This information element shall only be present for GPRS-IMS-Bundled authentication scheme. If the IP Address of the User is an IPv4 address, this AVP shall be included."
+> This information element shall only be present for GPRS-IMS-Bundled
+> authentication scheme. If the IP Address of the User is an IPv4 address, this
+> AVP shall be included.
     text-only
 
 
@@ -1034,7 +1273,9 @@ DIAMETER_UNABLE_TO_COMPLY
 ; Table: 6.3.5
 ; Page: 37
 ; Versions: 18.0.0..19.2.0
-"This information element shall only be present for GPRS-IMS-Bundled authentication scheme. If the IP Address of the User is an IPv6 address, this AVP shall be included."
+> This information element shall only be present for GPRS-IMS-Bundled
+> authentication scheme. If the IP Address of the User is an IPv6 address, this
+> AVP shall be included.
     text-only
 
 
@@ -1044,7 +1285,10 @@ DIAMETER_UNABLE_TO_COMPLY
 ; Table: 6.3.5
 ; Page: 37
 ; Versions: 18.0.0..19.2.0
-"This information element shall only be present for GPRS-IMS-Bundled authentication scheme. If and only if the IP Address of the User is an IPv6 address and the Framed-IPv6-Prefix AVP alone is not unique for the user this AVP shall be included."
+> This information element shall only be present for GPRS-IMS-Bundled
+> authentication scheme. If and only if the IP Address of the User is an IPv6
+> address and the Framed-IPv6-Prefix AVP alone is not unique for the user this
+> AVP shall be included.
     text-only
 
 
@@ -1054,7 +1298,9 @@ DIAMETER_UNABLE_TO_COMPLY
 ; Table: 6.3.7
 ; Page: 37
 ; Versions: 18.0.0..19.2.0
-"If this information element is present, it shall contain \"MD5\". If neither the Digest Algorithm information element nor the Alternate Digest Algorithm information element are present, then the value \"MD5\" is assumed."
+> If this information element is present, it shall contain "MD5". If neither the
+> Digest Algorithm information element nor the Alternate Digest Algorithm
+> information element are present, then the value "MD5" is assumed.
     text-only
 
 
@@ -1064,7 +1310,7 @@ DIAMETER_UNABLE_TO_COMPLY
 ; Table: 6.3.7
 ; Page: 37
 ; Versions: 18.0.0..19.2.0
-"This information element shall be set to a value of \"auth\" by the HSS."
+> This information element shall be set to a value of "auth" by the HSS.
     text-only
 
 
@@ -1074,7 +1320,13 @@ DIAMETER_UNABLE_TO_COMPLY
 ; Table: 6.3.7
 ; Page: 37
 ; Versions: 18.0.0..19.2.0
-"NOTE 1: The MD5 algorithm is only supported for backward compatibility and may only be provided within the Digest Algorithm information element. NOTE 2: If the Alternate Digest HA1 information element is present, the Digest HA1 information element shall also be present and the Digest HA1 information element shall contain the MD5 hash. The algorithm of the Alternate Digest HA1 information element shall be determined by the Alternate Digest Algorithm information element."
+> NOTE 1: The MD5 algorithm is only supported for backward compatibility and may
+> only be provided within the Digest Algorithm information element. NOTE 2: If
+> the Alternate Digest HA1 information element is present, the Digest HA1
+> information element shall also be present and the Digest HA1 information
+> element shall contain the MD5 hash. The algorithm of the Alternate Digest HA1
+> information element shall be determined by the Alternate Digest Algorithm
+> information element.
     text-only
 
 
@@ -1084,9 +1336,13 @@ DIAMETER_UNABLE_TO_COMPLY
 ; Section: 6.3.1
 ; Page: 40
 ; Versions: 18.0.0..19.2.0
-"If they are identical, the HSS shall download SIP-Auth-Data-Item stored up to a maximum specified in SIP-Number-Auth-Items received in the command Multimedia-Auth-Request."
+> If they are identical, the HSS shall download SIP-Auth-Data-Item stored up to
+> a maximum specified in SIP-Number-Auth-Items received in the command
+> Multimedia-Auth-Request.
     text-only
-"Exceptions to the cases specified here shall be treated by HSS as error situations, the Result-Code shall be set to DIAMETER_UNABLE_TO_COMPLY. No authentication information shall be returned."
+> Exceptions to the cases specified here shall be treated by HSS as error
+> situations, the Result-Code shall be set to DIAMETER_UNABLE_TO_COMPLY. No
+> authentication information shall be returned.
     absent-if Result-Code = DIAMETER_UNABLE_TO_COMPLY
 
 
@@ -1095,7 +1351,9 @@ DIAMETER_UNABLE_TO_COMPLY
 ; Section: 6.6
 ; Page: 44
 ; Versions: 18.0.0..19.2.0
-"If either the HSS or the S-CSCF does not support the SiFC feature, the HSS shall download the complete iFCs, and SiFC identifiers shall not be downloaded by the HSS."
+> If either the HSS or the S-CSCF does not support the SiFC feature, the HSS
+> shall download the complete iFCs, and SiFC identifiers shall not be downloaded
+> by the HSS.
     text-only
 
 
@@ -1104,5 +1362,7 @@ DIAMETER_UNABLE_TO_COMPLY
 ; Section: 7.7
 ; Page: 48
 ; Versions: 18.0.0..19.2.0
-"This information element contains the user profile in XML format. The user profile XML shall be valid against the user profile XML schema defined in Annex E."
+> This information element contains the user profile in XML format. The user
+> profile XML shall be valid against the user profile XML schema defined in
+> Annex E.
     text-only

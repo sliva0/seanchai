@@ -12,8 +12,11 @@
 ; Section: 4.5.1
 ; Page: 30
 ; Versions: 18.2.0..19.1.0
-"1) At IP-CAN session establishment:"
-"For xDSL IP-CAN Type the PCEF may provide the Subscription-Id AVP and shall not provide the RAT Type AVP, The Logical-Access-ID AVP and the Physical-Access-ID AVP shall be provided."
+> 1) At IP-CAN session establishment:
+>
+> For xDSL IP-CAN Type the PCEF may provide the Subscription-Id AVP and shall
+> not provide the RAT Type AVP, The Logical-Access-ID AVP and the
+> Physical-Access-ID AVP shall be provided.
     absent-if CC-Request-Type = INITIAL_REQUEST and IP-CAN-Type = xDSL
 
 
@@ -24,8 +27,11 @@
 ; Section: 4.5.1
 ; Page: 30
 ; Versions: 18.2.0..19.1.0
-"1) At IP-CAN session establishment:"
-"For xDSL IP-CAN Type the PCEF may provide the Subscription-Id AVP and shall not provide the RAT Type AVP, The Logical-Access-ID AVP and the Physical-Access-ID AVP shall be provided."
+> 1) At IP-CAN session establishment:
+>
+> For xDSL IP-CAN Type the PCEF may provide the Subscription-Id AVP and shall
+> not provide the RAT Type AVP, The Logical-Access-ID AVP and the
+> Physical-Access-ID AVP shall be provided.
     present-if CC-Request-Type = INITIAL_REQUEST and IP-CAN-Type = xDSL
 
 
@@ -36,8 +42,11 @@
 ; Section: 4.5.1
 ; Page: 30
 ; Versions: 18.2.0..19.1.0
-"1) At IP-CAN session establishment:"
-"For xDSL IP-CAN Type the PCEF may provide the Subscription-Id AVP and shall not provide the RAT Type AVP, The Logical-Access-ID AVP and the Physical-Access-ID AVP shall be provided."
+> 1) At IP-CAN session establishment:
+>
+> For xDSL IP-CAN Type the PCEF may provide the Subscription-Id AVP and shall
+> not provide the RAT Type AVP, The Logical-Access-ID AVP and the
+> Physical-Access-ID AVP shall be provided.
     present-if CC-Request-Type = INITIAL_REQUEST and IP-CAN-Type = xDSL
 
 
@@ -48,7 +57,8 @@
 ; Section: 4.5.1
 ; Page: 30
 ; Versions: 18.2.0..19.1.0
-"For 3GPP-EPS and 3GPP2 accesses, the PCEF shall provide the IP address(es) (Ipv4 or Ipv6, if available) of the SGW/AGW within the AN-GW-Address AVP."
+> For 3GPP-EPS and 3GPP2 accesses, the PCEF shall provide the IP address(es)
+> (Ipv4 or Ipv6, if available) of the SGW/AGW within the AN-GW-Address AVP.
     text-only
 
 
@@ -59,9 +69,16 @@
 ; Section: 4.5.1
 ; Page: 30
 ; Versions: 18.2.0..19.1.0
-"1) At IP-CAN session establishment:"
-"Otherwise, the PCEF shall send a CC-Request with CC-Request-Type AVP set to the value \"INITIAL_REQUEST\". The PCEF shall supply user identification within the Subscription-Id AVP and other attributes to allow the PCRF to identify the rules to be applied."
-"For xDSL IP-CAN Type the PCEF may provide the Subscription-Id AVP and shall not provide the RAT Type AVP, The Logical-Access-ID AVP and the Physical-Access-ID AVP shall be provided."
+> 1) At IP-CAN session establishment:
+>
+> Otherwise, the PCEF shall send a CC-Request with CC-Request-Type AVP set to
+> the value "INITIAL_REQUEST". The PCEF shall supply user identification within
+> the Subscription-Id AVP and other attributes to allow the PCRF to identify the
+> rules to be applied.
+>
+> For xDSL IP-CAN Type the PCEF may provide the Subscription-Id AVP and shall
+> not provide the RAT Type AVP, The Logical-Access-ID AVP and the
+> Physical-Access-ID AVP shall be provided.
     present-if CC-Request-Type = INITIAL_REQUEST and not IP-CAN-Type = xDSL and not User-Equipment-Info and not User-Equipment-Info-Extension
 
 
@@ -72,7 +89,12 @@
 ; Section: 4.5.1
 ; Page: 30
 ; Versions: 18.2.0..19.1.0
-"The other attributes shall include the type of IP-CAN within the IP-CAN-Type AVP, the type of the radio access technology, if available, within the RAT-Type AVP, the PDN information, if available, within the Called-Station-Id AVP, the PDN connection identifier, if available, within the PDN-Connection-ID AVP, the UE Ipv4 address within the Framed-IP-Address and/or the UE Ipv6 prefix within the Framed-Ipv6-Prefix AVP"
+> The other attributes shall include the type of IP-CAN within the IP-CAN-Type
+> AVP, the type of the radio access technology, if available, within the
+> RAT-Type AVP, the PDN information, if available, within the Called-Station-Id
+> AVP, the PDN connection identifier, if available, within the PDN-Connection-ID
+> AVP, the UE Ipv4 address within the Framed-IP-Address and/or the UE Ipv6
+> prefix within the Framed-Ipv6-Prefix AVP
     text-only
 
 
@@ -83,12 +105,24 @@
 ; Section: 4.5.1
 ; Page: 30
 ; Versions: 18.2.0..19.1.0
-"In the case that the UE initiates a resource modification procedure, the PCEF shall include within the CC-Request the Event-Trigger AVP set to RESOURCE_MODIFICATION_REQUEST and shall include the Packet-Filter-Operation AVP set as follows, with the amendments as specified in Annex A and Annex B:"
-"When the UE requests to add filters without any link to existing bearer or existing packet filter, the PCEF shall set the Packet-Filter-Operation AVP to \"ADDITION\", and shall include:"
-"the QoS-Information AVP to indicate the requested QoS for the new packet filters."
+> In the case that the UE initiates a resource modification procedure, the PCEF
+> shall include within the CC-Request the Event-Trigger AVP set to
+> RESOURCE_MODIFICATION_REQUEST and shall include the Packet-Filter-Operation
+> AVP set as follows, with the amendments as specified in Annex A and Annex B:
+>
+> When the UE requests to add filters without any link to existing bearer or
+> existing packet filter, the PCEF shall set the Packet-Filter-Operation AVP to
+> "ADDITION", and shall include:
+>
+> the QoS-Information AVP to indicate the requested QoS for the new packet
+> filters.
     present-if Packet-Filter-Operation = ADDITION
-"When the UE requests to modify existing packet filter the PCEF shall set the Packet-Filter-Operation AVP to \"MODIFICATION\", and shall include:"
-"if the UE request includes modified QoS information the PCEF shall also include the QoS-Information AVP to indicate the updated QoS for the affected PCC rule(s)."
+> When the UE requests to modify existing packet filter the PCEF shall set the
+> Packet-Filter-Operation AVP to "MODIFICATION", and shall include:
+>
+> if the UE request includes modified QoS information the PCEF shall also
+> include the QoS-Information AVP to indicate the updated QoS for the affected
+> PCC rule(s).
     text-only
 
 
@@ -99,7 +133,8 @@
 ; Section: 4.5.1
 ; Page: 30
 ; Versions: 18.2.0..19.1.0
-"The PCRF shall not combine a rejection with provisioning of PCC rule operations in the same CC Answer."
+> The PCRF shall not combine a rejection with provisioning of PCC rule
+> operations in the same CC Answer.
     absent-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code in DIAMETER_ERROR_INITIAL_PARAMETERS,
         DIAMETER_ERROR_TRAFFIC_MAPPING_INFO_REJECTED,
         DIAMETER_ERROR_CONFLICTING_REQUEST
@@ -112,7 +147,8 @@
 ; Section: 4.5.1
 ; Page: 30
 ; Versions: 18.2.0..19.1.0
-"The PCRF shall not combine a rejection with provisioning of PCC rule operations in the same CC Answer."
+> The PCRF shall not combine a rejection with provisioning of PCC rule
+> operations in the same CC Answer.
     absent-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code in DIAMETER_ERROR_INITIAL_PARAMETERS,
         DIAMETER_ERROR_TRAFFIC_MAPPING_INFO_REJECTED,
         DIAMETER_ERROR_CONFLICTING_REQUEST
@@ -125,7 +161,10 @@
 ; Section: 4.5.3
 ; Page: 39
 ; Versions: 18.2.0..19.1.0
-"The PCRF may remove all previously provided event triggers by providing the Event-Trigger AVP set to the value NO_EVENT_TRIGGERS. When an Event-Trigger AVP is provided with this value, no other Event-Trigger AVP shall be provided in the CCA or RAR command."
+> The PCRF may remove all previously provided event triggers by providing the
+> Event-Trigger AVP set to the value NO_EVENT_TRIGGERS. When an Event-Trigger
+> AVP is provided with this value, no other Event-Trigger AVP shall be provided
+> in the CCA or RAR command.
     values 14 if Event-Trigger = NO_EVENT_TRIGGERS
 
 
@@ -136,7 +175,10 @@
 ; Section: 4.5.3
 ; Page: 39
 ; Versions: 18.2.0..19.1.0
-"The PCRF may remove all previously provided event triggers by providing the Event-Trigger AVP set to the value NO_EVENT_TRIGGERS. When an Event-Trigger AVP is provided with this value, no other Event-Trigger AVP shall be provided in the CCA or RAR command."
+> The PCRF may remove all previously provided event triggers by providing the
+> Event-Trigger AVP set to the value NO_EVENT_TRIGGERS. When an Event-Trigger
+> AVP is provided with this value, no other Event-Trigger AVP shall be provided
+> in the CCA or RAR command.
     values 14 if Event-Trigger = NO_EVENT_TRIGGERS
 
 
@@ -146,7 +188,10 @@
 ; Section: 4.5.5.0
 ; Page: 40
 ; Versions: 18.2.0..19.1.0
-"When the authorized QoS applies to a PCC rule, it shall be provisioned within the corresponding PCC rule by including the QoS-Information AVP within the Charging-Rule-Definition AVP. The QoS-Information AVP shall not contain a Bearer-Identifier AVP."
+> When the authorized QoS applies to a PCC rule, it shall be provisioned within
+> the corresponding PCC rule by including the QoS-Information AVP within the
+> Charging-Rule-Definition AVP. The QoS-Information AVP shall not contain a
+> Bearer-Identifier AVP.
     excludes QoS-Information/Bearer-Identifier
 
 
@@ -157,7 +202,13 @@
 ; Section: 4.5.12
 ; Page: 50
 ; Versions: 18.2.0..19.1.0
-"If the installation/activation of one or more PCC rules fails, the PCEF shall include one or more Charging-Rule-Report AVP(s) in either a CCR or an RAA command as described below for the affected PCC rules. Within each Charging-Rule-Report AVP, the PCEF shall identify the failed PCC rule(s) by including the Charging-Rule-Name AVP(s) or Charging-Rule-Base-Name AVP(s), shall identify the failed reason code by including a Rule-Failure-Code AVP, and shall include the PCC-Rule-Status AVP as described below:"
+> If the installation/activation of one or more PCC rules fails, the PCEF shall
+> include one or more Charging-Rule-Report AVP(s) in either a CCR or an RAA
+> command as described below for the affected PCC rules. Within each
+> Charging-Rule-Report AVP, the PCEF shall identify the failed PCC rule(s) by
+> including the Charging-Rule-Name AVP(s) or Charging-Rule-Base-Name AVP(s),
+> shall identify the failed reason code by including a Rule-Failure-Code AVP,
+> and shall include the PCC-Rule-Status AVP as described below:
     absent-if not Charging-Rule-Report/Charging-Rule-Name and not Charging-Rule-Report/Charging-Rule-Base-Name
     absent-if not Charging-Rule-Report/Rule-Failure-Code
     absent-if not Charging-Rule-Report/PCC-Rule-Status
@@ -169,8 +220,11 @@
 ; Section: 4.5.16
 ; Page: 54
 ; Versions: 18.2.0..19.1.0
-"In order to provide the applicable threshold for usage monitoring control, the PCRF shall include a Usage-Monitoring-Information AVP per monitoring key. The threshold level shall be provided in its Granted-Service-Unit AVP."
-"The monitoring key shall be provided in the Monitoring-Key AVP."
+> In order to provide the applicable threshold for usage monitoring control, the
+> PCRF shall include a Usage-Monitoring-Information AVP per monitoring key. The
+> threshold level shall be provided in its Granted-Service-Unit AVP.
+>
+> The monitoring key shall be provided in the Monitoring-Key AVP.
     requires Monitoring-Key
 
 
@@ -181,7 +235,12 @@
 ; Section: 4.5.17.0
 ; Page: 56
 ; Versions: 18.2.0..19.1.0
-"To report accumulated usage for a specific monitoring key the PCEF shall send a CC-Request with the Usage-Monitoring-Information AVP including the accumulated usage since the last report. For each of the enabled monitoring keys to be reported, the Usage-Monitoring-Information AVP shall include the monitoring key in the Monitoring-Key AVP and the accumulated volume usage in the Used-Service-Unit AVP."
+> To report accumulated usage for a specific monitoring key the PCEF shall send
+> a CC-Request with the Usage-Monitoring-Information AVP including the
+> accumulated usage since the last report. For each of the enabled monitoring
+> keys to be reported, the Usage-Monitoring-Information AVP shall include the
+> monitoring key in the Monitoring-Key AVP and the accumulated volume usage in
+> the Used-Service-Unit AVP.
     absent-if not Usage-Monitoring-Information/Monitoring-Key
     absent-if not Usage-Monitoring-Information/Used-Service-Unit
 
@@ -192,7 +251,10 @@
 ; Section: 4.5.17.3
 ; Page: 57
 ; Versions: 18.2.0..19.1.0
-"To disable usage monitoring for a monitoring key, the PCRF shall send the Usage-Monitoring-Information AVP including only the applicable monitoring key within the Monitoring-Key AVP and the Usage-Monitoring-Support AVP set to USAGE_MONITORING_DISABLED."
+> To disable usage monitoring for a monitoring key, the PCRF shall send the
+> Usage-Monitoring-Information AVP including only the applicable monitoring key
+> within the Monitoring-Key AVP and the Usage-Monitoring-Support AVP set to
+> USAGE_MONITORING_DISABLED.
     requires not Usage-Monitoring-Support = USAGE_MONITORING_DISABLED or Monitoring-Key and not Granted-Service-Unit and not Used-Service-Unit and not Quota-Consumption-Time and not Usage-Monitoring-Level and not Usage-Monitoring-Report
 
 
@@ -203,7 +265,9 @@
 ; Section: 4.5.25.2.3.2
 ; Page: 67
 ; Versions: 18.2.0..19.1.0
-"In order to do so, PCRF shall include the Removal-Of-Access AVP set to the value REMOVAL_OF_ACCESS (0) and the IP-CAN-Type AVP set to the value of removed access in the CCA or RAR command."
+> In order to do so, PCRF shall include the Removal-Of-Access AVP set to the
+> value REMOVAL_OF_ACCESS (0) and the IP-CAN-Type AVP set to the value of
+> removed access in the CCA or RAR command.
     present-if Removal-Of-Access = REMOVAL_OF_ACCESS
 
 
@@ -214,7 +278,9 @@
 ; Section: 4.5.25.2.3.2
 ; Page: 67
 ; Versions: 18.2.0..19.1.0
-"In order to do so, PCRF shall include the Removal-Of-Access AVP set to the value REMOVAL_OF_ACCESS (0) and the IP-CAN-Type AVP set to the value of removed access in the CCA or RAR command."
+> In order to do so, PCRF shall include the Removal-Of-Access AVP set to the
+> value REMOVAL_OF_ACCESS (0) and the IP-CAN-Type AVP set to the value of
+> removed access in the CCA or RAR command.
     present-if Removal-Of-Access = REMOVAL_OF_ACCESS
 
 
@@ -225,9 +291,21 @@
 ; Section: 4.5.25.2.7
 ; Page: 71
 ; Versions: 18.2.0..19.1.0
-"When the PCEF receives an indication that an access becomes not available as defined in 3GPP TS 29.274 [22], PCEF shall send a CCR command to the PCRF including the Event-Trigger AVP set to UNAVAILABLITY_OF_ ACCESS to the PCRF. The access type information of the unavailable access shall be provided within the IP-CAN-Type AVP and the reason causing the access to be unavailable shall be provided within the Access-Availability-Change-Reason AVP in the same CCR command."
+> When the PCEF receives an indication that an access becomes not available as
+> defined in 3GPP TS 29.274 [22], PCEF shall send a CCR command to the PCRF
+> including the Event-Trigger AVP set to UNAVAILABLITY_OF_ ACCESS to the PCRF.
+> The access type information of the unavailable access shall be provided within
+> the IP-CAN-Type AVP and the reason causing the access to be unavailable shall
+> be provided within the Access-Availability-Change-Reason AVP in the same CCR
+> command.
     present-if Event-Trigger = UNAVAILABLITY_OF_ACCESS
-"When the PCEF receives an indication that an access becomes available again as defined in 3GPP TS 29.274 [22], PCEF shall send a CCR command to the PCRF including the Event-Trigger AVP set to AVAILABLITY_OF_ACCESS to the PCRF. The access type information on available again access shall be provided within the IP-CAN-Type AVP and the reason causing the access to be available again shall be provided within the Access-Availability-Change-Reason AVP in the same CCR command."
+> When the PCEF receives an indication that an access becomes available again as
+> defined in 3GPP TS 29.274 [22], PCEF shall send a CCR command to the PCRF
+> including the Event-Trigger AVP set to AVAILABLITY_OF_ACCESS to the PCRF. The
+> access type information on available again access shall be provided within the
+> IP-CAN-Type AVP and the reason causing the access to be available again shall
+> be provided within the Access-Availability-Change-Reason AVP in the same CCR
+> command.
     present-if Event-Trigger = AVAILABLITY_OF_ACCESS
 
 
@@ -238,9 +316,21 @@
 ; Section: 4.5.25.2.7
 ; Page: 71
 ; Versions: 18.2.0..19.1.0
-"When the PCEF receives an indication that an access becomes not available as defined in 3GPP TS 29.274 [22], PCEF shall send a CCR command to the PCRF including the Event-Trigger AVP set to UNAVAILABLITY_OF_ ACCESS to the PCRF. The access type information of the unavailable access shall be provided within the IP-CAN-Type AVP and the reason causing the access to be unavailable shall be provided within the Access-Availability-Change-Reason AVP in the same CCR command."
+> When the PCEF receives an indication that an access becomes not available as
+> defined in 3GPP TS 29.274 [22], PCEF shall send a CCR command to the PCRF
+> including the Event-Trigger AVP set to UNAVAILABLITY_OF_ ACCESS to the PCRF.
+> The access type information of the unavailable access shall be provided within
+> the IP-CAN-Type AVP and the reason causing the access to be unavailable shall
+> be provided within the Access-Availability-Change-Reason AVP in the same CCR
+> command.
     present-if Event-Trigger = UNAVAILABLITY_OF_ACCESS
-"When the PCEF receives an indication that an access becomes available again as defined in 3GPP TS 29.274 [22], PCEF shall send a CCR command to the PCRF including the Event-Trigger AVP set to AVAILABLITY_OF_ACCESS to the PCRF. The access type information on available again access shall be provided within the IP-CAN-Type AVP and the reason causing the access to be available again shall be provided within the Access-Availability-Change-Reason AVP in the same CCR command."
+> When the PCEF receives an indication that an access becomes available again as
+> defined in 3GPP TS 29.274 [22], PCEF shall send a CCR command to the PCRF
+> including the Event-Trigger AVP set to AVAILABLITY_OF_ACCESS to the PCRF. The
+> access type information on available again access shall be provided within the
+> IP-CAN-Type AVP and the reason causing the access to be available again shall
+> be provided within the Access-Availability-Change-Reason AVP in the same CCR
+> command.
     present-if Event-Trigger = AVAILABLITY_OF_ACCESS
 
 
@@ -249,8 +339,12 @@
 ; Section: 4.5.30
 ; Page: 76
 ; Versions: 18.2.0..19.1.0
-"When the Extended-BW-NR feature is supported, extended bandwidth AVPs representing bitrates in kbps shall be used to support bandwidth values higher than 2^32-1 bps instead of the bandwidth AVPs representing bitrates in bps."
-"For values lower or equal to 2^32-1 bps AVPs representing bitrates in bps shall be used."
+> When the Extended-BW-NR feature is supported, extended bandwidth AVPs
+> representing bitrates in kbps shall be used to support bandwidth values higher
+> than 2^32-1 bps instead of the bandwidth AVPs representing bitrates in bps.
+>
+> For values lower or equal to 2^32-1 bps AVPs representing bitrates in bps
+> shall be used.
     range 4294968..*
 
 
@@ -259,8 +353,12 @@
 ; Section: 4.5.30
 ; Page: 76
 ; Versions: 18.2.0..19.1.0
-"When the Extended-BW-NR feature is supported, extended bandwidth AVPs representing bitrates in kbps shall be used to support bandwidth values higher than 2^32-1 bps instead of the bandwidth AVPs representing bitrates in bps."
-"For values lower or equal to 2^32-1 bps AVPs representing bitrates in bps shall be used."
+> When the Extended-BW-NR feature is supported, extended bandwidth AVPs
+> representing bitrates in kbps shall be used to support bandwidth values higher
+> than 2^32-1 bps instead of the bandwidth AVPs representing bitrates in bps.
+>
+> For values lower or equal to 2^32-1 bps AVPs representing bitrates in bps
+> shall be used.
     range 4294968..*
 
 
@@ -271,7 +369,10 @@
 ; Section: 4a.5.1
 ; Page: 81
 ; Versions: 18.2.0..19.1.0
-"The BBERF shall send a CCR command with the CC-Request-Type AVP set to the value \"INITIAL_REQUEST\". The CCR command shall include the IMSI within the Subscription-Id AVP and the access network gateway address within the AN-GW-Address AVP."
+> The BBERF shall send a CCR command with the CC-Request-Type AVP set to the
+> value "INITIAL_REQUEST". The CCR command shall include the IMSI within the
+> Subscription-Id AVP and the access network gateway address within the
+> AN-GW-Address AVP.
     present-if CC-Request-Type = INITIAL_REQUEST
 
 
@@ -282,7 +383,10 @@
 ; Section: 4a.5.1
 ; Page: 81
 ; Versions: 18.2.0..19.1.0
-"The BBERF shall send a CCR command with the CC-Request-Type AVP set to the value \"INITIAL_REQUEST\". The CCR command shall include the IMSI within the Subscription-Id AVP and the access network gateway address within the AN-GW-Address AVP."
+> The BBERF shall send a CCR command with the CC-Request-Type AVP set to the
+> value "INITIAL_REQUEST". The CCR command shall include the IMSI within the
+> Subscription-Id AVP and the access network gateway address within the
+> AN-GW-Address AVP.
     present-if CC-Request-Type = INITIAL_REQUEST and not User-Equipment-Info and not User-Equipment-Info-Extension
 
 
@@ -293,7 +397,11 @@
 ; Section: 4a.5.1
 ; Page: 81
 ; Versions: 18.2.0..19.1.0
-"When the UE requests to allocate new resources the BBERF shall set the Packet-Filter-Operation AVP to \"ADDITION\", and shall include within the CC-Request a Packet-Filter-Information AVP for each packet filter requested by the UE and the QoS-Information AVP to indicate the requested QoS for the affected packet filters."
+> When the UE requests to allocate new resources the BBERF shall set the
+> Packet-Filter-Operation AVP to "ADDITION", and shall include within the
+> CC-Request a Packet-Filter-Information AVP for each packet filter requested by
+> the UE and the QoS-Information AVP to indicate the requested QoS for the
+> affected packet filters.
     present-if Packet-Filter-Operation = ADDITION
 
 
@@ -304,7 +412,13 @@
 ; Section: 4a.5.1
 ; Page: 81
 ; Versions: 18.2.0..19.1.0
-"When the UE requests to delete resources the BBERF shall set the Packet-Filter-Operation AVP to \"DELETION\", and shall include within the CC-Request a Packet-Filter-Information AVP for each packet filter deleted by the UE. Each Packet-Filter-Information AVP shall include a packet filter identifier as provided by the PCRF within the QoS rule within the Packet-Filter-Identifier AVP identifying the previously requested packet filter being deleted."
+> When the UE requests to delete resources the BBERF shall set the
+> Packet-Filter-Operation AVP to "DELETION", and shall include within the
+> CC-Request a Packet-Filter-Information AVP for each packet filter deleted by
+> the UE. Each Packet-Filter-Information AVP shall include a packet filter
+> identifier as provided by the PCRF within the QoS rule within the
+> Packet-Filter-Identifier AVP identifying the previously requested packet
+> filter being deleted.
     absent-if Packet-Filter-Operation = DELETION and not Packet-Filter-Information/Packet-Filter-Identifier
 
 
@@ -315,7 +429,8 @@
 ; Section: 4a.5.8
 ; Page: 88
 ; Versions: 18.2.0..19.1.0
-"When an Event-Trigger AVP is provided with this value, no other Event-Trigger AVP shall be provided in the CCA or RAR command."
+> When an Event-Trigger AVP is provided with this value, no other Event-Trigger
+> AVP shall be provided in the CCA or RAR command.
     values 14 if Event-Trigger = NO_EVENT_TRIGGERS
 
 
@@ -326,7 +441,8 @@
 ; Section: 4a.5.8
 ; Page: 88
 ; Versions: 18.2.0..19.1.0
-"When an Event-Trigger AVP is provided with this value, no other Event-Trigger AVP shall be provided in the CCA or RAR command."
+> When an Event-Trigger AVP is provided with this value, no other Event-Trigger
+> AVP shall be provided in the CCA or RAR command.
     values 14 if Event-Trigger = NO_EVENT_TRIGGERS
 
 
@@ -336,7 +452,7 @@
 ; Section: 4a.5.10.4
 ; Page: 90
 ; Versions: 18.2.0..19.1.0
-"This QoS-Information AVP shall not contain a Bearer-Identifier AVP."
+> This QoS-Information AVP shall not contain a Bearer-Identifier AVP.
     excludes QoS-Information/Bearer-Identifier
 
 
@@ -347,7 +463,11 @@
 ; Section: 4b.5.1.1
 ; Page: 103
 ; Versions: 18.2.0..19.1.0
-"When establishing the session with the TDF, the PCRF shall send a TS-Request with the PDN information, if available, within the Called-Station-Id AVP, the UE Ipv4 address within the Framed-IP-Address and/or the UE Ipv6 prefix within the Framed-Ipv6-Prefix AVP. These parameters shall uniquely identify the session between the PCRF and the TDF."
+> When establishing the session with the TDF, the PCRF shall send a TS-Request
+> with the PDN information, if available, within the Called-Station-Id AVP, the
+> UE Ipv4 address within the Framed-IP-Address and/or the UE Ipv6 prefix within
+> the Framed-Ipv6-Prefix AVP. These parameters shall uniquely identify the
+> session between the PCRF and the TDF.
     present-if not Framed-IPv6-Prefix
 
 
@@ -357,8 +477,12 @@
 ; Section: 4b.5.1.3
 ; Page: 104
 ; Versions: 18.2.0..19.1.0
-"The allowed QoS shall be encoded using a QoS-Information AVP within the ADC-Rule-Definition AVP of the ADC rule."
-"Only the Max-Requested-Bandwidth-UL AVP and the Max-Requested-Bandwidth-DL AVP or the Extended-Max-Requested-BW-UL AVP and the Extended-Max-Requested-BW-DL AVP (see subclause 4b.5.17) shall be used."
+> The allowed QoS shall be encoded using a QoS-Information AVP within the
+> ADC-Rule-Definition AVP of the ADC rule.
+>
+> Only the Max-Requested-Bandwidth-UL AVP and the Max-Requested-Bandwidth-DL AVP
+> or the Extended-Max-Requested-BW-UL AVP and the Extended-Max-Requested-BW-DL
+> AVP (see subclause 4b.5.17) shall be used.
     members only Max-Requested-Bandwidth-UL Max-Requested-Bandwidth-DL Extended-Max-Requested-BW-UL Extended-Max-Requested-BW-DL
 
 
@@ -369,7 +493,8 @@
 ; Section: 4b.5.3
 ; Page: 105
 ; Versions: 18.2.0..19.1.0
-"When an Event-Trigger AVP is provided with this value, no other Event-Trigger AVP shall be provided in the CCA or RAR command."
+> When an Event-Trigger AVP is provided with this value, no other Event-Trigger
+> AVP shall be provided in the CCA or RAR command.
     values 14 if Event-Trigger = NO_EVENT_TRIGGERS
 
 
@@ -380,7 +505,8 @@
 ; Section: 4b.5.3
 ; Page: 105
 ; Versions: 18.2.0..19.1.0
-"When an Event-Trigger AVP is provided with this value, no other Event-Trigger AVP shall be provided in the CCA or RAR command."
+> When an Event-Trigger AVP is provided with this value, no other Event-Trigger
+> AVP shall be provided in the CCA or RAR command.
     values 14 if Event-Trigger = NO_EVENT_TRIGGERS
 
 
@@ -391,7 +517,13 @@
 ; Section: 4b.5.5
 ; Page: 106
 ; Versions: 18.2.0..19.1.0
-"If the installation/activation of one or more ADC rules fails, the TDF shall include one or more ADC-Rule-Report AVP(s) in either a TSA, a CCR or an RAA command as described below for the affected ADC rules. Within each ADC-Rule-Report AVP, the TDF shall identify the failed ADC rule(s) by including the ADC-Rule-Name AVP(s) or ADC-Rule-Base-Name AVP(s), shall identify the failed reason code by including a Rule-Failure-Code AVP, and shall include the PCC-Rule-Status AVP as described below:"
+> If the installation/activation of one or more ADC rules fails, the TDF shall
+> include one or more ADC-Rule-Report AVP(s) in either a TSA, a CCR or an RAA
+> command as described below for the affected ADC rules. Within each
+> ADC-Rule-Report AVP, the TDF shall identify the failed ADC rule(s) by
+> including the ADC-Rule-Name AVP(s) or ADC-Rule-Base-Name AVP(s), shall
+> identify the failed reason code by including a Rule-Failure-Code AVP, and
+> shall include the PCC-Rule-Status AVP as described below:
     absent-if not ADC-Rule-Report/ADC-Rule-Name and not ADC-Rule-Report/ADC-Rule-Base-Name
     absent-if not ADC-Rule-Report/Rule-Failure-Code
     absent-if not ADC-Rule-Report/PCC-Rule-Status
@@ -404,7 +536,13 @@
 ; Section: 4b.5.5
 ; Page: 106
 ; Versions: 18.2.0..19.1.0
-"If the installation/activation of one or more ADC rules fails, the TDF shall include one or more ADC-Rule-Report AVP(s) in either a TSA, a CCR or an RAA command as described below for the affected ADC rules. Within each ADC-Rule-Report AVP, the TDF shall identify the failed ADC rule(s) by including the ADC-Rule-Name AVP(s) or ADC-Rule-Base-Name AVP(s), shall identify the failed reason code by including a Rule-Failure-Code AVP, and shall include the PCC-Rule-Status AVP as described below:"
+> If the installation/activation of one or more ADC rules fails, the TDF shall
+> include one or more ADC-Rule-Report AVP(s) in either a TSA, a CCR or an RAA
+> command as described below for the affected ADC rules. Within each
+> ADC-Rule-Report AVP, the TDF shall identify the failed ADC rule(s) by
+> including the ADC-Rule-Name AVP(s) or ADC-Rule-Base-Name AVP(s), shall
+> identify the failed reason code by including a Rule-Failure-Code AVP, and
+> shall include the PCC-Rule-Status AVP as described below:
     absent-if not ADC-Rule-Report/ADC-Rule-Name and not ADC-Rule-Report/ADC-Rule-Base-Name
     absent-if not ADC-Rule-Report/Rule-Failure-Code
     absent-if not ADC-Rule-Report/PCC-Rule-Status
@@ -417,7 +555,11 @@
 ; Section: 4b.5.7.1
 ; Page: 108
 ; Versions: 18.2.0..19.1.0
-"To report accumulated usage for a specific monitoring key, the TDF shall send a CC-Request with the Usage-Monitoring-Information AVP including the accumulated usage since the last report. The Usage-Monitoring-Information AVP shall include the monitoring key in the Monitoring-Key AVP and the accumulated volume usage in the Used-Service-Unit AVP."
+> To report accumulated usage for a specific monitoring key, the TDF shall send
+> a CC-Request with the Usage-Monitoring-Information AVP including the
+> accumulated usage since the last report. The Usage-Monitoring-Information AVP
+> shall include the monitoring key in the Monitoring-Key AVP and the accumulated
+> volume usage in the Used-Service-Unit AVP.
     absent-if not Usage-Monitoring-Information/Monitoring-Key
     absent-if not Usage-Monitoring-Information/Used-Service-Unit
 
@@ -429,7 +571,11 @@
 ; Section: 4b.5.8
 ; Page: 110
 ; Versions: 18.2.0..19.1.0
-"When PCRF is notified by PCEF that either an UE_IP_ADDRESS_ALLOCATE or an UE_IP_ADDRESS_RELEASE event of the IP-CAN session occurs in the PCEF, the PCRF shall notify the TDF about the event for the corresponding TDF session. The Framed-IP-Address AVP shall also be provided. This notification shall also be done by using the Event-Report-Indication AVP within a RAR command."
+> When PCRF is notified by PCEF that either an UE_IP_ADDRESS_ALLOCATE or an
+> UE_IP_ADDRESS_RELEASE event of the IP-CAN session occurs in the PCEF, the PCRF
+> shall notify the TDF about the event for the corresponding TDF session. The
+> Framed-IP-Address AVP shall also be provided. This notification shall also be
+> done by using the Event-Report-Indication AVP within a RAR command.
     absent-if Event-Report-Indication/Event-Trigger in UE_IP_ADDRESS_ALLOCATE,
         UE_IP_ADDRESS_RELEASE and not Event-Report-Indication/Framed-IP-Address
 
@@ -441,7 +587,11 @@
 ; Section: 4b.5a.2
 ; Page: 116
 ; Versions: 18.2.0..19.1.0
-"When the TDF detects an application for an Ipv4 address or Ipv6 address for which a TDF session does not exist, the TDF shall send CC-Request with CC-Request-Type set to value \"INITIAL-REQUEST\". The TDF provides the full UE IP address using either Framed-IP-Address AVP or Framed-Ipv6-Prefix AVP and, if available, the PDN identifier."
+> When the TDF detects an application for an Ipv4 address or Ipv6 address for
+> which a TDF session does not exist, the TDF shall send CC-Request with
+> CC-Request-Type set to value "INITIAL-REQUEST". The TDF provides the full UE
+> IP address using either Framed-IP-Address AVP or Framed-Ipv6-Prefix AVP and,
+> if available, the PDN identifier.
     present-if CC-Request-Type = INITIAL_REQUEST and not Framed-IPv6-Prefix
 
 
@@ -452,7 +602,13 @@
 ; Section: 4c.4.1
 ; Page: 118
 ; Versions: 18.2.0..19.1.0
-"If no active St Diameter session exists for the IP-CAN session, the PCRF shall establish an St Diameter session by sending an TDF-Session-Request (TSR) to the TSSF including the Request-Type AVP set to \"0 (initial request)\". Within the TSR, the PCRF shall provide the UE IPv4 address within the Framed-IP-Address AVP and/or UE IPv6 prefix within the Framed-IPv6-Prefix AVP and ADC-Rule-Install AVP(s) , and if required by the operator policies, the PDN information within the Called-Station-Id AVP."
+> If no active St Diameter session exists for the IP-CAN session, the PCRF shall
+> establish an St Diameter session by sending an TDF-Session-Request (TSR) to
+> the TSSF including the Request-Type AVP set to "0 (initial request)". Within
+> the TSR, the PCRF shall provide the UE IPv4 address within the
+> Framed-IP-Address AVP and/or UE IPv6 prefix within the Framed-IPv6-Prefix AVP
+> and ADC-Rule-Install AVP(s) , and if required by the operator policies, the
+> PDN information within the Called-Station-Id AVP.
     present-if Request-Type = 0 and not Framed-IPv6-Prefix
 
 
@@ -463,7 +619,13 @@
 ; Section: 4c.4.1
 ; Page: 118
 ; Versions: 18.2.0..19.1.0
-"If no active St Diameter session exists for the IP-CAN session, the PCRF shall establish an St Diameter session by sending an TDF-Session-Request (TSR) to the TSSF including the Request-Type AVP set to \"0 (initial request)\". Within the TSR, the PCRF shall provide the UE IPv4 address within the Framed-IP-Address AVP and/or UE IPv6 prefix within the Framed-IPv6-Prefix AVP and ADC-Rule-Install AVP(s) , and if required by the operator policies, the PDN information within the Called-Station-Id AVP."
+> If no active St Diameter session exists for the IP-CAN session, the PCRF shall
+> establish an St Diameter session by sending an TDF-Session-Request (TSR) to
+> the TSSF including the Request-Type AVP set to "0 (initial request)". Within
+> the TSR, the PCRF shall provide the UE IPv4 address within the
+> Framed-IP-Address AVP and/or UE IPv6 prefix within the Framed-IPv6-Prefix AVP
+> and ADC-Rule-Install AVP(s) , and if required by the operator policies, the
+> PDN information within the Called-Station-Id AVP.
     present-if Request-Type = 0
 
 
@@ -474,7 +636,10 @@
 ; Section: 4c.4.1
 ; Page: 118
 ; Versions: 18.2.0..19.1.0
-"Within the TSR, the PCRF shall provide the UE IPv4 address within the Framed-IP-Address AVP and/or UE IPv6 prefix within the Framed-IPv6-Prefix AVP and ADC-Rule-Install AVP(s) , and if required by the operator policies, the PDN information within the Called-Station-Id AVP."
+> Within the TSR, the PCRF shall provide the UE IPv4 address within the
+> Framed-IP-Address AVP and/or UE IPv6 prefix within the Framed-IPv6-Prefix AVP
+> and ADC-Rule-Install AVP(s) , and if required by the operator policies, the
+> PDN information within the Called-Station-Id AVP.
     text-only
 
 
@@ -485,7 +650,13 @@
 ; Section: 4c.4.3
 ; Page: 119
 ; Versions: 18.2.0..19.1.0
-"If the installation/activation of one or more ADC rules fails, the TSSF shall include one or more ADC-Rule-Report AVP(s) in the corresponding TSA command for the affected ADC rules. Within each ADC-Rule-Report AVP, the TSSF shall identify the failed ADC rule(s) by including the ADC-Rule-Name AVP(s) or ADC-Rule-Base-Name AVP(s), shall identify the failed reason code by including a Rule-Failure-Code AVP, and shall include the PCC-Rule-Status AVP as described below:"
+> If the installation/activation of one or more ADC rules fails, the TSSF shall
+> include one or more ADC-Rule-Report AVP(s) in the corresponding TSA command
+> for the affected ADC rules. Within each ADC-Rule-Report AVP, the TSSF shall
+> identify the failed ADC rule(s) by including the ADC-Rule-Name AVP(s) or
+> ADC-Rule-Base-Name AVP(s), shall identify the failed reason code by including
+> a Rule-Failure-Code AVP, and shall include the PCC-Rule-Status AVP as
+> described below:
     absent-if not ADC-Rule-Report/ADC-Rule-Name and not ADC-Rule-Report/ADC-Rule-Base-Name
     absent-if not ADC-Rule-Report/Rule-Failure-Code
     absent-if not ADC-Rule-Report/PCC-Rule-Status
@@ -498,7 +669,11 @@
 ; Section: 4c.4.3
 ; Page: 119
 ; Versions: 18.2.0..19.1.0
-"If an ADC rule was successfully installed/activated, but can no longer be enforced by the TSSF, the TSSF shall send the PCRF a new TNR command and include an ADC-Rule-Report AVP. The TSSF shall include the Rule-Failure-Code AVP within the ADC-Rule-Report AVP and shall set the PCC-Rule-Status to INACTIVE."
+> If an ADC rule was successfully installed/activated, but can no longer be
+> enforced by the TSSF, the TSSF shall send the PCRF a new TNR command and
+> include an ADC-Rule-Report AVP. The TSSF shall include the Rule-Failure-Code
+> AVP within the ADC-Rule-Report AVP and shall set the PCC-Rule-Status to
+> INACTIVE.
     absent-if not ADC-Rule-Report/Rule-Failure-Code
     absent-if not ADC-Rule-Report/PCC-Rule-Status = INACTIVE
 
@@ -510,7 +685,9 @@
 ; Section: 4c.4.4
 ; Page: 120
 ; Versions: 18.2.0..19.1.0
-"The Framed-IP-Address AVP shall also be provided within the Event-Report-Indication AVP when the UE_IP_ADDRESS_ALLOCATE event trigger is included."
+> The Framed-IP-Address AVP shall also be provided within the
+> Event-Report-Indication AVP when the UE_IP_ADDRESS_ALLOCATE event trigger is
+> included.
     absent-if Event-Report-Indication/Event-Trigger = UE_IP_ADDRESS_ALLOCATE and not Event-Report-Indication/Framed-IP-Address
 
 
@@ -521,7 +698,12 @@
 ; Section: 4c.4.4
 ; Page: 120
 ; Versions: 18.2.0..19.1.0
-"When PCRF is notified by PCEF that either an UE_IP_ADDRESS_ALLOCATE or an UE_IP_ADDRESS_RELEASE event of the IP-CAN session occurs in the PCEF, the PCRF shall notify the TSSF about the event for the corresponding St session by including the UE_IP_ADDRESS_ALLOCATE or the UE_IP_ADDRESS_RELEASE event trigger within the Event-Reporting-Indication AVP which is included in a TSR command with the Request-Type AVP set to \"1 (update request)\"."
+> When PCRF is notified by PCEF that either an UE_IP_ADDRESS_ALLOCATE or an
+> UE_IP_ADDRESS_RELEASE event of the IP-CAN session occurs in the PCEF, the PCRF
+> shall notify the TSSF about the event for the corresponding St session by
+> including the UE_IP_ADDRESS_ALLOCATE or the UE_IP_ADDRESS_RELEASE event
+> trigger within the Event-Reporting-Indication AVP which is included in a TSR
+> command with the Request-Type AVP set to "1 (update request)".
     values 1 if Event-Report-Indication/Event-Trigger in UE_IP_ADDRESS_ALLOCATE,
         UE_IP_ADDRESS_RELEASE
 
@@ -1878,7 +2060,8 @@ Bearer-Usage ::= < Enumerated AVP header: 1000 10415 >
 ; Section: 5.3.1
 ; Page: 128
 ; Versions: 18.2.0..19.1.0
-"If the Bearer-Usage AVP has not been previously provided, its absence shall indicate that no specific information is available."
+> If the Bearer-Usage AVP has not been previously provided, its absence shall
+> indicate that no specific information is available.
     text-only
 
 
@@ -1906,7 +2089,8 @@ Charging-Rule-Install ::= < AVP header: 1001 10415 > ;; corrected: (TS29.212.py#
 ; Section: 5.3.2
 ; Page: 128
 ; Versions: 18.2.0..19.1.0
-"For GPRS scenarios where the bearer binding is performed by the PCRF, the Bearer Identifier AVP shall be included as part of Charging-Rule-Install AVP."
+> For GPRS scenarios where the bearer binding is performed by the PCRF, the
+> Bearer Identifier AVP shall be included as part of Charging-Rule-Install AVP.
     text-only
 
 
@@ -1967,7 +2151,8 @@ Charging-Rule-Definition ::= < AVP header: 1003 10415 > ;; corrected: (TS29.212.
 ; Section: 5.3.4
 ; Page: 130
 ; Versions: 18.2.0..19.1.0
-"Either Flow-Information AVP(s) or TDF-Application-Identifier AVP shall exist in a Charging-Rule-Definition AVP."
+> Either Flow-Information AVP(s) or TDF-Application-Identifier AVP shall exist
+> in a Charging-Rule-Definition AVP.
     text-only
 
 
@@ -1977,7 +2162,8 @@ Charging-Rule-Definition ::= < AVP header: 1003 10415 > ;; corrected: (TS29.212.
 ; Section: 5.3.4
 ; Page: 130
 ; Versions: 18.2.0..19.1.0
-"Flows AVP may appear if and only if AF-Charging-Identifier AVP is also present."
+> Flows AVP may appear if and only if AF-Charging-Identifier AVP is also
+> present.
     text-only
 
 
@@ -1987,7 +2173,8 @@ Charging-Rule-Definition ::= < AVP header: 1003 10415 > ;; corrected: (TS29.212.
 ; Section: 5.3.4
 ; Page: 130
 ; Versions: 18.2.0..19.1.0
-"Mute-Notification status shall not be changed during the lifetime of the PCC rules."
+> Mute-Notification status shall not be changed during the lifetime of the PCC
+> rules.
     text-only
 
 
@@ -1997,7 +2184,9 @@ Charging-Rule-Definition ::= < AVP header: 1003 10415 > ;; corrected: (TS29.212.
 ; Section: 5.3.4
 ; Page: 130
 ; Versions: 18.2.0..19.1.0
-"Sponsor-Identity AVP and Application-Service-Provider-Identity AVP shall be included if the Reporting-Level AVP is set to the value SPONSORED_CONNECTIVITY_LEVEL for the service data flow."
+> Sponsor-Identity AVP and Application-Service-Provider-Identity AVP shall be
+> included if the Reporting-Level AVP is set to the value
+> SPONSORED_CONNECTIVITY_LEVEL for the service data flow.
     text-only
 
 
@@ -2007,7 +2196,9 @@ Charging-Rule-Definition ::= < AVP header: 1003 10415 > ;; corrected: (TS29.212.
 ; Section: 5.3.4
 ; Page: 130
 ; Versions: 18.2.0..19.1.0
-"Sponsor-Identity AVP and Application-Service-Provider-Identity AVP shall be included if the Reporting-Level AVP is set to the value SPONSORED_CONNECTIVITY_LEVEL for the service data flow."
+> Sponsor-Identity AVP and Application-Service-Provider-Identity AVP shall be
+> included if the Reporting-Level AVP is set to the value
+> SPONSORED_CONNECTIVITY_LEVEL for the service data flow.
     text-only
 
 
@@ -2017,7 +2208,9 @@ Charging-Rule-Definition ::= < AVP header: 1003 10415 > ;; corrected: (TS29.212.
 ; Section: 5.3.4
 ; Page: 130
 ; Versions: 18.2.0..19.1.0
-"If the traffic steering policies are identical in both downlink and uplink directions, the values of the Traffic-Steering-Policy-Identifier-UL AVP and the Traffic-Steering-Policy-Identifier-DL AVP shall be identical."
+> If the traffic steering policies are identical in both downlink and uplink
+> directions, the values of the Traffic-Steering-Policy-Identifier-UL AVP and
+> the Traffic-Steering-Policy-Identifier-DL AVP shall be identical.
     text-only
 
 
@@ -2084,7 +2277,7 @@ Event-Trigger ::= < Enumerated AVP header: 1006 10415 >
 ; Section: 5.3.7
 ; Page: 131
 ; Versions: 18.2.0..19.1.0
-"The values 8, 9, 10, 38 and 41 are obsolete and shall not be used."
+> The values 8, 9, 10, 38 and 41 are obsolete and shall not be used.
     exclude 8, 9, 10, 38, 41
 
 
@@ -2095,7 +2288,12 @@ Event-Trigger ::= < Enumerated AVP header: 1006 10415 >
 ; Section: 5.3.7
 ; Page: 131
 ; Versions: 18.2.0..19.1.0
-"Whenever the PCRF subscribes to one or more event triggers by using the RAR command, unless otherwise specified in an event trigger's value definition, the PCEF shall send the corresponding currently applicable values (e.g. 3GPP-SGSN-Address AVP or 3GPP-SGSN-Ipv6-Address AVP, RAT-Type, 3GPP-User-Location-Info, etc.) to the PCRF in the RAA if available, and in this case, the Event-Trigger AVPs shall not be included."
+> Whenever the PCRF subscribes to one or more event triggers by using the RAR
+> command, unless otherwise specified in an event trigger's value definition,
+> the PCEF shall send the corresponding currently applicable values (e.g.
+> 3GPP-SGSN-Address AVP or 3GPP-SGSN-Ipv6-Address AVP, RAT-Type,
+> 3GPP-User-Location-Info, etc.) to the PCRF in the RAA if available, and in
+> this case, the Event-Trigger AVPs shall not be included.
     text-only
 
 
@@ -2106,7 +2304,10 @@ Event-Trigger ::= < Enumerated AVP header: 1006 10415 >
 ; Section: 5.3.7
 ; Page: 131
 ; Versions: 18.2.0..19.1.0
-"When used in a CCR command, this value indicates that the PCEF generated the request because the serving SGSN changed. The new value of the serving SGSN shall be indicated in either 3GPP-SGSN-Address AVP or 3GPP-SGSN-Ipv6-Address AVP."
+> When used in a CCR command, this value indicates that the PCEF generated the
+> request because the serving SGSN changed. The new value of the serving SGSN
+> shall be indicated in either 3GPP-SGSN-Address AVP or 3GPP-SGSN-Ipv6-Address
+> AVP.
     present-if Event-Trigger = SGSN_CHANGE and not 3GPP-SGSN-IPv6-Address
 
 
@@ -2117,11 +2318,19 @@ Event-Trigger ::= < Enumerated AVP header: 1006 10415 >
 ; Section: 5.3.7
 ; Page: 131
 ; Versions: 18.2.0..19.1.0
-"When used in a CCR command, this value indicates that the PCEF generated the request because there has been a change in the requested QoS for a specific bearer (e.g. the previously maximum authorized QoS has been exceeded) or APN."
-"QoS-Information AVP is required to be provided in the same request with the new value."
+> When used in a CCR command, this value indicates that the PCEF generated the
+> request because there has been a change in the requested QoS for a specific
+> bearer (e.g. the previously maximum authorized QoS has been exceeded) or APN.
+>
+> QoS-Information AVP is required to be provided in the same request with the
+> new value.
     present-if Event-Trigger = QOS_CHANGE
-"When used in a CCR command, this value indicates that the PCEF generated the request because there has been a change in the requested QoS beyond the authorized value(s) for a specific bearer."
-"QoS-Information AVP is required to be provided in the same request with the new value."
+> When used in a CCR command, this value indicates that the PCEF generated the
+> request because there has been a change in the requested QoS beyond the
+> authorized value(s) for a specific bearer.
+>
+> QoS-Information AVP is required to be provided in the same request with the
+> new value.
     present-if Event-Trigger = QOS_CHANGE_EXCEEDING_AUTHORIZATION
 
 
@@ -2132,15 +2341,23 @@ Event-Trigger ::= < Enumerated AVP header: 1006 10415 >
 ; Section: 5.3.7
 ; Page: 131
 ; Versions: 18.2.0..19.1.0
-"When applicable to 3GPP-GPRS and if the PCRF performs bearer binding, the Bearer-Identifier AVP shall be provided to indicate the affected bearer."
+> When applicable to 3GPP-GPRS and if the PCRF performs bearer binding, the
+> Bearer-Identifier AVP shall be provided to indicate the affected bearer.
     text-only
-"When used in a CCR command, this value indicates that the PCEF generated the request because of a change in the TFT. The Bearer-Identifier AVP shall be provided to indicate the affected bearer."
+> When used in a CCR command, this value indicates that the PCEF generated the
+> request because of a change in the TFT. The Bearer-Identifier AVP shall be
+> provided to indicate the affected bearer.
     present-if Event-Trigger = TFT_CHANGE
-"When the PCRF performs the bearer binding, the PCEF shall provide the Bearer-Identifier AVP to indicate the bearer that has been lost."
+> When the PCRF performs the bearer binding, the PCEF shall provide the
+> Bearer-Identifier AVP to indicate the bearer that has been lost.
     text-only
-"When the PCRF performs the bearer binding, the PCEF shall provide the Bearer-Identifier AVP to indicate the bearer that has been recovered."
+> When the PCRF performs the bearer binding, the PCEF shall provide the
+> Bearer-Identifier AVP to indicate the bearer that has been recovered.
     text-only
-"When used in a CCR command, this value indicates that the PCEF generated the request because there has been a change in the requested QoS beyond the authorized value(s) for a specific bearer. The Bearer-Identifier AVP shall be provided to indicate the affected bearer."
+> When used in a CCR command, this value indicates that the PCEF generated the
+> request because there has been a change in the requested QoS beyond the
+> authorized value(s) for a specific bearer. The Bearer-Identifier AVP shall be
+> provided to indicate the affected bearer.
     present-if Event-Trigger = QOS_CHANGE_EXCEEDING_AUTHORIZATION
 
 
@@ -2151,9 +2368,12 @@ Event-Trigger ::= < Enumerated AVP header: 1006 10415 >
 ; Section: 5.3.7
 ; Page: 131
 ; Versions: 18.2.0..19.1.0
-"When used in a CCR command, this value indicates that the PCEF generated the request because of a RAT change. The new RAT type shall be provided in the RAT-Type AVP and AN-Trusted AVP if applicable."
+> When used in a CCR command, this value indicates that the PCEF generated the
+> request because of a RAT change. The new RAT type shall be provided in the
+> RAT-Type AVP and AN-Trusted AVP if applicable.
     present-if Event-Trigger = RAT_CHANGE
-"The RAT-Type AVP, AN-Trusted AVP and AN-GW-Address AVP shall also be provided when applicable to the specific IP-CAN Type."
+> The RAT-Type AVP, AN-Trusted AVP and AN-GW-Address AVP shall also be provided
+> when applicable to the specific IP-CAN Type.
     text-only
 
 
@@ -2164,9 +2384,11 @@ Event-Trigger ::= < Enumerated AVP header: 1006 10415 >
 ; Section: 5.3.7
 ; Page: 131
 ; Versions: 18.2.0..19.1.0
-"The new RAT type shall be provided in the RAT-Type AVP and AN-Trusted AVP if applicable."
+> The new RAT type shall be provided in the RAT-Type AVP and AN-Trusted AVP if
+> applicable.
     text-only
-"The RAT-Type AVP, AN-Trusted AVP and AN-GW-Address AVP shall also be provided when applicable to the specific IP-CAN Type."
+> The RAT-Type AVP, AN-Trusted AVP and AN-GW-Address AVP shall also be provided
+> when applicable to the specific IP-CAN Type.
     text-only
 
 
@@ -2177,7 +2399,9 @@ Event-Trigger ::= < Enumerated AVP header: 1006 10415 >
 ; Section: 5.3.7
 ; Page: 131
 ; Versions: 18.2.0..19.1.0
-"All the TFT filter definitions for this bearer, including the requested changes, but excluding the TFT filters created with NW-initiated procedures, shall be provided in TFT-Packet-Filter-Information AVP."
+> All the TFT filter definitions for this bearer, including the requested
+> changes, but excluding the TFT filters created with NW-initiated procedures,
+> shall be provided in TFT-Packet-Filter-Information AVP.
     text-only
 
 
@@ -2188,7 +2412,9 @@ Event-Trigger ::= < Enumerated AVP header: 1006 10415 >
 ; Section: 5.3.7
 ; Page: 131
 ; Versions: 18.2.0..19.1.0
-"When used in a CCR command, this value indicates that the PCEF generated the request because there was a change of PLMN. 3GPP-SGSN-MCC-MNC AVP shall be provided in the same request with the new value."
+> When used in a CCR command, this value indicates that the PCEF generated the
+> request because there was a change of PLMN. 3GPP-SGSN-MCC-MNC AVP shall be
+> provided in the same request with the new value.
     present-if Event-Trigger = PLMN_CHANGE
 
 
@@ -2199,11 +2425,15 @@ Event-Trigger ::= < Enumerated AVP header: 1006 10415 >
 ; Section: 5.3.7
 ; Page: 131
 ; Versions: 18.2.0..19.1.0
-"The PCC-Rule-Status AVP within the Charging-Rule-Report AVP shall indicate that these PCC rules are temporarily inactive."
+> The PCC-Rule-Status AVP within the Charging-Rule-Report AVP shall indicate
+> that these PCC rules are temporarily inactive.
     text-only
-"The PCC-Rule-Status AVP within the Charging-Rule-Report AVP shall indicate that these rules are active again."
+> The PCC-Rule-Status AVP within the Charging-Rule-Report AVP shall indicate
+> that these rules are active again.
     text-only
-"If the PCEF receives from the access network some RAN/NAS release cause(s), TWAN release cause(s) or untrusted WLAN release cause(s), the PCEF shall also provide the received cause(s) in the Charging-Rule-Report AVP."
+> If the PCEF receives from the access network some RAN/NAS release cause(s),
+> TWAN release cause(s) or untrusted WLAN release cause(s), the PCEF shall also
+> provide the received cause(s) in the Charging-Rule-Report AVP.
     text-only
 
 
@@ -2214,7 +2444,9 @@ Event-Trigger ::= < Enumerated AVP header: 1006 10415 >
 ; Section: 5.3.7
 ; Page: 131
 ; Versions: 18.2.0..19.1.0
-"When used in a CCR command, this value indicates that the PCEF generated the request because there was a change of IP-CAN type. IP-CAN-Type AVP shall be provided in the same request with the new value."
+> When used in a CCR command, this value indicates that the PCEF generated the
+> request because there was a change of IP-CAN type. IP-CAN-Type AVP shall be
+> provided in the same request with the new value.
     present-if Event-Trigger = IP-CAN_CHANGE
 
 
@@ -2225,9 +2457,13 @@ Event-Trigger ::= < Enumerated AVP header: 1006 10415 >
 ; Section: 5.3.7
 ; Page: 131
 ; Versions: 18.2.0..19.1.0
-"When used in a CCR command, this value indicates that the PCEF generated the request because there has been a change in the RAI. The new RAI value shall be provided in the RAI AVP."
+> When used in a CCR command, this value indicates that the PCEF generated the
+> request because there has been a change in the RAI. The new RAI value shall be
+> provided in the RAI AVP.
     present-if Event-Trigger = RAI_CHANGE
-"If the user location has been changed but the PCEF can not get the detail location information (e.g. handover from 3G to 2G network), the PCEF shall send the RAI AVP to the PCRF by setting the LAC of the RAI to value 0x0000."
+> If the user location has been changed but the PCEF can not get the detail
+> location information (e.g. handover from 3G to 2G network), the PCEF shall
+> send the RAI AVP to the PCRF by setting the LAC of the RAI to value 0x0000.
     text-only
 
 
@@ -2238,19 +2474,36 @@ Event-Trigger ::= < Enumerated AVP header: 1006 10415 >
 ; Section: 5.3.7
 ; Page: 131
 ; Versions: 18.2.0..19.1.0
-"When used in a CCR command, this value indicates that the PCEF generated the request because there has been a change in the user location. The new location value shall be provided in the 3GPP-User-Location-Info AVP."
+> When used in a CCR command, this value indicates that the PCEF generated the
+> request because there has been a change in the user location. The new location
+> value shall be provided in the 3GPP-User-Location-Info AVP.
     present-if Event-Trigger = USER_LOCATION_CHANGE
-"If the user location has been changed but the PCEF can not get the detail location information (e.g. handover from 3G to 2G network), the PCEF shall send the 3GPP-User-Location-Info AVP to the PCRF by setting the LAC of the CGI/SAI to value 0x0000"
+> If the user location has been changed but the PCEF can not get the detail
+> location information (e.g. handover from 3G to 2G network), the PCEF shall
+> send the 3GPP-User-Location-Info AVP to the PCRF by setting the LAC of the
+> CGI/SAI to value 0x0000
     text-only
-"When used in a CCR command, this value indicates that the PCEF generated the request because there has been a change in the TAI. The new TAI value shall be provided in the 3GPP-User-Location-Info AVP."
+> When used in a CCR command, this value indicates that the PCEF generated the
+> request because there has been a change in the TAI. The new TAI value shall be
+> provided in the 3GPP-User-Location-Info AVP.
     present-if Event-Trigger = TAI_CHANGE
-"If the user tracking area location has been changed but the PCEF can not get the detail location information, the PCEF shall send the 3GPP-User-Location-Info AVP to the PCRF by setting the TAC of the TAI to value 0x0000."
+> If the user tracking area location has been changed but the PCEF can not get
+> the detail location information, the PCEF shall send the
+> 3GPP-User-Location-Info AVP to the PCRF by setting the TAC of the TAI to value
+> 0x0000.
     text-only
-"When used in a CCR command, this value indicates that the PCEF generated the request because there has been a change in the ECGI. The new ECGI value shall be provided in the 3GPP-User-Location-Info AVP."
+> When used in a CCR command, this value indicates that the PCEF generated the
+> request because there has been a change in the ECGI. The new ECGI value shall
+> be provided in the 3GPP-User-Location-Info AVP.
     present-if Event-Trigger = ECGI_CHANGE
-"If the ECGI has been changed but the PCEF can not get the detail location information, the PCEF shall send the 3GPP-User-Location-Info AVP to the PCRF by setting the ECI of the ECGI to value 0x0000."
+> If the ECGI has been changed but the PCEF can not get the detail location
+> information, the PCEF shall send the 3GPP-User-Location-Info AVP to the PCRF
+> by setting the ECI of the ECGI to value 0x0000.
     text-only
-"When used in a CCR command, this value indicates that the PCEF generated the request because there has been a change in the user location of eNB change granularity, the new eNB ID value shall be provided in the 3GPP-User-Location-Info AVP."
+> When used in a CCR command, this value indicates that the PCEF generated the
+> request because there has been a change in the user location of eNB change
+> granularity, the new eNB ID value shall be provided in the
+> 3GPP-User-Location-Info AVP.
     present-if Event-Trigger = ENODEB_CHANGE
 
 
@@ -2261,9 +2514,13 @@ Event-Trigger ::= < Enumerated AVP header: 1006 10415 >
 ; Section: 5.3.7
 ; Page: 131
 ; Versions: 18.2.0..19.1.0
-"When used in a CCR command, this value indicates that the PCEF generated the request because a UE Ipv4 address is allocated. The Framed-IP-Address AVP shall be provided in the same request."
+> When used in a CCR command, this value indicates that the PCEF generated the
+> request because a UE Ipv4 address is allocated. The Framed-IP-Address AVP
+> shall be provided in the same request.
     present-if Event-Trigger = UE_IP_ADDRESS_ALLOCATE
-"When used in a CCR command, this value indicates that the PCEF generated the request because a UE Ipv4 address is released. The Framed-IP-Address AVP shall be provided in the same request."
+> When used in a CCR command, this value indicates that the PCEF generated the
+> request because a UE Ipv4 address is released. The Framed-IP-Address AVP shall
+> be provided in the same request.
     present-if Event-Trigger = UE_IP_ADDRESS_RELEASE
 
 
@@ -2274,7 +2531,9 @@ Event-Trigger ::= < Enumerated AVP header: 1006 10415 >
 ; Section: 5.3.7
 ; Page: 131
 ; Versions: 18.2.0..19.1.0
-"When used in a CCR command, this value indicates that the PCEF generated the request because there has been a change in the default EPS Bearer QoS. The new value shall be provided in the Default-EPS-Bearer-QoS AVP."
+> When used in a CCR command, this value indicates that the PCEF generated the
+> request because there has been a change in the default EPS Bearer QoS. The new
+> value shall be provided in the Default-EPS-Bearer-QoS AVP.
     present-if Event-Trigger = DEFAULT_EPS_BEARER_QOS_CHANGE
 
 
@@ -2285,9 +2544,12 @@ Event-Trigger ::= < Enumerated AVP header: 1006 10415 >
 ; Section: 5.3.7
 ; Page: 131
 ; Versions: 18.2.0..19.1.0
-"When used in a CCR command, this value indicates that the PCEF generated the request because the serving Access Node gateway changed. The new value of the serving Access Node gateway shall be indicated in the AN-GW-Address AVP."
+> When used in a CCR command, this value indicates that the PCEF generated the
+> request because the serving Access Node gateway changed. The new value of the
+> serving Access Node gateway shall be indicated in the AN-GW-Address AVP.
     present-if Event-Trigger = AN_GW_CHANGE
-"The RAT-Type AVP, AN-Trusted AVP and AN-GW-Address AVP shall also be provided when applicable to the specific IP-CAN Type."
+> The RAT-Type AVP, AN-Trusted AVP and AN-GW-Address AVP shall also be provided
+> when applicable to the specific IP-CAN Type.
     text-only
 
 
@@ -2298,7 +2560,10 @@ Event-Trigger ::= < Enumerated AVP header: 1006 10415 >
 ; Section: 5.3.7
 ; Page: 131
 ; Versions: 18.2.0..19.1.0
-"This value shall be used in a CCR command to indicate that PCC rules are requested for a resource modification request initiated by the UE. The Packet-Filter-Operation and Packet-Filter-Information AVPs shall be provided in the same request."
+> This value shall be used in a CCR command to indicate that PCC rules are
+> requested for a resource modification request initiated by the UE. The
+> Packet-Filter-Operation and Packet-Filter-Information AVPs shall be provided
+> in the same request.
     present-if Event-Trigger = RESOURCE_MODIFICATION_REQUEST
 
 
@@ -2309,7 +2574,10 @@ Event-Trigger ::= < Enumerated AVP header: 1006 10415 >
 ; Section: 5.3.7
 ; Page: 131
 ; Versions: 18.2.0..19.1.0
-"This value shall be used in a CCR command to indicate that PCC rules are requested for a resource modification request initiated by the UE. The Packet-Filter-Operation and Packet-Filter-Information AVPs shall be provided in the same request."
+> This value shall be used in a CCR command to indicate that PCC rules are
+> requested for a resource modification request initiated by the UE. The
+> Packet-Filter-Operation and Packet-Filter-Information AVPs shall be provided
+> in the same request.
     present-if Event-Trigger = RESOURCE_MODIFICATION_REQUEST
 
 
@@ -2320,7 +2588,10 @@ Event-Trigger ::= < Enumerated AVP header: 1006 10415 >
 ; Section: 5.3.7
 ; Page: 131
 ; Versions: 18.2.0..19.1.0
-"When used in a CCR command, this value indicates that the PCEF generated the request because the time zone the UE is currently located in has changed. The new value of the UE's time zone shall be indicated in the 3GPP-MS-TimeZone AVP."
+> When used in a CCR command, this value indicates that the PCEF generated the
+> request because the time zone the UE is currently located in has changed. The
+> new value of the UE's time zone shall be indicated in the 3GPP-MS-TimeZone
+> AVP.
     present-if Event-Trigger = UE_TIME_ZONE_CHANGE
 
 
@@ -2331,7 +2602,9 @@ Event-Trigger ::= < Enumerated AVP header: 1006 10415 >
 ; Section: 5.3.7
 ; Page: 131
 ; Versions: 18.2.0..19.1.0
-"When used in a CCR command, this value indicates that an access network charging identifier has been assigned. The actual value shall be reported with the Access-Network-Charging-Identifier-Gx AVP."
+> When used in a CCR command, this value indicates that an access network
+> charging identifier has been assigned. The actual value shall be reported with
+> the Access-Network-Charging-Identifier-Gx AVP.
     present-if Event-Trigger = CHARGING_CORRELATION_EXCHANGE
 
 
@@ -2342,11 +2615,16 @@ Event-Trigger ::= < Enumerated AVP header: 1006 10415 >
 ; Section: 5.3.7
 ; Page: 131
 ; Versions: 18.2.0..19.1.0
-"When the user enters a CSG cell, the User-CSG-Information AVP shall also be provided with the event report in the CCR command."
+> When the user enters a CSG cell, the User-CSG-Information AVP shall also be
+> provided with the event report in the CCR command.
     text-only
-"When the user enters a hybrid cell where the user is a member, the User-CSG-Information AVP shall also be provided with the event report in the CCR command."
+> When the user enters a hybrid cell where the user is a member, the
+> User-CSG-Information AVP shall also be provided with the event report in the
+> CCR command.
     text-only
-"When the user enters a hybrid cell where the user is not a member, the User-CSG-Information AVP shall be provided with the event report in the CCR command."
+> When the user enters a hybrid cell where the user is not a member, the
+> User-CSG-Information AVP shall be provided with the event report in the CCR
+> command.
     text-only
 
 
@@ -2357,7 +2635,11 @@ Event-Trigger ::= < Enumerated AVP header: 1006 10415 >
 ; Section: 5.3.7
 ; Page: 131
 ; Versions: 18.2.0..19.1.0
-"When used in a CCR command, this value indicates that the PCEF generated the request to report the accumulated usage for one or more monitoring keys. The PCEF shall also provide the accumulated usage volume and/or time using the Usage-Monitoring-Information AVP(s) including the Monitoring-Key AVP and the Used-Service-Unit AVP."
+> When used in a CCR command, this value indicates that the PCEF generated the
+> request to report the accumulated usage for one or more monitoring keys. The
+> PCEF shall also provide the accumulated usage volume and/or time using the
+> Usage-Monitoring-Information AVP(s) including the Monitoring-Key AVP and the
+> Used-Service-Unit AVP.
     present-if Event-Trigger = USAGE_REPORT
 
 
@@ -2368,7 +2650,8 @@ Event-Trigger ::= < Enumerated AVP header: 1006 10415 >
 ; Section: 5.3.7
 ; Page: 131
 ; Versions: 18.2.0..19.1.0
-"The new IP flow mobility/NBIFOM routing rule information shall be provided in the Routing-Rule-Definition AVP within the same CCR command."
+> The new IP flow mobility/NBIFOM routing rule information shall be provided in
+> the Routing-Rule-Definition AVP within the same CCR command.
     text-only
 
 
@@ -2379,9 +2662,15 @@ Event-Trigger ::= < Enumerated AVP header: 1006 10415 >
 ; Section: 5.3.7
 ; Page: 131
 ; Versions: 18.2.0..19.1.0
-"When used in a CCR command, this value indicates that the PCEF identified the start of the corresponding application's traffic for an applicationidentified by a TDF-Application-Identifier AVP.The detected application(s) shall be identified by the Application-Detection-Information AVP(s)."
+> When used in a CCR command, this value indicates that the PCEF identified the
+> start of the corresponding application's traffic for an applicationidentified
+> by a TDF-Application-Identifier AVP.The detected application(s) shall be
+> identified by the Application-Detection-Information AVP(s).
     present-if Event-Trigger = APPLICATION_START
-"When used in a CCR command, this value indicates that the PCEF identified the stop of the corresponding application's traffic for an applicationidentified by a TDF-Application-Identifier AVP . The detected application(s) shall be identified by the Application-Detection-Information AVP(s)."
+> When used in a CCR command, this value indicates that the PCEF identified the
+> stop of the corresponding application's traffic for an applicationidentified
+> by a TDF-Application-Identifier AVP . The detected application(s) shall be
+> identified by the Application-Detection-Information AVP(s).
     present-if Event-Trigger = APPLICATION_STOP
 
 
@@ -2392,7 +2681,10 @@ Event-Trigger ::= < Enumerated AVP header: 1006 10415 >
 ; Section: 5.3.7
 ; Page: 131
 ; Versions: 18.2.0..19.1.0
-"When used in a CCR command, this value indicates that the PCEF generated the request because the UE Local IP Address or the UDP source port number or both assigned by the Fixed Broadband Access have changed. The UE-Local-IP-Address AVP and/or the UDP-Source-Port AVP shall be provided in the same request."
+> When used in a CCR command, this value indicates that the PCEF generated the
+> request because the UE Local IP Address or the UDP source port number or both
+> assigned by the Fixed Broadband Access have changed. The UE-Local-IP-Address
+> AVP and/or the UDP-Source-Port AVP shall be provided in the same request.
     present-if Event-Trigger = UE_LOCAL_IP_ADDRESS_CHANGE and not UDP-Source-Port
 
 
@@ -2403,7 +2695,11 @@ Event-Trigger ::= < Enumerated AVP header: 1006 10415 >
 ; Section: 5.3.7
 ; Page: 131
 ; Versions: 18.2.0..19.1.0
-"When used in a CCR command, this value indicates that the PCEF generated the request because the H(e)NB Local IP Address or the UDP source port number or both assigned by the Fixed Broadband Access have changed. The HeNB-Local-IP-Address AVP and/or the UDP-Source-Port AVP shall be provided in the same request."
+> When used in a CCR command, this value indicates that the PCEF generated the
+> request because the H(e)NB Local IP Address or the UDP source port number or
+> both assigned by the Fixed Broadband Access have changed. The
+> HeNB-Local-IP-Address AVP and/or the UDP-Source-Port AVP shall be provided in
+> the same request.
     present-if Event-Trigger = "H(E)NB_LOCAL_IP_ADDRESS_CHANGE" and not UDP-Source-Port
 
 
@@ -2414,7 +2710,8 @@ Event-Trigger ::= < Enumerated AVP header: 1006 10415 >
 ; Section: 5.3.7
 ; Page: 131
 ; Versions: 18.2.0..19.1.0
-"If the failure applies to the session, the Credit-Management-Status shall be set to the corresponding value as reported by the OCS."
+> If the failure applies to the session, the Credit-Management-Status shall be
+> set to the corresponding value as reported by the OCS.
     text-only
 
 
@@ -2425,7 +2722,9 @@ Event-Trigger ::= < Enumerated AVP header: 1006 10415 >
 ; Section: 5.3.7
 ; Page: 131
 ; Versions: 18.2.0..19.1.0
-"When used in a CCR command, this value indicates that the PCEF generated the request because there has been a change in the Default QoS. The new value shall be provided in the Default-QoS-Information AVP."
+> When used in a CCR command, this value indicates that the PCEF generated the
+> request because there has been a change in the Default QoS. The new value
+> shall be provided in the Default-QoS-Information AVP.
     present-if Event-Trigger = DEFAULT_QOS_CHANGE
 
 
@@ -2436,7 +2735,11 @@ Event-Trigger ::= < Enumerated AVP header: 1006 10415 >
 ; Section: 5.3.7
 ; Page: 131
 ; Versions: 18.2.0..19.1.0
-"When used in a CCR command, this value indicates whether the UE is within or outside the requested presence reporting area. Presence-Reporting-Area-Identifier AVP and Presence-Reporting-Area-Status AVP shall be provided in the same request included in Presence-Reporting-Area-Information AVP."
+> When used in a CCR command, this value indicates whether the UE is within or
+> outside the requested presence reporting area.
+> Presence-Reporting-Area-Identifier AVP and Presence-Reporting-Area-Status AVP
+> shall be provided in the same request included in
+> Presence-Reporting-Area-Information AVP.
     present-if Event-Trigger = CHANGE_OF_UE_PRESENCE_IN_PRESENCE_REPORTING_AREA_REPORT
     requires Presence-Reporting-Area-Information/Presence-Reporting-Area-Identifier and Presence-Reporting-Area-Information/Presence-Reporting-Area-Status
 
@@ -2448,7 +2751,10 @@ Event-Trigger ::= < Enumerated AVP header: 1006 10415 >
 ; Section: 5.3.7
 ; Page: 131
 ; Versions: 18.2.0..19.1.0
-"This value shall be used in CCR command by the PCEF to indicate that the PCEF generated the request because there has been a change of 3GPP PS Data Off status indicated by the UE, with the status of 3GPP PS Data Off in the 3GPP-PS-Data-Off-Status AVP."
+> This value shall be used in CCR command by the PCEF to indicate that the PCEF
+> generated the request because there has been a change of 3GPP PS Data Off
+> status indicated by the UE, with the status of 3GPP PS Data Off in the
+> 3GPP-PS-Data-Off-Status AVP.
     present-if Event-Trigger = 3GPP_PS_DATA_OFF_CHANGE
 
 
@@ -2487,7 +2793,8 @@ Online ::= < Enumerated AVP header: 1009 10415 >
 ; Section: 5.3.11
 ; Page: 140
 ; Versions: 18.2.0..19.1.0
-"The PCEF shall assign the lowest evaluation precedence to a Routing filter containg the wild card filter."
+> The PCEF shall assign the lowest evaluation precedence to a Routing filter
+> containg the wild card filter.
     text-only
 
 
@@ -2497,7 +2804,9 @@ Online ::= < Enumerated AVP header: 1009 10415 >
 ; Section: 5.3.11
 ; Page: 140
 ; Versions: 18.2.0..19.1.0
-"The PCEF shall assign a lower value in the corresponding Precedence AVP to a Traffic Mapping Information filter with a higher evaluation precedence than to a Traffic Mapping Information filter with a lower evaluation precedence."
+> The PCEF shall assign a lower value in the corresponding Precedence AVP to a
+> Traffic Mapping Information filter with a higher evaluation precedence than to
+> a Traffic Mapping Information filter with a lower evaluation precedence.
     text-only
 
 
@@ -2516,12 +2825,19 @@ Reporting-Level ::= < Enumerated AVP header: 1011 10415 >
 ; Section: 5.3.13
 ; Page: 141
 ; Versions: 18.2.0..19.1.0
-"Action shall be set to \"permit\"."
-"Direction shall be set to \"out\"."
-"The source IP address shall be set to \"any\", if no such information is provided in the TFT packet filter."
-"If no such information is provided in the TFT packet filter, the Destination IP address shall be set to \"assigned\"."
-"No options shall be used."
-"The invert modifier \"!\" for addresses shall not be used."
+> Action shall be set to "permit".
+>
+> Direction shall be set to "out".
+>
+> The source IP address shall be set to "any", if no such information is
+> provided in the TFT packet filter.
+>
+> If no such information is provided in the TFT packet filter, the Destination
+> IP address shall be set to "assigned".
+>
+> No options shall be used.
+>
+> The invert modifier "!" for addresses shall not be used.
     encoding ip-filter out from any to assigned
 
 
@@ -2544,7 +2860,9 @@ TFT-Packet-Filter-Information ::= < AVP header: 1013 10415 > ;; corrected: (TS29
 ; Section: 5.3.14
 ; Page: 142
 ; Versions: 18.2.0..19.1.0
-"The PCEF shall include one TFT-Packet-Filter-Information AVP for each TFT packet filter applicable at a PDP context within each PCC rule request corresponding to that PDP context."
+> The PCEF shall include one TFT-Packet-Filter-Information AVP for each TFT
+> packet filter applicable at a PDP context within each PCC rule request
+> corresponding to that PDP context.
     text-only
 
 
@@ -2553,7 +2871,8 @@ TFT-Packet-Filter-Information ::= < AVP header: 1013 10415 > ;; corrected: (TS29
 ; Section: 5.3.15
 ; Page: 142
 ; Versions: 18.2.0..19.1.0
-"The ToS-Traffic-Class AVP (AVP code 1014) is of type OctetString, and is encoded on two octets."
+> The ToS-Traffic-Class AVP (AVP code 1014) is of type OctetString, and is
+> encoded on two octets.
     length 2 octets
 
 
@@ -2587,7 +2906,9 @@ QoS-Information ::= < AVP header: 1016 10415 > ;; corrected: (TS29.212.py#vendor
 ; Section: 5.3.16
 ; Page: 142
 ; Versions: 18.2.0..19.1.0
-"The Bearer Identifier AVP shall be included as part of the QoS-Information AVP if the QoS information refers to an IP CAN bearer initiated by the UE and the PCRF performs the bearer binding."
+> The Bearer Identifier AVP shall be included as part of the QoS-Information AVP
+> if the QoS information refers to an IP CAN bearer initiated by the UE and the
+> PCRF performs the bearer binding.
     text-only
 
 
@@ -2646,7 +2967,9 @@ Charging-Rule-Report ::= < AVP header: 1018 10415 > ;; corrected: (TS29.212.py#v
 ; Section: 5.3.18
 ; Page: 146
 ; Versions: 18.2.0..19.1.0
-"If the RuleVersioning feature is supported, the Content-Version AVP(s) shall be included if it was included in the Charging-Rule-Definition AVP when the corresponding PCC rule was installed or modified."
+> If the RuleVersioning feature is supported, the Content-Version AVP(s) shall
+> be included if it was included in the Charging-Rule-Definition AVP when the
+> corresponding PCC rule was installed or modified.
     text-only
 
 
@@ -2656,7 +2979,8 @@ Charging-Rule-Report ::= < AVP header: 1018 10415 > ;; corrected: (TS29.212.py#v
 ; Section: 5.3.18
 ; Page: 146
 ; Versions: 18.2.0..19.1.0
-"If the Content-Version is included in a Charging-Rule-Report AVP, then only the one corresponding Charging-Rule-Name AVP shall be included."
+> If the Content-Version is included in a Charging-Rule-Report AVP, then only
+> the one corresponding Charging-Rule-Name AVP shall be included.
     occurs 1 if Content-Version
 
 
@@ -2666,7 +2990,8 @@ Charging-Rule-Report ::= < AVP header: 1018 10415 > ;; corrected: (TS29.212.py#v
 ; Section: 5.3.18
 ; Page: 146
 ; Versions: 18.2.0..19.1.0
-"If the Content-Version is included in a Charging-Rule-Report AVP, then only the one corresponding Charging-Rule-Name AVP shall be included."
+> If the Content-Version is included in a Charging-Rule-Report AVP, then only
+> the one corresponding Charging-Rule-Name AVP shall be included.
     absent-if Content-Version
 
 
@@ -2675,7 +3000,9 @@ Charging-Rule-Report ::= < AVP header: 1018 10415 > ;; corrected: (TS29.212.py#v
 ; Section: 5.3.18
 ; Page: 146
 ; Versions: 18.2.0..19.1.0
-"Multiple instances of Charging-Rule-Report AVPs shall be used in the case it is required to report different PCC-Rule-Status or Rule-Failure-Code values for different groups of rules within the same Diameter command."
+> Multiple instances of Charging-Rule-Report AVPs shall be used in the case it
+> is required to report different PCC-Rule-Status or Rule-Failure-Code values
+> for different groups of rules within the same Diameter command.
     text-only
 
 
@@ -2694,7 +3021,8 @@ PCC-Rule-Status ::= < Enumerated AVP header: 1019 10415 >
 ; Section: 5.3.20
 ; Page: 147
 ; Versions: 18.2.0..19.1.0
-"The bearer identifier of an IP CAN bearer shall be unique within the corresponding IP CAN session."
+> The bearer identifier of an IP CAN bearer shall be unique within the
+> corresponding IP CAN session.
     text-only
 
 
@@ -2713,7 +3041,8 @@ Bearer-Operation ::= < Enumerated AVP header: 1021 10415 >
 ; Section: 5.3.21
 ; Page: 147
 ; Versions: 18.2.0..19.1.0
-"This AVP shall be supplied if the bearer event relates to an IP CAN bearer initiated by the UE."
+> This AVP shall be supplied if the bearer event relates to an IP CAN bearer
+> initiated by the UE.
     text-only
 
 
@@ -2734,7 +3063,9 @@ Access-Network-Charging-Identifier-Gx ::= < AVP header: 1022 10415 > ;; correcte
 ; Section: 5.3.22
 ; Page: 147
 ; Versions: 18.2.0..19.1.0
-"Otherwise, all the Charging-Rule-Name AVPs or Charging-Rule-Base-Name AVPs corresponding to PCC rules associated to the provided Access-Network-Charging-Identifier-Value shall be included."
+> Otherwise, all the Charging-Rule-Name AVPs or Charging-Rule-Base-Name AVPs
+> corresponding to PCC rules associated to the provided
+> Access-Network-Charging-Identifier-Value shall be included.
     text-only
 
 
@@ -2762,7 +3093,8 @@ Network-Request-Support ::= < Enumerated AVP header: 1024 10415 >
 ; Section: 5.3.24
 ; Page: 148
 ; Versions: 18.2.0..19.1.0
-"If the Network Request Support AVP has not been previously provided, its absence shall indicate the value NETWORK_REQUEST NOT SUPPORTED."
+> If the Network Request Support AVP has not been previously provided, its
+> absence shall indicate the value NETWORK_REQUEST NOT SUPPORTED.
     text-only
 
 
@@ -2771,7 +3103,8 @@ Network-Request-Support ::= < Enumerated AVP header: 1024 10415 >
 ; Section: 5.3.25
 ; Page: 149
 ; Versions: 18.2.0..19.1.0
-"When the Extended-BW-NR feature is supported and the value to be transmitted exceeds 2^32-1, the Extended-GBR-DL AVP shall be used"
+> When the Extended-BW-NR feature is supported and the value to be transmitted
+> exceeds 2^32-1, the Extended-GBR-DL AVP shall be used
     text-only
 
 
@@ -2780,7 +3113,8 @@ Network-Request-Support ::= < Enumerated AVP header: 1024 10415 >
 ; Section: 5.3.26
 ; Page: 149
 ; Versions: 18.2.0..19.1.0
-"When the Extended-BW-NR feature is supported and the value to be transmitted exceeds 2^32-1, the Extended-GBR-UL AVP shall be used"
+> When the Extended-BW-NR feature is supported and the value to be transmitted
+> exceeds 2^32-1, the Extended-GBR-UL AVP shall be used
     text-only
 
 
@@ -2808,11 +3142,15 @@ IP-CAN-Type ::= < Enumerated AVP header: 1027 10415 >
 ; Section: 5.3.27
 ; Page: 149
 ; Versions: 18.2.0..19.1.0
-"The IP-CAN-Type AVP shall always be present during the IP-CAN session establishment."
+> The IP-CAN-Type AVP shall always be present during the IP-CAN session
+> establishment.
     present-if CC-Request-Type = INITIAL_REQUEST
-"During an IP-CAN session modification, this AVP shall be present when there has been a change in the IP-CAN type and the PCRF requested to be informed of this event."
+> During an IP-CAN session modification, this AVP shall be present when there
+> has been a change in the IP-CAN type and the PCRF requested to be informed of
+> this event.
     text-only
-"The Event-Trigger AVP with value IP-CAN-CHANGE shall be provided together with the IP-CAN-Type AVP."
+> The Event-Trigger AVP with value IP-CAN-CHANGE shall be provided together with
+> the IP-CAN-Type AVP.
     present-if Event-Trigger = IP-CAN_CHANGE
 
 
@@ -2830,7 +3168,9 @@ QoS-Negotiation ::= < Enumerated AVP header: 1029 10415 >
 ; Section: 5.3.28
 ; Page: 150
 ; Versions: 18.2.0..19.1.0
-"This value indicates that a QoS negotiation is allowed for the corresponding PCC rule request. This is the default value applicable if this AVP is not supplied."
+> This value indicates that a QoS negotiation is allowed for the corresponding
+> PCC rule request. This is the default value applicable if this AVP is not
+> supplied.
     default QoS_NEGOTIATION_SUPPORTED
 
 
@@ -2848,7 +3188,8 @@ QoS-Upgrade ::= < Enumerated AVP header: 1030 10415 >
 ; Section: 5.3.29
 ; Page: 150
 ; Versions: 18.2.0..19.1.0
-"If no QoS-Upgrade AVP has been supplied for an IP CAN bearer, the default value QoS_UPGRADE_NOT_SUPPORTED is applicable."
+> If no QoS-Upgrade AVP has been supplied for an IP CAN bearer, the default
+> value QoS_UPGRADE_NOT_SUPPORTED is applicable.
     text-only
 
 
@@ -2859,7 +3200,10 @@ QoS-Upgrade ::= < Enumerated AVP header: 1030 10415 >
 ; Section: 5.3.29
 ; Page: 150
 ; Versions: 18.2.0..19.1.0
-"If the SGSN does not support a QoS upgrade, the PCRF shall not provision an authorized bitrates (e.g. GBR, MBR) which are higher than the requested bitrates for this IP CAN bearer in the response of the IP-CAN session establishment or modification."
+> If the SGSN does not support a QoS upgrade, the PCRF shall not provision an
+> authorized bitrates (e.g. GBR, MBR) which are higher than the requested
+> bitrates for this IP CAN bearer in the response of the IP-CAN session
+> establishment or modification.
     text-only
 
 
@@ -2898,7 +3242,11 @@ Event-Report-Indication ::= < AVP header: 1033 10415 > ;; corrected: (TS29.212.p
 ; Section: 5.3.30
 ; Page: 150
 ; Versions: 18.2.0..19.1.0
-"Whenever the PCEF subscribes to an event report indication by using the CCR command, the PCRF shall only send the corresponding currently applicable values which have been updated (e.g. 3GPP-User-Location-Info, 3GPP2-BSID, etc.) to the PCEF in the CCA if available. In this case, the Event-Trigger AVPs shall not be included."
+> Whenever the PCEF subscribes to an event report indication by using the CCR
+> command, the PCRF shall only send the corresponding currently applicable
+> values which have been updated (e.g. 3GPP-User-Location-Info, 3GPP2-BSID,
+> etc.) to the PCEF in the CCA if available. In this case, the Event-Trigger
+> AVPs shall not be included.
     text-only
 
 
@@ -2961,7 +3309,7 @@ Allocation-Retention-Priority ::= < AVP header: 1034 10415 > ;; corrected: (TS29
 ; Section: 5.3.33
 ; Page: 155
 ; Versions: 18.2.0..19.1.0
-"The care-of-address type may be Ipv4 or Ipv6."
+> The care-of-address type may be Ipv4 or Ipv6.
     encoding ip-address
 
 
@@ -2970,11 +3318,15 @@ Allocation-Retention-Priority ::= < AVP header: 1034 10415 > ;; corrected: (TS29
 ; Section: 5.3.34
 ; Page: 155
 ; Versions: 18.2.0..19.1.0
-"Action shall be set to \"permit\";"
-"Source port (single value) for UDP tunneling;"
-"Destination port (single value) for UDP tunneling."
-"Options shall not be used."
-"The invert modifier \"!\" for addresses shall not be used."
+> Action shall be set to "permit";
+>
+> Source port (single value) for UDP tunneling;
+>
+> Destination port (single value) for UDP tunneling.
+>
+> Options shall not be used.
+>
+> The invert modifier "!" for addresses shall not be used.
     encoding ip-filter from any assigned port to any assigned port
 
 
@@ -2993,7 +3345,8 @@ Tunnel-Information ::= < AVP header: 1038 10415 > ;; corrected: (TS29.212.py#ven
 ; Section: 5.3.36
 ; Page: 155
 ; Versions: 18.2.0..19.1.0
-"The Tunnel-Information AVP may include only the Tunnel-Header-Length AVP, only the Tunnel-Header-Filter AVP, or both."
+> The Tunnel-Information AVP may include only the Tunnel-Header-Length AVP, only
+> the Tunnel-Header-Filter AVP, or both.
     members at-least-one Tunnel-Header-Length Tunnel-Header-Filter
 
 
@@ -3047,7 +3400,8 @@ Rule-Failure-Code ::= < Enumerated AVP header: 1031 10415 >
 ; Section: 5.3.38
 ; Page: 156
 ; Versions: 18.2.0..19.1.0
-"This value shall not be used if the IP-CAN Session Modification procedure is initiated for PCC rule removal only."
+> This value shall not be used if the IP-CAN Session Modification procedure is
+> initiated for PCC rule removal only.
     text-only
 
 
@@ -3056,7 +3410,8 @@ Rule-Failure-Code ::= < Enumerated AVP header: 1031 10415 >
 ; Section: 5.3.39
 ; Page: 159
 ; Versions: 18.2.0..19.1.0
-"When the Extended-BW-NR feature is supported and the value to be transmitted exceeds 2^32-1, the Extended-APN-AMBR-DL AVP shall be used"
+> When the Extended-BW-NR feature is supported and the value to be transmitted
+> exceeds 2^32-1, the Extended-APN-AMBR-DL AVP shall be used
     text-only
 
 
@@ -3065,7 +3420,8 @@ Rule-Failure-Code ::= < Enumerated AVP header: 1031 10415 >
 ; Section: 5.3.40
 ; Page: 159
 ; Versions: 18.2.0..19.1.0
-"When the Extended-BW-NR feature is supported and the value to be transmitted exceeds 2^32-1, the Extended-APN-AMBR-DL AVP shall be used"
+> When the Extended-BW-NR feature is supported and the value to be transmitted
+> exceeds 2^32-1, the Extended-APN-AMBR-DL AVP shall be used
     text-only
 
 
@@ -3086,7 +3442,7 @@ Session-Release-Cause ::= < Enumerated AVP header: 1045 10415 >
 ; Section: 5.3.45
 ; Page: 160
 ; Versions: 18.2.0..19.1.0
-"Values 1 to 15 are defined, with value 1 as the highest level of priority."
+> Values 1 to 15 are defined, with value 1 as the highest level of priority.
     range 1..15
 
 
@@ -3104,7 +3460,10 @@ Pre-emption-Capability ::= < Enumerated AVP header: 1047 10415 >
 ; Section: 5.3.46
 ; Page: 160
 ; Versions: 18.2.0..19.1.0
-"This value indicates that the service data flow or bearer is not allowed to get resources that were already assigned to another service data flow or bearer with a lower priority level. This is the default value applicable if this AVP is not supplied."
+> This value indicates that the service data flow or bearer is not allowed to
+> get resources that were already assigned to another service data flow or
+> bearer with a lower priority level. This is the default value applicable if
+> this AVP is not supplied.
     default PRE-EMPTION_CAPABILITY_DISABLED
 
 
@@ -3122,7 +3481,10 @@ Pre-emption-Vulnerability ::= < Enumerated AVP header: 1048 10415 >
 ; Section: 5.3.47
 ; Page: 161
 ; Versions: 18.2.0..19.1.0
-"This value indicates that the resources assigned to the service data flow or bearer can be pre-empted and allocated to a service data flow or bearer with a higher priority level. This is the default value applicable if this AVP is not supplied."
+> This value indicates that the resources assigned to the service data flow or
+> bearer can be pre-empted and allocated to a service data flow or bearer with a
+> higher priority level. This is the default value applicable if this AVP is not
+> supplied.
     default PRE-EMPTION_VULNERABILITY_ENABLED
 
 
@@ -3142,7 +3504,8 @@ Default-EPS-Bearer-QoS ::= < AVP header: 1049 10415 > ;; corrected: (TS29.212.py
 ; Section: 5.3.48
 ; Page: 161
 ; Versions: 18.2.0..19.1.0
-"When included in the Default-EPS-Bearer-QoS AVP, it shall include only non-GBR values."
+> When included in the Default-EPS-Bearer-QoS AVP, it shall include only non-GBR
+> values.
     text-only
 
 
@@ -3151,7 +3514,9 @@ Default-EPS-Bearer-QoS ::= < AVP header: 1049 10415 > ;; corrected: (TS29.212.py
 ; Section: 5.3.49
 ; Page: 161
 ; Versions: 18.2.0..19.1.0
-"The AN-GW-Address AVP (AVP code 1050) is of type Address, and it contains the control plane Ipv4 and/ or Ipv6 (if available) address(es) of the access node gateway (SGW for 3GPP and AGW/ePDG for non-3GPP networks)."
+> The AN-GW-Address AVP (AVP code 1050) is of type Address, and it contains the
+> control plane Ipv4 and/ or Ipv6 (if available) address(es) of the access node
+> gateway (SGW for 3GPP and AGW/ePDG for non-3GPP networks).
     encoding ip-address
 
 
@@ -3185,11 +3550,16 @@ Flow-Information ::= < AVP header: 1058 10415 > ;; corrected: (TS29.212.py#vendo
 ; Section: 5.3.53
 ; Page: 162
 ; Versions: 18.2.0..19.1.0
-"The Flow-Description, ToS-Traffic-Class, Security-Parameter-Index and Flow-Label AVPs specify the parameters to be used for matching payload packets. If any of these AVPs is present, then the Flow-Direction AVP shall also be included."
+> The Flow-Description, ToS-Traffic-Class, Security-Parameter-Index and
+> Flow-Label AVPs specify the parameters to be used for matching payload
+> packets. If any of these AVPs is present, then the Flow-Direction AVP shall
+> also be included.
     present-if Flow-Description or ToS-Traffic-Class or Security-Parameter-Index or Flow-Label
-"The Flow-Information AVP shall include the Flow-Direction AVP, declaring in what direction(s) the filter applies."
+> The Flow-Information AVP shall include the Flow-Direction AVP, declaring in
+> what direction(s) the filter applies.
     text-only
-"The Flow-Direction AVP shall be included unless no other AVPs other than Packet-Filter-Identifier AVP are included within the Flow-Information AVP."
+> The Flow-Direction AVP shall be included unless no other AVPs other than
+> Packet-Filter-Identifier AVP are included within the Flow-Information AVP.
     present-if Flow-Description or Packet-Filter-Usage or ToS-Traffic-Class or Security-Parameter-Index or Flow-Label or Routing-Rule-Identifier
 
 
@@ -3199,9 +3569,13 @@ Flow-Information ::= < AVP header: 1058 10415 > ;; corrected: (TS29.212.py#vendo
 ; Section: 5.3.53
 ; Page: 162
 ; Versions: 18.2.0..19.1.0
-"The PCRF shall only assign the packet filter identifier in the Packet-Filter-Identifier AVP for PCC rules created as a result of UE-initiated resource allocation."
+> The PCRF shall only assign the packet filter identifier in the
+> Packet-Filter-Identifier AVP for PCC rules created as a result of UE-initiated
+> resource allocation.
     text-only
-"For PCC rules modified as a result of UE-initiated resource modification that include the modified Flow-Information AVP, the PCRF shall include the packet filter identifier in the Packet-Filter-Identifier AVP."
+> For PCC rules modified as a result of UE-initiated resource modification that
+> include the modified Flow-Information AVP, the PCRF shall include the packet
+> filter identifier in the Packet-Filter-Identifier AVP.
     text-only
 
 
@@ -3211,7 +3585,8 @@ Flow-Information ::= < AVP header: 1058 10415 > ;; corrected: (TS29.212.py#vendo
 ; Section: 5.3.53
 ; Page: 162
 ; Versions: 18.2.0..19.1.0
-"The Routing-Rule-Identifier AVP shall be included in the case of NBIFOM and when the PCRF initiates/has initiated the NBIFOM routing rule(s)."
+> The Routing-Rule-Identifier AVP shall be included in the case of NBIFOM and
+> when the PCRF initiates/has initiated the NBIFOM routing rule(s).
     text-only
 
 
@@ -3220,12 +3595,21 @@ Flow-Information ::= < AVP header: 1058 10415 > ;; corrected: (TS29.212.py#vendo
 ; Section: 5.3.54
 ; Page: 162
 ; Versions: 18.2.0..19.1.0
-"Action shall be set to \"permit\"."
-"Direction shall be set to \"out\"."
-"If the Source IP address is not provided by the UE, this field shall be set to \"any\"."
-"If no Destination IP address is provided in the packet filter the Destination shall be set to \"assigned\", which refers to the Ipv4 address and/or Ipv6 prefix of the UE as indicated by the Framed-IP-Address and/or Framed-Ipv6-Prefix AVPs."
-"No options shall be used."
-"The invert modifier \"!\" for addresses shall not be used."
+> Action shall be set to "permit".
+>
+> Direction shall be set to "out".
+>
+> If the Source IP address is not provided by the UE, this field shall be set to
+> "any".
+>
+> If no Destination IP address is provided in the packet filter the Destination
+> shall be set to "assigned", which refers to the Ipv4 address and/or Ipv6
+> prefix of the UE as indicated by the Framed-IP-Address and/or
+> Framed-Ipv6-Prefix AVPs.
+>
+> No options shall be used.
+>
+> The invert modifier "!" for addresses shall not be used.
     encoding ip-filter out from any to assigned
 
 
@@ -3251,9 +3635,12 @@ Packet-Filter-Information ::= < AVP header: 1061 10415 > ;; corrected: (TS29.212
 ; Section: 5.3.56
 ; Page: 163
 ; Versions: 18.2.0..19.1.0
-"When the Packet-Filter-Operation AVP included within the CCR command indicates DELETION, only the Packet-Filter-Identifier AVP shall be provided."
+> When the Packet-Filter-Operation AVP included within the CCR command indicates
+> DELETION, only the Packet-Filter-Identifier AVP shall be provided.
     absent-if Packet-Filter-Operation = DELETION and Packet-Filter-Information/Precedence or Packet-Filter-Operation = DELETION and Packet-Filter-Information/Packet-Filter-Content or Packet-Filter-Operation = DELETION and Packet-Filter-Information/ToS-Traffic-Class or Packet-Filter-Operation = DELETION and Packet-Filter-Information/Security-Parameter-Index or Packet-Filter-Operation = DELETION and Packet-Filter-Information/Flow-Label or Packet-Filter-Operation = DELETION and Packet-Filter-Information/Flow-Direction or Packet-Filter-Operation = DELETION and not Packet-Filter-Information/Packet-Filter-Identifier
-"When the Packet-Filter-Operation AVP included within the CCR command indicates ADDITION and is linked to an existing packet filter, only the Packet-Filter-Identifier AVP shall be provided for the existing packet filter."
+> When the Packet-Filter-Operation AVP included within the CCR command indicates
+> ADDITION and is linked to an existing packet filter, only the
+> Packet-Filter-Identifier AVP shall be provided for the existing packet filter.
     text-only
 
 
@@ -3263,7 +3650,9 @@ Packet-Filter-Information ::= < AVP header: 1061 10415 > ;; corrected: (TS29.212
 ; Section: 5.3.56
 ; Page: 163
 ; Versions: 18.2.0..19.1.0
-"The Flow-Direction AVP shall be included unless no other AVPs other than Packet-Filter-Identifier AVP are included within the Packet-Filter-Information AVP."
+> The Flow-Direction AVP shall be included unless no other AVPs other than
+> Packet-Filter-Identifier AVP are included within the Packet-Filter-Information
+> AVP.
     present-if Precedence or Packet-Filter-Content or ToS-Traffic-Class or Security-Parameter-Index or Flow-Label
 
 
@@ -3309,7 +3698,8 @@ Usage-Monitoring-Level ::= < Enumerated AVP header: 1068 10415 >
 ; Section: 5.3.61
 ; Page: 165
 ; Versions: 18.2.0..19.1.0
-"If Usage-Monitoring-Level AVP is not provided, its absence shall indicate the value PCC_RULE_LEVEL (1)."
+> If Usage-Monitoring-Level AVP is not provided, its absence shall indicate the
+> value PCC_RULE_LEVEL (1).
     default PCC_RULE_LEVEL
 
 
@@ -3355,7 +3745,10 @@ Flow-Direction ::= < Enumerated AVP header: 1080 10415 >
 ; Section: 5.3.65
 ; Page: 166
 ; Versions: 18.2.0..19.1.0
-"The PCRF shall not use the value UNSPECIFIED in filters created by the network in NW-initiated procedures. The PCRF shall only include the value UNSPECIFIED in filters in UE-initiated procedures if the same value is received from in the CCR request from the PCEF."
+> The PCRF shall not use the value UNSPECIFIED in filters created by the network
+> in NW-initiated procedures. The PCRF shall only include the value UNSPECIFIED
+> in filters in UE-initiated procedures if the same value is received from in
+> the CCR request from the PCEF.
     text-only
 
 
@@ -3411,7 +3804,10 @@ Routing-Rule-Definition ::= < AVP header: 1076 10415 > ;; corrected: (TS29.212.p
 ; Section: 5.3.71
 ; Page: 168
 ; Versions: 18.2.0..19.1.0
-"The Routing-Rule-Identifier AVP content shall be encoded as a UTF8String and begin with the type of node that assigned the NBIFOM routing ruleidentifier, i.e. \"PCEF\" or \"PCRF\", the remainder of the Routing-Rule-Identifier AVP is delimited by a \";\" character and may be any sequence."
+> The Routing-Rule-Identifier AVP content shall be encoded as a UTF8String and
+> begin with the type of node that assigned the NBIFOM routing ruleidentifier,
+> i.e. "PCEF" or "PCRF", the remainder of the Routing-Rule-Identifier AVP is
+> delimited by a ";" character and may be any sequence.
     text-only
 
 
@@ -3434,7 +3830,8 @@ Routing-Filter ::= < AVP header: 1078 10415 > ;; corrected: (TS29.212.py#vendor-
 ; Section: 5.3.72
 ; Page: 168
 ; Versions: 18.2.0..19.1.0
-"The Routing-Filter AVP shall include the Flow-Direction AVP with value set to \"BIDIRECTIONAL\"."
+> The Routing-Filter AVP shall include the Flow-Direction AVP with value set to
+> "BIDIRECTIONAL".
     range 3
 
 
@@ -3444,7 +3841,8 @@ Routing-Filter ::= < AVP header: 1078 10415 > ;; corrected: (TS29.212.py#vendor-
 ; Section: 5.3.72
 ; Page: 168
 ; Versions: 18.2.0..19.1.0
-"The direction information contained in the Flow-Description AVP shall be \"out\"."
+> The direction information contained in the Flow-Description AVP shall be
+> "out".
     encoding ip-filter out
 
 
@@ -3453,7 +3851,7 @@ Routing-Filter ::= < AVP header: 1078 10415 > ;; corrected: (TS29.212.py#vendor-
 ; Section: 5.3.73
 ; Page: 168
 ; Versions: 18.2.0..19.1.0
-"The address type may be Ipv4 or Ipv6."
+> The address type may be Ipv4 or Ipv6.
     encoding ip-address
 
 
@@ -3472,7 +3870,8 @@ TDF-Information ::= < AVP header: 1087 10415 > ;; corrected: (TS29.212.py#vendor
 ; Section: 5.3.78
 ; Page: 169
 ; Versions: 18.2.0..19.1.0
-"The TDF-Information AVP shall include either the TDF-Destination-Realm and TDF-Destination-Host AVP, or the TDF-IP-Address AVP."
+> The TDF-Information AVP shall include either the TDF-Destination-Realm and
+> TDF-Destination-Host AVP, or the TDF-IP-Address AVP.
     members at-least-one TDF-Destination-Realm TDF-IP-Address
     members at-least-one TDF-Destination-Host TDF-IP-Address
 
@@ -3482,7 +3881,7 @@ TDF-Information ::= < AVP header: 1087 10415 > ;; corrected: (TS29.212.py#vendor
 ; Section: 5.3.81
 ; Page: 169
 ; Versions: 18.2.0..19.1.0
-"The address type may be Ipv4 or Ipv6."
+> The address type may be Ipv4 or Ipv6.
     encoding ip-address
 
 
@@ -3503,7 +3902,9 @@ Redirect-Information ::= < AVP header: 1085 10415 > ;; corrected: (TS29.212.py#v
 ; Section: 5.3.82
 ; Page: 169
 ; Versions: 18.2.0..19.1.0
-"If the Redirect-Information AVP includes the Redirect-Server-Address AVP, the Redirect-Address-Type AVP shall also be provided indicating the type of address given in the Redirect-Server-Address AVP."
+> If the Redirect-Information AVP includes the Redirect-Server-Address AVP, the
+> Redirect-Address-Type AVP shall also be provided indicating the type of
+> address given in the Redirect-Server-Address AVP.
     present-if Redirect-Server-Address
 
 
@@ -3521,7 +3922,8 @@ Redirect-Support ::= < Enumerated AVP header: 1086 10415 >
 ; Section: 5.3.83
 ; Page: 169
 ; Versions: 18.2.0..19.1.0
-"This is the default value applicable if a Redirect-Information AVP is provided for the first time and if this AVP is not supplied."
+> This is the default value applicable if a Redirect-Information AVP is provided
+> for the first time and if this AVP is not supplied.
     text-only
 
 
@@ -3551,7 +3953,8 @@ Application-Detection-Information ::= < AVP header: 1098 10415 > ;; corrected: (
 ; Section: 5.3.91
 ; Page: 170
 ; Versions: 18.2.0..19.1.0
-"Also, the corresponding Event-Trigger (APPLICATION_START or APPLICATION_STOP) shall be provided to PCRF."
+> Also, the corresponding Event-Trigger (APPLICATION_START or APPLICATION_STOP)
+> shall be provided to PCRF.
     requires Event-Trigger in APPLICATION_START, APPLICATION_STOP
 
 
@@ -3561,9 +3964,12 @@ Application-Detection-Information ::= < AVP header: 1098 10415 > ;; corrected: (
 ; Section: 5.3.91
 ; Page: 170
 ; Versions: 18.2.0..19.1.0
-"When the Event trigger indicates APPLICATION_START, the Flow-Information AVP for the detected application, if deducible, shall be included under Application-Detection-Information AVP."
+> When the Event trigger indicates APPLICATION_START, the Flow-Information AVP
+> for the detected application, if deducible, shall be included under
+> Application-Detection-Information AVP.
     text-only
-"The Flow-Information AVP, if present, shall contain the Flow-Description AVP and Flow-Direction AVP."
+> The Flow-Information AVP, if present, shall contain the Flow-Description AVP
+> and Flow-Direction AVP.
     members at-least-one Flow-Description
     members at-least-one Flow-Direction
 
@@ -3574,9 +3980,12 @@ Application-Detection-Information ::= < AVP header: 1098 10415 > ;; corrected: (
 ; Section: 5.3.91
 ; Page: 170
 ; Versions: 18.2.0..19.1.0
-"When the Flow-Information AVP is included, the TDF-Application-Instance-Identifier AVP shall also be included."
+> When the Flow-Information AVP is included, the
+> TDF-Application-Instance-Identifier AVP shall also be included.
     present-if Flow-Information
-"When the TDF-Application-Instance-Identifier AVP is included with an APPLICATION_START event, it shall also be included when the corresponding APPLICATION_STOP event is notified."
+> When the TDF-Application-Instance-Identifier AVP is included with an
+> APPLICATION_START event, it shall also be included when the corresponding
+> APPLICATION_STOP event is notified.
     text-only
 
 
@@ -3585,7 +3994,11 @@ Application-Detection-Information ::= < AVP header: 1098 10415 > ;; corrected: (
 ; Section: 5.3.92
 ; Page: 171
 ; Versions: 18.2.0..19.1.0
-"It shall be dynamically assigned by the PCEF supporting ADC feature in order to allow correlation of application Start and Stop events to the specific service data flow description, if service data flow descriptions are deducible and shall be reported from the PCEF to the PCRF when the flow description is deducible along with the corresponding Event Trigger."
+> It shall be dynamically assigned by the PCEF supporting ADC feature in order
+> to allow correlation of application Start and Stop events to the specific
+> service data flow description, if service data flow descriptions are deducible
+> and shall be reported from the PCEF to the PCRF when the flow description is
+> deducible along with the corresponding Event Trigger.
     text-only
 
 
@@ -3594,7 +4007,7 @@ Application-Detection-Information ::= < AVP header: 1098 10415 > ;; corrected: (
 ; Section: 5.3.95
 ; Page: 171
 ; Versions: 18.2.0..19.1.0
-"The H(e)NB local IP address type may be Ipv4 or Ipv6."
+> The H(e)NB local IP address type may be Ipv4 or Ipv6.
     encoding ip-address
 
 
@@ -3603,7 +4016,7 @@ Application-Detection-Information ::= < AVP header: 1098 10415 > ;; corrected: (
 ; Section: 5.3.96
 ; Page: 171
 ; Versions: 18.2.0..19.1.0
-"The UE local IP address type may be Ipv4 or Ipv6."
+> The UE local IP address type may be Ipv4 or Ipv6.
     encoding ip-address
 
 
@@ -3612,7 +4025,9 @@ Application-Detection-Information ::= < AVP header: 1098 10415 > ;; corrected: (
 ; Section: 5.3.97
 ; Page: 171
 ; Versions: 18.2.0..19.1.0
-"The UDP-Source-Port AVP (AVP Code 2806) is of type Unsigned32 and contains the UDP source port number in the case that NA(P)T is detected for supporting interworking with fixed broadband access network as defined in Annex E."
+> The UDP-Source-Port AVP (AVP Code 2806) is of type Unsigned32 and contains the
+> UDP source port number in the case that NA(P)T is detected for supporting
+> interworking with fixed broadband access network as defined in Annex E.
     range 0..65535
 
 
@@ -3629,7 +4044,7 @@ Mute-Notification ::= < Enumerated AVP header: 2809 10415 >
 ; Section: 5.3.98
 ; Page: 171
 ; Versions: 18.2.0..19.1.0
-"Mute-Notification AVP shall be used for solicited application reporting only."
+> Mute-Notification AVP shall be used for solicited application reporting only.
     text-only
 
 
@@ -3646,7 +4061,8 @@ AN-GW-Status ::= < Enumerated AVP header: 2811 10415 >
 ; Section: 5.3.100
 ; Page: 172
 ; Versions: 18.2.0..19.1.0
-"This value shall not be used if the IP-CAN Session Modification procedure is initiated for PCC rule removal only."
+> This value shall not be used if the IP-CAN Session Modification procedure is
+> initiated for PCC rule removal only.
     text-only
 
 
@@ -3696,10 +4112,15 @@ Conditional-APN-Aggregate-Max-Bitrate ::= < AVP header: 2818 10415 > ;; correcte
 ; Section: 5.3.105
 ; Page: 173
 ; Versions: 18.2.0..19.1.0
-"When maximum bandwidth values are lower or equal to 2^32-1 bps, one of the APN-Aggregate-Max-Bitrate-UL AVP and APN-Aggregate-Max-Bitrate-DL AVP shall be present."
-"For maximum bandwidth values higher than 2^32 bps and when the Extended-BW-NR feature is supported, one of the Extended-APN-AMBR-UL AVP and Extended-APN-AMBR-DL AVP shall be present."
+> When maximum bandwidth values are lower or equal to 2^32-1 bps, one of the
+> APN-Aggregate-Max-Bitrate-UL AVP and APN-Aggregate-Max-Bitrate-DL AVP shall be
+> present.
+>
+> For maximum bandwidth values higher than 2^32 bps and when the Extended-BW-NR
+> feature is supported, one of the Extended-APN-AMBR-UL AVP and
+> Extended-APN-AMBR-DL AVP shall be present.
     members at-least-one APN-Aggregate-Max-Bitrate-UL APN-Aggregate-Max-Bitrate-DL Extended-APN-AMBR-UL Extended-APN-AMBR-DL
-"At least one of the RAT-Type and IP-CAN-Type shall be present."
+> At least one of the RAT-Type and IP-CAN-Type shall be present.
     members at-least-one RAT-Type IP-CAN-Type
 
 
@@ -3708,7 +4129,8 @@ Conditional-APN-Aggregate-Max-Bitrate ::= < AVP header: 2818 10415 > ;; correcte
 ; Section: 5.3.106
 ; Page: 174
 ; Versions: 18.2.0..19.1.0
-"The AVP shall be coded as per the RAN/NAS Cause in clause 8.103 of 3GPP TS 29.274 [22], starting with Octet 5."
+> The AVP shall be coded as per the RAN/NAS Cause in clause 8.103 of 3GPP TS
+> 29.274 [22], starting with Octet 5.
     encoding element TS29.274 8.103 "RAN/NAS Cause"
 
 
@@ -3717,7 +4139,9 @@ Conditional-APN-Aggregate-Max-Bitrate ::= < AVP header: 2818 10415 > ;; correcte
 ; Section: 5.3.107
 ; Page: 174
 ; Versions: 18.2.0..19.1.0
-"The Presence-Reporting-Area-Elements-List AVP (AVP code 2820) is of type Octetstring and is coded as specified in 3GPP TS 29.274 [22] in Presence Reporting Area Action IE, starting from octet 9."
+> The Presence-Reporting-Area-Elements-List AVP (AVP code 2820) is of type
+> Octetstring and is coded as specified in 3GPP TS 29.274 [22] in Presence
+> Reporting Area Action IE, starting from octet 9.
     encoding element TS29.274 8.108 "Presence Reporting Area Action"
 
 
@@ -3726,7 +4150,10 @@ Conditional-APN-Aggregate-Max-Bitrate ::= < AVP header: 2818 10415 > ;; correcte
 ; Section: 5.3.108
 ; Page: 174
 ; Versions: 18.2.0..19.1.0
-"The Presence Reporting Area Identifier, which is specified in 3GPP TS 29.274 [22] in the Presence Reporting Area Information IE in octets 5 to 7, shall contain the identifier of the Presence Reporting Area the UE is entering or leaving or the identifier of the Presence Reporting Area set if applicable."
+> The Presence Reporting Area Identifier, which is specified in 3GPP TS 29.274
+> [22] in the Presence Reporting Area Information IE in octets 5 to 7, shall
+> contain the identifier of the Presence Reporting Area the UE is entering or
+> leaving or the identifier of the Presence Reporting Area set if applicable.
     encoding element TS29.274 8.109 "PRA Identifier"
 
 
@@ -3748,7 +4175,8 @@ Presence-Reporting-Area-Information ::= < AVP header: 2822 10415 > ;; corrected:
 ; Section: 5.3.109
 ; Page: 174
 ; Versions: 18.2.0..19.1.0
-"For a core network pre-configured presence reporting area, the element list shall not be present."
+> For a core network pre-configured presence reporting area, the element list
+> shall not be present.
     text-only
 
 
@@ -3815,7 +4243,9 @@ Routing-Rule-Report ::= < AVP header: 2835 10415 > ;; corrected: (TS29.212.py#ve
 ; Section: 5.3.118
 ; Page: 176
 ; Versions: 18.2.0..19.1.0
-"Multiple instances of Routing-Rule-Report AVPs shall be used in the case it is required to report different Routing-Rule-Failure-Code values for different groups of rules within the same Diameter command."
+> Multiple instances of Routing-Rule-Report AVPs shall be used in the case it is
+> required to report different Routing-Rule-Failure-Code values for different
+> groups of rules within the same Diameter command.
     text-only
 
 
@@ -3873,8 +4303,13 @@ Conditional-Policy-Information ::= < AVP header: 2840 10415 > ;; corrected: (TS2
 ; Section: 5.3.128
 ; Page: 178
 ; Versions: 18.2.0..19.1.0
-"When maximum bandwidth values are lower or equal to 2^32-1 bps, one of the APN-Aggregate-Max-Bitrate-UL AVP and APN-Aggregate-Max-Bitrate-DL AVP shall be present."
-"For maximum bandwidth values higher than 2^32 bps and when the Extended-BW-NR feature is supported, one of the Extended-APN-AMBR-UL AVP and Extended-APN-AMBR-DL AVP shall be present."
+> When maximum bandwidth values are lower or equal to 2^32-1 bps, one of the
+> APN-Aggregate-Max-Bitrate-UL AVP and APN-Aggregate-Max-Bitrate-DL AVP shall be
+> present.
+>
+> For maximum bandwidth values higher than 2^32 bps and when the Extended-BW-NR
+> feature is supported, one of the Extended-APN-AMBR-UL AVP and
+> Extended-APN-AMBR-DL AVP shall be present.
     text-only
 
 
@@ -3883,7 +4318,10 @@ Conditional-Policy-Information ::= < AVP header: 2840 10415 > ;; corrected: (TS2
 ; Section: 5.3.129
 ; Page: 179
 ; Versions: 18.2.0..19.1.0
-"The TCP-Source-Port AVP (AVP Code 2843) is of type Unsigned32. When Untrusted WLAN over S2b access is supported as defined in Annex D.4, it contains the TCP source port number used for the IKEv2 tunnel in the case that a NAT and firewall are detected"
+> The TCP-Source-Port AVP (AVP Code 2843) is of type Unsigned32. When Untrusted
+> WLAN over S2b access is supported as defined in Annex D.4, it contains the TCP
+> source port number used for the IKEv2 tunnel in the case that a NAT and
+> firewall are detected
     range 0..65535
 
 
@@ -3919,7 +4357,7 @@ Default-Bearer-Indication ::= < Enumerated AVP header: 2844 10415 >
 ; Section: 5.3.132
 ; Page: 179
 ; Versions: 18.2.0..19.1.0
-"This is the default value when the AVP has not yet been provided."
+> This is the default value when the AVP has not yet been provided.
     text-only
 
 
@@ -3937,7 +4375,7 @@ Default-Bearer-Indication ::= < Enumerated AVP header: 2844 10415 >
 ; Section: 5.3.133
 ; Page: 180
 ; Versions: 18.2.0..19.1.0
-"This is the default value applicable if this AVP has not been supplied yet."
+> This is the default value applicable if this AVP has not been supplied yet.
     text-only
 
 
@@ -3946,7 +4384,7 @@ Default-Bearer-Indication ::= < Enumerated AVP header: 2844 10415 >
 ; Section: 5.3.138
 ; Page: 180
 ; Versions: 18.2.0..19.1.0
-"The value of this AVP shall be within range 0 to 1000."
+> The value of this AVP shall be within range 0 to 1000.
     text-only
 
 
@@ -3955,7 +4393,7 @@ Default-Bearer-Indication ::= < Enumerated AVP header: 2844 10415 >
 ; Section: 5.3.139
 ; Page: 181
 ; Versions: 18.2.0..19.1.0
-"The value of this AVP shall be within range 0 to 1000."
+> The value of this AVP shall be within range 0 to 1000.
     text-only
 
 
@@ -3964,7 +4402,8 @@ Default-Bearer-Indication ::= < Enumerated AVP header: 2844 10415 >
 ; Section: 5.3.140
 ; Page: 181
 ; Versions: 18.2.0..19.1.0
-"This value shall not be used if the IP-CAN Session Modification procedure is initiated for PCC rule removal only."
+> This value shall not be used if the IP-CAN Session Modification procedure is
+> initiated for PCC rule removal only.
     text-only
 
 
@@ -3985,7 +4424,9 @@ PCRF = 1
 ; Table: 5.4.0.1
 ; Page: 181
 ; Versions: 18.2.0..19.1.0
-"This AVP may only be included in a Charging-Rule-definition AVP if the SERVICE_IDENTIFIER_LEVEL reporting is being selected with the Reporting-Level AVP."
+> This AVP may only be included in a Charging-Rule-definition AVP if the
+> SERVICE_IDENTIFIER_LEVEL reporting is being selected with the Reporting-Level
+> AVP.
     text-only
 
 
@@ -3995,7 +4436,8 @@ PCRF = 1
 ; Table: 5.4.0.1
 ; Page: 181
 ; Versions: 18.2.0..19.1.0
-"The protocol definition in the DiameterURI shall be either omitted or supplied with value \"Diameter\"."
+> The protocol definition in the DiameterURI shall be either omitted or supplied
+> with value "Diameter".
     text-only
 
 
@@ -4005,7 +4447,9 @@ PCRF = 1
 ; Table: 5.4.0.1
 ; Page: 181
 ; Versions: 18.2.0..19.1.0
-"The encoding of the value within this Octet String type AVP shall be as defined in IETF RFC 3162 [15], clause 2.3. The \"Reserved\", \"Prefix-Length\" and \"Prefix\" fields shall be included in this order."
+> The encoding of the value within this Octet String type AVP shall be as
+> defined in IETF RFC 3162 [15], clause 2.3. The "Reserved", "Prefix-Length" and
+> "Prefix" fields shall be included in this order.
     encoding element RFC3162 2.3 "Framed-IPv6-Prefix"
 
 
@@ -4016,7 +4460,9 @@ PCRF = 1
 ; Table: 5.4.0.1
 ; Page: 181
 ; Versions: 18.2.0..19.1.0
-"Only the CC-Total-Octets, one of the CC-Input-Octets and CC-Output-Octets or CC-Time AVPs are re-used. Monitoring-Time AVP as defined in 5.3. 99 may be optionally added to the grouped AVP if UMCH feature is supported."
+> Only the CC-Total-Octets, one of the CC-Input-Octets and CC-Output-Octets or
+> CC-Time AVPs are re-used. Monitoring-Time AVP as defined in 5.3. 99 may be
+> optionally added to the grouped AVP if UMCH feature is supported.
     text-only
 
 
@@ -4027,7 +4473,9 @@ PCRF = 1
 ; Table: 5.4.0.1
 ; Page: 181
 ; Versions: 18.2.0..19.1.0
-"Only the CC-Total-Octets, one of the CC-Input-Octets and CC-Output-Octets, or CC-Time AVPs are re-used. Monitoring-Time AVP as defined in clause 5.3.99 may be optionally added to the grouped AVP if UMCH feature is supported."
+> Only the CC-Total-Octets, one of the CC-Input-Octets and CC-Output-Octets, or
+> CC-Time AVPs are re-used. Monitoring-Time AVP as defined in clause 5.3.99 may
+> be optionally added to the grouped AVP if UMCH feature is supported.
     text-only
 
 
@@ -4037,7 +4485,8 @@ PCRF = 1
 ; Table: 5.4.0.1
 ; Page: 181
 ; Versions: 18.2.0..19.1.0
-"When the User-Equipment-Info-Type is set to IMEISV(0), the value within the User-Equipment-Info-Value shall be a UTF-8 encoded decimal."
+> When the User-Equipment-Info-Type is set to IMEISV(0), the value within the
+> User-Equipment-Info-Value shall be a UTF-8 encoded decimal.
     text-only
 
 
@@ -4047,7 +4496,8 @@ PCRF = 1
 ; Table: 5.4.0.1
 ; Page: 181
 ; Versions: 18.2.0..19.1.0
-"When the User-Equipment-Info-IMEISV or the User-Equipment-Info-IMEI is used, it shall be a UTF-8 encoded decimal."
+> When the User-Equipment-Info-IMEISV or the User-Equipment-Info-IMEI is used,
+> it shall be a UTF-8 encoded decimal.
     text-only
 
 
@@ -4125,10 +4575,15 @@ User-Equipment-Info-Extension = 14 ; O
 ; Section: 5.4.1
 ; Page: 190
 ; Versions: 18.2.0..19.1.0
-"The following exceptions apply to the initial CCR/CCA command pair:"
-"If the CCR command contains the Supported-Features AVP, the PCRF shall include the Supported-Features AVP in the CCA command, with the 'M' bit cleared, indicating only the features that both the PCRF and PCEF support."
+> The following exceptions apply to the initial CCR/CCA command pair:
+>
+> If the CCR command contains the Supported-Features AVP, the PCRF shall include
+> the Supported-Features AVP in the CCA command, with the 'M' bit cleared,
+> indicating only the features that both the PCRF and PCEF support.
     present-if CC-Request-Type = INITIAL_REQUEST and request/Supported-Features and Result-Code = DIAMETER_SUCCESS
-"If the CCR command does not contain any Supported-Features AVP(s) and the PCRF supports Rel-7 Gx functionality, the CCA command shall not include the Supported-Features AVP."
+> If the CCR command does not contain any Supported-Features AVP(s) and the PCRF
+> supports Rel-7 Gx functionality, the CCA command shall not include the
+> Supported-Features AVP.
     text-only
 
 
@@ -4137,10 +4592,13 @@ User-Equipment-Info-Extension = 14 ; O
 ; Section: 5.4.2
 ; Page: 195
 ; Versions: 18.2.0..19.1.0
-"Action shall be keyword permit\""
-"Direction shall be keyword \"out\"."
-"No \"options\" shall be used."
-"The invert modifier \"!\" for addresses shall not be used."
+> Action shall be keyword permit"
+>
+> Direction shall be keyword "out".
+>
+> No "options" shall be used.
+>
+> The invert modifier "!" for addresses shall not be used.
     encoding ip-filter out
 
 
@@ -4150,10 +4608,17 @@ User-Equipment-Info-Extension = 14 ; O
 ; Section: 5.4.2
 ; Page: 195
 ; Versions: 18.2.0..19.1.0
-"Source IP address (possibly masked) or, to indicate that the value is not used for matching packets, the keyword \"any\"."
-"Source port is optional and, if present, shall be the decimal port number or port range."
-"Destination IP address (possibly masked) or, to indicate that the value is not used for matching packets, the keyword \"assigned\"."
-"Destination port is optional and, if present, shall be the decimal port number or port range."
+> Source IP address (possibly masked) or, to indicate that the value is not used
+> for matching packets, the keyword "any".
+>
+> Source port is optional and, if present, shall be the decimal port number or
+> port range.
+>
+> Destination IP address (possibly masked) or, to indicate that the value is not
+> used for matching packets, the keyword "assigned".
+>
+> Destination port is optional and, if present, shall be the decimal port number
+> or port range.
     encoding ip-filter out from any port-or-range to assigned port-or-range
 
 
@@ -4193,7 +4658,7 @@ DIAMETER_USER_UNKNOWN = 5030 ; 5.5.3 from RFC8506
 ; Section: 5.5.1
 ; Page: 196
 ; Versions: 18.2.0..19.1.0
-"The Vendor-ID AVP shall be set to 3GPP (10415)."
+> The Vendor-ID AVP shall be set to 3GPP (10415).
     requires Experimental-Result/Vendor-Id = 10415
 
 
@@ -4204,7 +4669,7 @@ DIAMETER_USER_UNKNOWN = 5030 ; 5.5.3 from RFC8506
 ; Section: 5.5.1
 ; Page: 196
 ; Versions: 18.2.0..19.1.0
-"The Vendor-ID AVP shall be set to 3GPP (10415)."
+> The Vendor-ID AVP shall be set to 3GPP (10415).
     requires Experimental-Result/Vendor-Id = 10415
 
 
@@ -4215,7 +4680,8 @@ DIAMETER_USER_UNKNOWN = 5030 ; 5.5.3 from RFC8506
 ; Section: 5.6.1
 ; Page: 198
 ; Versions: 18.2.0..19.1.0
-"The Gx application identifier shall be included in the Auth-Application-Id AVP."
+> The Gx application identifier shall be included in the Auth-Application-Id
+> AVP.
     range 16777238
 
 
@@ -4226,7 +4692,8 @@ DIAMETER_USER_UNKNOWN = 5030 ; 5.5.3 from RFC8506
 ; Section: 5.6.1
 ; Page: 198
 ; Versions: 18.2.0..19.1.0
-"The Gx application identifier shall be included in the Auth-Application-Id AVP."
+> The Gx application identifier shall be included in the Auth-Application-Id
+> AVP.
     range 16777238
 
 
@@ -4237,7 +4704,8 @@ DIAMETER_USER_UNKNOWN = 5030 ; 5.5.3 from RFC8506
 ; Section: 5.6.1
 ; Page: 198
 ; Versions: 18.2.0..19.1.0
-"The Gx application identifier shall be included in the Auth-Application-Id AVP."
+> The Gx application identifier shall be included in the Auth-Application-Id
+> AVP.
     range 16777238
 
 
@@ -4267,7 +4735,8 @@ QoS-Rule-Install ::= < AVP header: 1051 10415 > ;; corrected: (TS29.212.py#vendo
 ; Section: 5a.3.1
 ; Page: 203
 ; Versions: 18.2.0..19.1.0
-"The charging identifier value for a QoS rule shall be the same as that for the corresponding PCC rule."
+> The charging identifier value for a QoS rule shall be the same as that for the
+> corresponding PCC rule.
     text-only
 
 
@@ -4317,7 +4786,9 @@ QoS-Rule-Report ::= < AVP header: 1055 10415 > ;; corrected: (TS29.212.py#vendor
 ; Section: 5a.3.5
 ; Page: 204
 ; Versions: 18.2.0..19.1.0
-"If the RuleVersioning feature is supported, the Content-Version AVP(s) shall be included if it was included in the QoS-Rule-Definition AVP when the corresponding QoS rule was installed or modified."
+> If the RuleVersioning feature is supported, the Content-Version AVP(s) shall
+> be included if it was included in the QoS-Rule-Definition AVP when the
+> corresponding QoS rule was installed or modified.
     text-only
 
 
@@ -4327,7 +4798,8 @@ QoS-Rule-Report ::= < AVP header: 1055 10415 > ;; corrected: (TS29.212.py#vendor
 ; Section: 5a.3.5
 ; Page: 204
 ; Versions: 18.2.0..19.1.0
-"If the Content-Version AVP is included within a QoS-Rule-Report AVP, then only the one corresponding QoS-Rule-Name AVP shall be included."
+> If the Content-Version AVP is included within a QoS-Rule-Report AVP, then only
+> the one corresponding QoS-Rule-Name AVP shall be included.
     occurs 1 if Content-Version
 
 
@@ -4337,7 +4809,8 @@ QoS-Rule-Report ::= < AVP header: 1055 10415 > ;; corrected: (TS29.212.py#vendor
 ; Section: 5a.3.5
 ; Page: 204
 ; Versions: 18.2.0..19.1.0
-"If the Content-Version AVP is included within a QoS-Rule-Report AVP, then only the one corresponding QoS-Rule-Name AVP shall be included."
+> If the Content-Version AVP is included within a QoS-Rule-Report AVP, then only
+> the one corresponding QoS-Rule-Name AVP shall be included.
     absent-if Content-Version
 
 
@@ -4346,7 +4819,9 @@ QoS-Rule-Report ::= < AVP header: 1055 10415 > ;; corrected: (TS29.212.py#vendor
 ; Section: 5a.3.5
 ; Page: 204
 ; Versions: 18.2.0..19.1.0
-"Multiple instances of QoS-Rule-Report AVPs shall be used in the case it is required to report different PCC-Rule-Status or Rule-Failure-Code values for different rules within the same Diameter command."
+> Multiple instances of QoS-Rule-Report AVPs shall be used in the case it is
+> required to report different PCC-Rule-Status or Rule-Failure-Code values for
+> different rules within the same Diameter command.
     text-only
 
 
@@ -4364,7 +4839,8 @@ Session-Linking-Indicator ::= < Enumerated AVP header: 1064 10415 >
 ; Section: 5a.3.6
 ; Page: 205
 ; Versions: 18.2.0..19.1.0
-"The absence of this AVP in case 2b as defined in 3GPP TS 29.213 [8] shall indicate the value SESSION_LINKING_IMMEDIATE."
+> The absence of this AVP in case 2b as defined in 3GPP TS 29.213 [8] shall
+> indicate the value SESSION_LINKING_IMMEDIATE.
     text-only
 
 
@@ -4397,7 +4873,9 @@ User-Equipment-Info-Extension = 11 ; O
 ; Section: 5a.4.1
 ; Page: 211
 ; Versions: 18.2.0..19.1.0
-"If the CCR command does not contain any Supported-Features AVP(s) and the PCRF supports Rel-8 Gxx functionality, the PCRF shall not include the Supported-Features AVP in the CCA command."
+> If the CCR command does not contain any Supported-Features AVP(s) and the PCRF
+> supports Rel-8 Gxx functionality, the PCRF shall not include the
+> Supported-Features AVP in the CCA command.
     text-only
 
 
@@ -4417,7 +4895,8 @@ DIAMETER_BEARER_EVENT   = 4142
 ; Section: 5a.6.1
 ; Page: 213
 ; Versions: 18.2.0..19.1.0
-"The Gxx application identifier shall be included in the Auth-Application-Id AVP."
+> The Gxx application identifier shall be included in the Auth-Application-Id
+> AVP.
     range 16777266
 
 
@@ -4428,7 +4907,8 @@ DIAMETER_BEARER_EVENT   = 4142
 ; Section: 5a.6.1
 ; Page: 213
 ; Versions: 18.2.0..19.1.0
-"The Gxx application identifier shall be included in the Auth-Application-Id AVP."
+> The Gxx application identifier shall be included in the Auth-Application-Id
+> AVP.
     range 16777266
 
 
@@ -4439,7 +4919,8 @@ DIAMETER_BEARER_EVENT   = 4142
 ; Section: 5a.6.1
 ; Page: 213
 ; Versions: 18.2.0..19.1.0
-"The Gxx application identifier shall be included in the Auth-Application-Id AVP."
+> The Gxx application identifier shall be included in the Auth-Application-Id
+> AVP.
     range 16777266
 
 
@@ -4501,7 +4982,9 @@ ADC-Rule-Definition ::= < AVP header: 1094 10415 > ;; corrected: (TS29.212.py#ve
 ; Section: 5b.3.3
 ; Page: 217
 ; Versions: 18.2.0..19.1.0
-"Sponsor-Identity AVP and Application-Service-Provider-Identity AVP shall be included if the Reporting-Level AVP is set to the value SPONSORED_CONNECTIVITY_LEVEL for the service data flow."
+> Sponsor-Identity AVP and Application-Service-Provider-Identity AVP shall be
+> included if the Reporting-Level AVP is set to the value
+> SPONSORED_CONNECTIVITY_LEVEL for the service data flow.
     text-only
 
 
@@ -4511,7 +4994,9 @@ ADC-Rule-Definition ::= < AVP header: 1094 10415 > ;; corrected: (TS29.212.py#ve
 ; Section: 5b.3.3
 ; Page: 217
 ; Versions: 18.2.0..19.1.0
-"Sponsor-Identity AVP and Application-Service-Provider-Identity AVP shall be included if the Reporting-Level AVP is set to the value SPONSORED_CONNECTIVITY_LEVEL for the service data flow."
+> Sponsor-Identity AVP and Application-Service-Provider-Identity AVP shall be
+> included if the Reporting-Level AVP is set to the value
+> SPONSORED_CONNECTIVITY_LEVEL for the service data flow.
     text-only
 
 
@@ -4521,7 +5006,8 @@ ADC-Rule-Definition ::= < AVP header: 1094 10415 > ;; corrected: (TS29.212.py#ve
 ; Section: 5b.3.3
 ; Page: 217
 ; Versions: 18.2.0..19.1.0
-"Mute-Notification status shall not be changed during the lifetime of the ADC rules."
+> Mute-Notification status shall not be changed during the lifetime of the ADC
+> rules.
     text-only
 
 
@@ -4531,7 +5017,9 @@ ADC-Rule-Definition ::= < AVP header: 1094 10415 > ;; corrected: (TS29.212.py#ve
 ; Section: 5b.3.3
 ; Page: 217
 ; Versions: 18.2.0..19.1.0
-"If the traffic steering policies are identical in both downlink and uplink directions, the values of the Traffic-Steering-Policy-Identifier-UL AVP and the Traffic-Steering-Policy-Identifier-DL AVP shall be identical."
+> If the traffic steering policies are identical in both downlink and uplink
+> directions, the values of the Traffic-Steering-Policy-Identifier-UL AVP and
+> the Traffic-Steering-Policy-Identifier-DL AVP shall be identical.
     text-only
 
 
@@ -4553,7 +5041,9 @@ ADC-Rule-Report ::= < AVP header: 1097 10415 > ;; corrected: (TS29.212.py#vendor
 ; Section: 5b.3.6
 ; Page: 218
 ; Versions: 18.2.0..19.1.0
-"Multiple instances of ADC-Rule-Report AVPs shall be used in the case it is required to report different PCC-Rule-Status or Rule-Failure-Code values for different groups of rules within the same Diameter command."
+> Multiple instances of ADC-Rule-Report AVPs shall be used in the case it is
+> required to report different PCC-Rule-Status or Rule-Failure-Code values for
+> different groups of rules within the same Diameter command.
     text-only
 
 
@@ -4564,7 +5054,9 @@ ADC-Rule-Report ::= < AVP header: 1097 10415 > ;; corrected: (TS29.212.py#vendor
 ; Table: 5b.4.0.1
 ; Page: 218
 ; Versions: 18.2.0..19.1.0
-"Defines the QoS information (bandwidth limitation) for the applications, detected by the TDF and sent from the PCRF to the TDF. Only the Max-Requested-Bandwidth-UL and the Max-Requested-Bandwidth-DL are used."
+> Defines the QoS information (bandwidth limitation) for the applications,
+> detected by the TDF and sent from the PCRF to the TDF. Only the
+> Max-Requested-Bandwidth-UL and the Max-Requested-Bandwidth-DL are used.
     text-only
 
 
@@ -4575,7 +5067,8 @@ ADC-Rule-Report ::= < AVP header: 1097 10415 > ;; corrected: (TS29.212.py#vendor
 ; Table: 5b.4.0.1
 ; Page: 218
 ; Versions: 18.2.0..19.1.0
-"The first octet contains the DSCP code and the second octet contains the mask field set to 11111100."
+> The first octet contains the DSCP code and the second octet contains the mask
+> field set to 11111100.
     bits set 2 3 4 5 6 7
     bits clear 0 1
 
@@ -4588,7 +5081,10 @@ ADC-Rule-Report ::= < AVP header: 1097 10415 > ;; corrected: (TS29.212.py#vendor
 ; Table: 5b.4.0.1
 ; Page: 218
 ; Versions: 18.2.0..19.1.0
-"This parameter may be sent from the TDF to the PCRF within Application-Detection-Information AVP and contains the information from a single IP flow packet filter of an application, once detected, if deducible at TDF. In this case, only Flow-Description AVP and Flow-Direction AVPs are used."
+> This parameter may be sent from the TDF to the PCRF within
+> Application-Detection-Information AVP and contains the information from a
+> single IP flow packet filter of an application, once detected, if deducible at
+> TDF. In this case, only Flow-Description AVP and Flow-Direction AVPs are used.
     members only Flow-Description Flow-Direction
 
 
@@ -4600,7 +5096,9 @@ ADC-Rule-Report ::= < AVP header: 1097 10415 > ;; corrected: (TS29.212.py#vendor
 ; Table: 5b.4.0.1
 ; Page: 218
 ; Versions: 18.2.0..19.1.0
-"For the unsolicited case, the TDF may include the valid full Ipv6 address that is applicable to an IP flow or IP flows. The TDF shall set the \"Prefix Length\" to 128 and encode the Ipv6 address of the UE within the \"Prefix\" field."
+> For the unsolicited case, the TDF may include the valid full Ipv6 address that
+> is applicable to an IP flow or IP flows. The TDF shall set the "Prefix Length"
+> to 128 and encode the Ipv6 address of the UE within the "Prefix" field.
     encoding element TS29.212 5b.4.0 "Framed-IPv6-Prefix"
 
 
@@ -4612,7 +5110,9 @@ ADC-Rule-Report ::= < AVP header: 1097 10415 > ;; corrected: (TS29.212.py#vendor
 ; Table: 5b.4.0.1
 ; Page: 218
 ; Versions: 18.2.0..19.1.0
-"Indicates whether the usage monitoring instance applies to the TDF session or to one or more ADC rules. Only SESSION_LEVEL (0) referring to TDF session instead of IP-CAN session and ADC-Rule-Level (2) apply."
+> Indicates whether the usage monitoring instance applies to the TDF session or
+> to one or more ADC rules. Only SESSION_LEVEL (0) referring to TDF session
+> instead of IP-CAN session and ADC-Rule-Level (2) apply.
     exclude 1
 
 
@@ -4647,8 +5147,10 @@ User-Equipment-Info-Extension = 13 ; O
 ; Section: 5b.4.1
 ; Page: 228
 ; Versions: 18.2.0..19.1.0
-"The following exceptions apply to the initial TSR/TSA command pair:"
-"If the TSR command does not contain any Supported-Features AVP(s), the TSA command shall not include the Supported-Features AVP."
+> The following exceptions apply to the initial TSR/TSA command pair:
+>
+> If the TSR command does not contain any Supported-Features AVP(s), the TSA
+> command shall not include the Supported-Features AVP.
     absent-if not request/Supported-Features
 
 
@@ -4659,7 +5161,7 @@ User-Equipment-Info-Extension = 13 ; O
 ; Section: 5b.5.1
 ; Page: 229
 ; Versions: 18.2.0..19.1.0
-"The Vendor-ID AVP shall be set to 3GPP (10415)."
+> The Vendor-ID AVP shall be set to 3GPP (10415).
     requires Experimental-Result/Vendor-Id = 10415
 
 
@@ -4670,7 +5172,7 @@ User-Equipment-Info-Extension = 13 ; O
 ; Section: 5b.5.1
 ; Page: 229
 ; Versions: 18.2.0..19.1.0
-"The Vendor-ID AVP shall be set to 3GPP (10415)."
+> The Vendor-ID AVP shall be set to 3GPP (10415).
     requires Experimental-Result/Vendor-Id = 10415
 
 
@@ -4681,7 +5183,7 @@ User-Equipment-Info-Extension = 13 ; O
 ; Section: 5b.5.1
 ; Page: 229
 ; Versions: 18.2.0..19.1.0
-"The Vendor-ID AVP shall be set to 3GPP (10415)."
+> The Vendor-ID AVP shall be set to 3GPP (10415).
     requires Experimental-Result/Vendor-Id = 10415
 
 
@@ -4692,7 +5194,8 @@ User-Equipment-Info-Extension = 13 ; O
 ; Section: 5b.6.1
 ; Page: 230
 ; Versions: 18.2.0..19.1.0
-"The Sd application identifier shall be included in the Auth-Application-Id AVP for the reused commands."
+> The Sd application identifier shall be included in the Auth-Application-Id AVP
+> for the reused commands.
     range 16777303
 
 
@@ -4703,7 +5206,8 @@ User-Equipment-Info-Extension = 13 ; O
 ; Section: 5b.6.1
 ; Page: 230
 ; Versions: 18.2.0..19.1.0
-"The Sd application identifier shall be included in the Auth-Application-Id AVP for the reused commands."
+> The Sd application identifier shall be included in the Auth-Application-Id AVP
+> for the reused commands.
     range 16777303
 
 
@@ -4714,7 +5218,8 @@ User-Equipment-Info-Extension = 13 ; O
 ; Section: 5b.6.1
 ; Page: 230
 ; Versions: 18.2.0..19.1.0
-"The Sd application identifier shall be included in the Auth-Application-Id AVP for the reused commands."
+> The Sd application identifier shall be included in the Auth-Application-Id AVP
+> for the reused commands.
     range 16777303
 
 
@@ -4725,7 +5230,9 @@ User-Equipment-Info-Extension = 13 ; O
 ; Section: 5b.6.1
 ; Page: 230
 ; Versions: 18.2.0..19.1.0
-"The Sd application identifier shall be included in the Auth-Application-Id AVP within the Vendor-Specific-Application-Id grouped AVP contained in the TDF-Session-Request/Answer commands."
+> The Sd application identifier shall be included in the Auth-Application-Id AVP
+> within the Vendor-Specific-Application-Id grouped AVP contained in the
+> TDF-Session-Request/Answer commands.
     requires Vendor-Specific-Application-Id/Auth-Application-Id = 16777303
 
 
@@ -4736,7 +5243,9 @@ User-Equipment-Info-Extension = 13 ; O
 ; Section: 5b.6.1
 ; Page: 230
 ; Versions: 18.2.0..19.1.0
-"The Sd application identifier shall be included in the Auth-Application-Id AVP within the Vendor-Specific-Application-Id grouped AVP contained in the TDF-Session-Request/Answer commands."
+> The Sd application identifier shall be included in the Auth-Application-Id AVP
+> within the Vendor-Specific-Application-Id grouped AVP contained in the
+> TDF-Session-Request/Answer commands.
     requires Vendor-Specific-Application-Id/Auth-Application-Id = 16777303
 
 
@@ -4747,8 +5256,10 @@ User-Equipment-Info-Extension = 13 ; O
 ; Section: 5c.4.2
 ; Page: 238
 ; Versions: 18.2.0..19.1.0
-"The following exceptions apply to the initial TSR/TSA command pair:"
-"If the TSR command does not contain any Supported-Features AVP(s), the TSA command shall not include the Supported-Features AVP."
+> The following exceptions apply to the initial TSR/TSA command pair:
+>
+> If the TSR command does not contain any Supported-Features AVP(s), the TSA
+> command shall not include the Supported-Features AVP.
     absent-if request/Request-Type = 0 and not request/Supported-Features
 
 
@@ -4759,7 +5270,8 @@ User-Equipment-Info-Extension = 13 ; O
 ; Section: 5c.6.1
 ; Page: 240
 ; Versions: 18.2.0..19.1.0
-"The St application identifier shall be included in the Auth-Application-Id AVP for the reused commands."
+> The St application identifier shall be included in the Auth-Application-Id AVP
+> for the reused commands.
     range 16777349
 
 
@@ -4770,7 +5282,9 @@ User-Equipment-Info-Extension = 13 ; O
 ; Section: 5c.6.1
 ; Page: 240
 ; Versions: 18.2.0..19.1.0
-"The St application identifier shall be included in the Auth-Application-Id AVP within the Vendor-Specific-Application-Id grouped AVP contained in the TDF-Session-Request/Answer commands."
+> The St application identifier shall be included in the Auth-Application-Id AVP
+> within the Vendor-Specific-Application-Id grouped AVP contained in the
+> TDF-Session-Request/Answer commands.
     requires Vendor-Specific-Application-Id/Auth-Application-Id = 16777349
 
 
@@ -4781,7 +5295,9 @@ User-Equipment-Info-Extension = 13 ; O
 ; Section: 5c.6.1
 ; Page: 240
 ; Versions: 18.2.0..19.1.0
-"The St application identifier shall be included in the Auth-Application-Id AVP within the Vendor-Specific-Application-Id grouped AVP contained in the TDF-Session-Request/Answer commands."
+> The St application identifier shall be included in the Auth-Application-Id AVP
+> within the Vendor-Specific-Application-Id grouped AVP contained in the
+> TDF-Session-Request/Answer commands.
     requires Vendor-Specific-Application-Id/Auth-Application-Id = 16777349
 
 
@@ -4791,7 +5307,10 @@ User-Equipment-Info-Extension = 13 ; O
 ; Application-ID: 16777318
 ; Section: E.5.3.1
 ; Versions: 18.2.0..19.1.0
-"The HNB GW shall send a CC-Request with the CC-Request-Type AVP set to the value \"INITIAL_REQUEST\", The CCR command shall include the HNB Local IP address within the HeNB-Local-IP-Address AVP and the UDP source port number of IPSec tunnel within the UDP-Source-Port AVP if available."
+> The HNB GW shall send a CC-Request with the CC-Request-Type AVP set to the
+> value "INITIAL_REQUEST", The CCR command shall include the HNB Local IP
+> address within the HeNB-Local-IP-Address AVP and the UDP source port number of
+> IPSec tunnel within the UDP-Source-Port AVP if available.
     present-if CC-Request-Type = INITIAL_REQUEST
 
 
@@ -4801,9 +5320,17 @@ User-Equipment-Info-Extension = 13 ; O
 ; Application-ID: 16777318
 ; Section: E.5.3.2.1
 ; Versions: 18.2.0..19.1.0
-"When the RAB assignment requests to allocate new resources, the HNB GW shall include the requested QoS information which is derived from the RAB message within the QoS-Information AVP, and the QoS request identifier assigned by the HNB GW within CS-Service-QoS-Request-Identifier AVP in the CCR command."
+> When the RAB assignment requests to allocate new resources, the HNB GW shall
+> include the requested QoS information which is derived from the RAB message
+> within the QoS-Information AVP, and the QoS request identifier assigned by the
+> HNB GW within CS-Service-QoS-Request-Identifier AVP in the CCR command.
     text-only
-"When the RAB assignment requests to modify existing resources, the HNB GW shall set the CS-Service-QoS-Request-Operation AVP to \"MODIFICATION\", the HNB GW shall also include the requested QoS information which is derived from the RAB message within the QoS-Information AVP and the QoS request identifier assigned by the HNB GW within CS-Service-QoS-Request-Identifier AVP in the CCR command."
+> When the RAB assignment requests to modify existing resources, the HNB GW
+> shall set the CS-Service-QoS-Request-Operation AVP to "MODIFICATION", the HNB
+> GW shall also include the requested QoS information which is derived from the
+> RAB message within the QoS-Information AVP and the QoS request identifier
+> assigned by the HNB GW within CS-Service-QoS-Request-Identifier AVP in the CCR
+> command.
     present-if CS-Service-QoS-Request-Operation = MODIFICATION
 
 
@@ -4813,10 +5340,22 @@ User-Equipment-Info-Extension = 13 ; O
 ; Application-ID: 16777318
 ; Section: E.5.3.2.1
 ; Versions: 18.2.0..19.1.0
-"When the RAB assignment requests to allocate new resources, the HNB GW shall include the requested QoS information which is derived from the RAB message within the QoS-Information AVP, and the QoS request identifier assigned by the HNB GW within CS-Service-QoS-Request-Identifier AVP in the CCR command."
+> When the RAB assignment requests to allocate new resources, the HNB GW shall
+> include the requested QoS information which is derived from the RAB message
+> within the QoS-Information AVP, and the QoS request identifier assigned by the
+> HNB GW within CS-Service-QoS-Request-Identifier AVP in the CCR command.
     text-only
-"When the RAB assignment requests to modify existing resources, the HNB GW shall set the CS-Service-QoS-Request-Operation AVP to \"MODIFICATION\", the HNB GW shall also include the requested QoS information which is derived from the RAB message within the QoS-Information AVP and the QoS request identifier assigned by the HNB GW within CS-Service-QoS-Request-Identifier AVP in the CCR command."
-"When the RAB assignment requests to delete resources the HNB GW shall set the CS-Service-QoS-Request-Operation AVP to \"DELETION\", and shall also include the QoS request identifier assigned by the HNB GW within CS-Service-QoS-Request-Identifier AVP in the CCR command."
+> When the RAB assignment requests to modify existing resources, the HNB GW
+> shall set the CS-Service-QoS-Request-Operation AVP to "MODIFICATION", the HNB
+> GW shall also include the requested QoS information which is derived from the
+> RAB message within the QoS-Information AVP and the QoS request identifier
+> assigned by the HNB GW within CS-Service-QoS-Request-Identifier AVP in the CCR
+> command.
+>
+> When the RAB assignment requests to delete resources the HNB GW shall set the
+> CS-Service-QoS-Request-Operation AVP to "DELETION", and shall also include the
+> QoS request identifier assigned by the HNB GW within
+> CS-Service-QoS-Request-Identifier AVP in the CCR command.
     present-if CS-Service-QoS-Request-Operation in MODIFICATION, DELETION
 
 
@@ -4824,7 +5363,12 @@ User-Equipment-Info-Extension = 13 ; O
 ; AVP: CS-Service-Resource-Report
 ; Section: E.5.3.2.2
 ; Versions: 18.2.0..19.1.0
-"The PCRF shall include the CS-Service-Resource-Report AVP in the RAR command with the CS-Service-Resource-Result-Operation AVP set to the value \"DELETION\", the CS-Service-QoS-Request-Identifier AVP containing the QoS request identifier corresponding to the QoS rule reported by the BPCF and the CS-Service-Resource-Failure-Cause AVP indicating the reason why the resource is released."
+> The PCRF shall include the CS-Service-Resource-Report AVP in the RAR command
+> with the CS-Service-Resource-Result-Operation AVP set to the value "DELETION",
+> the CS-Service-QoS-Request-Identifier AVP containing the QoS request
+> identifier corresponding to the QoS rule reported by the BPCF and the
+> CS-Service-Resource-Failure-Cause AVP indicating the reason why the resource
+> is released.
     members at-least-one CS-Service-Resource-Result-Operation
     members at-least-one CS-Service-QoS-Request-Identifier
     members at-least-one CS-Service-Resource-Failure-Cause
@@ -4867,7 +5411,9 @@ CS-Service-Resource-Report ::= < AVP header: 2813 10415 > ;; corrected: (TS29.21
 ; Application-ID: 16777318
 ; Section: E.6.4.2
 ; Versions: 18.2.0..19.1.0
-"If the CCR command does not contain any Supported-Features AVP(s) and the PCRF supports Rel-11 S15 functionality, the CCA command shall not include the Supported-Features AVP."
+> If the CCR command does not contain any Supported-Features AVP(s) and the PCRF
+> supports Rel-11 S15 functionality, the CCA command shall not include the
+> Supported-Features AVP.
     text-only
 
 
@@ -4877,7 +5423,8 @@ CS-Service-Resource-Report ::= < AVP header: 2813 10415 > ;; corrected: (TS29.21
 ; Application-ID: 16777318
 ; Section: E.6.6.1
 ; Versions: 18.2.0..19.1.0
-"The S15 application identifier shall be included in the Auth-Application-Id AVP."
+> The S15 application identifier shall be included in the Auth-Application-Id
+> AVP.
     range 16777318
 
 
@@ -4887,7 +5434,8 @@ CS-Service-Resource-Report ::= < AVP header: 2813 10415 > ;; corrected: (TS29.21
 ; Application-ID: 16777318
 ; Section: E.6.6.1
 ; Versions: 18.2.0..19.1.0
-"The S15 application identifier shall be included in the Auth-Application-Id AVP."
+> The S15 application identifier shall be included in the Auth-Application-Id
+> AVP.
     range 16777318
 
 
@@ -4897,5 +5445,6 @@ CS-Service-Resource-Report ::= < AVP header: 2813 10415 > ;; corrected: (TS29.21
 ; Application-ID: 16777318
 ; Section: E.6.6.1
 ; Versions: 18.2.0..19.1.0
-"The S15 application identifier shall be included in the Auth-Application-Id AVP."
+> The S15 application identifier shall be included in the Auth-Application-Id
+> AVP.
     range 16777318

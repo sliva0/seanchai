@@ -10,7 +10,8 @@
 ; Section: 5.1.1
 ; Page: 10
 ; Versions: 6.8.0
-"The PDF sends the allocated token in the Authorization-Token AVP to the AF in the AA-Answer message."
+> The PDF sends the allocated token in the Authorization-Token AVP to the AF in
+> the AA-Answer message.
     text-only
 
 
@@ -19,7 +20,8 @@
 ; Section: 5.1.3
 ; Page: 10
 ; Versions: 6.8.0
-"The PDF shall reply with an AA-Answer and shall include the Access-Network-Charging-Identifier(s) available at this moment."
+> The PDF shall reply with an AA-Answer and shall include the
+> Access-Network-Charging-Identifier(s) available at this moment.
     text-only
 
 
@@ -28,7 +30,10 @@
 ; Section: 5.1.4
 ; Page: 10
 ; Versions: 6.8.0
-"The PDF shall acknowledge the session modification by issuing an AA-Answer back to the AF and shall include the Access-Network-Charging-Identifier(s) and may include the Access-Network-Charging-Address, if they are available at this moment and have not yet been supplied earlier to the AF."
+> The PDF shall acknowledge the session modification by issuing an AA-Answer
+> back to the AF and shall include the Access-Network-Charging-Identifier(s) and
+> may include the Access-Network-Charging-Address, if they are available at this
+> moment and have not yet been supplied earlier to the AF.
     text-only
 
 
@@ -37,8 +42,19 @@
 ; Section: 5.1.5
 ; Page: 11
 ; Versions: 6.8.0
-"If the AF has requested a notification at the loss of a bearer, and the PDF receives a notification that a PDP context is modified to the bandwidth of 0 kbit via the Go interface, the PDF shall send a Re-Auth_Request with the value for the Specific-Action AVP set to INDICATION_OF_LOSS_OF_BEARER and shall indicate the affected IP flows with the Flows AVP(s) if not all IP flows within an AF session are affected."
-"If the AF has requested a notification at the recovery of a bearer, and the PDF receives a notification that a PDP context is modified from the bandwidth of 0 kbit to a higher value via the Go interface, the PDF shall send a Re-Auth_Request with the value for the Specific-Action AVP set to INDICATION_OF_RECOVERY_OF_BEARER and shall indicate the affected IP flows with the Flows AVP(s) if not all IP flows within an AF session are affected."
+> If the AF has requested a notification at the loss of a bearer, and the PDF
+> receives a notification that a PDP context is modified to the bandwidth of 0
+> kbit via the Go interface, the PDF shall send a Re-Auth_Request with the value
+> for the Specific-Action AVP set to INDICATION_OF_LOSS_OF_BEARER and shall
+> indicate the affected IP flows with the Flows AVP(s) if not all IP flows
+> within an AF session are affected.
+>
+> If the AF has requested a notification at the recovery of a bearer, and the
+> PDF receives a notification that a PDP context is modified from the bandwidth
+> of 0 kbit to a higher value via the Go interface, the PDF shall send a
+> Re-Auth_Request with the value for the Specific-Action AVP set to
+> INDICATION_OF_RECOVERY_OF_BEARER and shall indicate the affected IP flows with
+> the Flows AVP(s) if not all IP flows within an AF session are affected.
     text-only
 
 
@@ -48,7 +64,13 @@
 ; Section: 5.1.7
 ; Page: 11
 ; Versions: 6.8.0
-"If the AF has requested a notification at the release of a bearer, and the PDF receives a notification that a PDP context is released via the Go interface, but not all IP flows within the corresponding AF session are affected by the PDP context release, the PDF shall send a Re-Auth_Request with the value for the Specific-Action AVP set to INDICATION_OF_RELEASE_OF_BEARER and shall indicate the affected IP flows with the Flows AVP(s) and the appropriate Abort-Cause AVP value."
+> If the AF has requested a notification at the release of a bearer, and the PDF
+> receives a notification that a PDP context is released via the Go interface,
+> but not all IP flows within the corresponding AF session are affected by the
+> PDP context release, the PDF shall send a Re-Auth_Request with the value for
+> the Specific-Action AVP set to INDICATION_OF_RELEASE_OF_BEARER and shall
+> indicate the affected IP flows with the Flows AVP(s) and the appropriate
+> Abort-Cause AVP value.
     text-only
 
 
@@ -58,7 +80,13 @@
 ; Section: 5.1.7
 ; Page: 11
 ; Versions: 6.8.0
-"If the AF has requested a notification at the release of a bearer, and the PDF receives a notification that a PDP context is released via the Go interface, but not all IP flows within the corresponding AF session are affected by the PDP context release, the PDF shall send a Re-Auth_Request with the value for the Specific-Action AVP set to INDICATION_OF_RELEASE_OF_BEARER and shall indicate the affected IP flows with the Flows AVP(s) and the appropriate Abort-Cause AVP value."
+> If the AF has requested a notification at the release of a bearer, and the PDF
+> receives a notification that a PDP context is released via the Go interface,
+> but not all IP flows within the corresponding AF session are affected by the
+> PDP context release, the PDF shall send a Re-Auth_Request with the value for
+> the Specific-Action AVP set to INDICATION_OF_RELEASE_OF_BEARER and shall
+> indicate the affected IP flows with the Flows AVP(s) and the appropriate
+> Abort-Cause AVP value.
     text-only
 
 
@@ -67,7 +95,8 @@
 ; Section: 5.2.1
 ; Page: 11
 ; Versions: 6.8.0
-"The AF shall include the corresponding Media-Component-Description AVP(s) into the message if the SDI is already available at the AF."
+> The AF shall include the corresponding Media-Component-Description AVP(s) into
+> the message if the SDI is already available at the AF.
     text-only
 
 
@@ -77,7 +106,10 @@
 ; Section: 5.2.2
 ; Page: 11
 ; Versions: 6.8.0
-"The PDF may contact the AF at the UE resource reservation by sending the Re-Auth-Request message with a request for the service information. The AF shall respond with the Re-Auth-Answer message containing the Media-Component-Description AVP(s)."
+> The PDF may contact the AF at the UE resource reservation by sending the
+> Re-Auth-Request message with a request for the service information. The AF
+> shall respond with the Re-Auth-Answer message containing the
+> Media-Component-Description AVP(s).
     present-if Result-Code in DIAMETER_SUCCESS,
         DIAMETER_LIMITED_SUCCESS and request/Specific-Action = SERVICE_INFORMATION_REQUEST
 
@@ -87,7 +119,12 @@
 ; Section: 5.3.1
 ; Page: 12
 ; Versions: 6.8.0
-"An uplink Flow-Description AVP shall be formed as follows: The destination address and port number shall be taken from the connection information parameter of the SDP sent by the P-CSCF in downlink direction, while the source IP address may be formed from the address present in the SDP received by the P-CSCF in uplink direction (taking into account only the 64 bit prefix of the IPv6 address), and the source port number shall be wildcarded."
+> An uplink Flow-Description AVP shall be formed as follows: The destination
+> address and port number shall be taken from the connection information
+> parameter of the SDP sent by the P-CSCF in downlink direction, while the
+> source IP address may be formed from the address present in the SDP received
+> by the P-CSCF in uplink direction (taking into account only the 64 bit prefix
+> of the IPv6 address), and the source port number shall be wildcarded.
     text-only
 
 
@@ -105,8 +142,11 @@
 ; Section: 6.1
 ; Page: 13
 ; Versions: 6.8.0
-"The Gq application is defined as an IETF vendor specific Diameter application with application ID 16777222, where the vendor is 3GPP."
-"Therefore the Gq application identifier shall be included in the Auth-Application-Id AVP."
+> The Gq application is defined as an IETF vendor specific Diameter application
+> with application ID 16777222, where the vendor is 3GPP.
+>
+> Therefore the Gq application identifier shall be included in the
+> Auth-Application-Id AVP.
     range 16777222
 
 
@@ -116,8 +156,11 @@
 ; Section: 6.1
 ; Page: 13
 ; Versions: 6.8.0
-"The Gq application is defined as an IETF vendor specific Diameter application with application ID 16777222, where the vendor is 3GPP."
-"Therefore the Gq application identifier shall be included in the Auth-Application-Id AVP."
+> The Gq application is defined as an IETF vendor specific Diameter application
+> with application ID 16777222, where the vendor is 3GPP.
+>
+> Therefore the Gq application identifier shall be included in the
+> Auth-Application-Id AVP.
     range 16777222
 
 
@@ -127,8 +170,11 @@
 ; Section: 6.1
 ; Page: 13
 ; Versions: 6.8.0
-"The Gq application is defined as an IETF vendor specific Diameter application with application ID 16777222, where the vendor is 3GPP."
-"Therefore the Gq application identifier shall be included in the Auth-Application-Id AVP."
+> The Gq application is defined as an IETF vendor specific Diameter application
+> with application ID 16777222, where the vendor is 3GPP.
+>
+> Therefore the Gq application identifier shall be included in the
+> Auth-Application-Id AVP.
     range 16777222
 
 
@@ -138,8 +184,11 @@
 ; Section: 6.1
 ; Page: 13
 ; Versions: 6.8.0
-"The Gq application is defined as an IETF vendor specific Diameter application with application ID 16777222, where the vendor is 3GPP."
-"Therefore the Gq application identifier shall be included in the Auth-Application-Id AVP."
+> The Gq application is defined as an IETF vendor specific Diameter application
+> with application ID 16777222, where the vendor is 3GPP.
+>
+> Therefore the Gq application identifier shall be included in the
+> Auth-Application-Id AVP.
     range 16777222
 
 
@@ -149,8 +198,11 @@
 ; Section: 6.1
 ; Page: 13
 ; Versions: 6.8.0
-"The Gq application is defined as an IETF vendor specific Diameter application with application ID 16777222, where the vendor is 3GPP."
-"Therefore the Gq application identifier shall be included in the Auth-Application-Id AVP."
+> The Gq application is defined as an IETF vendor specific Diameter application
+> with application ID 16777222, where the vendor is 3GPP.
+>
+> Therefore the Gq application identifier shall be included in the
+> Auth-Application-Id AVP.
     range 16777222
 
 
@@ -223,7 +275,9 @@
 ; Section: 6.3.3
 ; Page: 15
 ; Versions: 6.8.0
-"The values INDICATION_OF_LOSS_OF_BEARER, INDICATION_OF_RECOVERY_OF_BEARER and INDICATION_OF_RELEASE_OF_BEARER of the Specific-Action AVP shall not be combined with each other in an Re-Auth-Request."
+> The values INDICATION_OF_LOSS_OF_BEARER, INDICATION_OF_RECOVERY_OF_BEARER and
+> INDICATION_OF_RELEASE_OF_BEARER of the Specific-Action AVP shall not be
+> combined with each other in an Re-Auth-Request.
     occurs 0..1 if Specific-Action = INDICATION_OF_LOSS_OF_BEARER and Specific-Action in INDICATION_OF_RECOVERY_OF_BEARER,
         INDICATION_OF_RELEASE_OF_BEARER or Specific-Action = INDICATION_OF_RECOVERY_OF_BEARER and Specific-Action = INDICATION_OF_RELEASE_OF_BEARER
 
@@ -381,7 +435,9 @@ Abort-Cause ::= < Enumerated AVP header: 500 10415 >
 ; Section: 6.5.2
 ; Page: 18
 ; Versions: 6.8.0
-"The Access-Network-Charging-Address AVP (AVP code 501) is of type Address, and it indicates the IP Address of the network entity within the access network performing charging (e.g. the GGSN IP address)."
+> The Access-Network-Charging-Address AVP (AVP code 501) is of type Address, and
+> it indicates the IP Address of the network entity within the access network
+> performing charging (e.g. the GGSN IP address).
     encoding ip-address
 
 
@@ -399,7 +455,8 @@ Access-Network-Charging-Identifier ::= < AVP header: 502 10415 > ;; corrected: (
 ; Section: 6.5.7
 ; Page: 19
 ; Versions: 6.8.0
-"The Authorization-Token AVP (AVP code 506) is of type OctetString, and contains the Authorization Token defined in the RFC 3520 [9]."
+> The Authorization-Token AVP (AVP code 506) is of type OctetString, and
+> contains the Authorization Token defined in the RFC 3520 [9].
     text-only
 
 
@@ -408,16 +465,25 @@ Access-Network-Charging-Identifier ::= < AVP header: 502 10415 > ;; corrected: (
 ; Section: 6.5.8
 ; Page: 19
 ; Versions: 6.8.0
-"Only the Action \"permit\" shall be used."
-"No \"options\" shall be used."
-"The invert modifier \"!\" for addresses shall not be used."
-"The keyword \"assigned\" shall not be used."
+> Only the Action "permit" shall be used.
+>
+> No "options" shall be used.
+>
+> The invert modifier "!" for addresses shall not be used.
+>
+> The keyword "assigned" shall not be used.
     encoding ip-filter from any to any
-"The destination port(s) shall be supplied for the Rx and Gq interfaces. Similarly, for the Rx and Gq interfaces source ports shall be supplied if available. For the Gq interface, lists or ranges shall not be used for source and destination ports."
+> The destination port(s) shall be supplied for the Rx and Gq interfaces.
+> Similarly, for the Rx and Gq interfaces source ports shall be supplied if
+> available. For the Gq interface, lists or ranges shall not be used for source
+> and destination ports.
     text-only
-"For the Gq interface, the Flow description AVP shall be used to describe a single IP flow."
+> For the Gq interface, the Flow description AVP shall be used to describe a
+> single IP flow.
     text-only
-"If any of these restrictions is not observed by the AF, the server shall send an error response to the AF containing the Experimental-Result-Code AVP with value FILTER_RESTRICTIONS."
+> If any of these restrictions is not observed by the AF, the server shall send
+> an error response to the AF containing the Experimental-Result-Code AVP with
+> value FILTER_RESTRICTIONS.
     text-only
 
 
@@ -434,9 +500,13 @@ Flow-Grouping ::= < AVP header: 508 10415 > ;; corrected: (TS29.209.py#vendor-id
 ; Section: 6.5.9
 ; Page: 19
 ; Versions: 6.8.0
-"A Flow-Grouping AVP containing no Flows AVP shall not be supplied together with other Flow-Grouping AVP(s)."
+> A Flow-Grouping AVP containing no Flows AVP shall not be supplied together
+> with other Flow-Grouping AVP(s).
     text-only
-"If earlier service information has already been provided, flow grouping information in subsequent service information shall not restrict the flow grouping further for IP flows already described in the previous service information."
+> If earlier service information has already been provided, flow grouping
+> information in subsequent service information shall not restrict the flow
+> grouping further for IP flows already described in the previous service
+> information.
     text-only
 
 
@@ -446,7 +516,8 @@ Flow-Grouping ::= < AVP header: 508 10415 > ;; corrected: (TS29.209.py#vendor-id
 ; Section: 6.5.9
 ; Page: 19
 ; Versions: 6.8.0
-"A Flow-Grouping AVP containing no Flows AVP shall not be supplied together with other Flow-Grouping AVP(s)."
+> A Flow-Grouping AVP containing no Flows AVP shall not be supplied together
+> with other Flow-Grouping AVP(s).
     occurs 0..1 if not Flow-Grouping/Flows
 
 
@@ -456,7 +527,8 @@ Flow-Grouping ::= < AVP header: 508 10415 > ;; corrected: (TS29.209.py#vendor-id
 ; Section: 6.5.9
 ; Page: 19
 ; Versions: 6.8.0
-"A Flow-Grouping AVP containing no Flows AVP shall not be supplied together with other Flow-Grouping AVP(s)."
+> A Flow-Grouping AVP containing no Flows AVP shall not be supplied together
+> with other Flow-Grouping AVP(s).
     occurs 0..1 if not Flow-Grouping/Flows
 
 
@@ -495,7 +567,7 @@ Flow-Usage ::= < Enumerated AVP header: 512 10415 >
 ; Section: 6.5.13
 ; Page: 21
 ; Versions: 6.8.0
-"NO_INFORMATION is the default value."
+> NO_INFORMATION is the default value.
     default NO_INFORMATION
 
 
@@ -518,7 +590,9 @@ Specific-Action ::= < Enumerated AVP header: 513 10415 >
 ; Section: 6.5.14
 ; Page: 21
 ; Versions: 6.8.0
-"Within a RAR, this value shall be used when the server reports the access network charging identifier to the AF. The Access-Network-Charging-Identifier AVP shall be included within the request."
+> Within a RAR, this value shall be used when the server reports the access
+> network charging identifier to the AF. The Access-Network-Charging-Identifier
+> AVP shall be included within the request.
     present-if Specific-Action = CHARGING_CORRELATION_EXCHANGE
     requires Specific-Action = CHARGING_CORRELATION_EXCHANGE
 
@@ -529,7 +603,7 @@ Specific-Action ::= < Enumerated AVP header: 513 10415 >
 ; Section: 6.5.14
 ; Page: 21
 ; Versions: 6.8.0
-"This value is not used by the Gq Protocol."
+> This value is not used by the Gq Protocol.
     exclude 5
 
 
@@ -539,7 +613,7 @@ Specific-Action ::= < Enumerated AVP header: 513 10415 >
 ; Section: 6.5.14
 ; Page: 21
 ; Versions: 6.8.0
-"This value is not used by the Gq Protocol."
+> This value is not used by the Gq Protocol.
     exclude 5
 
 
@@ -564,7 +638,8 @@ Media-Component-Description ::= < AVP header: 517 10415 > ;; corrected: (TS29.20
 ; Section: 6.5.18
 ; Page: 22
 ; Versions: 6.8.0
-"Within one Diameter message, a single IP flow shall not be described by more than one Media-Component-Description AVP."
+> Within one Diameter message, a single IP flow shall not be described by more
+> than one Media-Component-Description AVP.
     text-only
 
 
@@ -609,7 +684,7 @@ SIP-Forking-Indication ::= < Enumerated AVP header: 523 10415 >
 ; Section: 6.5.24
 ; Page: 24
 ; Versions: 6.8.0
-"This is the default value applicable if the AVP is omitted."
+> This is the default value applicable if the AVP is omitted.
     default SINGLE_DIALOGUE
 
 
@@ -617,9 +692,16 @@ SIP-Forking-Indication ::= < Enumerated AVP header: 523 10415 >
 ; AVP: SIP-Forking-Indication
 ; Section: A.1.1
 ; Versions: 6.8.0
-"For this, and any subsequent provisional response, the P-CSCF shall use an AA request within the existing Diameter session containing the SIP-Forking-Indication AVP with value SEVERAL_DIALOGUES and include the service information derived from the latest provisional response."
+> For this, and any subsequent provisional response, the P-CSCF shall use an AA
+> request within the existing Diameter session containing the
+> SIP-Forking-Indication AVP with value SEVERAL_DIALOGUES and include the
+> service information derived from the latest provisional response.
     text-only
-"The P-CSCF shall also provision the service information derived from any subsequent SDP offer-answer exchange within an early dialogue (e.g. in PRACK and OK(PRACK), or UPDATE and OK(UPDATE) ) using an AA request within the existing Diameter session containing the SIP-Forking-Indication AVP with value SEVERAL_DIALOGUES and the derived service information."
+> The P-CSCF shall also provision the service information derived from any
+> subsequent SDP offer-answer exchange within an early dialogue (e.g. in PRACK
+> and OK(PRACK), or UPDATE and OK(UPDATE) ) using an AA request within the
+> existing Diameter session containing the SIP-Forking-Indication AVP with value
+> SEVERAL_DIALOGUES and the derived service information.
     text-only
 
 
@@ -627,7 +709,11 @@ SIP-Forking-Indication ::= < Enumerated AVP header: 523 10415 >
 ; AVP: SIP-Forking-Indication
 ; Section: A.1.2
 ; Versions: 6.8.0
-"When receiving the first final SIP response, the P-CSCF shall send an AA request without the SIP-Forking-Indication AVP and include the service information derived from the SDP corresponding to the dialogue of the final response."
+> When receiving the first final SIP response, the P-CSCF shall send an AA
+> request without the SIP-Forking-Indication AVP and include the service
+> information derived from the SDP corresponding to the dialogue of the final
+> response.
     text-only
-"The P-CSCF shall provision the full service information including the applicable Flow-Description AVP(s) and Flow-Status AVP(s)."
+> The P-CSCF shall provision the full service information including the
+> applicable Flow-Description AVP(s) and Flow-Status AVP(s).
     text-only

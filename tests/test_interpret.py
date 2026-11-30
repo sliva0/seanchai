@@ -41,11 +41,12 @@ _EVERY_RULE = _dad(
     "; Table: 5.2.2.2.1/1",
     "; Page: 43",
     "; Versions: 19.0.0..19.6.0",
-    '"It shall be present only if the \\"X\\" bit is set."',
+    '> It shall be present only if the "X" bit is set.',
     '    requires DSR-Flags bit "PDN subscription contexts Withdrawal" or'
     " DSR-Flags bit 6",
-    '"First." ;; two sentences, one reading',
-    '"Second."',
+    "> First. ;; two sentences, one reading",
+    ">",
+    "> Second.",
     "    exclude 0, -1",
     "    range -1..*",
     "    range *..255",
@@ -74,7 +75,7 @@ _EVERY_RULE = _dad(
     "    members at-least-one SCEF-Reference-ID SCEF-Reference-ID-Ext",
     "    members only IMEI",
     '    values 1, 2 if Monitoring-Type = UE_REACHABILITY or Flags bit "A b"',
-    '"Third."',
+    "> Third.",
     "    text-only",
     "",
     "",
@@ -83,7 +84,7 @@ _EVERY_RULE = _dad(
     "; Within: APN-Configuration",
     "; Section: 7.3.35",
     "; Versions: 19.0.0",
-    '"Unique."',
+    "> Unique.",
     "    unique",
     "",
     "",
@@ -93,7 +94,7 @@ _EVERY_RULE = _dad(
     "; Request-Section: 8.2.2.3",
     "; Section: 8.1.2.2.2.1",
     "; Versions: 19.0.0",
-    '"As the request asked."',
+    "> As the request asked.",
     "    present-if request/Server-Assignment-Type = REGISTRATION",
     "    absent-if request/Emergency-Services bit Emergency-Indication",
     "    requires request/QoS-Capability or Result-Code = request/Result-Code",
@@ -107,7 +108,7 @@ _EVERY_RULE = _dad(
     "; Command: Diameter-EAP-Request",
     "; Section: 5.2.4",
     "; Versions: 19.0.0",
-    '"Shall not include the Auth-Session-State AVP."',
+    "> Shall not include the Auth-Session-State AVP.",
     "    absent",
     "",
     "",
@@ -116,7 +117,7 @@ _EVERY_RULE = _dad(
     "; Command: Diameter-EAP-Request",
     "; Section: 5.2.4",
     "; Versions: 19.0.0",
-    '"Shall include the EAP-Payload AVP."',
+    "> Shall include the EAP-Payload AVP.",
     "    present",
 )
 
@@ -245,7 +246,7 @@ def test_a_condition_names_every_value_a_table_holds():
     # (TS 29.212's "H(E)NB_LOCAL_IP_ADDRESS_CHANGE"), its `and` and `or`
     # inside the quotes no join.
     text = _block(
-        '"Q."',
+        "> Q.",
         "    present-if Event-Trigger = 3GPP_PS_DATA_OFF_CHANGE"
         ' or Event-Trigger = "16" and Kind = 2G-AND-3G'
         ' or Event-Trigger = "H(E)NB_LOCAL_IP_ADDRESS_CHANGE"'
@@ -278,7 +279,7 @@ def test_a_grouped_avps_block_may_name_the_application_it_holds_in():
     # the SWm application" in a clause of its own: Application-ID follows
     # the Within it narrows.
     text = _block(
-        '"Q."',
+        "> Q.",
         "    values 1 if Vendor-Id = 10415",
         scope=("; Within: Supported-Features", "; Application-ID: 16777264"),
     )
@@ -293,7 +294,7 @@ def test_a_block_may_hold_in_every_answer():
     # RFC 6733 section 6.2: "If the Session-Id is present in the request, it
     # MUST be included in the answer", of every answer of any application.
     text = _block(
-        '"Q."',
+        "> Q.",
         "    present-if request/Session-Id",
         "    equals request/Session-Id",
         scope=("; Messages: answers",),
@@ -311,7 +312,7 @@ def test_a_block_may_hold_in_every_answer():
         with pytest.raises(parser.DadParseError, match=fact):
             parser.parse(
                 _block(
-                    '"Q."',
+                    "> Q.",
                     "    present-if request/Session-Id",
                     scope=scope,
                 )
@@ -322,120 +323,120 @@ def test_a_block_may_hold_in_every_answer():
     ("text", "lineno", "fact"),
     [
         pytest.param(
-            _block('"Q."', "    length 3 bytes"), 11, "unknown unit", id="unit"
+            _block("> Q.", "    length 3 bytes"), 11, "unknown unit", id="unit"
         ),
         pytest.param(
-            _block('"Q."', "    encoding tbcd"), 11, "unknown codec", id="codec"
+            _block("> Q.", "    encoding tbcd"), 11, "unknown codec", id="codec"
         ),
         pytest.param(
-            _block('"Q."', "    length 5..3 octets"), 11, "inverted", id="inverted"
+            _block("> Q.", "    length 5..3 octets"), 11, "inverted", id="inverted"
         ),
         pytest.param(
-            _block('"Q."', "    encoding plmn-id TS29.002"),
+            _block("> Q.", "    encoding plmn-id TS29.002"),
             11,
             "takes no document",
             id="codec-document",
         ),
         pytest.param(
-            _block('"Q."', "    encoding ip-filter from any assigned ports"),
+            _block("> Q.", "    encoding ip-filter from any assigned ports"),
             11,
             "restrict something",
             id="ip-filter-nothing",
         ),
         pytest.param(
-            _block('"Q."', "    encoding ip-filter sideways"),
+            _block("> Q.", "    encoding ip-filter sideways"),
             11,
             "restrictions are a direction",
             id="ip-filter-direction",
         ),
         pytest.param(
-            _block('"Q."', "    encoding element"),
+            _block("> Q.", "    encoding element"),
             11,
             "names the document",
             id="element-document",
         ),
         pytest.param(
-            _block('"Q."', "    requires X = 1 bit 2"),
+            _block("> Q.", "    requires X = 1 bit 2"),
             11,
             "malformed condition",
             id="value-and-bit",
         ),
         pytest.param(
-            _block('"Q."', "    must-have X"), 11, "malformed rule", id="kind"
+            _block("> Q.", "    must-have X"), 11, "malformed rule", id="kind"
         ),
         pytest.param(
-            _block('"Q."', "    bits exactly-one 1 2"),
+            _block("> Q.", "    bits exactly-one 1 2"),
             11,
             "unknown relation",
             id="bits-relation",
         ),
         pytest.param(
-            _block('"Q."', "    bits at-most-one 2 2"),
+            _block("> Q.", "    bits at-most-one 2 2"),
             11,
             "names a bit twice",
             id="bits-twice",
         ),
         pytest.param(
-            _block('"Q."', "    bits at-least-one 2"),
+            _block("> Q.", "    bits at-least-one 2"),
             11,
             "names two bits or more",
             id="bits-one",
         ),
         pytest.param(
-            _block('"Q."', "    members set A B"),
+            _block("> Q.", "    members set A B"),
             11,
             "unknown relation",
             id="members-relation",
         ),
         pytest.param(
-            _block('"Q."', "    members only A A"),
+            _block("> Q.", "    members only A A"),
             11,
             "names a member twice",
             id="members-twice",
         ),
         pytest.param(
-            _block('"Q."', "    values 1 if"), 11, "malformed rule", id="values-bare"
+            _block("> Q.", "    values 1 if"), 11, "malformed rule", id="values-bare"
         ),
         pytest.param(
-            _block('"Q."', "    values 1, 1 if Mode = 2"),
+            _block("> Q.", "    values 1, 1 if Mode = 2"),
             11,
             "names a value twice",
             id="values-twice",
         ),
         pytest.param(
-            _block('"Q."', "    unique"),
+            _block("> Q.", "    unique"),
             6,
             "unique holds among the grouped AVPs Within names",
             id="unique-unscoped",
         ),
-        pytest.param(_block('"Q."', "length 3 octets"), 11, "indented", id="flush"),
+        pytest.param(_block("> Q.", "length 3 octets"), 11, "indented", id="flush"),
         pytest.param(
-            _block('"Q."', "    text-only", "    range 1"),
+            _block("> Q.", "    text-only", "    range 1"),
             6,
             "text-only is a reading's only rule",
             id="text-only-alone",
         ),
         pytest.param(
-            _block("    range 1", '"Q."'), 6, "opens with the quote", id="rule-first"
+            _block("    range 1", "> Q."), 6, "opens with the quote", id="rule-first"
         ),
         pytest.param(
-            _block('"Q."', "    range 1", '"R."'), 6, "followed by", id="quote-last"
+            _block("> Q.", "    range 1", "> R."), 6, "followed by", id="quote-last"
         ),
         pytest.param(
-            _block('"Q."', "    range 1", scope=("; Application-ID: 1",)),
+            _block("> Q.", "    range 1", scope=("; Application-ID: 1",)),
             6,
             "Application-ID",
             id="application-without-command",
         ),
         pytest.param(
-            _block('"Q."', "    range 1", scope=("; Command-Section: 6.1.1",)),
+            _block("> Q.", "    range 1", scope=("; Command-Section: 6.1.1",)),
             6,
             "Command-Section",
             id="command-section-without-command",
         ),
         pytest.param(
             _block(
-                '"Q."',
+                "> Q.",
                 "    range 1",
                 scope=("; Command: Example-Request", "; Within: Example-Group"),
             ),
@@ -445,7 +446,7 @@ def test_a_block_may_hold_in_every_answer():
         ),
         pytest.param(
             _block(
-                '"Q."',
+                "> Q.",
                 "    range 1",
                 scope=("; Command: Example-Answer", "; Request-Section: 6.1.1"),
             ),
@@ -455,7 +456,7 @@ def test_a_block_may_hold_in_every_answer():
         ),
         pytest.param(
             _block(
-                '"Q."',
+                "> Q.",
                 "    requires request/Example-Flags",
                 scope=("; Within: Example-Group",),
             ),
@@ -464,25 +465,82 @@ def test_a_block_may_hold_in_every_answer():
             id="request-within",
         ),
         pytest.param(
-            _block('"Q."', "    requires Example = Other/Flags"),
+            _block("> Q.", "    requires Example = Other/Flags"),
             11,
             "malformed condition",
             id="value-from-unrooted",
         ),
         pytest.param(
-            _block('"Q."', "    equals"), 11, "malformed rule", id="equals-bare"
+            _block("> Q.", "    equals"), 11, "malformed rule", id="equals-bare"
         ),
         pytest.param(
-            _block('"Q."', "    requires A and"),
+            _block("> Q.", "    requires A and"),
             11,
             "malformed condition",
             id="and-bare",
         ),
         pytest.param(
-            _block('"Q."', "    requires not not A"),
+            _block("> Q.", "    requires not not A"),
             11,
             "malformed condition",
             id="not-twice",
+        ),
+        pytest.param(
+            _block('"Q."', "    range 1"), 10, "not in double quotes", id="old-quote"
+        ),
+        pytest.param(
+            _block(">Q.", "    range 1"), 10, "one space after the '>'", id="no-space"
+        ),
+        pytest.param(
+            _block(">  Q.", "    range 1"),
+            10,
+            "one space after the '>'",
+            id="two-spaces",
+        ),
+        pytest.param(
+            _block("> Q.  R.", "    range 1"),
+            10,
+            "whitespace collapsed",
+            id="double-space",
+        ),
+        pytest.param(
+            _block("> Q.\tR.", "    range 1"), 10, "whitespace collapsed", id="tab"
+        ),
+        pytest.param(
+            _block("> Q.", "> ", "    range 1"), 11, "trailing whitespace", id="empty"
+        ),
+        pytest.param(
+            _block(">", "> Q.", "    range 1"),
+            10,
+            "no quote is before it",
+            id="break-first",
+        ),
+        pytest.param(
+            _block("> Q.", ">", "    range 1"),
+            11,
+            "no quote follows it",
+            id="break-before-rule",
+        ),
+        pytest.param(
+            _block("> Q.", ">", ">", "> R.", "    range 1"),
+            11,
+            "no quote follows it",
+            id="break-twice",
+        ),
+        pytest.param(
+            _block("> Q.", "    range 1", ">", "> R.", "    range 2"),
+            12,
+            "no quote is before it",
+            id="break-after-rule",
+        ),
+        pytest.param(
+            _block("> Q.", "    range 1", "> R."), 6, "followed by", id="break-last"
+        ),
+        pytest.param(
+            _block("> Q.", "        1, 2", "    range 1"),
+            11,
+            "a continued line follows no rule",
+            id="quote-continued",
         ),
     ],
 )
@@ -492,6 +550,92 @@ def test_a_malformed_block_is_refused_at_its_line(text, lineno, fact):
 
     assert error.value.lineno == lineno
     assert fact in str(error.value)
+
+
+# A word no line holds with another: 79 characters, the `> ` counted past 80.
+_LONG_WORD = "https://example.com/" + "a" * 59
+# The canonical spelling: each line filled to 80 columns at a space, a
+# hyphenated word moved whole, the long word alone, `"` and `\` literal, a
+# line beginning with `>` the quote's own, a bare `>` between two quotes.
+_WRAPPED = _block(
+    '> The "Example" AVP holds a \\ and its value shall be present when',
+    "> Non-IP-PDN-Type-Indicator is set; see",
+    f"> {_LONG_WORD}",
+    "> for the value, which the sender sets as its clause says, and which is always:",
+    "> > 5.",
+    ">",
+    "> A second quote.",
+    "    range 6..*",
+    "> A second reading.",
+    "    text-only",
+)
+_FIRST = (
+    'The "Example" AVP holds a \\ and its value shall be present when'
+    f" Non-IP-PDN-Type-Indicator is set; see {_LONG_WORD} for the value, which"
+    " the sender sets as its clause says, and which is always: > 5."
+)
+
+
+def test_a_quote_is_wrapped_at_spaces_to_80_columns():
+    spec, comments = parser.parse_with_comments(_WRAPPED)
+
+    (block,) = spec.sections
+    assert isinstance(block, ast.InterpretedConstraints)
+    first, second = block.readings
+    assert first.quotes == (_FIRST, "A second quote.")
+    assert second.quotes == ("A second reading.",)
+    assert formatter.format_spec(spec, comments) == _WRAPPED
+    assert all(
+        len(line) <= 80 for line in _WRAPPED.splitlines() if line != f"> {_LONG_WORD}"
+    )
+
+
+def test_a_quote_reads_the_same_however_it_is_wrapped():
+    # One long line, as an older file or a hand edit writes it, and lines
+    # broken anywhere a space is: the same quote, which the formatter wraps.
+    for lines in (
+        (f"> {_FIRST}",),
+        tuple(f"> {word}" for word in _FIRST.split(" ")),
+    ):
+        text = _block(
+            *lines,
+            ">",
+            "> A second quote.",
+            "    range 6..*",
+            "> A second reading.",
+            "    text-only",
+        )
+        spec, comments = parser.parse_with_comments(text)
+        assert spec == parser.parse(_WRAPPED)
+        assert formatter.format_spec(spec, comments) == _WRAPPED
+
+
+def test_a_quote_is_at_its_first_line_and_a_break_is_the_quote_before_it():
+    # A comment beside a bare `>` is the quote's before it, which keeps each
+    # quote at its own first line.
+    text = (
+        _INTERPRETS
+        + "\n\n"
+        + _written(
+            "> First line", "> goes on.", "> ;; between", "> Second.", "    text-only"
+        )
+    )
+    tree, lines = parser.parse_interpretations(text)
+    assert tree.sections[0].readings[0].quotes == ("First line goes on.", "Second.")
+    assert (lines[("sections", 0, "body", 0)], lines[("sections", 0, "body", 1)]) == (
+        9,
+        12,
+    )
+    tree, comments = parser.parse_interpretations_with_comments(text)
+    assert comments.trailing == {("sections", 0, "body", 0): ["between"]}
+    assert formatter.format_interpretations(tree, comments) == (
+        _INTERPRETS
+        + "\n\n"
+        + _written(
+            "> First line goes on. ;; between", ">", "> Second.", "    text-only"
+        )
+        + "\n"
+    )
 
 
 # --- the interpretations file ----------------------------------------------
@@ -517,7 +661,7 @@ def _written(
             *scope,
             f"; Section: {section}",
             *(() if versions is None else (f"; Versions: {versions}",)),
-            *(body or ('"It is a number."', "    encoding e164-tbcd")),
+            *(body or ("> It is a number.", "    encoding e164-tbcd")),
         )
     )
 
@@ -539,7 +683,7 @@ _FILE = (
     "; Section: 6.1.1\n"
     "; Table: 6.1.1/1\n"
     "; Versions: 19.0.0 ;; widened by hand\n"
-    '"Only with the flag."\n'
+    "> Only with the flag.\n"
     "    requires Example-Flags bit 0\n"
     "\n"
     "\n"
@@ -549,7 +693,7 @@ _FILE = (
     "; AVP: Example-Number\n"
     "; Section: 6.3.2\n"
     "; Versions: 18.0.0..19.0.0\n"
-    '"It is a number."\n'
+    "> It is a number.\n"
     "    encoding e164-tbcd\n"
 )
 
@@ -622,7 +766,7 @@ def test_an_interpretations_file_reads_and_writes_back():
             id="clause-order",
         ),
         pytest.param(
-            _dadx(_written('"Q."')),
+            _dadx(_written("> Q.")),
             4,
             "at least 2 items",
             id="nothing-read",
@@ -782,14 +926,14 @@ def test_an_interpretation_stands_beside_the_clause_it_reads():
     declared = [
         _interpret(path=Path("TS29.999.dadx")),
         _interpret(
-            '"Only with the flag."',
+            "> Only with the flag.",
             "    requires Example-Flags bit 0",
             id="example-flags-in-request",
             scope=("; Command: Example-Request",),
             section="6.1.1",
         ),
         _interpret(
-            '"Never zero."',
+            "> Never zero.",
             "    text-only",
             id="example-number-in-group",
             scope=("; Within: Example-Group",),
@@ -825,7 +969,7 @@ def test_an_interpretation_stands_beside_the_clause_it_reads():
             id="avp",
         ),
         pytest.param(
-            [_interpret('"Q."', "    requires Example-Missing")],
+            [_interpret("> Q.", "    requires Example-Missing")],
             "the file holds no AVP 'Example-Missing'",
             id="condition",
         ),
@@ -870,7 +1014,7 @@ _TWICE = _RAW + "\n".join(
 
 def test_an_interpretation_chooses_a_print_of_its_command_by_its_clause():
     chosen = _interpret(
-        '"Only with the flag."',
+        "> Only with the flag.",
         "    requires Example-Flags bit 0",
         id="example-number-in-first",
         scope=("; Command: Example-Request", "; Command-Section: 6.1.1"),
@@ -947,7 +1091,7 @@ def test_an_interpretation_names_a_print_by_its_scopes_application():
         "Example-Flags 2 6.3.4 Unsigned32 V",
     )
     chosen = _interpret(
-        '"Only when the request asks."',
+        "> Only when the request asks.",
         "    requires request/Example-Flags bit 0",
         scope=("; Command: Example-Answer", "; Application-ID: 99"),
     )
@@ -974,8 +1118,9 @@ def test_an_interpretation_names_a_print_by_its_scopes_application():
 def test_a_quote_is_held_to_its_clause_and_its_page_read_from_the_copy():
     declared = [
         _interpret(
-            '"It is  a\u00a0number."',
-            '"Encoded as TBCD."',
+            "> It is a number.",
+            ">",
+            "> Encoded as TBCD.",
             "    encoding e164-tbcd",
             path=Path("TS29.999.dadx"),
         )
@@ -987,7 +1132,7 @@ def test_a_quote_is_held_to_its_clause_and_its_page_read_from_the_copy():
     interpretations.check_quotes(declared, clauses)
     with pytest.raises(
         CorrectionError,
-        match=r"^TS29\.999\.dadx:10: example-number-layout: clause 6\.3\.2 does not"
+        match=r"^TS29\.999\.dadx:11: example-number-layout: clause 6\.3\.2 does not"
         r" print 'Encoded as TBCD\.'$",
     ):
         interpretations.check_quotes(declared, {"6.3.2": ["It is a number."]})
@@ -1010,7 +1155,7 @@ def test_an_in_list_reads_and_wraps_at_its_commas():
         "    absent-if Example-Result/Example-Code in DIAMETER_ERROR_ONE,"
         ' DIAMETER_ERROR_TWO, 3GPP_X, "16", 5000..5999 or not Example-Kind in 1, 2'
     )
-    text = _dadx(_written('"Q."', rule))
+    text = _dadx(_written("> Q.", rule))
     tree, _ = interpretations.parse(text)
     (_, read) = tree.sections[0].body
     assert isinstance(read, ast.PredicateRule)
@@ -1042,7 +1187,7 @@ def test_an_in_list_reads_and_wraps_at_its_commas():
     ):
         with pytest.raises(parser.DadParseError, match=fact):
             interpretations.parse(
-                _dadx(_written('"Q."', f"    requires Foo in {listed}"))
+                _dadx(_written("> Q.", f"    requires Foo in {listed}"))
             )
 
 
@@ -1055,12 +1200,13 @@ def test_a_quote_may_be_what_a_clause_above_prints_for_its_subclauses():
         "10.1": ["Example-Number |0 |"],
     }
     table = _interpret(
-        '"0 The AVP MUST NOT be present in the message."',
-        '"Example-Number |0 |"',
+        "> 0 The AVP MUST NOT be present in the message.",
+        ">",
+        "> Example-Number |0 |",
         "    text-only",
         section="10.1",
     )
-    above = _interpret('"Example-Number |0 |"', "    text-only", section="10")
+    above = _interpret("> Example-Number |0 |", "    text-only", section="10")
 
     interpretations.check_quotes([table], clauses)
     with pytest.raises(CorrectionError, match="clause 10 does not print"):
@@ -1077,13 +1223,13 @@ def test_a_quote_the_document_does_not_print_fails_against_the_source():
         _ROOT / "edits/sources",
     )
     printed = _interpret(
-        '"It may also include a 15th digit."',
+        "> It may also include a 15th digit.",
         "    length 14..15 digits",
         avp="IMEI",
         section="7.3.4",
     )
     misread = _interpret(
-        '"It may also include a 16th digit."',
+        "> It may also include a 16th digit.",
         "    length 14..16 digits",
         avp="IMEI",
         section="7.3.4",
@@ -1121,7 +1267,7 @@ _BROKEN = _dad(
     "; AVP: Example-Number",
     "; Section: 6.3.2",
     "; Versions: 19.0.0",
-    '"Q."',
+    "> Q.",
     "    range 0..5",
     "    encoding plmn-id",
     "    length 4 octets",
@@ -1132,7 +1278,7 @@ _BROKEN = _dad(
     "; AVP: Example-Text",
     "; Section: 6.3.7",
     "; Versions: 19.0.0",
-    '"Q."',
+    "> Q.",
     "    encoding ip-filter in",
     "    encoding ip-filter out from any to assigned",
     "",
@@ -1149,7 +1295,7 @@ _BROKEN = _dad(
     "; Command: Example-Request",
     "; Section: 6.3.4",
     "; Versions: 19.0.0",
-    '"Q."',
+    "> Q.",
     "    requires Example-Mode = NOPE or Example-Flags bit 40 or Example-Flags"
     " bit Unknown or Example-Number = 3 or Missing",
     "",
@@ -1167,7 +1313,7 @@ _BROKEN = _dad(
     "; Command: Other-Request",
     "; Section: 6.3.5",
     "; Versions: 19.0.0",
-    '"Q."',
+    "> Q.",
     "    range 2..3",
     "    exclude 2, 3",
     "",
@@ -1177,7 +1323,7 @@ _BROKEN = _dad(
     "; Within: Example-Group",
     "; Section: 6.3.6",
     "; Versions: 19.0.0",
-    '"Q."',
+    "> Q.",
     "    length 4 characters",
     "",
     "",
@@ -1185,7 +1331,7 @@ _BROKEN = _dad(
     "; AVP: Example-Mode",
     "; Section: 6.3.5",
     "; Versions: 19.0.0",
-    '"Q."',
+    "> Q.",
     "    default MAYBE",
     "    bits at-most-one 1 2",
     "",
@@ -1194,7 +1340,7 @@ _BROKEN = _dad(
     "; AVP: Example-Flags",
     "; Section: 6.3.4",
     "; Versions: 19.0.0",
-    '"Q."',
+    "> Q.",
     "    bits at-least-one 0 7",
     "    default -1",
     "    bits set 0",
@@ -1206,7 +1352,7 @@ _BROKEN = _dad(
     "; Command: Example-Request",
     "; Section: 6.3.7",
     "; Versions: 19.0.0",
-    '"Q."',
+    "> Q.",
     "    members only Example-Flags",
     "    values 300 if Example-Mode = ON",
     "",
@@ -1222,7 +1368,7 @@ _BROKEN = _dad(
     "; AVP: Example-Group",
     "; Section: 6.3.6",
     "; Versions: 19.0.0",
-    '"Q."',
+    "> Q.",
     "    members at-least-one Example-Mode Example-Flags",
 )
 
@@ -1245,7 +1391,7 @@ def test_a_wide_range_beside_an_exclude_is_not_listed_value_by_value():
             "; AVP: Example-Flags",
             "; Section: 6.3.4",
             "; Versions: 19.0.0",
-            '"Q."',
+            "> Q.",
             "    range 0..4294967295",
             "    exclude 0, 1",
         )
@@ -1399,7 +1545,7 @@ _CITING = """\
 ; Command: Example-Request
 ; Section: 6.1.1
 ; Versions: 19.0.0
-"Only with a group."
+> Only with a group.
     requires Example-Group
 
 
@@ -1419,7 +1565,7 @@ Example-Number      TS29.998
 ; AVP: Example-Number
 ; Section: 6.3.2
 ; Versions: 19.0.0
-"Three octets."
+> Three octets.
     length 3 octets
 
 
@@ -1435,7 +1581,7 @@ Example-Group ::= < AVP header: 2 10415 >
 ; Within: Example-Group
 ; Section: 6.3.3
 ; Versions: 19.0.0
-"Never zero."
+> Never zero.
     exclude 0
 """
 
@@ -1508,7 +1654,7 @@ Example-Group ::= < AVP header: 2 10415 >
 ; Within: Example-Group
 ; Section: 6.3.3
 ; Versions: 19.0.0
-"The number is never zero."
+> The number is never zero.
     exclude 0
 
 
@@ -1517,7 +1663,7 @@ Example-Group ::= < AVP header: 2 10415 >
 ; Within: Example-Group
 ; Section: 6.3.3
 ; Versions: 19.0.0
-"The flags are never zero."
+> The flags are never zero.
     exclude 0
 """
 
@@ -1546,7 +1692,7 @@ Example-Group       TS29.998
 ; Within: Example-Group
 ; Section: 6.3.1
 ; Versions: 19.0.0
-"Within the group the flags are 1 to 3."
+> Within the group the flags are 1 to 3.
     range 1..3
 """
 
@@ -1595,7 +1741,7 @@ def test_the_linter_asks_a_command_printed_twice_for_its_clause():
                 *scope,
                 "; Section: 6.3.4",
                 "; Versions: 19.0.0",
-                '"Q."',
+                "> Q.",
                 "    bits only 0",
                 "",
             )
@@ -1673,7 +1819,7 @@ def _asked(*scope_and_rules: str, twice: bool = False) -> list[tuple[str, str]]:
             *scope,
             "; Section: 6.3.2",
             "; Versions: 19.0.0",
-            '"Q."',
+            "> Q.",
             *rules,
             "",
         )
@@ -1752,7 +1898,7 @@ def test_the_model_resolves_the_request_an_answers_rules_read(tmp_path):
             "; Command: Example-Answer",
             "; Section: 6.3.2",
             "; Versions: 19.0.0",
-            '"Q."',
+            "> Q.",
             "    present-if request/Example-Flags bit 0",
             "",
         )
@@ -1795,7 +1941,7 @@ def test_the_linter_takes_an_avp_the_wildcard_admits_and_refuses_absent_required
                 "; Command: Other-Request",
                 "; Section: 6.3.2",
                 "; Versions: 19.0.0",
-                '"Q."',
+                "> Q.",
                 *rules,
                 "",
             )
@@ -1840,7 +1986,7 @@ def test_counting_rules_read_and_write_back():
         "; Within: Media-Component-Description",
         "; Section: 7.3.26",
         "; Versions: 19.0.0",
-        '"Zero, one or two."',
+        "> Zero, one or two.",
         "    occurs 0..2",
         "    occurs 1..* if Media-Type = 1 and not Flow-Status",
         "",
@@ -1849,7 +1995,7 @@ def test_counting_rules_read_and_write_back():
         "; AVP: Vendor-Specific-Application-Id",
         "; Section: 6.11",
         "; Versions: 19.0.0",
-        '"Exactly one."',
+        "> Exactly one.",
         "    members exactly-one Auth-Application-Id Acct-Application-Id",
         "    members at-most-one Auth-Application-Id",
         "    members only Auth-Application-Id if"
@@ -1894,7 +2040,7 @@ def test_a_counting_rule_that_cannot_be_is_refused(rule, fact):
         "; Command: AA-Answer",
         "; Section: 7.3.26",
         "; Versions: 19.0.0",
-        '"Q."',
+        "> Q.",
         f"    {rule}",
     )
     with pytest.raises(parser.DadParseError, match=fact):
@@ -1907,7 +2053,7 @@ def test_present_holds_in_a_scope():
         "; AVP: User-Name",
         "; Section: 5.2.4",
         "; Versions: 19.0.0",
-        '"Shall include the User-Name AVP."',
+        "> Shall include the User-Name AVP.",
         "    present",
     )
     with pytest.raises(parser.DadParseError, match="present holds in a scope"):
@@ -1953,7 +2099,7 @@ def test_the_linter_follows_a_path_through_the_grouped_avps_it_names():
                 *([scope] if scope else []),
                 "; Section: 6.3.2",
                 "; Versions: 19.0.0",
-                '"Q."',
+                "> Q.",
                 rule,
                 "",
             )
@@ -2062,7 +2208,7 @@ def _feature_block(*lines: str) -> tuple[str, ...]:
         *lines[:-1],
         "; Section: 7.4",
         "; Versions: 19.0.0",
-        '"Q."',
+        "> Q.",
         f"    {lines[-1]}",
     )
 
@@ -2128,7 +2274,7 @@ def test_a_codec_another_implies_is_no_contradiction(codecs, contradiction):
             "; AVP: Example-Text",
             "; Section: 6.3.2",
             "; Versions: 19.0.0",
-            '"Q."',
+            "> Q.",
             *(f"    encoding {codec}" for codec in codecs),
             "",
         )
@@ -2173,7 +2319,7 @@ def _companion(*rules: str, avp: str = "Example-Number") -> str:
             "; Command: Example-Answer",
             "; Section: 6.1",
             "; Versions: 19.0.0",
-            '"Q."',
+            "> Q.",
             *rules,
             "",
         )
@@ -2217,7 +2363,7 @@ def test_merging_takes_a_command_the_files_tables_describe():
         spec,
         [
             _interpret(
-                '"Q."',
+                "> Q.",
                 "    requires Example-Other",
                 scope=("; Command: Example-Answer",),
             )
@@ -2248,7 +2394,7 @@ def test_the_linter_reads_a_companions_block_in_the_protocol_documents_print(
             "; Command: Example-Answer",
             "; Section: 6.3.2",
             "; Versions: 19.0.0",
-            '"Q."',
+            "> Q.",
             "    length 3 octets",
             "",
         )

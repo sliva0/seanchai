@@ -21,7 +21,11 @@
 ; Id: requested-location-info-mid-session
 ; AVP: Requested-Location-Info
 ; Section: 3.3
-"In order to enable the on-demand, mid-session location-delivery method, the RADIUS server MUST return an instance of the Requested-Location-Info Attribute with the 'FUTURE_REQUESTS' flag set and instances of the Basic-Location-Policy-Rules and Extended-Location-Policy-Rules Attributes in the Access-Accept message for the session."
+> In order to enable the on-demand, mid-session location-delivery method, the
+> RADIUS server MUST return an instance of the Requested-Location-Info Attribute
+> with the 'FUTURE_REQUESTS' flag set and instances of the
+> Basic-Location-Policy-Rules and Extended-Location-Policy-Rules Attributes in
+> the Access-Accept message for the session.
     text-only
 
 
@@ -31,7 +35,11 @@
 ; Id: location-policy-rules-mid-session-echo
 ; AVP: Basic-Location-Policy-Rules
 ; Section: 3.3
-"Upon receipt of a CoA-Request message containing a Service-Type Attribute with value \"Authorize Only\" for the same session, the NAS MUST include location information and echo the previously received Basic-Location-Policy-Rules and Extended-Location-Policy-Rules Attributes in the subsequent Access-Request message."
+> Upon receipt of a CoA-Request message containing a Service-Type Attribute with
+> value "Authorize Only" for the same session, the NAS MUST include location
+> information and echo the previously received Basic-Location-Policy-Rules and
+> Extended-Location-Policy-Rules Attributes in the subsequent Access-Request
+> message.
     text-only
 
 
@@ -40,7 +48,9 @@
 ; Id: location-policy-rules-accounting-echo
 ; AVP: Basic-Location-Policy-Rules
 ; Section: 3.4
-"The Basic-Location-Policy-Rules and the Extended-Location-Policy-Rules Attributes are to be echoed in the Accounting-Request if indicated in the Access-Accept."
+> The Basic-Location-Policy-Rules and the Extended-Location-Policy-Rules
+> Attributes are to be echoed in the Accounting-Request if indicated in the
+> Access-Accept.
     text-only
 
 
@@ -57,14 +67,19 @@
 ; Id: operator-name-layout
 ; AVP: Operator-Name
 ; Section: 4.1
-"The value of the Operator-Name is a non-NULL terminated text whose length MUST NOT exceed 253 bytes."
-"The Namespace ID value is encoded in ASCII."
+> The value of the Operator-Name is a non-NULL terminated text whose length MUST
+> NOT exceed 253 bytes.
+>
+> The Namespace ID value is encoded in ASCII.
     encoding element RFC5580 4.1 "Operator-Name"
-"The data type of this field is a text."
+> The data type of this field is a text.
     length 2..* characters
-"The Operator-Name Attribute SHOULD be sent in Access-Request and Accounting-Request messages where the Acc-Status-Type is set to Start, Interim, or Stop."
+> The Operator-Name Attribute SHOULD be sent in Access-Request and
+> Accounting-Request messages where the Acc-Status-Type is set to Start,
+> Interim, or Stop.
     text-only
-"The E212 value consists of three ASCII digits containing the MCC, followed by two or three ASCII digits containing the MNC."
+> The E212 value consists of three ASCII digits containing the MCC, followed by
+> two or three ASCII digits containing the MNC.
     text-only
 
 
@@ -75,11 +90,15 @@
 ; Id: location-information-layout
 ; AVP: Location-Information
 ; Section: 4.2
-"The length of the Location-Information Attribute MUST NOT exceed 253 octets."
+> The length of the Location-Information Attribute MUST NOT exceed 253 octets.
     encoding element RFC5580 4.2 "Location-Information"
-"The 16-bit unsigned integer value allows this attribute to provide information relating to the information included in the Location-Data Attribute to which it refers (via the Index)."
+> The 16-bit unsigned integer value allows this attribute to provide information
+> relating to the information included in the Location-Data Attribute to which
+> it refers (via the Index).
     text-only
-"Describes the way that the location information was determined. This field MUST contain the value of exactly one IANA-registered 'method' token [RFC4119]."
+> Describes the way that the location information was determined. This field
+> MUST contain the value of exactly one IANA-registered 'method' token
+> [RFC4119].
     text-only
 
 
@@ -89,8 +108,10 @@
 ; Id: location-data-layout
 ; AVP: Location-Data
 ; Section: 4.3
-"The 16-bit unsigned integer value allows this attribute to associate the Location-Data Attribute with the Location-Information Attributes."
-"The format of the location data depends on the location profile."
+> The 16-bit unsigned integer value allows this attribute to associate the
+> Location-Data Attribute with the Location-Information Attributes.
+>
+> The format of the location data depends on the location profile.
     encoding element RFC5580 4.3 "Location-Data"
 
 
@@ -98,7 +119,11 @@
 ; Id: location-data-civic
 ; AVP: Location-Data
 ; Section: 4.3.1
-"The location format is based on the encoding format defined in Section 3.1 of [RFC4776], whereby the first 3 octets are not put into the Location field of the above-described RADIUS Location-Data Attribute (i.e., the code for the DHCP option, the length of the DHCP option, and the 'what' element are not included)."
+> The location format is based on the encoding format defined in Section 3.1 of
+> [RFC4776], whereby the first 3 octets are not put into the Location field of
+> the above-described RADIUS Location-Data Attribute (i.e., the code for the
+> DHCP option, the length of the DHCP option, and the 'what' element are not
+> included).
     text-only
 
 
@@ -106,7 +131,10 @@
 ; Id: location-data-geospatial
 ; AVP: Location-Data
 ; Section: 4.3.2
-"Geospatial location information is encoded as an opaque object, and the format is based on the Location Configuration Information (LCI) format defined in Section 2 of [RFC3825] but starts with the third octet (i.e., the code for the DHCP option and the length field is not included)."
+> Geospatial location information is encoded as an opaque object, and the format
+> is based on the Location Configuration Information (LCI) format defined in
+> Section 2 of [RFC3825] but starts with the third octet (i.e., the code for the
+> DHCP option and the length field is not included).
     text-only
 
 
@@ -117,12 +145,19 @@
 ; Id: basic-location-policy-rules-layout
 ; AVP: Basic-Location-Policy-Rules
 ; Section: 4.4
-"In order to understand and process the Basic-Location-Policy-Rules Attribute, RADIUS clients are obligated to utilize a default value of Basic-Location-Policy-Rules, unless explicitly configured otherwise, and to echo the Basic-Location-Policy-Rules Attribute that they receive from a server."
+> In order to understand and process the Basic-Location-Policy-Rules Attribute,
+> RADIUS clients are obligated to utilize a default value of
+> Basic-Location-Policy-Rules, unless explicitly configured otherwise, and to
+> echo the Basic-Location-Policy-Rules Attribute that they receive from a
+> server.
     text-only
-"The Flags field is a bit mask. Only the first bit (R) is defined in this document, and it corresponds to the Retransmission Allowed field:"
-"All reserved bits MUST be zero."
+> The Flags field is a bit mask. Only the first bit (R) is defined in this
+> document, and it corresponds to the Retransmission Allowed field:
+>
+> All reserved bits MUST be zero.
     encoding element RFC5580 4.4 "Basic-Location-Policy-Rules"
-"Whenever a Location Object leaves the RADIUS ecosystem, the URI in the Note Well Attribute MUST be expanded to the human-readable text."
+> Whenever a Location Object leaves the RADIUS ecosystem, the URI in the Note
+> Well Attribute MUST be expanded to the human-readable text.
     text-only
 
 
@@ -134,9 +169,10 @@
 ; Id: extended-location-policy-rules-layout
 ; AVP: Extended-Location-Policy-Rules
 ; Section: 4.5
-"It contains a URI that indicates where the richer ruleset can be found. This URI SHOULD use the HTTPS URI scheme."
+> It contains a URI that indicates where the richer ruleset can be found. This
+> URI SHOULD use the HTTPS URI scheme.
     text-only
-"This field is at least two octets in length, and the format is shown below."
+> This field is at least two octets in length, and the format is shown below.
     encoding element RFC5580 4.5 "Extended-Location-Policy-Rules"
 
 
@@ -147,9 +183,14 @@
 ; Id: location-capable-layout
 ; AVP: Location-Capable
 ; Section: 4.6
-"The Location-Capable Attribute with the value for 'Location Capable' MUST be sent with the Access-Request messages, if the NAS supports the functionality described in this document and is capable of sending location information. A RADIUS server MUST NOT challenge for location information unless the Location-Capable Attribute has been sent to it."
+> The Location-Capable Attribute with the value for 'Location Capable' MUST be
+> sent with the Access-Request messages, if the NAS supports the functionality
+> described in this document and is capable of sending location information. A
+> RADIUS server MUST NOT challenge for location information unless the
+> Location-Capable Attribute has been sent to it.
     text-only
-"The content of the Integer field encodes the requested capabilities. Each capability value represents a bit position."
+> The content of the Integer field encodes the requested capabilities. Each
+> capability value represents a bit position.
     encoding element RFC5580 4.6 "Location-Capable"
 
 
@@ -165,22 +206,38 @@
 ; Id: requested-location-info-layout
 ; AVP: Requested-Location-Info
 ; Section: 4.7
-"If the RADIUS server would like location information in the Accounting-Request message but does not require it for computing an authorization decision, then the Access-Accept message MUST include a Required-Info Attribute."
+> If the RADIUS server would like location information in the Accounting-Request
+> message but does not require it for computing an authorization decision, then
+> the Access-Accept message MUST include a Required-Info Attribute.
     text-only
-"If the RADIUS server does not send a Requested-Location-Info Attribute, then the RADIUS client MUST NOT attach location information to messages towards the RADIUS server."
+> If the RADIUS server does not send a Requested-Location-Info Attribute, then
+> the RADIUS client MUST NOT attach location information to messages towards the
+> RADIUS server.
     text-only
-"The Requested-Location-Info Attribute MUST be sent by the RADIUS server, in the absence of an out-of-band agreement, if it wants the RADIUS client to return location information and if authorization policies permit it."
+> The Requested-Location-Info Attribute MUST be sent by the RADIUS server, in
+> the absence of an out-of-band agreement, if it wants the RADIUS client to
+> return location information and if authorization policies permit it.
     text-only
-"The content of the Integer field encodes the requested information attributes. Each capability value represents a bit position."
+> The content of the Integer field encodes the requested information attributes.
+> Each capability value represents a bit position.
     encoding element RFC5580 4.7 "Requested-Location-Info"
-"The numerical value representing USERS_LOCATION indicates that the RADIUS client MUST send a Location-Information Attribute with the Entity Attribute expressing the value of zero (0)."
+> The numerical value representing USERS_LOCATION indicates that the RADIUS
+> client MUST send a Location-Information Attribute with the Entity Attribute
+> expressing the value of zero (0).
     text-only
-"The numerical value representing NAS_LOCATION indicates that the RADIUS client MUST send a Location-Information Attribute that contains location information with the Entity Attribute expressing the value of one (1)."
+> The numerical value representing NAS_LOCATION indicates that the RADIUS client
+> MUST send a Location-Information Attribute that contains location information
+> with the Entity Attribute expressing the value of one (1).
     text-only
-"The numerical value representing FUTURE_REQUESTS indicates that the RADIUS client MUST provide future Access-Requests for the same session with the same type of information as returned in the initial Access-Request message."
+> The numerical value representing FUTURE_REQUESTS indicates that the RADIUS
+> client MUST provide future Access-Requests for the same session with the same
+> type of information as returned in the initial Access-Request message.
     text-only
-"If both the NAS_LOCATION and the USERS_LOCATION bits are set, then the returned location information has to be put into separate attributes."
-"If both the CIVIC_LOCATION and the GEO_LOCATION bits are set, then the location information has to be put into separate attributes."
+> If both the NAS_LOCATION and the USERS_LOCATION bits are set, then the
+> returned location information has to be put into separate attributes.
+>
+> If both the CIVIC_LOCATION and the GEO_LOCATION bits are set, then the
+> location information has to be put into separate attributes.
     text-only
 
 
@@ -194,9 +251,10 @@
 ; Id: operator-name-messages
 ; AVP: Operator-Name
 ; Section: 5
-"The attributes defined in this document are not used in any messages other than the ones listed in Figure 7."
+> The attributes defined in this document are not used in any messages other
+> than the ones listed in Figure 7.
     text-only
-"Zero or one instance of this attribute MAY be present."
+> Zero or one instance of this attribute MAY be present.
     text-only
 
 
@@ -204,7 +262,8 @@
 ; Id: location-information-messages
 ; AVP: Location-Information
 ; Section: 5
-"The attributes defined in this document are not used in any messages other than the ones listed in Figure 7."
+> The attributes defined in this document are not used in any messages other
+> than the ones listed in Figure 7.
     text-only
 
 
@@ -212,7 +271,8 @@
 ; Id: location-data-messages
 ; AVP: Location-Data
 ; Section: 5
-"The attributes defined in this document are not used in any messages other than the ones listed in Figure 7."
+> The attributes defined in this document are not used in any messages other
+> than the ones listed in Figure 7.
     text-only
 
 
@@ -220,9 +280,10 @@
 ; Id: basic-location-policy-rules-messages
 ; AVP: Basic-Location-Policy-Rules
 ; Section: 5
-"The attributes defined in this document are not used in any messages other than the ones listed in Figure 7."
+> The attributes defined in this document are not used in any messages other
+> than the ones listed in Figure 7.
     text-only
-"Zero or one instance of this attribute MAY be present."
+> Zero or one instance of this attribute MAY be present.
     text-only
 
 
@@ -230,9 +291,10 @@
 ; Id: extended-location-policy-rules-messages
 ; AVP: Extended-Location-Policy-Rules
 ; Section: 5
-"The attributes defined in this document are not used in any messages other than the ones listed in Figure 7."
+> The attributes defined in this document are not used in any messages other
+> than the ones listed in Figure 7.
     text-only
-"Zero or one instance of this attribute MAY be present."
+> Zero or one instance of this attribute MAY be present.
     text-only
 
 
@@ -240,9 +302,10 @@
 ; Id: location-capable-messages
 ; AVP: Location-Capable
 ; Section: 5
-"The attributes defined in this document are not used in any messages other than the ones listed in Figure 7."
+> The attributes defined in this document are not used in any messages other
+> than the ones listed in Figure 7.
     text-only
-"Zero or one instance of this attribute MAY be present."
+> Zero or one instance of this attribute MAY be present.
     text-only
 
 
@@ -250,9 +313,10 @@
 ; Id: requested-location-info-messages
 ; AVP: Requested-Location-Info
 ; Section: 5
-"The attributes defined in this document are not used in any messages other than the ones listed in Figure 7."
+> The attributes defined in this document are not used in any messages other
+> than the ones listed in Figure 7.
     text-only
-"Zero or one instance of this attribute MAY be present."
+> Zero or one instance of this attribute MAY be present.
     text-only
 
 
@@ -261,11 +325,20 @@
 ; Id: location-policy-rules-echo
 ; AVP: Basic-Location-Policy-Rules
 ; Section: 7.2.1
-"A RADIUS client MUST include Basic-Location-Policy-Rules and Extended-Location-Policy-Rules Attributes that are configured within an Access-Request packet."
+> A RADIUS client MUST include Basic-Location-Policy-Rules and
+> Extended-Location-Policy-Rules Attributes that are configured within an
+> Access-Request packet.
     text-only
-"NAS implementations supporting this specification, which are configured to provide location information, MUST echo Basic-Location-Policy-Rules and Extended-Location-Policy-Rules Attributes unmodified within a subsequent Access-Request packet."
+> NAS implementations supporting this specification, which are configured to
+> provide location information, MUST echo Basic-Location-Policy-Rules and
+> Extended-Location-Policy-Rules Attributes unmodified within a subsequent
+> Access-Request packet.
     text-only
-"In addition, an Access-Request packet sent with a Service-Type value of \"Authorize Only\" MUST include the Basic-Location-Policy-Rules or Extended-Location-Policy-Rules Attributes that were received in a previous Access-Accept if the FUTURE_REQUESTS flag was set in the Requested-Location-Info Attribute."
+> In addition, an Access-Request packet sent with a Service-Type value of
+> "Authorize Only" MUST include the Basic-Location-Policy-Rules or
+> Extended-Location-Policy-Rules Attributes that were received in a previous
+> Access-Accept if the FUTURE_REQUESTS flag was set in the
+> Requested-Location-Info Attribute.
     text-only
 
 
@@ -275,5 +348,7 @@
 ; Id: location-policy-rules-server
 ; AVP: Basic-Location-Policy-Rules
 ; Section: 7.2.2
-"The RADIUS server MUST attach available rules to the Access-Accept, Access-Reject, or Access-Challenge message when the RADIUS client is supposed to provide location information."
+> The RADIUS server MUST attach available rules to the Access-Accept,
+> Access-Reject, or Access-Challenge message when the RADIUS client is supposed
+> to provide location information.
     text-only

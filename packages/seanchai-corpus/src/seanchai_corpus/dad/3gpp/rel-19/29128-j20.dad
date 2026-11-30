@@ -365,7 +365,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Table: 5.2.1-1
 ; Page: 12
 ; Versions: 18.0.0..19.2.0
-"If present, this information element shall contain the identity of the UE. This is a grouped AVP containing the MSISDN or the External-Identifier."
+> If present, this information element shall contain the identity of the UE.
+> This is a grouped AVP containing the MSISDN or the External-Identifier.
     requires User-Identifier/MSISDN or User-Identifier/External-Identifier
 
 
@@ -376,7 +377,9 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Table: 5.2.1-1
 ; Page: 12
 ; Versions: 18.0.0..19.2.0
-"If the Reporting-Information-Request is sent for reporting the monitoring events, the MME/SGSN and the IWK-SCEF shall include the monitoring event(s) reported towards the SCEF."
+> If the Reporting-Information-Request is sent for reporting the monitoring
+> events, the MME/SGSN and the IWK-SCEF shall include the monitoring event(s)
+> reported towards the SCEF.
     text-only
 
 
@@ -387,7 +390,9 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Table: 5.2.1-2
 ; Page: 12
 ; Versions: 18.0.0..19.2.0
-"Experimental-Result AVP shall be used for T6a/b errors. This is a grouped AVP, which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in the Experimental-Result-Code AVP."
+> Experimental-Result AVP shall be used for T6a/b errors. This is a grouped AVP,
+> which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in
+> the Experimental-Result-Code AVP.
     requires Experimental-Result/Vendor-Id = 10415
 
 
@@ -398,7 +403,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Table: 5.2.1-2
 ; Page: 12
 ; Versions: 18.0.0..19.2.0
-"Result of the request. Result-Code AVP shall be used for errors defined in the Diameter Base Protocol."
+> Result of the request. Result-Code AVP shall be used for errors defined in the
+> Diameter Base Protocol.
     present-if not Experimental-Result
 
 
@@ -408,7 +414,9 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 5.2.2.0
 ; Page: 13
 ; Versions: 18.0.0..19.2.0
-"For all monitoring events, the SCEF-ID, the SCEF-Reference-ID/SCEF-Reference-ID-Ext and the Monitoring-Type AVPs shall be included."
+> For all monitoring events, the SCEF-ID, the
+> SCEF-Reference-ID/SCEF-Reference-ID-Ext and the Monitoring-Type AVPs shall be
+> included.
     requires Monitoring-Event-Report/SCEF-ID and Monitoring-Event-Report/Monitoring-Type
 
 
@@ -418,7 +426,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 5.2.2.0
 ; Page: 13
 ; Versions: 18.0.0..19.2.0
-"The MME/SGSN shall include the External-Identifier or the MSISDN if present in the subscription data received from the HSS."
+> The MME/SGSN shall include the External-Identifier or the MSISDN if present in
+> the subscription data received from the HSS.
     text-only
 
 
@@ -428,10 +437,18 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 5.2.2.2
 ; Page: 14
 ; Versions: 18.0.0..19.2.0
-"The following AVPs shall be present within the Monitoring-Event-Report AVP when the UE Reachability event is reported:"
-"- Monitoring-Type set to either UE_REACHABILITY (1) or UE_REACHABILITY_AND_IDLE_STATUS_INDICATION (8), as received in the configuration request."
-"- Reachability-Information set to REACHABLE_FOR_DATA(1)"
-"NOTE: When the Monitoring-Type is UE_REACHABILITY_AND_IDLE_STATUS_INDICATION (8), absence of the Idle-Status-Indication AVP from the Monitoring-Event-Report AVP indicates that UE reachability is reported."
+> The following AVPs shall be present within the Monitoring-Event-Report AVP
+> when the UE Reachability event is reported:
+>
+> - Monitoring-Type set to either UE_REACHABILITY (1) or
+> UE_REACHABILITY_AND_IDLE_STATUS_INDICATION (8), as received in the
+> configuration request.
+>
+> - Reachability-Information set to REACHABLE_FOR_DATA(1)
+>
+> NOTE: When the Monitoring-Type is UE_REACHABILITY_AND_IDLE_STATUS_INDICATION
+> (8), absence of the Idle-Status-Indication AVP from the
+> Monitoring-Event-Report AVP indicates that UE reachability is reported.
     present-if Monitoring-Type = UE_REACHABILITY or Monitoring-Type = UE_REACHABILITY_AND_IDLE_STATUS_INDICATION and not Idle-Status-Indication
     values 1 if Monitoring-Type = UE_REACHABILITY or Monitoring-Type = UE_REACHABILITY_AND_IDLE_STATUS_INDICATION and not Idle-Status-Indication
 
@@ -442,9 +459,12 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 5.2.2.3
 ; Page: 14
 ; Versions: 18.0.0..19.2.0
-"The following AVPs shall be present within the Monitoring-Event-Report AVP when the location event is reported:"
-"- Monitoring-Type set to LOCATION_REPORTING (2)"
-"- EPS-Location-Information"
+> The following AVPs shall be present within the Monitoring-Event-Report AVP
+> when the location event is reported:
+>
+> - Monitoring-Type set to LOCATION_REPORTING (2)
+>
+> - EPS-Location-Information
     present-if Monitoring-Type = LOCATION_REPORTING
 
 
@@ -454,9 +474,12 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 5.2.2.4
 ; Page: 14
 ; Versions: 18.0.0..19.2.0
-"The following AVPs shall be present within the Monitoring-Event-Report AVP when the Communication Failure event is reported"
-"- Monitoring-Type set to COMMUNICATION_FAILURE (5)"
-"- Communication-Failure-Information (see clause 6.4.3)"
+> The following AVPs shall be present within the Monitoring-Event-Report AVP
+> when the Communication Failure event is reported
+>
+> - Monitoring-Type set to COMMUNICATION_FAILURE (5)
+>
+> - Communication-Failure-Information (see clause 6.4.3)
     present-if Monitoring-Type = COMMUNICATION_FAILURE
 
 
@@ -466,8 +489,12 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 5.2.2.6
 ; Page: 15
 ; Versions: 18.0.0..19.2.0
-"The following AVPs shall be present within the Monitoring-Event-Report AVP when the Idle Status Indication event is reported:"
-"- Monitoring-Type set to UE_REACHABILITY_AND_IDLE_STATUS_INDICATION (8) or to AVAILABILITY_AFTER_DDN_FAILURE_AND_IDLE_STATUS_INDICATION (9), depending on the Monitoring-Type of the corresponding event configuration."
+> The following AVPs shall be present within the Monitoring-Event-Report AVP
+> when the Idle Status Indication event is reported:
+>
+> - Monitoring-Type set to UE_REACHABILITY_AND_IDLE_STATUS_INDICATION (8) or to
+> AVAILABILITY_AFTER_DDN_FAILURE_AND_IDLE_STATUS_INDICATION (9), depending on
+> the Monitoring-Type of the corresponding event configuration.
     requires Monitoring-Type in UE_REACHABILITY_AND_IDLE_STATUS_INDICATION,
         AVAILABILITY_AFTER_DDN_FAILURE_AND_IDLE_STATUS_INDICATION
 
@@ -478,8 +505,9 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 5.2.2.7
 ; Page: 15
 ; Versions: 18.0.0..19.2.0
-"- Monitoring-Type set to PDN_CONNECTIVITY_STATUS (8)"
-"- PDN-Connectivity-Status-Report"
+> - Monitoring-Type set to PDN_CONNECTIVITY_STATUS (8)
+>
+> - PDN-Connectivity-Status-Report
     excludes Monitoring-Event-Report/Monitoring-Type = PDN_CONNECTIVITY_STATUS and not Monitoring-Event-Report/PDN-Connectivity-Status-Report
 
 
@@ -489,8 +517,9 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 5.2.2.8
 ; Page: 15
 ; Versions: 19.2.0
-"- Monitoring-Type set to SAT_SF_OPERATION_INFO (9)"
-"- SAT-SF-Operation-Info"
+> - Monitoring-Type set to SAT_SF_OPERATION_INFO (9)
+>
+> - SAT-SF-Operation-Info
     excludes Monitoring-Event-Report/Monitoring-Type = SAT_SF_OPERATION_INFO and not Monitoring-Event-Report/SAT-SF-Operation-Info
 
 
@@ -500,7 +529,10 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 5.2.3
 ; Page: 15
 ; Versions: 18.0.0..19.2.0
-"In that case, if the HSS had included multiple Monitoring Event Reports in the RIR command, the SCEF shall include in the Reporting Information Answer command a list of Monitoring-Event-Report-Status AVPs where the status of multiple monitoring event reports is detailed."
+> In that case, if the HSS had included multiple Monitoring Event Reports in the
+> RIR command, the SCEF shall include in the Reporting Information Answer
+> command a list of Monitoring-Event-Report-Status AVPs where the status of
+> multiple monitoring event reports is detailed.
     text-only
 
 
@@ -533,7 +565,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Table: 5.3.1-2
 ; Page: 15
 ; Versions: 18.0.0..19.2.0
-"If an immediate report is available this information element shall contain the requested data available in the MME/SGSN."
+> If an immediate report is available this information element shall contain the
+> requested data available in the MME/SGSN.
     text-only
 
 
@@ -544,7 +577,9 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Table: 5.3.1-2
 ; Page: 15
 ; Versions: 18.0.0..19.2.0
-"Experimental-Result AVP shall be used for T6a/T6b errors. This is a grouped AVP which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in the Experimental-Result-Code AVP."
+> Experimental-Result AVP shall be used for T6a/T6b errors. This is a grouped
+> AVP which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code
+> in the Experimental-Result-Code AVP.
     requires Experimental-Result/Vendor-Id = 10415
 
 
@@ -555,7 +590,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Table: 5.3.1-2
 ; Page: 15
 ; Versions: 18.0.0..19.2.0
-"Result of the request. Result-Code AVP shall be used for errors defined in the Diameter Base Protocol."
+> Result of the request. Result-Code AVP shall be used for errors defined in the
+> Diameter Base Protocol.
     present-if not Experimental-Result
 
 
@@ -589,7 +625,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Table: 5.4.1-1
 ; Page: 17
 ; Versions: 18.0.0..19.2.0
-"If present in the subscription data received from the HSS, this information element shall contain the External-Identifier or the MSISDN."
+> If present in the subscription data received from the HSS, this information
+> element shall contain the External-Identifier or the MSISDN.
     requires User-Identifier/External-Identifier or User-Identifier/MSISDN
 
 
@@ -600,7 +637,9 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Table: 5.4.1-2
 ; Page: 17
 ; Versions: 18.0.0..19.2.0
-"Experimental-Result AVP shall be used for T6a/b errors. This is a grouped AVP which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in the Experimental-Result-Code AVP."
+> Experimental-Result AVP shall be used for T6a/b errors. This is a grouped AVP
+> which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in
+> the Experimental-Result-Code AVP.
     requires Experimental-Result/Vendor-Id = 10415
 
 
@@ -634,7 +673,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Table: 5.5.1-1
 ; Page: 19
 ; Versions: 18.0.0..19.2.0
-"This Information Element shall be present and shall contain the identity of the UE. This is a grouped AVP which shall contain the IMSI."
+> This Information Element shall be present and shall contain the identity of
+> the UE. This is a grouped AVP which shall contain the IMSI.
     requires User-Identifier/User-Name
 
 
@@ -645,7 +685,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Table: 5.5.1-1
 ; Page: 19
 ; Versions: 18.0.0..19.2.0
-"This Information Element shall be present when the request conveys Non-IP data."
+> This Information Element shall be present when the request conveys Non-IP
+> data.
     text-only
 
 
@@ -656,7 +697,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Table: 5.5.1-1
 ; Page: 19
 ; Versions: 18.0.0..19.2.0
-"The MME shall include this Information Element when MME needs to send a non-zero counter value for the MO Exception Data Counter."
+> The MME shall include this Information Element when MME needs to send a
+> non-zero counter value for the MO Exception Data Counter.
     text-only
 
 
@@ -667,7 +709,9 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Table: 5.5.1-2
 ; Page: 19
 ; Versions: 18.0.0..19.2.0
-"Experimental-Result AVP shall be used for T6a/b errors. This is a grouped AVP, which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in the Experimental-Result-Code AVP."
+> Experimental-Result AVP shall be used for T6a/b errors. This is a grouped AVP,
+> which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in
+> the Experimental-Result-Code AVP.
     requires Experimental-Result/Vendor-Id = 10415
 
 
@@ -678,7 +722,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Table: 5.5.1-2
 ; Page: 19
 ; Versions: 18.0.0..19.2.0
-"Result of the request. Result-Code AVP shall be used for errors defined in the Diameter Base Protocol."
+> Result of the request. Result-Code AVP shall be used for errors defined in the
+> Diameter Base Protocol.
     present-if not Experimental-Result
 
 
@@ -715,7 +760,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Table: 5.6.1-1
 ; Page: 21
 ; Versions: 18.0.0..19.2.0
-"This Information Element shall be present and shall contain the identity of the UE. This is a grouped AVP which shall contain the IMSI."
+> This Information Element shall be present and shall contain the identity of
+> the UE. This is a grouped AVP which shall contain the IMSI.
     requires User-Identifier/User-Name
 
 
@@ -726,7 +772,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Table: 5.6.1-1
 ; Page: 21
 ; Versions: 18.0.0..19.2.0
-"This Information Element shall be present when the request conveys Non-IP data."
+> This Information Element shall be present when the request conveys Non-IP
+> data.
     text-only
 
 
@@ -737,7 +784,9 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Table: 5.6.1-2
 ; Page: 21
 ; Versions: 18.0.0..19.2.0
-"The Experimental-Result AVP shall be used for T6a/b errors. This is a grouped AVP, which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in the Experimental-Result-Code AVP."
+> The Experimental-Result AVP shall be used for T6a/b errors. This is a grouped
+> AVP, which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error
+> code in the Experimental-Result-Code AVP.
     requires Experimental-Result/Vendor-Id = 10415
 
 
@@ -748,7 +797,9 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Table: 5.6.1-2
 ; Page: 21
 ; Versions: 18.0.0..19.2.0
-"This information element shall contain the Result of the request. The Result-Code AVP shall be used to indicate success or errors as defined in the Diameter Base Protocol."
+> This information element shall contain the Result of the request. The
+> Result-Code AVP shall be used to indicate success or errors as defined in the
+> Diameter Base Protocol.
     present-if not Experimental-Result
 
 
@@ -759,7 +810,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Table: 5.6.1-2
 ; Page: 21
 ; Versions: 18.0.0..19.2.0
-"The Requested Retransmission Time shall not exceed the Maximum Retransmission Time received from the SCEF."
+> The Requested Retransmission Time shall not exceed the Maximum Retransmission
+> Time received from the SCEF.
     text-only
 
 
@@ -769,7 +821,10 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 5.6.3
 ; Page: 22
 ; Versions: 18.0.0..19.2.0
-"- if it is successful, return a Result code set to DIAMETER_SUCCESS to the SCEF or IWK-SCEF; in addition, if the successful delivery was acknowledged by the eNodeB, the MME/SGSN shall set the \"Success Acknowledged Delivery\" bit within the TDA-Flags AVP."
+> - if it is successful, return a Result code set to DIAMETER_SUCCESS to the
+> SCEF or IWK-SCEF; in addition, if the successful delivery was acknowledged by
+> the eNodeB, the MME/SGSN shall set the "Success Acknowledged Delivery" bit
+> within the TDA-Flags AVP.
     present-if TDA-Flags bit 0
     values 2001 if TDA-Flags bit 0
 
@@ -816,7 +871,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Table: 5.7.1-1
 ; Page: 23
 ; Versions: 18.0.0..19.2.0
-"This Information Element shall be present and shall contain the identity of the UE. This is a grouped AVP which shall contain the IMSI."
+> This Information Element shall be present and shall contain the identity of
+> the UE. This is a grouped AVP which shall contain the IMSI.
     requires User-Identifier/User-Name
 
 
@@ -827,7 +883,7 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Table: 5.7.1-1
 ; Page: 23
 ; Versions: 18.0.0..19.2.0
-"It shall be present if the request is for a T6a/b connection establishment."
+> It shall be present if the request is for a T6a/b connection establishment.
     present-if Connection-Action = CONNECTION_ESTABLISHMENT
 
 
@@ -838,7 +894,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Table: 5.7.1-1
 ; Page: 23
 ; Versions: 18.0.0..19.2.0
-"This Information Element shall be present, if the MME or SGSN receives Extended PCO information from the UE."
+> This Information Element shall be present, if the MME or SGSN receives
+> Extended PCO information from the UE.
     text-only
 
 
@@ -849,7 +906,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Table: 5.7.1-1
 ; Page: 23
 ; Versions: 18.0.0..19.2.0
-"It shall be present if the request is for a T6a/b connection establishment and may be present if the request is for a T6a/b connection update."
+> It shall be present if the request is for a T6a/b connection establishment and
+> may be present if the request is for a T6a/b connection update.
     present-if Connection-Action = CONNECTION_ESTABLISHMENT
 
 
@@ -860,7 +918,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Table: 5.7.1-1
 ; Page: 23
 ; Versions: 18.0.0..19.2.0
-"It shall be present if the request is for a T6a/b connection establishment or for a T6a/b connection update."
+> It shall be present if the request is for a T6a/b connection establishment or
+> for a T6a/b connection update.
     present-if Connection-Action = CONNECTION_ESTABLISHMENT
 
 
@@ -871,7 +930,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Table: 5.7.1-1
 ; Page: 23
 ; Versions: 18.0.0..19.2.0
-"It shall be present if the request is for a T6a/b connection establishment or for a T6a/b connection update."
+> It shall be present if the request is for a T6a/b connection establishment or
+> for a T6a/b connection update.
     present-if Connection-Action = CONNECTION_ESTABLISHMENT
 
 
@@ -882,7 +942,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Table: 5.7.1-1
 ; Page: 23
 ; Versions: 18.0.0..19.2.0
-"This Information Element shall contain the identity of the UE. It shall be present if available."
+> This Information Element shall contain the identity of the UE. It shall be
+> present if available.
     text-only
 
 
@@ -893,7 +954,9 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Table: 5.7.1-2
 ; Page: 23
 ; Versions: 18.0.0..19.2.0
-"Experimental-Result AVP shall be used for T6a/b errors. This is a grouped AVP, which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in the Experimental-Result-Code AVP."
+> Experimental-Result AVP shall be used for T6a/b errors. This is a grouped AVP,
+> which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in
+> the Experimental-Result-Code AVP.
     requires Experimental-Result/Vendor-Id = 10415
 
 
@@ -904,7 +967,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Table: 5.7.1-2
 ; Page: 23
 ; Versions: 18.0.0..19.2.0
-"Result of the request. Result-Code AVP shall be used for errors defined in the Diameter Base Protocol."
+> Result of the request. Result-Code AVP shall be used for errors defined in the
+> Diameter Base Protocol.
     present-if not Experimental-Result
 
 
@@ -915,7 +979,7 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Table: 5.7.1-2
 ; Page: 23
 ; Versions: 18.0.0..19.2.0
-"shall be present if the answer is for a T6a/b connection establishment."
+> shall be present if the answer is for a T6a/b connection establishment.
     present-if request/Connection-Action = CONNECTION_ESTABLISHMENT and Result-Code = DIAMETER_SUCCESS
 
 
@@ -926,7 +990,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Table: 5.7.1-2
 ; Page: 23
 ; Versions: 18.0.0..19.2.0
-"This Information Element shall be present, if the SCEF needs to send Extended PCO information to the UE."
+> This Information Element shall be present, if the SCEF needs to send Extended
+> PCO information to the UE.
     text-only
 
 
@@ -936,7 +1001,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 5.7.2
 ; Page: 25
 ; Versions: 18.0.0..19.2.0
-"- if Serving PLMN Rate Control is configured, the MME shall include the Serving PLMN Rate Control information"
+> - if Serving PLMN Rate Control is configured, the MME shall include the
+> Serving PLMN Rate Control information
     text-only
 
 
@@ -970,7 +1036,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Table: 5.8.1-1
 ; Page: 27
 ; Versions: 18.0.0..19.2.0
-"This Information Element shall be present and shall contain the identity of the UE. This is a grouped AVP containing the IMSI."
+> This Information Element shall be present and shall contain the identity of
+> the UE. This is a grouped AVP containing the IMSI.
     requires User-Identifier/User-Name
 
 
@@ -981,7 +1048,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Table: 5.8.1-1
 ; Page: 27
 ; Versions: 18.0.0..19.2.0
-"This Information Element shall be present if the SCEF needs to send updated Extended PCO information (e.g. APN Rate Control information) to the UE."
+> This Information Element shall be present if the SCEF needs to send updated
+> Extended PCO information (e.g. APN Rate Control information) to the UE.
     text-only
 
 
@@ -992,7 +1060,9 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Table: 5.8.1-2
 ; Page: 27
 ; Versions: 18.0.0..19.2.0
-"Experimental-Result AVP shall be used for T6a/b errors. This is a grouped AVP, which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in the Experimental-Result-Code AVP."
+> Experimental-Result AVP shall be used for T6a/b errors. This is a grouped AVP,
+> which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in
+> the Experimental-Result-Code AVP.
     requires Experimental-Result/Vendor-Id = 10415
 
 
@@ -1002,7 +1072,9 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.4
 ; Page: 29
 ; Versions: 18.0.0..19.2.0
-"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [32]."
+> The client (server) shall include in its requests (responses) the
+> Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described
+> in IETF RFC 6733 [32].
     range 1
 
 
@@ -1012,7 +1084,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.4
 ; Page: 29
 ; Versions: 18.0.0..19.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -1022,7 +1095,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.4
 ; Page: 29
 ; Versions: 18.0.0..19.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -1032,7 +1106,9 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.4
 ; Page: 29
 ; Versions: 18.0.0..19.2.0
-"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [32]."
+> The client (server) shall include in its requests (responses) the
+> Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described
+> in IETF RFC 6733 [32].
     range 1
 
 
@@ -1042,7 +1118,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.4
 ; Page: 29
 ; Versions: 18.0.0..19.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -1052,7 +1129,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.4
 ; Page: 29
 ; Versions: 18.0.0..19.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -1062,7 +1140,9 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.4
 ; Page: 29
 ; Versions: 18.0.0..19.2.0
-"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [32]."
+> The client (server) shall include in its requests (responses) the
+> Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described
+> in IETF RFC 6733 [32].
     range 1
 
 
@@ -1072,7 +1152,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.4
 ; Page: 29
 ; Versions: 18.0.0..19.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -1082,7 +1163,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.4
 ; Page: 29
 ; Versions: 18.0.0..19.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -1092,7 +1174,9 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.4
 ; Page: 29
 ; Versions: 18.0.0..19.2.0
-"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [32]."
+> The client (server) shall include in its requests (responses) the
+> Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described
+> in IETF RFC 6733 [32].
     range 1
 
 
@@ -1102,7 +1186,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.4
 ; Page: 29
 ; Versions: 18.0.0..19.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -1112,7 +1197,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.4
 ; Page: 29
 ; Versions: 18.0.0..19.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -1122,7 +1208,9 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.4
 ; Page: 29
 ; Versions: 18.0.0..19.2.0
-"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [32]."
+> The client (server) shall include in its requests (responses) the
+> Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described
+> in IETF RFC 6733 [32].
     range 1
 
 
@@ -1132,7 +1220,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.4
 ; Page: 29
 ; Versions: 18.0.0..19.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -1142,7 +1231,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.4
 ; Page: 29
 ; Versions: 18.0.0..19.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -1152,7 +1242,9 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.4
 ; Page: 29
 ; Versions: 18.0.0..19.2.0
-"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [32]."
+> The client (server) shall include in its requests (responses) the
+> Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described
+> in IETF RFC 6733 [32].
     range 1
 
 
@@ -1162,7 +1254,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.4
 ; Page: 29
 ; Versions: 18.0.0..19.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -1172,7 +1265,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.4
 ; Page: 29
 ; Versions: 18.0.0..19.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -1182,7 +1276,9 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.4
 ; Page: 29
 ; Versions: 18.0.0..19.2.0
-"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [32]."
+> The client (server) shall include in its requests (responses) the
+> Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described
+> in IETF RFC 6733 [32].
     range 1
 
 
@@ -1192,7 +1288,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.4
 ; Page: 29
 ; Versions: 18.0.0..19.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -1202,7 +1299,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.4
 ; Page: 29
 ; Versions: 18.0.0..19.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -1212,7 +1310,9 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.4
 ; Page: 29
 ; Versions: 18.0.0..19.2.0
-"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [32]."
+> The client (server) shall include in its requests (responses) the
+> Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described
+> in IETF RFC 6733 [32].
     range 1
 
 
@@ -1222,7 +1322,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.4
 ; Page: 29
 ; Versions: 18.0.0..19.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -1232,7 +1333,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.4
 ; Page: 29
 ; Versions: 18.0.0..19.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -1242,7 +1344,9 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.4
 ; Page: 29
 ; Versions: 18.0.0..19.2.0
-"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [32]."
+> The client (server) shall include in its requests (responses) the
+> Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described
+> in IETF RFC 6733 [32].
     range 1
 
 
@@ -1252,7 +1356,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.4
 ; Page: 29
 ; Versions: 18.0.0..19.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -1262,7 +1367,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.4
 ; Page: 29
 ; Versions: 18.0.0..19.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -1272,7 +1378,9 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.4
 ; Page: 29
 ; Versions: 18.0.0..19.2.0
-"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [32]."
+> The client (server) shall include in its requests (responses) the
+> Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described
+> in IETF RFC 6733 [32].
     range 1
 
 
@@ -1282,7 +1390,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.4
 ; Page: 29
 ; Versions: 18.0.0..19.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -1292,7 +1401,8 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.4
 ; Page: 29
 ; Versions: 18.0.0..19.2.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -1302,8 +1412,16 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.6.1
 ; Page: 30
 ; Versions: 18.0.0..19.2.0
-"The MME/SGSN shall use the SCEF-ID and the SCEF realm previously received over S6a/b for a monitoring event configuration as the Destination-Host AVP and the Destination-Realm AVP in the Reporting-Information-Request for the monitoring event reports sent over the T6a/T6b or T6ai/bi interface."
-"The IWK-SCEF behaves as a Diameter Proxy agent according to IETF RFC 6733 [32] for the Reporting-Information-Request received from the MME/SGSN over the T6ai/bi interface and shall forward these requests to the SCEF over the T7 interface by keeping unchanged the Destination Realm and Destination Host AVPs."
+> The MME/SGSN shall use the SCEF-ID and the SCEF realm previously received over
+> S6a/b for a monitoring event configuration as the Destination-Host AVP and the
+> Destination-Realm AVP in the Reporting-Information-Request for the monitoring
+> event reports sent over the T6a/T6b or T6ai/bi interface.
+>
+> The IWK-SCEF behaves as a Diameter Proxy agent according to IETF RFC 6733 [32]
+> for the Reporting-Information-Request received from the MME/SGSN over the
+> T6ai/bi interface and shall forward these requests to the SCEF over the T7
+> interface by keeping unchanged the Destination Realm and Destination Host
+> AVPs.
     text-only
 
 
@@ -1313,8 +1431,14 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.6.1
 ; Page: 30
 ; Versions: 18.0.0..19.2.0
-"The MME/SGSN shall use the pre-configured IWK-SCEF identify and the pre-configured IWK-SCEF realm as the Destination-Host AVP and the Destination Realm AVP in the Configuration-Information-Request for the monitoring event configuration sent over the T6ai/bi interface."
-"For monitoring events directly configured at the MME/SGSN by the SCEF, if the SCEF knows the address/name of the MME/SGSN, both the Destination-Realm AVP and the Destination-Host AVP shall be present in the request."
+> The MME/SGSN shall use the pre-configured IWK-SCEF identify and the
+> pre-configured IWK-SCEF realm as the Destination-Host AVP and the Destination
+> Realm AVP in the Configuration-Information-Request for the monitoring event
+> configuration sent over the T6ai/bi interface.
+>
+> For monitoring events directly configured at the MME/SGSN by the SCEF, if the
+> SCEF knows the address/name of the MME/SGSN, both the Destination-Realm AVP
+> and the Destination-Host AVP shall be present in the request.
     text-only
 
 
@@ -1324,7 +1448,10 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.6.2
 ; Page: 30
 ; Versions: 18.0.0..19.2.0
-"The MME or SGSN shall use the SCEF-ID and the SCEF realm that it received in the subscribed APN associated to the T6a/b connection at its establishment as the Destination-Host AVP and the Destination realm AVP in the Non-IP data related request commands sent over the T6a/b and T6ai/bi interfaces."
+> The MME or SGSN shall use the SCEF-ID and the SCEF realm that it received in
+> the subscribed APN associated to the T6a/b connection at its establishment as
+> the Destination-Host AVP and the Destination realm AVP in the Non-IP data
+> related request commands sent over the T6a/b and T6ai/bi interfaces.
     text-only
 
 
@@ -1334,7 +1461,10 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.6.2
 ; Page: 30
 ; Versions: 18.0.0..19.2.0
-"The SCEF obtains the Destination-Host AVP and the Destination-Realm AVP to use in the Non-IP data related requests towards an MME or SGSN from the Origin-Host AVP and the Origin-Realm AVP received in previous Non-IP Data related requests from the MME or SGSN."
+> The SCEF obtains the Destination-Host AVP and the Destination-Realm AVP to use
+> in the Non-IP data related requests towards an MME or SGSN from the
+> Origin-Host AVP and the Origin-Realm AVP received in previous Non-IP Data
+> related requests from the MME or SGSN.
     text-only
 
 
@@ -1344,8 +1474,15 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.6.2
 ; Page: 30
 ; Versions: 18.0.0..19.2.0
-"The MME or SGSN shall use the SCEF-ID and the SCEF realm that it received in the subscribed APN associated to the T6a/b connection at its establishment as the Destination-Host AVP and the Destination realm AVP in the Non-IP data related request commands sent over the T6a/b and T6ai/bi interfaces."
-"The SCEF obtains the Destination-Host AVP and the Destination-Realm AVP to use in the Non-IP data related requests towards an MME or SGSN from the Origin-Host AVP and the Origin-Realm AVP received in previous Non-IP Data related requests from the MME or SGSN."
+> The MME or SGSN shall use the SCEF-ID and the SCEF realm that it received in
+> the subscribed APN associated to the T6a/b connection at its establishment as
+> the Destination-Host AVP and the Destination realm AVP in the Non-IP data
+> related request commands sent over the T6a/b and T6ai/bi interfaces.
+>
+> The SCEF obtains the Destination-Host AVP and the Destination-Realm AVP to use
+> in the Non-IP data related requests towards an MME or SGSN from the
+> Origin-Host AVP and the Origin-Realm AVP received in previous Non-IP Data
+> related requests from the MME or SGSN.
     text-only
 
 
@@ -1355,7 +1492,10 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.9
 ; Page: 31
 ; Versions: 18.0.0..19.2.0
-"On the all reference points as specified in this specification, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415)."
+> On the all reference points as specified in this specification, the
+> Supported-Features AVP is used to identify features that have been defined by
+> 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall
+> contain the vendor ID of 3GPP (10415).
     text-only
 
 
@@ -1365,7 +1505,10 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.9
 ; Page: 31
 ; Versions: 18.0.0..19.2.0
-"On the all reference points as specified in this specification, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415)."
+> On the all reference points as specified in this specification, the
+> Supported-Features AVP is used to identify features that have been defined by
+> 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall
+> contain the vendor ID of 3GPP (10415).
     text-only
 
 
@@ -1375,7 +1518,10 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.9
 ; Page: 31
 ; Versions: 18.0.0..19.2.0
-"On the all reference points as specified in this specification, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415)."
+> On the all reference points as specified in this specification, the
+> Supported-Features AVP is used to identify features that have been defined by
+> 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall
+> contain the vendor ID of 3GPP (10415).
     text-only
 
 
@@ -1385,7 +1531,10 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.9
 ; Page: 31
 ; Versions: 18.0.0..19.2.0
-"On the all reference points as specified in this specification, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415)."
+> On the all reference points as specified in this specification, the
+> Supported-Features AVP is used to identify features that have been defined by
+> 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall
+> contain the vendor ID of 3GPP (10415).
     text-only
 
 
@@ -1395,7 +1544,10 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.9
 ; Page: 31
 ; Versions: 18.0.0..19.2.0
-"On the all reference points as specified in this specification, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415)."
+> On the all reference points as specified in this specification, the
+> Supported-Features AVP is used to identify features that have been defined by
+> 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall
+> contain the vendor ID of 3GPP (10415).
     text-only
 
 
@@ -1405,7 +1557,10 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.9
 ; Page: 31
 ; Versions: 18.0.0..19.2.0
-"On the all reference points as specified in this specification, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415)."
+> On the all reference points as specified in this specification, the
+> Supported-Features AVP is used to identify features that have been defined by
+> 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall
+> contain the vendor ID of 3GPP (10415).
     text-only
 
 
@@ -1415,7 +1570,10 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.9
 ; Page: 31
 ; Versions: 18.0.0..19.2.0
-"On the all reference points as specified in this specification, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415)."
+> On the all reference points as specified in this specification, the
+> Supported-Features AVP is used to identify features that have been defined by
+> 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall
+> contain the vendor ID of 3GPP (10415).
     text-only
 
 
@@ -1425,7 +1583,10 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.9
 ; Page: 31
 ; Versions: 18.0.0..19.2.0
-"On the all reference points as specified in this specification, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415)."
+> On the all reference points as specified in this specification, the
+> Supported-Features AVP is used to identify features that have been defined by
+> 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall
+> contain the vendor ID of 3GPP (10415).
     text-only
 
 
@@ -1435,7 +1596,10 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.9
 ; Page: 31
 ; Versions: 18.0.0..19.2.0
-"On the all reference points as specified in this specification, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415)."
+> On the all reference points as specified in this specification, the
+> Supported-Features AVP is used to identify features that have been defined by
+> 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall
+> contain the vendor ID of 3GPP (10415).
     text-only
 
 
@@ -1445,7 +1609,10 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.1.9
 ; Page: 31
 ; Versions: 18.0.0..19.2.0
-"On the all reference points as specified in this specification, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415)."
+> On the all reference points as specified in this specification, the
+> Supported-Features AVP is used to identify features that have been defined by
+> 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall
+> contain the vendor ID of 3GPP (10415).
     text-only
 
 
@@ -1455,8 +1622,11 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.2.2
 ; Page: 32
 ; Versions: 18.0.0..19.2.0
-"The Vendor-Specific-Application-Id AVP shall not be included in any command sent by Diameter nodes supporting applications defined in this specification."
-"If the Vendor-Specific-Application-Id AVP is received in any of the commands defined in this specification, it shall be ignored by the receiving node."
+> The Vendor-Specific-Application-Id AVP shall not be included in any command
+> sent by Diameter nodes supporting applications defined in this specification.
+>
+> If the Vendor-Specific-Application-Id AVP is received in any of the commands
+> defined in this specification, it shall be ignored by the receiving node.
     text-only
 
 
@@ -1466,8 +1636,11 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.2.2
 ; Page: 32
 ; Versions: 18.0.0..19.2.0
-"The Vendor-Specific-Application-Id AVP shall not be included in any command sent by Diameter nodes supporting applications defined in this specification."
-"If the Vendor-Specific-Application-Id AVP is received in any of the commands defined in this specification, it shall be ignored by the receiving node."
+> The Vendor-Specific-Application-Id AVP shall not be included in any command
+> sent by Diameter nodes supporting applications defined in this specification.
+>
+> If the Vendor-Specific-Application-Id AVP is received in any of the commands
+> defined in this specification, it shall be ignored by the receiving node.
     text-only
 
 
@@ -1477,8 +1650,11 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.2.2
 ; Page: 32
 ; Versions: 18.0.0..19.2.0
-"The Vendor-Specific-Application-Id AVP shall not be included in any command sent by Diameter nodes supporting applications defined in this specification."
-"If the Vendor-Specific-Application-Id AVP is received in any of the commands defined in this specification, it shall be ignored by the receiving node."
+> The Vendor-Specific-Application-Id AVP shall not be included in any command
+> sent by Diameter nodes supporting applications defined in this specification.
+>
+> If the Vendor-Specific-Application-Id AVP is received in any of the commands
+> defined in this specification, it shall be ignored by the receiving node.
     text-only
 
 
@@ -1488,8 +1664,11 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.2.2
 ; Page: 32
 ; Versions: 18.0.0..19.2.0
-"The Vendor-Specific-Application-Id AVP shall not be included in any command sent by Diameter nodes supporting applications defined in this specification."
-"If the Vendor-Specific-Application-Id AVP is received in any of the commands defined in this specification, it shall be ignored by the receiving node."
+> The Vendor-Specific-Application-Id AVP shall not be included in any command
+> sent by Diameter nodes supporting applications defined in this specification.
+>
+> If the Vendor-Specific-Application-Id AVP is received in any of the commands
+> defined in this specification, it shall be ignored by the receiving node.
     text-only
 
 
@@ -1499,8 +1678,11 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.2.2
 ; Page: 32
 ; Versions: 18.0.0..19.2.0
-"The Vendor-Specific-Application-Id AVP shall not be included in any command sent by Diameter nodes supporting applications defined in this specification."
-"If the Vendor-Specific-Application-Id AVP is received in any of the commands defined in this specification, it shall be ignored by the receiving node."
+> The Vendor-Specific-Application-Id AVP shall not be included in any command
+> sent by Diameter nodes supporting applications defined in this specification.
+>
+> If the Vendor-Specific-Application-Id AVP is received in any of the commands
+> defined in this specification, it shall be ignored by the receiving node.
     text-only
 
 
@@ -1510,8 +1692,11 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.2.2
 ; Page: 32
 ; Versions: 18.0.0..19.2.0
-"The Vendor-Specific-Application-Id AVP shall not be included in any command sent by Diameter nodes supporting applications defined in this specification."
-"If the Vendor-Specific-Application-Id AVP is received in any of the commands defined in this specification, it shall be ignored by the receiving node."
+> The Vendor-Specific-Application-Id AVP shall not be included in any command
+> sent by Diameter nodes supporting applications defined in this specification.
+>
+> If the Vendor-Specific-Application-Id AVP is received in any of the commands
+> defined in this specification, it shall be ignored by the receiving node.
     text-only
 
 
@@ -1521,8 +1706,11 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.2.2
 ; Page: 32
 ; Versions: 18.0.0..19.2.0
-"The Vendor-Specific-Application-Id AVP shall not be included in any command sent by Diameter nodes supporting applications defined in this specification."
-"If the Vendor-Specific-Application-Id AVP is received in any of the commands defined in this specification, it shall be ignored by the receiving node."
+> The Vendor-Specific-Application-Id AVP shall not be included in any command
+> sent by Diameter nodes supporting applications defined in this specification.
+>
+> If the Vendor-Specific-Application-Id AVP is received in any of the commands
+> defined in this specification, it shall be ignored by the receiving node.
     text-only
 
 
@@ -1532,8 +1720,11 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.2.2
 ; Page: 32
 ; Versions: 18.0.0..19.2.0
-"The Vendor-Specific-Application-Id AVP shall not be included in any command sent by Diameter nodes supporting applications defined in this specification."
-"If the Vendor-Specific-Application-Id AVP is received in any of the commands defined in this specification, it shall be ignored by the receiving node."
+> The Vendor-Specific-Application-Id AVP shall not be included in any command
+> sent by Diameter nodes supporting applications defined in this specification.
+>
+> If the Vendor-Specific-Application-Id AVP is received in any of the commands
+> defined in this specification, it shall be ignored by the receiving node.
     text-only
 
 
@@ -1543,8 +1734,11 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.2.2
 ; Page: 32
 ; Versions: 18.0.0..19.2.0
-"The Vendor-Specific-Application-Id AVP shall not be included in any command sent by Diameter nodes supporting applications defined in this specification."
-"If the Vendor-Specific-Application-Id AVP is received in any of the commands defined in this specification, it shall be ignored by the receiving node."
+> The Vendor-Specific-Application-Id AVP shall not be included in any command
+> sent by Diameter nodes supporting applications defined in this specification.
+>
+> If the Vendor-Specific-Application-Id AVP is received in any of the commands
+> defined in this specification, it shall be ignored by the receiving node.
     text-only
 
 
@@ -1554,8 +1748,11 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Section: 6.2.2
 ; Page: 32
 ; Versions: 18.0.0..19.2.0
-"The Vendor-Specific-Application-Id AVP shall not be included in any command sent by Diameter nodes supporting applications defined in this specification."
-"If the Vendor-Specific-Application-Id AVP is received in any of the commands defined in this specification, it shall be ignored by the receiving node."
+> The Vendor-Specific-Application-Id AVP shall not be included in any command
+> sent by Diameter nodes supporting applications defined in this specification.
+>
+> If the Vendor-Specific-Application-Id AVP is received in any of the commands
+> defined in this specification, it shall be ignored by the receiving node.
     text-only
 
 
@@ -1584,7 +1781,8 @@ DIAMETER_ERROR_UNREACHABLE_USER                           = 4221 ; 6.3.3.12 from
 ; Section: 6.3.3
 ; Page: 38
 ; Versions: 18.0.0..19.2.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     absent-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code in DIAMETER_ERROR_UNAUTHORIZED_REQUESTING_ENTITY,
         DIAMETER_ERROR_UNAUTHORIZED_SERVICE,
         DIAMETER_ERROR_CONFIGURATION_EVENT_STORAGE_NOT_SUCCESSFUL,
@@ -1605,7 +1803,8 @@ DIAMETER_ERROR_UNREACHABLE_USER                           = 4221 ; 6.3.3.12 from
 ; Section: 6.3.3
 ; Page: 38
 ; Versions: 18.0.0..19.2.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     absent-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code in DIAMETER_ERROR_UNAUTHORIZED_REQUESTING_ENTITY,
         DIAMETER_ERROR_UNAUTHORIZED_SERVICE,
         DIAMETER_ERROR_CONFIGURATION_EVENT_STORAGE_NOT_SUCCESSFUL,
@@ -1626,7 +1825,8 @@ DIAMETER_ERROR_UNREACHABLE_USER                           = 4221 ; 6.3.3.12 from
 ; Section: 6.3.3
 ; Page: 38
 ; Versions: 18.0.0..19.2.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     absent-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code in DIAMETER_ERROR_UNAUTHORIZED_REQUESTING_ENTITY,
         DIAMETER_ERROR_UNAUTHORIZED_SERVICE,
         DIAMETER_ERROR_CONFIGURATION_EVENT_STORAGE_NOT_SUCCESSFUL,
@@ -1647,7 +1847,8 @@ DIAMETER_ERROR_UNREACHABLE_USER                           = 4221 ; 6.3.3.12 from
 ; Section: 6.3.3
 ; Page: 38
 ; Versions: 18.0.0..19.2.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     absent-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code in DIAMETER_ERROR_UNAUTHORIZED_REQUESTING_ENTITY,
         DIAMETER_ERROR_UNAUTHORIZED_SERVICE,
         DIAMETER_ERROR_CONFIGURATION_EVENT_STORAGE_NOT_SUCCESSFUL,
@@ -1668,7 +1869,8 @@ DIAMETER_ERROR_UNREACHABLE_USER                           = 4221 ; 6.3.3.12 from
 ; Section: 6.3.3
 ; Page: 38
 ; Versions: 18.0.0..19.2.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     absent-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code in DIAMETER_ERROR_UNAUTHORIZED_REQUESTING_ENTITY,
         DIAMETER_ERROR_UNAUTHORIZED_SERVICE,
         DIAMETER_ERROR_CONFIGURATION_EVENT_STORAGE_NOT_SUCCESSFUL,
@@ -1709,7 +1911,10 @@ Monitoring-Event-Configuration ::= < AVP header: 3122 10415 >
 ; Section: 6.4.2
 ; Page: 44
 ; Versions: 18.0.0..19.2.0
-"When the \"Extended Reference IDs\" feature is supported by the SCEF and MME/SGSN, the SCEF-Reference-ID-Ext and SCEF-Reference-ID-for-Deletion-Ext AVPs shall be used insted of SCEF-Reference-ID and SCEF-Reference-ID-for-Deletion respectively."
+> When the "Extended Reference IDs" feature is supported by the SCEF and
+> MME/SGSN, the SCEF-Reference-ID-Ext and SCEF-Reference-ID-for-Deletion-Ext
+> AVPs shall be used insted of SCEF-Reference-ID and
+> SCEF-Reference-ID-for-Deletion respectively.
     text-only
 
 
@@ -1743,7 +1948,11 @@ Monitoring-Event-Report ::= < AVP header: 3123 10415 >
 ; Section: 6.4.3
 ; Page: 44
 ; Versions: 19.2.0
-"When the \"Extended Reference IDs\" feature is supported by the SCEF and supported and used by the MME/SGSN, the SCEF-Reference-ID-Ext AVP shall be used insted of SCEF-Reference-ID; in such case, the required AVP \"SCEF-Reference-ID\" shall be included in the grouped AVP by the sender, but its content shall be discarded by the receiver."
+> When the "Extended Reference IDs" feature is supported by the SCEF and
+> supported and used by the MME/SGSN, the SCEF-Reference-ID-Ext AVP shall be
+> used insted of SCEF-Reference-ID; in such case, the required AVP
+> "SCEF-Reference-ID" shall be included in the grouped AVP by the sender, but
+> its content shall be discarded by the receiver.
     text-only
 
 
@@ -1778,8 +1987,10 @@ MISCELLANEOUS       = 4
 ; Section: 6.4.6
 ; Page: 46
 ; Versions: 18.0.0..19.2.0
-"It shall contain a non-transparent copy of the S1AP cause code as specified clause 9.2.1.3 of"
-"TS 36.413 [13]."
+> It shall contain a non-transparent copy of the S1AP cause code as specified
+> clause 9.2.1.3 of
+>
+> TS 36.413 [13].
     encoding element TS36.413 9.2.1.3 "Cause"
 
 
@@ -1789,8 +2000,10 @@ MISCELLANEOUS       = 4
 ; Section: 6.4.6
 ; Page: 46
 ; Versions: 18.0.0..19.2.0
-"The RAN cause sub-category of the S1AP-Cause as specified in"
-"TS 36.413 [13] shall be encoded in the Cause-Type AVP as specified in clause 6.4.5 above."
+> The RAN cause sub-category of the S1AP-Cause as specified in
+>
+> TS 36.413 [13] shall be encoded in the Cause-Type AVP as specified in clause
+> 6.4.5 above.
     requires Cause-Type in RADIO_NETWORK_LAYER, TRANSPORT_LAYER, NAS, PROTOCOL,
         MISCELLANEOUS
 
@@ -1800,8 +2013,10 @@ MISCELLANEOUS       = 4
 ; Section: 6.4.7
 ; Page: 46
 ; Versions: 18.0.0..19.2.0
-"It shall contain the non-transparent copy of the cause value of the RANAP cause code as specified in clause 9.2.1.4 of"
-"TS 25.413 [11]."
+> It shall contain the non-transparent copy of the cause value of the RANAP
+> cause code as specified in clause 9.2.1.4 of
+>
+> TS 25.413 [11].
     encoding element TS25.413 9.2.1.4 "Cause"
 
 
@@ -1810,8 +2025,10 @@ MISCELLANEOUS       = 4
 ; Section: 6.4.8
 ; Page: 46
 ; Versions: 18.0.0..19.2.0
-"It shall contain the non-transparent copy of the cause value of the BSSGP \"Cause\" as specified in clause 11.3.8 in"
-"TS 48.018 [14]."
+> It shall contain the non-transparent copy of the cause value of the BSSGP
+> "Cause" as specified in clause 11.3.8 in
+>
+> TS 48.018 [14].
     encoding element TS48.018 11.3.8 "Cause"
 
 
@@ -1820,8 +2037,9 @@ MISCELLANEOUS       = 4
 ; Section: 6.4.9
 ; Page: 46
 ; Versions: 18.0.0..19.2.0
-"It shall contain the GMM cause code as specified in clause 10.5.5.14 of"
-"TS 24.008 [12]."
+> It shall contain the GMM cause code as specified in clause 10.5.5.14 of
+>
+> TS 24.008 [12].
     encoding element TS24.008 10.5.5.14 "GMM cause"
 
 
@@ -1830,8 +2048,10 @@ MISCELLANEOUS       = 4
 ; Section: 6.4.10
 ; Page: 46
 ; Versions: 18.0.0..19.2.0
-"It shall contain the SM cause code as specified in clause 10.5.6.6 and 10.5.6.6A of"
-"TS 24.008 [12]."
+> It shall contain the SM cause code as specified in clause 10.5.6.6 and
+> 10.5.6.6A of
+>
+> TS 24.008 [12].
     encoding element TS24.008 10.5.6.6 "SM cause"
 
 
@@ -1884,7 +2104,8 @@ CONNECTION_UPDATE        = 2
 ; Section: 6.4.20
 ; Page: 48
 ; Versions: 18.0.0..19.2.0
-"The contents of the Service-Selection AVP shall be formatted as a character string composed of one or more labels separated by dots (\".\")."
+> The contents of the Service-Selection AVP shall be formatted as a character
+> string composed of one or more labels separated by dots (".").
     encoding labels
 
 
@@ -1904,8 +2125,11 @@ Serving-PLMN-Rate-Control ::= < AVP header: 4310 10415 >
 ; Section: 6.4.21
 ; Page: 48
 ; Versions: 18.0.0..19.2.0
-"A Downlink-Rate-Limit set to 0 shall be interpreted that the Serving PLMN Rate Control for downlink messages is deactivated in the MME."
-"If the Serving PLMN Rate Control is activated, the value of Downlink-Rate-Limit shall not be less than 10"
+> A Downlink-Rate-Limit set to 0 shall be interpreted that the Serving PLMN Rate
+> Control for downlink messages is deactivated in the MME.
+>
+> If the Serving PLMN Rate Control is activated, the value of
+> Downlink-Rate-Limit shall not be less than 10
     exclude 1, 2, 3, 4, 5, 6, 7, 8, 9
 
 
@@ -1915,8 +2139,11 @@ Serving-PLMN-Rate-Control ::= < AVP header: 4310 10415 >
 ; Section: 6.4.21
 ; Page: 48
 ; Versions: 18.0.0..19.2.0
-"An Uplink-Rate-Limit set ot 0 shall be interpreted that the Serving PLMN Rate Control for uplink messages is deactivated in the MME."
-"If Serving PLMN Rate Control is activated, the value of Uplink-Rate-Limit shall not be less than 10"
+> An Uplink-Rate-Limit set ot 0 shall be interpreted that the Serving PLMN Rate
+> Control for uplink messages is deactivated in the MME.
+>
+> If Serving PLMN Rate Control is activated, the value of Uplink-Rate-Limit
+> shall not be less than 10
     exclude 1, 2, 3, 4, 5, 6, 7, 8, 9
 
 
@@ -1935,7 +2162,8 @@ UE-Reachable-Indicator = 0
 ; Table: 6.4.25/1
 ; Page: 49
 ; Versions: 18.0.0..19.2.0
-"NOTE 1: Bits not defined in this table shall be cleared by the sending entity and discarded by the receiving entity."
+> NOTE 1: Bits not defined in this table shall be cleared by the sending entity
+> and discarded by the receiving entity.
     bits only 0
 
 
@@ -1944,8 +2172,10 @@ UE-Reachable-Indicator = 0
 ; Section: 6.4.26
 ; Page: 49
 ; Versions: 18.0.0..19.2.0
-"The Extended-PCO AVP shall contain the value part of the ePCO IE, starting from octet 4, as specified in clause 9.9.4.26 of"
-"TS 24.301[28]."
+> The Extended-PCO AVP shall contain the value part of the ePCO IE, starting
+> from octet 4, as specified in clause 9.9.4.26 of
+>
+> TS 24.301[28].
     encoding element TS24.301 9.9.4.26 "Extended protocol configuration options"
 
 
@@ -1984,7 +2214,8 @@ Terminal-Information ::= < AVP header: 1401 10415 >
 ; Table: 6.4.31-1
 ; Page: 50
 ; Versions: 18.0.0..19.2.0
-"NOTE Bits not defined in this table shall be cleared by the sending entity and discarded by the receiving entity."
+> NOTE Bits not defined in this table shall be cleared by the sending entity and
+> discarded by the receiving entity.
     bits only 0
 
 
@@ -2015,8 +2246,10 @@ REACHABLE_FOR_PAGING     = 1
 ; Section: 6.4.37
 ; Page: 52
 ; Versions: 18.0.0..19.2.0
-"It shall contain information of octets k+1 to k+4 as specified in figure 8.38-10 of"
-"TS 29.274 [33]."
+> It shall contain information of octets k+1 to k+4 as specified in figure
+> 8.38-10 of
+>
+> TS 29.274 [33].
     encoding element TS29.274 8.38 "Uplink number of packets allowed"
 
 
@@ -2025,8 +2258,10 @@ REACHABLE_FOR_PAGING     = 1
 ; Section: 6.4.38
 ; Page: 52
 ; Versions: 18.0.0..19.2.0
-"It shall contain information of octets k+5 to k+8 as specified in figure 8.38-10 of"
-"TS 29.274 [33]."
+> It shall contain information of octets k+5 to k+8 as specified in figure
+> 8.38-10 of
+>
+> TS 29.274 [33].
     encoding element TS29.274 8.38 "Number of additional exception reports"
 
 
@@ -2035,8 +2270,10 @@ REACHABLE_FOR_PAGING     = 1
 ; Section: 6.4.39
 ; Page: 52
 ; Versions: 18.0.0..19.2.0
-"It shall contain information of octets k+9 to k+12 as specified in figure 8.38-10 of"
-"TS 29.274 [33]."
+> It shall contain information of octets k+9 to k+12 as specified in figure
+> 8.38-10 of
+>
+> TS 29.274 [33].
     encoding element TS29.274 8.38 "Downlink number of packets allowed"
 
 
@@ -2045,8 +2282,10 @@ REACHABLE_FOR_PAGING     = 1
 ; Section: 6.4.40
 ; Page: 52
 ; Versions: 18.0.0..19.2.0
-"It shall contain information of octets k+13 to k+20 as specified in figure 8.38-10 of"
-"TS 29.274 [33]."
+> It shall contain information of octets k+13 to k+20 as specified in figure
+> 8.38-10 of
+>
+> TS 29.274 [33].
     encoding element TS29.274 8.38 "APN Rate Control Status validity Time"
 
 

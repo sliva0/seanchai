@@ -222,10 +222,12 @@
       }
     },
     "constraint-quote": {
-      "match": "^(\"(?:[^\"\\\\]|\\\\[\"\\\\])*\")\\s*(;;.*)?$",
+      "comment": "A quote's line, `> ` and its text, literal, a quote wrapped over several; a bare `>` between two quotes of one reading.",
+      "match": "^(>)(?:( )(.*?))?(\\s*;;.*)?$",
       "captures": {
-        "1": { "name": "string.quoted.double.quote.dad" },
-        "2": { "patterns": [{ "include": "#comment" }] }
+        "1": { "name": "punctuation.definition.quote.dad" },
+        "3": { "name": "string.unquoted.quote.dad" },
+        "4": { "patterns": [{ "include": "#comment" }] }
       }
     },
     "constraint-element": {

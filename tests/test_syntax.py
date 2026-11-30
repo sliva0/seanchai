@@ -324,6 +324,13 @@ _SCOPED_DADX = [
     ("        5000..5999", "or", "keyword.operator.condition"),
     ("        5000..5999", "ACME-Flags", "variable.other.avp"),
     ("        5000..5999", "5000", "constant.numeric"),
+    # A quote's lines: `> ` and its text, literal, a bare `>` between two.
+    ("> The ACME-Id is", ">", "punctuation.definition.quote"),
+    ("> The ACME-Id is", '"as printed"', "string.unquoted.quote"),
+    ("> The ACME-Id is", "\\", "string.unquoted.quote"),
+    ("> on past", "on past the end of its line.", "string.unquoted.quote"),
+    ("> on past", "one quote", "comment.line.double-semicolon"),
+    ("> A second", "A second quote", "string.unquoted.quote"),
 ]
 
 

@@ -144,10 +144,11 @@ DIAMETER_ERROR_ACME_UNKNOWN ;; corrected: (Private-ACME-HSS.py#code)
 ; Section: 7.3.5
 ; Page: 31
 ; Versions: *..1.2.0
-"The ACME-Id shall be 1 to 15 characters long, and its number shall be 15 digits."
+> The ACME-Id shall be 1 to 15 characters long, and its number shall be 15
+> digits.
     length 1..15 characters
     length *..15 octets
-"It shall be digits, and not 0."
+> It shall be digits, and not 0.
     encoding digits
     exclude 0, 1, 2
     range -5..*
@@ -159,7 +160,8 @@ DIAMETER_ERROR_ACME_UNKNOWN ;; corrected: (Private-ACME-HSS.py#code)
 ; Application-ID: 16777999
 ; Section: 7.3.6
 ; Versions: 1.0.0..1.2.0
-"It is present if the Skip-Data bit is set, absent if ACME-Kind is 1, and requires the host."
+> It is present if the Skip-Data bit is set, absent if ACME-Kind is 1, and
+> requires the host.
     present-if ACME-Flags bit 0 or ACME-Flags bit "Withdraw Data"
     absent-if ACME-Kind = 1
     absent-if ACME-Kind = 2 and not ACME-Flags bit 0
@@ -170,12 +172,12 @@ DIAMETER_ERROR_ACME_UNKNOWN ;; corrected: (Private-ACME-HSS.py#code)
     excludes ACME-Code in 5, 7, 2000..2999 or not ACME-Kind in FIRST, 3GPP_ACME,
         "16", 4000..4999
     default 0
-"It is a PLMN, an element of TS 29.002, or TBCD."
+> It is a PLMN, an element of TS 29.002, or TBCD.
     encoding element TS29.002 17.7.8 "ISDN-AddressString"
     encoding element 3GPP2-A.S0022 A "Mobile Identity (MEID)"
     encoding e164-tbcd
     encoding ip-filter in from any port to assigned port-or-range
-"Its use depends on the subscriber."
+> Its use depends on the subscriber.
     text-only
 
 ; Type: Interpreted Constraints
@@ -184,7 +186,7 @@ DIAMETER_ERROR_ACME_UNKNOWN ;; corrected: (Private-ACME-HSS.py#code)
 ; Request-Section: 6.2.1
 ; Section: 6.2.2
 ; Versions: 1.2.0
-"It is the request's, and there if the request asks for it."
+> It is the request's, and there if the request asks for it.
     equals request/ACME-Id
     present-if request/ACME-Flags bit "Withdraw Data" or ACME-Kind = request/ACME-Kind
 
@@ -193,7 +195,7 @@ DIAMETER_ERROR_ACME_UNKNOWN ;; corrected: (Private-ACME-HSS.py#code)
 ; Command: ACME-Answer
 ; Section: 6.2.4
 ; Versions: 1.2.0
-"The server shall not include the Auth-Session-State AVP."
+> The server shall not include the Auth-Session-State AVP.
     absent
 
 ; Type: Interpreted Constraints
@@ -202,7 +204,7 @@ DIAMETER_ERROR_ACME_UNKNOWN ;; corrected: (Private-ACME-HSS.py#code)
 ; Application-ID: 16777999
 ; Section: 6.1.2
 ; Versions: 1.2.0
-"The client shall include the ACME-Flags AVP."
+> The client shall include the ACME-Flags AVP.
     present ;; though the body prints it optional
 
 ; Type: Interpreted Constraints
@@ -211,7 +213,7 @@ DIAMETER_ERROR_ACME_UNKNOWN ;; corrected: (Private-ACME-HSS.py#code)
 ; Application-ID: 16777999
 ; Section: 6.1.3
 ; Versions: 1.2.0
-"Two at most, and one with the Withdraw Data bit."
+> Two at most, and one with the Withdraw Data bit.
     occurs 0..2
     occurs 1 if ACME-Flags bit "Withdraw Data"
 
@@ -219,14 +221,15 @@ DIAMETER_ERROR_ACME_UNKNOWN ;; corrected: (Private-ACME-HSS.py#code)
 ; AVP: ACME-Data
 ; Section: 7.3.2
 ; Versions: 1.2.0
-"It holds one identity."
+> It holds one identity.
     members exactly-one ACME-Id ACME-Kind
 
 ; Type: Interpreted Constraints
 ; AVP: ACME-Flags
 ; Section: 7.3.4
 ; Versions: 1.2.0
-"At most one of bits 0 and 1, at least one of 2 and 3, bit 4 set, 5 clear, none but 0 to 5."
+> At most one of bits 0 and 1, at least one of 2 and 3, bit 4 set, 5 clear, none
+> but 0 to 5.
     bits at-most-one 0 1
     bits at-least-one 2 3
     bits set 4
@@ -239,7 +242,7 @@ DIAMETER_ERROR_ACME_UNKNOWN ;; corrected: (Private-ACME-HSS.py#code)
 ; AVP: ACME-Data
 ; Section: 7.3.2
 ; Versions: 1.2.0
-"It holds an ACME-Id or an ACME-Kind, and nothing else."
+> It holds an ACME-Id or an ACME-Kind, and nothing else.
     members at-least-one ACME-Id ACME-Kind
     members only ACME-Id ACME-Kind
 

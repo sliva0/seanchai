@@ -661,7 +661,7 @@ _TRANSCRIPTION_INTERPRETATIONS = """\
 ; AVP: Port-Number
 ; Section: 7.3.6
 ; Versions: 3.2.1
-"The Port-Number AVP (AVP code 455) is of type Unsigned32."
+> The Port-Number AVP (AVP code 455) is of type Unsigned32.
     range 0..65535
 """
 

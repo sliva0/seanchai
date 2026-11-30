@@ -509,7 +509,7 @@ _KEY_LIFETIME = """; Interprets: RFC 6942
 ; Id: erp-realm-names-the-er-server
 ; AVP: ERP-Realm
 ; Section: {section}
-{versions}"{quote}"
+{versions}> {quote}
     text-only
 """
 _LOCATED = "It contains the name of the realm in which the ER server is located."

@@ -24,7 +24,8 @@
 ; AVP: Auth-Application-Id
 ; Command: Capabilities-Exchange-Request
 ; Section: 2.4
-"Relay and redirect agents MUST advertise the Relay Application ID, while all other Diameter nodes MUST advertise locally supported applications."
+> Relay and redirect agents MUST advertise the Relay Application ID, while all
+> other Diameter nodes MUST advertise locally supported applications.
     text-only
 
 
@@ -33,7 +34,8 @@
 ; AVP: Auth-Application-Id
 ; Command: Capabilities-Exchange-Answer
 ; Section: 2.4
-"Relay and redirect agents MUST advertise the Relay Application ID, while all other Diameter nodes MUST advertise locally supported applications."
+> Relay and redirect agents MUST advertise the Relay Application ID, while all
+> other Diameter nodes MUST advertise locally supported applications.
     text-only
 
 
@@ -45,7 +47,11 @@
 ; AVP: Host-IP-Address
 ; Command: Capabilities-Exchange-Request
 ; Section: 5.3.1
-"When Diameter is run over SCTP [RFC4960] or DTLS/SCTP [RFC6083], which allow for connections to span multiple interfaces and multiple IP addresses, the Capabilities-Exchange-Request message MUST contain one Host-IP-Address AVP for each potential IP address that MAY be locally used when transmitting Diameter messages."
+> When Diameter is run over SCTP [RFC4960] or DTLS/SCTP [RFC6083], which allow
+> for connections to span multiple interfaces and multiple IP addresses, the
+> Capabilities-Exchange-Request message MUST contain one Host-IP-Address AVP for
+> each potential IP address that MAY be locally used when transmitting Diameter
+> messages.
     text-only
 
 
@@ -54,7 +60,11 @@
 ; AVP: Host-IP-Address
 ; Command: Capabilities-Exchange-Answer
 ; Section: 5.3.2
-"When Diameter is run over SCTP [RFC4960] or DTLS/SCTP [RFC6083], which allow connections to span multiple interfaces, hence, multiple IP addresses, the Capabilities-Exchange-Answer message MUST contain one Host-IP-Address AVP for each potential IP address that MAY be locally used when transmitting Diameter messages."
+> When Diameter is run over SCTP [RFC4960] or DTLS/SCTP [RFC6083], which allow
+> connections to span multiple interfaces, hence, multiple IP addresses, the
+> Capabilities-Exchange-Answer message MUST contain one Host-IP-Address AVP for
+> each potential IP address that MAY be locally used when transmitting Diameter
+> messages.
     text-only
 
 
@@ -62,7 +72,7 @@
 ; Id: supported-vendor-id-not-zero
 ; AVP: Supported-Vendor-Id
 ; Section: 5.3.6
-"The value of this AVP MUST NOT be set to zero."
+> The value of this AVP MUST NOT be set to zero.
     exclude 0
 
 
@@ -74,7 +84,8 @@
 ; AVP: Destination-Realm
 ; Command: Capabilities-Exchange-Request
 ; Section: 6.1
-"A request that is not able to be proxied (such as a CER) MUST NOT contain either Destination-Realm or Destination-Host AVPs."
+> A request that is not able to be proxied (such as a CER) MUST NOT contain
+> either Destination-Realm or Destination-Host AVPs.
     absent
 
 
@@ -83,7 +94,8 @@
 ; AVP: Destination-Host
 ; Command: Capabilities-Exchange-Request
 ; Section: 6.1
-"A request that is not able to be proxied (such as a CER) MUST NOT contain either Destination-Realm or Destination-Host AVPs."
+> A request that is not able to be proxied (such as a CER) MUST NOT contain
+> either Destination-Realm or Destination-Host AVPs.
     absent
 
 
@@ -92,7 +104,8 @@
 ; AVP: Destination-Realm
 ; Command: Disconnect-Peer-Request
 ; Section: 6.1
-"A request that is not able to be proxied (such as a CER) MUST NOT contain either Destination-Realm or Destination-Host AVPs."
+> A request that is not able to be proxied (such as a CER) MUST NOT contain
+> either Destination-Realm or Destination-Host AVPs.
     absent
 
 
@@ -101,7 +114,8 @@
 ; AVP: Destination-Host
 ; Command: Disconnect-Peer-Request
 ; Section: 6.1
-"A request that is not able to be proxied (such as a CER) MUST NOT contain either Destination-Realm or Destination-Host AVPs."
+> A request that is not able to be proxied (such as a CER) MUST NOT contain
+> either Destination-Realm or Destination-Host AVPs.
     absent
 
 
@@ -110,7 +124,8 @@
 ; AVP: Destination-Realm
 ; Command: Device-Watchdog-Request
 ; Section: 6.1
-"A request that is not able to be proxied (such as a CER) MUST NOT contain either Destination-Realm or Destination-Host AVPs."
+> A request that is not able to be proxied (such as a CER) MUST NOT contain
+> either Destination-Realm or Destination-Host AVPs.
     absent
 
 
@@ -119,7 +134,8 @@
 ; AVP: Destination-Host
 ; Command: Device-Watchdog-Request
 ; Section: 6.1
-"A request that is not able to be proxied (such as a CER) MUST NOT contain either Destination-Realm or Destination-Host AVPs."
+> A request that is not able to be proxied (such as a CER) MUST NOT contain
+> either Destination-Realm or Destination-Host AVPs.
     absent
 
 
@@ -129,7 +145,9 @@
 ; Id: route-record-appended-by-an-agent
 ; AVP: Route-Record
 ; Section: 6.1.9
-"A relay or proxy agent MUST append a Route-Record AVP to all requests forwarded. The AVP contains the identity of the peer from which the request was received."
+> A relay or proxy agent MUST append a Route-Record AVP to all requests
+> forwarded. The AVP contains the identity of the peer from which the request
+> was received.
     text-only
 
 
@@ -147,7 +165,8 @@
 ; AVP: Session-Id
 ; Messages: answers
 ; Section: 6.2
-"If the Session-Id is present in the request, it MUST be included in the answer."
+> If the Session-Id is present in the request, it MUST be included in the
+> answer.
     present-if request/Session-Id
     equals request/Session-Id
 
@@ -157,7 +176,8 @@
 ; AVP: Proxy-Info
 ; Messages: answers
 ; Section: 6.2
-"Any Proxy-Info AVPs in the request MUST be added to the answer message, in the same order they were present in the request."
+> Any Proxy-Info AVPs in the request MUST be added to the answer message, in the
+> same order they were present in the request.
     present-if request/Proxy-Info
 
 
@@ -167,7 +187,8 @@
 ; Id: destination-host-agent-initiated
 ; AVP: Destination-Host
 ; Section: 6.5
-"This AVP MUST be present in all unsolicited agent initiated messages, MAY be present in request messages, and MUST NOT be present in answer messages."
+> This AVP MUST be present in all unsolicited agent initiated messages, MAY be
+> present in request messages, and MUST NOT be present in answer messages.
     text-only
 
 
@@ -176,7 +197,8 @@
 ; AVP: Destination-Host
 ; Messages: answers
 ; Section: 6.5
-"This AVP MUST be present in all unsolicited agent initiated messages, MAY be present in request messages, and MUST NOT be present in answer messages."
+> This AVP MUST be present in all unsolicited agent initiated messages, MAY be
+> present in request messages, and MUST NOT be present in answer messages.
     absent
 
 
@@ -185,7 +207,7 @@
 ; AVP: Destination-Realm
 ; Messages: answers
 ; Section: 6.6
-"The Destination-Realm AVP MUST NOT be present in answer messages."
+> The Destination-Realm AVP MUST NOT be present in answer messages.
     absent
 
 
@@ -194,7 +216,8 @@
 ; Id: route-record-the-peers-origin-host
 ; AVP: Route-Record
 ; Section: 6.7.1
-"The identity added in this AVP MUST be the same as the one received in the Origin-Host of the Capabilities Exchange message."
+> The identity added in this AVP MUST be the same as the one received in the
+> Origin-Host of the Capabilities Exchange message.
     text-only
 
 
@@ -203,7 +226,9 @@
 ; Id: auth-application-id-the-headers
 ; AVP: Auth-Application-Id
 ; Section: 6.8
-"If present in a message other than CER and CEA, the value of the Auth-Application-Id AVP MUST match the Application Id present in the Diameter message header."
+> If present in a message other than CER and CEA, the value of the
+> Auth-Application-Id AVP MUST match the Application Id present in the Diameter
+> message header.
     text-only
 
 
@@ -212,7 +237,9 @@
 ; Id: acct-application-id-the-headers
 ; AVP: Acct-Application-Id
 ; Section: 6.9
-"If present in a message other than CER and CEA, the value of the Acct-Application-Id AVP MUST match the Application Id present in the Diameter message header."
+> If present in a message other than CER and CEA, the value of the
+> Acct-Application-Id AVP MUST match the Application Id present in the Diameter
+> message header.
     text-only
 
 
@@ -223,8 +250,10 @@
 ; AVP: Inband-Security-Id
 ; Command: Capabilities-Exchange-Request
 ; Section: 6.10
-"NO_INBAND_SECURITY 0"
-"This peer does not support TLS/TCP and DTLS/SCTP. This is the default value, if the AVP is omitted."
+> NO_INBAND_SECURITY 0
+>
+> This peer does not support TLS/TCP and DTLS/SCTP. This is the default value,
+> if the AVP is omitted.
     default NO_INBAND_SECURITY
 
 
@@ -233,8 +262,10 @@
 ; AVP: Inband-Security-Id
 ; Command: Capabilities-Exchange-Answer
 ; Section: 6.10
-"NO_INBAND_SECURITY 0"
-"This peer does not support TLS/TCP and DTLS/SCTP. This is the default value, if the AVP is omitted."
+> NO_INBAND_SECURITY 0
+>
+> This peer does not support TLS/TCP and DTLS/SCTP. This is the default value,
+> if the AVP is omitted.
     default NO_INBAND_SECURITY
 
 
@@ -244,9 +275,11 @@
 ; Id: vendor-specific-application-id-one-application
 ; AVP: Vendor-Specific-Application-Id
 ; Section: 6.11
-"A Vendor-Specific-Application-Id AVP MUST contain exactly one of either Auth-Application-Id or Acct-Application-Id."
+> A Vendor-Specific-Application-Id AVP MUST contain exactly one of either
+> Auth-Application-Id or Acct-Application-Id.
     members at-least-one Auth-Application-Id Acct-Application-Id
-"It MUST also match the Application Id present in the Diameter header except when used in a CER or CEA message."
+> It MUST also match the Application Id present in the Diameter header except
+> when used in a CER or CEA message.
     text-only
 
 
@@ -255,7 +288,8 @@
 ; AVP: Auth-Application-Id
 ; Within: Vendor-Specific-Application-Id
 ; Section: 6.11
-"A Vendor-Specific-Application-Id AVP MUST contain exactly one of either Auth-Application-Id or Acct-Application-Id."
+> A Vendor-Specific-Application-Id AVP MUST contain exactly one of either
+> Auth-Application-Id or Acct-Application-Id.
     excludes Acct-Application-Id
 
 
@@ -267,7 +301,8 @@
 ; AVP: Redirect-Host
 ; Messages: answers
 ; Section: 6.12
-"One or more instances of this AVP MUST be present if the answer message's 'E' bit is set and the Result-Code AVP is set to DIAMETER_REDIRECT_INDICATION."
+> One or more instances of this AVP MUST be present if the answer message's 'E'
+> bit is set and the Result-Code AVP is set to DIAMETER_REDIRECT_INDICATION.
     present-if Result-Code = DIAMETER_REDIRECT_INDICATION
 
 
@@ -275,8 +310,10 @@
 ; Id: redirect-host-usage-default
 ; AVP: Redirect-Host-Usage
 ; Section: 6.13
-"DONT_CACHE 0"
-"The host specified in the Redirect-Host AVP SHOULD NOT be cached. This is the default value."
+> DONT_CACHE 0
+>
+> The host specified in the Redirect-Host AVP SHOULD NOT be cached. This is the
+> default value.
     default DONT_CACHE
 
 
@@ -287,7 +324,9 @@
 ; AVP: Redirect-Max-Cache-Time
 ; Messages: answers
 ; Section: 6.14
-"This AVP MUST be present in answer messages whose 'E' bit is set, whose Result-Code AVP is set to DIAMETER_REDIRECT_INDICATION, and whose Redirect-Host-Usage AVP set to a non-zero value."
+> This AVP MUST be present in answer messages whose 'E' bit is set, whose
+> Result-Code AVP is set to DIAMETER_REDIRECT_INDICATION, and whose
+> Redirect-Host-Usage AVP set to a non-zero value.
     present-if Result-Code = DIAMETER_REDIRECT_INDICATION and Redirect-Host-Usage and not Redirect-Host-Usage = DONT_CACHE
 
 
@@ -296,7 +335,10 @@
 ; Id: error-reporting-host-another-host
 ; AVP: Error-Reporting-Host
 ; Section: 7.1
-"A non-successful Result-Code AVP (one containing a non-2xxx value other than DIAMETER_REDIRECT_INDICATION) MUST include the Error-Reporting-Host AVP if the host setting the Result-Code AVP is different from the identity encoded in the Origin-Host AVP."
+> A non-successful Result-Code AVP (one containing a non-2xxx value other than
+> DIAMETER_REDIRECT_INDICATION) MUST include the Error-Reporting-Host AVP if the
+> host setting the Result-Code AVP is different from the identity encoded in the
+> Origin-Host AVP.
     text-only
 
 
@@ -313,24 +355,41 @@
 ; AVP: Failed-AVP
 ; Messages: answers
 ; Section: 7.1.5
-"DIAMETER_AVP_UNSUPPORTED 5001"
-"A Diameter message with this error MUST contain one or more Failed-AVP AVPs containing the AVPs that caused the failure."
-"DIAMETER_INVALID_AVP_VALUE 5004"
-"A Diameter message indicating this error MUST include the offending AVPs within a Failed-AVP AVP."
-"DIAMETER_CONTRADICTING_AVPS 5007"
-"The Failed-AVP AVP MUST be present, which contain the AVPs that contradicted each other."
-"DIAMETER_AVP_NOT_ALLOWED 5008"
-"The Failed-AVP AVP MUST be included and contain a copy of the offending AVP."
-"DIAMETER_AVP_OCCURS_TOO_MANY_TIMES 5009"
-"The Failed-AVP AVP MUST be included and contain a copy of the first instance of the offending AVP that exceeded the maximum number of occurrences."
-"DIAMETER_INVALID_AVP_LENGTH 5014"
-"DIAMETER_INVALID_AVP_BIT_COMBO 5016"
+> DIAMETER_AVP_UNSUPPORTED 5001
+>
+> A Diameter message with this error MUST contain one or more Failed-AVP AVPs
+> containing the AVPs that caused the failure.
+>
+> DIAMETER_INVALID_AVP_VALUE 5004
+>
+> A Diameter message indicating this error MUST include the offending AVPs
+> within a Failed-AVP AVP.
+>
+> DIAMETER_CONTRADICTING_AVPS 5007
+>
+> The Failed-AVP AVP MUST be present, which contain the AVPs that contradicted
+> each other.
+>
+> DIAMETER_AVP_NOT_ALLOWED 5008
+>
+> The Failed-AVP AVP MUST be included and contain a copy of the offending AVP.
+>
+> DIAMETER_AVP_OCCURS_TOO_MANY_TIMES 5009
+>
+> The Failed-AVP AVP MUST be included and contain a copy of the first instance
+> of the offending AVP that exceeded the maximum number of occurrences.
+>
+> DIAMETER_INVALID_AVP_LENGTH 5014
+>
+> DIAMETER_INVALID_AVP_BIT_COMBO 5016
     present-if Result-Code in DIAMETER_AVP_UNSUPPORTED,
         DIAMETER_INVALID_AVP_VALUE, DIAMETER_CONTRADICTING_AVPS,
         DIAMETER_AVP_NOT_ALLOWED, DIAMETER_AVP_OCCURS_TOO_MANY_TIMES,
         DIAMETER_INVALID_AVP_LENGTH, DIAMETER_INVALID_AVP_BIT_COMBO
-"DIAMETER_MISSING_AVP 5005"
-"The Failed-AVP AVP MUST contain an example of the missing AVP complete with the Vendor-Id if applicable."
+> DIAMETER_MISSING_AVP 5005
+>
+> The Failed-AVP AVP MUST contain an example of the missing AVP complete with
+> the Vendor-Id if applicable.
     text-only
 
 
@@ -339,7 +398,11 @@
 ; Id: error-reporting-host-a-failure
 ; AVP: Error-Reporting-Host
 ; Section: 7.4
-"This AVP contains the identity of the Diameter host that sent the Result-Code AVP to a value other than 2001 (Success), only if the host setting the Result-Code is different from the one encoded in the Origin-Host AVP. This AVP is intended to be used for troubleshooting purposes, and it MUST be set when the Result-Code AVP indicates a failure."
+> This AVP contains the identity of the Diameter host that sent the Result-Code
+> AVP to a value other than 2001 (Success), only if the host setting the
+> Result-Code is different from the one encoded in the Origin-Host AVP. This AVP
+> is intended to be used for troubleshooting purposes, and it MUST be set when
+> the Result-Code AVP indicates a failure.
     text-only
 
 
@@ -353,7 +416,8 @@
 ; AVP: Result-Code
 ; Messages: answers
 ; Section: 7.6
-"All Diameter answer messages defined in vendor-specific applications MUST include either one Result-Code AVP or one Experimental-Result AVP."
+> All Diameter answer messages defined in vendor-specific applications MUST
+> include either one Result-Code AVP or one Experimental-Result AVP.
     present-if not Experimental-Result
 
 
@@ -362,7 +426,10 @@
 ; Id: authorization-lifetime-extendable
 ; AVP: Authorization-Lifetime
 ; Section: 8
-"When a Diameter server authorizes a user to implement network resources for a finite amount of time, and it is willing to extend the authorization via a future request, it MUST add the Authorization- Lifetime AVP to the answer message."
+> When a Diameter server authorizes a user to implement network resources for a
+> finite amount of time, and it is willing to extend the authorization via a
+> future request, it MUST add the Authorization- Lifetime AVP to the answer
+> message.
     text-only
 
 
@@ -371,7 +438,8 @@
 ; Id: auth-session-state-not-in-re-authorization
 ; AVP: Auth-Session-State
 ; Section: 8
-"Note that the value NO_STATE_MAINTAINED MUST NOT be set in subsequent re-authorization requests and answers."
+> Note that the value NO_STATE_MAINTAINED MUST NOT be set in subsequent
+> re-authorization requests and answers.
     text-only
 
 
@@ -382,9 +450,12 @@
 ; Id: session-id-the-senders-identity
 ; AVP: Session-Id
 ; Section: 8.8
-"The Session-Id MUST begin with the sender's identity encoded in the DiameterIdentity type (see Section 4.3.1). The remainder of the Session-Id is delimited by a \";\" character"
+> The Session-Id MUST begin with the sender's identity encoded in the
+> DiameterIdentity type (see Section 4.3.1). The remainder of the Session-Id is
+> delimited by a ";" character
     encoding session-id
-"All messages pertaining to a specific session MUST include only one Session-Id AVP, and the same value MUST be used throughout the life of a session."
+> All messages pertaining to a specific session MUST include only one Session-Id
+> AVP, and the same value MUST be used throughout the life of a session.
     text-only
 
 
@@ -393,9 +464,11 @@
 ; Id: authorization-lifetime-not-above-the-timeout
 ; AVP: Authorization-Lifetime
 ; Section: 8.9
-"If both this AVP and the Session-Timeout AVP are present in a message, the value of the latter MUST NOT be smaller than the Authorization-Lifetime AVP."
+> If both this AVP and the Session-Timeout AVP are present in a message, the
+> value of the latter MUST NOT be smaller than the Authorization-Lifetime AVP.
     text-only
-"The server MUST return a value that is equal to, or smaller than, the one provided by the client."
+> The server MUST return a value that is equal to, or smaller than, the one
+> provided by the client.
     text-only
 
 
@@ -403,8 +476,11 @@
 ; Id: auth-session-state-default
 ; AVP: Auth-Session-State
 ; Section: 8.11
-"STATE_MAINTAINED 0"
-"This value is used to specify that session state is being maintained, and the access device MUST issue a session termination message when service to the user is terminated. This is the default value."
+> STATE_MAINTAINED 0
+>
+> This value is used to specify that session state is being maintained, and the
+> access device MUST issue a session termination message when service to the
+> user is terminated. This is the default value.
     default STATE_MAINTAINED
 
 
@@ -419,7 +495,8 @@
 ; AVP: Re-Auth-Request-Type
 ; Messages: answers
 ; Section: 8.12
-"If the answer message contains an Authorization-Lifetime AVP with a positive value, the Re-Auth-Request-Type AVP MUST be present in an answer message."
+> If the answer message contains an Authorization-Lifetime AVP with a positive
+> value, the Re-Auth-Request-Type AVP MUST be present in an answer message.
     present-if Authorization-Lifetime in 1..4294967294
 
 
@@ -428,7 +505,9 @@
 ; Id: session-timeout-not-below-the-lifetime
 ; AVP: Session-Timeout
 ; Section: 8.13
-"When both the Session-Timeout and the Authorization-Lifetime AVPs are present in an answer message, the former MUST be equal to or greater than the value of the latter."
+> When both the Session-Timeout and the Authorization-Lifetime AVPs are present
+> in an answer message, the former MUST be equal to or greater than the value of
+> the latter.
     text-only
 
 
@@ -437,7 +516,8 @@
 ; Id: origin-state-id-higher-after-a-reset
 ; AVP: Origin-State-Id
 ; Section: 8.16
-"A Diameter entity issuing this AVP MUST create a higher value for this AVP each time its state is reset."
+> A Diameter entity issuing this AVP MUST create a higher value for this AVP
+> each time its state is reset.
     text-only
 
 
@@ -447,12 +527,23 @@
 ; Id: destination-host-session-binding
 ; AVP: Destination-Host
 ; Section: 8.17
-"When set, future re-auth messages for this session MUST NOT include the Destination-Host AVP."
-"When cleared, the default value, the Destination-Host AVP MUST be present in all re-auth messages for this session."
-"When set, the STR message for this session MUST NOT include the Destination-Host AVP."
-"When cleared, the default value, the Destination-Host AVP MUST be present in the STR message for this session."
-"When set, all accounting messages for this session MUST NOT include the Destination-Host AVP."
-"When cleared, the default value, the Destination-Host AVP, if known, MUST be present in all accounting messages for this session."
+> When set, future re-auth messages for this session MUST NOT include the
+> Destination-Host AVP.
+>
+> When cleared, the default value, the Destination-Host AVP MUST be present in
+> all re-auth messages for this session.
+>
+> When set, the STR message for this session MUST NOT include the
+> Destination-Host AVP.
+>
+> When cleared, the default value, the Destination-Host AVP MUST be present in
+> the STR message for this session.
+>
+> When set, all accounting messages for this session MUST NOT include the
+> Destination-Host AVP.
+>
+> When cleared, the default value, the Destination-Host AVP, if known, MUST be
+> present in all accounting messages for this session.
     text-only
 
 
@@ -461,7 +552,9 @@
 ; Id: class-in-later-messages
 ; AVP: Class
 ; Section: 8.20
-"When one or more Class AVPs are present in application-specific authorization answer messages, they MUST be present in subsequent re-authorization, session termination and accounting messages."
+> When one or more Class AVPs are present in application-specific authorization
+> answer messages, they MUST be present in subsequent re-authorization, session
+> termination and accounting messages.
     text-only
 
 
@@ -471,7 +564,8 @@
 ; AVP: User-Name
 ; Command: Accounting-Request
 ; Section: 9.5
-"In all accounting records, the Session-Id AVP MUST be present; the User-Name AVP MUST be present if it is available to the Diameter client."
+> In all accounting records, the Session-Id AVP MUST be present; the User-Name
+> AVP MUST be present if it is available to the Diameter client.
     text-only
 
 
@@ -481,9 +575,13 @@
 ; AVP: Accounting-Record-Type
 ; Command: Accounting-Request
 ; Section: 9.5
-"If the accounted service is a one-time event, meaning that the start and stop of the event are simultaneous, then the Accounting-Record-Type AVP MUST be present and set to the value EVENT_RECORD."
+> If the accounted service is a one-time event, meaning that the start and stop
+> of the event are simultaneous, then the Accounting-Record-Type AVP MUST be
+> present and set to the value EVENT_RECORD.
     text-only
-"When the initial Accounting-Request for a given session is sent, the Accounting-Record-Type AVP MUST be set to the value START_RECORD. When the last Accounting-Request is sent, the value MUST be STOP_RECORD."
+> When the initial Accounting-Request for a given session is sent, the
+> Accounting-Record-Type AVP MUST be set to the value START_RECORD. When the
+> last Accounting-Request is sent, the value MUST be STOP_RECORD.
     text-only
 
 
@@ -492,9 +590,12 @@
 ; Id: acct-multi-session-id-in-later-records
 ; AVP: Acct-Multi-Session-Id
 ; Section: 9.6
-"The access device MUST then include the Acct-Multi-Session-Id AVP in all subsequent accounting messages."
+> The access device MUST then include the Acct-Multi-Session-Id AVP in all
+> subsequent accounting messages.
     text-only
-"Its contents are implementation specific, but the MUST be globally unique across other Acct-Multi-Session-Ids and MUST NOT change during the life of a session."
+> Its contents are implementation specific, but the MUST be globally unique
+> across other Acct-Multi-Session-Ids and MUST NOT change during the life of a
+> session.
     text-only
 
 
@@ -503,7 +604,8 @@
 ; AVP: Session-Id
 ; Command: Accounting-Answer
 ; Section: 9.7.2
-"The Accounting-Answer command contains the same Session-Id as the corresponding request."
+> The Accounting-Answer command contains the same Session-Id as the
+> corresponding request.
     equals request/Session-Id
 
 
@@ -512,7 +614,8 @@
 ; Id: acct-multi-session-id-the-session-id-format
 ; AVP: Acct-Multi-Session-Id
 ; Section: 9.8.5
-"The Acct-Multi-Session-Id AVP (AVP Code 50) is of type UTF8String, following the format specified in Section 8.8."
+> The Acct-Multi-Session-Id AVP (AVP Code 50) is of type UTF8String, following
+> the format specified in Section 8.8.
     encoding session-id
 
 
@@ -521,7 +624,9 @@
 ; Id: accounting-sub-session-id-increasing
 ; AVP: Accounting-Sub-Session-Id
 ; Section: 9.8.6
-"The combination of the Session-Id and this AVP MUST be unique per sub-session, and the value of this AVP MUST be monotonically increased by one for all new sub-sessions."
+> The combination of the Session-Id and this AVP MUST be unique per sub-session,
+> and the value of this AVP MUST be monotonically increased by one for all new
+> sub-sessions.
     text-only
 
 
@@ -532,8 +637,10 @@
 ; AVP: Acct-Interim-Interval
 ; Command: Capabilities-Exchange-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | |
+> | | | | |
     absent
 
 
@@ -542,8 +649,10 @@
 ; AVP: Accounting-Realtime-Required
 ; Command: Capabilities-Exchange-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | |
+> | | | | | | | |
     absent
 
 
@@ -552,8 +661,9 @@
 ; AVP: Auth-Grace-Period
 ; Command: Capabilities-Exchange-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Grace-Period |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Grace-Period |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -562,8 +672,9 @@
 ; AVP: Auth-Request-Type
 ; Command: Capabilities-Exchange-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Request-Type |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Request-Type |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -572,8 +683,9 @@
 ; AVP: Auth-Session-State
 ; Command: Capabilities-Exchange-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Session-State |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Session-State |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -582,8 +694,10 @@
 ; AVP: Authorization-Lifetime
 ; Command: Capabilities-Exchange-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Authorization- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Lifetime | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Authorization- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Lifetime | | | | | | | |
+> | | | | |
     absent
 
 
@@ -592,8 +706,9 @@
 ; AVP: Class
 ; Command: Capabilities-Exchange-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Class |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0+ |0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Class |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0+ |0+ |
     absent
 
 
@@ -602,8 +717,9 @@
 ; AVP: Disconnect-Cause
 ; Command: Capabilities-Exchange-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Disconnect-Cause |0 |0 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Disconnect-Cause |0 |0 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -612,8 +728,9 @@
 ; AVP: Error-Message
 ; Command: Capabilities-Exchange-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Error-Message |0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Error-Message |0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|
     absent
 
 
@@ -622,8 +739,9 @@
 ; AVP: Error-Reporting-Host
 ; Command: Capabilities-Exchange-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Error-Reporting-Host|0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Error-Reporting-Host|0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1|
     absent
 
 
@@ -632,8 +750,9 @@
 ; AVP: Failed-AVP
 ; Command: Capabilities-Exchange-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Failed-AVP |0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Failed-AVP |0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|
     absent
 
 
@@ -642,8 +761,9 @@
 ; AVP: Multi-Round-Time-Out
 ; Command: Capabilities-Exchange-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Multi-Round-Time-Out|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Multi-Round-Time-Out|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -652,8 +772,9 @@
 ; AVP: Proxy-Info
 ; Command: Capabilities-Exchange-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Proxy-Info |0 |0 |0 |0 |0 |0 |0+ |0+ |0+ |0+ |0+ |0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Proxy-Info |0 |0 |0 |0 |0 |0 |0+ |0+ |0+ |0+ |0+ |0+ |
     absent
 
 
@@ -662,8 +783,9 @@
 ; AVP: Redirect-Host
 ; Command: Capabilities-Exchange-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Redirect-Host |0 |0 |0 |0 |0 |0 |0 |0+ |0 |0+ |0 |0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Redirect-Host |0 |0 |0 |0 |0 |0 |0 |0+ |0 |0+ |0 |0+ |
     absent
 
 
@@ -672,8 +794,9 @@
 ; AVP: Redirect-Host-Usage
 ; Command: Capabilities-Exchange-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Redirect-Host-Usage |0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Redirect-Host-Usage |0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1|
     absent
 
 
@@ -682,8 +805,10 @@
 ; AVP: Redirect-Max-Cache-Time
 ; Command: Capabilities-Exchange-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Redirect-Max-Cache- |0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1| Time | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Redirect-Max-Cache- |0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1| Time | | | | | |
+> | | | | | | |
     absent
 
 
@@ -692,8 +817,9 @@
 ; AVP: Result-Code
 ; Command: Capabilities-Exchange-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Result-Code |0 |1 |0 |1 |0 |1 |0 |1 |0 |1 |0 |1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Result-Code |0 |1 |0 |1 |0 |1 |0 |1 |0 |1 |0 |1 |
     absent
 
 
@@ -702,8 +828,9 @@
 ; AVP: Re-Auth-Request-Type
 ; Command: Capabilities-Exchange-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Re-Auth-Request-Type|0 |0 |0 |0 |0 |0 |1 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Re-Auth-Request-Type|0 |0 |0 |0 |0 |0 |1 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -712,8 +839,9 @@
 ; AVP: Route-Record
 ; Command: Capabilities-Exchange-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Route-Record |0 |0 |0 |0 |0 |0 |0+ |0 |0+ |0 |0+ |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Route-Record |0 |0 |0 |0 |0 |0 |0+ |0 |0+ |0 |0+ |0 |
     absent
 
 
@@ -722,8 +850,9 @@
 ; AVP: Session-Binding
 ; Command: Capabilities-Exchange-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Binding |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Binding |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -732,8 +861,9 @@
 ; AVP: Session-Id
 ; Command: Capabilities-Exchange-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Id |0 |0 |0 |0 |0 |0 |1 |1 |1 |1 |1 |1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Id |0 |0 |0 |0 |0 |0 |1 |1 |1 |1 |1 |1 |
     absent
 
 
@@ -742,8 +872,10 @@
 ; AVP: Session-Server-Failover
 ; Command: Capabilities-Exchange-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Server- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Failover | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Server- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Failover | | | | | | | |
+> | | | | |
     absent
 
 
@@ -752,8 +884,9 @@
 ; AVP: Session-Timeout
 ; Command: Capabilities-Exchange-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Timeout |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Timeout |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -762,8 +895,9 @@
 ; AVP: Termination-Cause
 ; Command: Capabilities-Exchange-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Termination-Cause |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |1 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Termination-Cause |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |1 |0 |
     absent
 
 
@@ -772,8 +906,9 @@
 ; AVP: User-Name
 ; Command: Capabilities-Exchange-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"User-Name |0 |0 |0 |0 |0 |0 |0-1|0-1|0-1|0-1|0-1|0-1|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> User-Name |0 |0 |0 |0 |0 |0 |0-1|0-1|0-1|0-1|0-1|0-1|
     absent
 
 
@@ -784,8 +919,10 @@
 ; AVP: Acct-Interim-Interval
 ; Command: Capabilities-Exchange-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | |
+> | | | | |
     absent
 
 
@@ -794,8 +931,10 @@
 ; AVP: Accounting-Realtime-Required
 ; Command: Capabilities-Exchange-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | |
+> | | | | | | | |
     absent
 
 
@@ -804,8 +943,9 @@
 ; AVP: Auth-Grace-Period
 ; Command: Capabilities-Exchange-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Grace-Period |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Grace-Period |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -814,8 +954,9 @@
 ; AVP: Auth-Request-Type
 ; Command: Capabilities-Exchange-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Request-Type |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Request-Type |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -824,8 +965,9 @@
 ; AVP: Auth-Session-State
 ; Command: Capabilities-Exchange-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Session-State |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Session-State |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -834,8 +976,10 @@
 ; AVP: Authorization-Lifetime
 ; Command: Capabilities-Exchange-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Authorization- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Lifetime | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Authorization- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Lifetime | | | | | | | |
+> | | | | |
     absent
 
 
@@ -844,8 +988,9 @@
 ; AVP: Class
 ; Command: Capabilities-Exchange-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Class |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0+ |0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Class |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0+ |0+ |
     absent
 
 
@@ -854,8 +999,9 @@
 ; AVP: Disconnect-Cause
 ; Command: Capabilities-Exchange-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Disconnect-Cause |0 |0 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Disconnect-Cause |0 |0 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -864,8 +1010,9 @@
 ; AVP: Error-Reporting-Host
 ; Command: Capabilities-Exchange-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Error-Reporting-Host|0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Error-Reporting-Host|0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1|
     absent
 
 
@@ -874,8 +1021,9 @@
 ; AVP: Multi-Round-Time-Out
 ; Command: Capabilities-Exchange-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Multi-Round-Time-Out|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Multi-Round-Time-Out|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -884,8 +1032,9 @@
 ; AVP: Proxy-Info
 ; Command: Capabilities-Exchange-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Proxy-Info |0 |0 |0 |0 |0 |0 |0+ |0+ |0+ |0+ |0+ |0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Proxy-Info |0 |0 |0 |0 |0 |0 |0+ |0+ |0+ |0+ |0+ |0+ |
     absent
 
 
@@ -894,8 +1043,9 @@
 ; AVP: Redirect-Host
 ; Command: Capabilities-Exchange-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Redirect-Host |0 |0 |0 |0 |0 |0 |0 |0+ |0 |0+ |0 |0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Redirect-Host |0 |0 |0 |0 |0 |0 |0 |0+ |0 |0+ |0 |0+ |
     absent
 
 
@@ -904,8 +1054,9 @@
 ; AVP: Redirect-Host-Usage
 ; Command: Capabilities-Exchange-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Redirect-Host-Usage |0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Redirect-Host-Usage |0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1|
     absent
 
 
@@ -914,8 +1065,10 @@
 ; AVP: Redirect-Max-Cache-Time
 ; Command: Capabilities-Exchange-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Redirect-Max-Cache- |0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1| Time | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Redirect-Max-Cache- |0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1| Time | | | | | |
+> | | | | | | |
     absent
 
 
@@ -924,8 +1077,9 @@
 ; AVP: Re-Auth-Request-Type
 ; Command: Capabilities-Exchange-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Re-Auth-Request-Type|0 |0 |0 |0 |0 |0 |1 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Re-Auth-Request-Type|0 |0 |0 |0 |0 |0 |1 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -934,8 +1088,9 @@
 ; AVP: Route-Record
 ; Command: Capabilities-Exchange-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Route-Record |0 |0 |0 |0 |0 |0 |0+ |0 |0+ |0 |0+ |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Route-Record |0 |0 |0 |0 |0 |0 |0+ |0 |0+ |0 |0+ |0 |
     absent
 
 
@@ -944,8 +1099,9 @@
 ; AVP: Session-Binding
 ; Command: Capabilities-Exchange-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Binding |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Binding |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -954,8 +1110,9 @@
 ; AVP: Session-Id
 ; Command: Capabilities-Exchange-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Id |0 |0 |0 |0 |0 |0 |1 |1 |1 |1 |1 |1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Id |0 |0 |0 |0 |0 |0 |1 |1 |1 |1 |1 |1 |
     absent
 
 
@@ -964,8 +1121,10 @@
 ; AVP: Session-Server-Failover
 ; Command: Capabilities-Exchange-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Server- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Failover | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Server- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Failover | | | | | | | |
+> | | | | |
     absent
 
 
@@ -974,8 +1133,9 @@
 ; AVP: Session-Timeout
 ; Command: Capabilities-Exchange-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Timeout |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Timeout |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -984,8 +1144,9 @@
 ; AVP: Termination-Cause
 ; Command: Capabilities-Exchange-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Termination-Cause |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |1 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Termination-Cause |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |1 |0 |
     absent
 
 
@@ -994,8 +1155,9 @@
 ; AVP: User-Name
 ; Command: Capabilities-Exchange-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"User-Name |0 |0 |0 |0 |0 |0 |0-1|0-1|0-1|0-1|0-1|0-1|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> User-Name |0 |0 |0 |0 |0 |0 |0-1|0-1|0-1|0-1|0-1|0-1|
     absent
 
 
@@ -1006,8 +1168,10 @@
 ; AVP: Acct-Interim-Interval
 ; Command: Disconnect-Peer-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | |
+> | | | | |
     absent
 
 
@@ -1016,8 +1180,10 @@
 ; AVP: Accounting-Realtime-Required
 ; Command: Disconnect-Peer-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | |
+> | | | | | | | |
     absent
 
 
@@ -1026,8 +1192,9 @@
 ; AVP: Acct-Application-Id
 ; Command: Disconnect-Peer-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Acct-Application-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Acct-Application-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1036,8 +1203,9 @@
 ; AVP: Auth-Application-Id
 ; Command: Disconnect-Peer-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Application-Id |0+ |0+ |0 |0 |0 |0 |1 |0 |1 |0 |1 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Application-Id |0+ |0+ |0 |0 |0 |0 |1 |0 |1 |0 |1 |0 |
     absent
 
 
@@ -1046,8 +1214,9 @@
 ; AVP: Auth-Grace-Period
 ; Command: Disconnect-Peer-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Grace-Period |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Grace-Period |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1056,8 +1225,9 @@
 ; AVP: Auth-Request-Type
 ; Command: Disconnect-Peer-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Request-Type |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Request-Type |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1066,8 +1236,9 @@
 ; AVP: Auth-Session-State
 ; Command: Disconnect-Peer-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Session-State |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Session-State |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1076,8 +1247,10 @@
 ; AVP: Authorization-Lifetime
 ; Command: Disconnect-Peer-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Authorization- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Lifetime | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Authorization- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Lifetime | | | | | | | |
+> | | | | |
     absent
 
 
@@ -1086,8 +1259,9 @@
 ; AVP: Class
 ; Command: Disconnect-Peer-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Class |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0+ |0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Class |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0+ |0+ |
     absent
 
 
@@ -1096,8 +1270,9 @@
 ; AVP: Error-Message
 ; Command: Disconnect-Peer-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Error-Message |0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Error-Message |0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|
     absent
 
 
@@ -1106,8 +1281,9 @@
 ; AVP: Error-Reporting-Host
 ; Command: Disconnect-Peer-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Error-Reporting-Host|0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Error-Reporting-Host|0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1|
     absent
 
 
@@ -1116,8 +1292,9 @@
 ; AVP: Failed-AVP
 ; Command: Disconnect-Peer-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Failed-AVP |0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Failed-AVP |0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|
     absent
 
 
@@ -1126,8 +1303,9 @@
 ; AVP: Firmware-Revision
 ; Command: Disconnect-Peer-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Firmware-Revision |0-1|0-1|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Firmware-Revision |0-1|0-1|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1136,8 +1314,9 @@
 ; AVP: Host-IP-Address
 ; Command: Disconnect-Peer-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Host-IP-Address |1+ |1+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Host-IP-Address |1+ |1+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1146,8 +1325,9 @@
 ; AVP: Inband-Security-Id
 ; Command: Disconnect-Peer-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1156,8 +1336,9 @@
 ; AVP: Multi-Round-Time-Out
 ; Command: Disconnect-Peer-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Multi-Round-Time-Out|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Multi-Round-Time-Out|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1169,8 +1350,9 @@
 ; AVP: Origin-State-Id
 ; Command: Disconnect-Peer-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Origin-State-Id |0-1|0-1|0 |0 |0-1|0-1|0-1|0-1|0-1|0-1|0-1|0-1|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Origin-State-Id |0-1|0-1|0 |0 |0-1|0-1|0-1|0-1|0-1|0-1|0-1|0-1|
     text-only
 
 
@@ -1179,8 +1361,9 @@
 ; AVP: Product-Name
 ; Command: Disconnect-Peer-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Product-Name |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Product-Name |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1189,8 +1372,9 @@
 ; AVP: Proxy-Info
 ; Command: Disconnect-Peer-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Proxy-Info |0 |0 |0 |0 |0 |0 |0+ |0+ |0+ |0+ |0+ |0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Proxy-Info |0 |0 |0 |0 |0 |0 |0+ |0+ |0+ |0+ |0+ |0+ |
     absent
 
 
@@ -1199,8 +1383,9 @@
 ; AVP: Redirect-Host
 ; Command: Disconnect-Peer-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Redirect-Host |0 |0 |0 |0 |0 |0 |0 |0+ |0 |0+ |0 |0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Redirect-Host |0 |0 |0 |0 |0 |0 |0 |0+ |0 |0+ |0 |0+ |
     absent
 
 
@@ -1209,8 +1394,9 @@
 ; AVP: Redirect-Host-Usage
 ; Command: Disconnect-Peer-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Redirect-Host-Usage |0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Redirect-Host-Usage |0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1|
     absent
 
 
@@ -1219,8 +1405,10 @@
 ; AVP: Redirect-Max-Cache-Time
 ; Command: Disconnect-Peer-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Redirect-Max-Cache- |0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1| Time | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Redirect-Max-Cache- |0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1| Time | | | | | |
+> | | | | | | |
     absent
 
 
@@ -1229,8 +1417,9 @@
 ; AVP: Result-Code
 ; Command: Disconnect-Peer-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Result-Code |0 |1 |0 |1 |0 |1 |0 |1 |0 |1 |0 |1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Result-Code |0 |1 |0 |1 |0 |1 |0 |1 |0 |1 |0 |1 |
     absent
 
 
@@ -1239,8 +1428,9 @@
 ; AVP: Re-Auth-Request-Type
 ; Command: Disconnect-Peer-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Re-Auth-Request-Type|0 |0 |0 |0 |0 |0 |1 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Re-Auth-Request-Type|0 |0 |0 |0 |0 |0 |1 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1249,8 +1439,9 @@
 ; AVP: Route-Record
 ; Command: Disconnect-Peer-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Route-Record |0 |0 |0 |0 |0 |0 |0+ |0 |0+ |0 |0+ |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Route-Record |0 |0 |0 |0 |0 |0 |0+ |0 |0+ |0 |0+ |0 |
     absent
 
 
@@ -1259,8 +1450,9 @@
 ; AVP: Session-Binding
 ; Command: Disconnect-Peer-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Binding |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Binding |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1269,8 +1461,9 @@
 ; AVP: Session-Id
 ; Command: Disconnect-Peer-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Id |0 |0 |0 |0 |0 |0 |1 |1 |1 |1 |1 |1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Id |0 |0 |0 |0 |0 |0 |1 |1 |1 |1 |1 |1 |
     absent
 
 
@@ -1279,8 +1472,10 @@
 ; AVP: Session-Server-Failover
 ; Command: Disconnect-Peer-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Server- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Failover | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Server- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Failover | | | | | | | |
+> | | | | |
     absent
 
 
@@ -1289,8 +1484,9 @@
 ; AVP: Session-Timeout
 ; Command: Disconnect-Peer-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Timeout |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Timeout |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1299,8 +1495,9 @@
 ; AVP: Supported-Vendor-Id
 ; Command: Disconnect-Peer-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Supported-Vendor-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Supported-Vendor-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1309,8 +1506,9 @@
 ; AVP: Termination-Cause
 ; Command: Disconnect-Peer-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Termination-Cause |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |1 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Termination-Cause |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |1 |0 |
     absent
 
 
@@ -1319,8 +1517,9 @@
 ; AVP: User-Name
 ; Command: Disconnect-Peer-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"User-Name |0 |0 |0 |0 |0 |0 |0-1|0-1|0-1|0-1|0-1|0-1|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> User-Name |0 |0 |0 |0 |0 |0 |0-1|0-1|0-1|0-1|0-1|0-1|
     absent
 
 
@@ -1329,8 +1528,9 @@
 ; AVP: Vendor-Id
 ; Command: Disconnect-Peer-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Vendor-Id |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Vendor-Id |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1339,8 +1539,10 @@
 ; AVP: Vendor-Specific-Application-Id
 ; Command: Disconnect-Peer-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Vendor-Specific- |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Application-Id | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Vendor-Specific- |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Application-Id | | |
+> | | | | | | | | | |
     absent
 
 
@@ -1351,8 +1553,10 @@
 ; AVP: Acct-Interim-Interval
 ; Command: Disconnect-Peer-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | |
+> | | | | |
     absent
 
 
@@ -1361,8 +1565,10 @@
 ; AVP: Accounting-Realtime-Required
 ; Command: Disconnect-Peer-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | |
+> | | | | | | | |
     absent
 
 
@@ -1371,8 +1577,9 @@
 ; AVP: Acct-Application-Id
 ; Command: Disconnect-Peer-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Acct-Application-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Acct-Application-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1381,8 +1588,9 @@
 ; AVP: Auth-Application-Id
 ; Command: Disconnect-Peer-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Application-Id |0+ |0+ |0 |0 |0 |0 |1 |0 |1 |0 |1 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Application-Id |0+ |0+ |0 |0 |0 |0 |1 |0 |1 |0 |1 |0 |
     absent
 
 
@@ -1391,8 +1599,9 @@
 ; AVP: Auth-Grace-Period
 ; Command: Disconnect-Peer-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Grace-Period |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Grace-Period |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1401,8 +1610,9 @@
 ; AVP: Auth-Request-Type
 ; Command: Disconnect-Peer-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Request-Type |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Request-Type |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1411,8 +1621,9 @@
 ; AVP: Auth-Session-State
 ; Command: Disconnect-Peer-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Session-State |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Session-State |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1421,8 +1632,10 @@
 ; AVP: Authorization-Lifetime
 ; Command: Disconnect-Peer-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Authorization- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Lifetime | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Authorization- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Lifetime | | | | | | | |
+> | | | | |
     absent
 
 
@@ -1431,8 +1644,9 @@
 ; AVP: Class
 ; Command: Disconnect-Peer-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Class |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0+ |0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Class |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0+ |0+ |
     absent
 
 
@@ -1441,8 +1655,9 @@
 ; AVP: Disconnect-Cause
 ; Command: Disconnect-Peer-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Disconnect-Cause |0 |0 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Disconnect-Cause |0 |0 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1451,8 +1666,9 @@
 ; AVP: Error-Reporting-Host
 ; Command: Disconnect-Peer-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Error-Reporting-Host|0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Error-Reporting-Host|0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1|
     absent
 
 
@@ -1461,8 +1677,9 @@
 ; AVP: Firmware-Revision
 ; Command: Disconnect-Peer-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Firmware-Revision |0-1|0-1|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Firmware-Revision |0-1|0-1|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1471,8 +1688,9 @@
 ; AVP: Host-IP-Address
 ; Command: Disconnect-Peer-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Host-IP-Address |1+ |1+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Host-IP-Address |1+ |1+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1481,8 +1699,9 @@
 ; AVP: Inband-Security-Id
 ; Command: Disconnect-Peer-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1491,8 +1710,9 @@
 ; AVP: Multi-Round-Time-Out
 ; Command: Disconnect-Peer-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Multi-Round-Time-Out|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Multi-Round-Time-Out|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1504,8 +1724,9 @@
 ; AVP: Origin-State-Id
 ; Command: Disconnect-Peer-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Origin-State-Id |0-1|0-1|0 |0 |0-1|0-1|0-1|0-1|0-1|0-1|0-1|0-1|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Origin-State-Id |0-1|0-1|0 |0 |0-1|0-1|0-1|0-1|0-1|0-1|0-1|0-1|
     text-only
 
 
@@ -1514,8 +1735,9 @@
 ; AVP: Product-Name
 ; Command: Disconnect-Peer-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Product-Name |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Product-Name |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1524,8 +1746,9 @@
 ; AVP: Proxy-Info
 ; Command: Disconnect-Peer-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Proxy-Info |0 |0 |0 |0 |0 |0 |0+ |0+ |0+ |0+ |0+ |0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Proxy-Info |0 |0 |0 |0 |0 |0 |0+ |0+ |0+ |0+ |0+ |0+ |
     absent
 
 
@@ -1534,8 +1757,9 @@
 ; AVP: Redirect-Host
 ; Command: Disconnect-Peer-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Redirect-Host |0 |0 |0 |0 |0 |0 |0 |0+ |0 |0+ |0 |0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Redirect-Host |0 |0 |0 |0 |0 |0 |0 |0+ |0 |0+ |0 |0+ |
     absent
 
 
@@ -1544,8 +1768,9 @@
 ; AVP: Redirect-Host-Usage
 ; Command: Disconnect-Peer-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Redirect-Host-Usage |0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Redirect-Host-Usage |0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1|
     absent
 
 
@@ -1554,8 +1779,10 @@
 ; AVP: Redirect-Max-Cache-Time
 ; Command: Disconnect-Peer-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Redirect-Max-Cache- |0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1| Time | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Redirect-Max-Cache- |0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1| Time | | | | | |
+> | | | | | | |
     absent
 
 
@@ -1564,8 +1791,9 @@
 ; AVP: Re-Auth-Request-Type
 ; Command: Disconnect-Peer-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Re-Auth-Request-Type|0 |0 |0 |0 |0 |0 |1 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Re-Auth-Request-Type|0 |0 |0 |0 |0 |0 |1 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1574,8 +1802,9 @@
 ; AVP: Route-Record
 ; Command: Disconnect-Peer-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Route-Record |0 |0 |0 |0 |0 |0 |0+ |0 |0+ |0 |0+ |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Route-Record |0 |0 |0 |0 |0 |0 |0+ |0 |0+ |0 |0+ |0 |
     absent
 
 
@@ -1584,8 +1813,9 @@
 ; AVP: Session-Binding
 ; Command: Disconnect-Peer-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Binding |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Binding |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1594,8 +1824,9 @@
 ; AVP: Session-Id
 ; Command: Disconnect-Peer-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Id |0 |0 |0 |0 |0 |0 |1 |1 |1 |1 |1 |1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Id |0 |0 |0 |0 |0 |0 |1 |1 |1 |1 |1 |1 |
     absent
 
 
@@ -1604,8 +1835,10 @@
 ; AVP: Session-Server-Failover
 ; Command: Disconnect-Peer-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Server- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Failover | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Server- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Failover | | | | | | | |
+> | | | | |
     absent
 
 
@@ -1614,8 +1847,9 @@
 ; AVP: Session-Timeout
 ; Command: Disconnect-Peer-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Timeout |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Timeout |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1624,8 +1858,9 @@
 ; AVP: Supported-Vendor-Id
 ; Command: Disconnect-Peer-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Supported-Vendor-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Supported-Vendor-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1634,8 +1869,9 @@
 ; AVP: Termination-Cause
 ; Command: Disconnect-Peer-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Termination-Cause |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |1 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Termination-Cause |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |1 |0 |
     absent
 
 
@@ -1644,8 +1880,9 @@
 ; AVP: User-Name
 ; Command: Disconnect-Peer-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"User-Name |0 |0 |0 |0 |0 |0 |0-1|0-1|0-1|0-1|0-1|0-1|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> User-Name |0 |0 |0 |0 |0 |0 |0-1|0-1|0-1|0-1|0-1|0-1|
     absent
 
 
@@ -1654,8 +1891,9 @@
 ; AVP: Vendor-Id
 ; Command: Disconnect-Peer-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Vendor-Id |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Vendor-Id |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1664,8 +1902,10 @@
 ; AVP: Vendor-Specific-Application-Id
 ; Command: Disconnect-Peer-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Vendor-Specific- |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Application-Id | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Vendor-Specific- |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Application-Id | | |
+> | | | | | | | | | |
     absent
 
 
@@ -1676,8 +1916,10 @@
 ; AVP: Acct-Interim-Interval
 ; Command: Device-Watchdog-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | |
+> | | | | |
     absent
 
 
@@ -1686,8 +1928,10 @@
 ; AVP: Accounting-Realtime-Required
 ; Command: Device-Watchdog-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | |
+> | | | | | | | |
     absent
 
 
@@ -1696,8 +1940,9 @@
 ; AVP: Acct-Application-Id
 ; Command: Device-Watchdog-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Acct-Application-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Acct-Application-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1706,8 +1951,9 @@
 ; AVP: Auth-Application-Id
 ; Command: Device-Watchdog-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Application-Id |0+ |0+ |0 |0 |0 |0 |1 |0 |1 |0 |1 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Application-Id |0+ |0+ |0 |0 |0 |0 |1 |0 |1 |0 |1 |0 |
     absent
 
 
@@ -1716,8 +1962,9 @@
 ; AVP: Auth-Grace-Period
 ; Command: Device-Watchdog-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Grace-Period |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Grace-Period |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1726,8 +1973,9 @@
 ; AVP: Auth-Request-Type
 ; Command: Device-Watchdog-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Request-Type |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Request-Type |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1736,8 +1984,9 @@
 ; AVP: Auth-Session-State
 ; Command: Device-Watchdog-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Session-State |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Session-State |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1746,8 +1995,10 @@
 ; AVP: Authorization-Lifetime
 ; Command: Device-Watchdog-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Authorization- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Lifetime | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Authorization- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Lifetime | | | | | | | |
+> | | | | |
     absent
 
 
@@ -1756,8 +2007,9 @@
 ; AVP: Class
 ; Command: Device-Watchdog-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Class |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0+ |0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Class |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0+ |0+ |
     absent
 
 
@@ -1766,8 +2018,9 @@
 ; AVP: Disconnect-Cause
 ; Command: Device-Watchdog-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Disconnect-Cause |0 |0 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Disconnect-Cause |0 |0 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1776,8 +2029,9 @@
 ; AVP: Error-Message
 ; Command: Device-Watchdog-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Error-Message |0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Error-Message |0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|
     absent
 
 
@@ -1786,8 +2040,9 @@
 ; AVP: Error-Reporting-Host
 ; Command: Device-Watchdog-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Error-Reporting-Host|0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Error-Reporting-Host|0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1|
     absent
 
 
@@ -1796,8 +2051,9 @@
 ; AVP: Failed-AVP
 ; Command: Device-Watchdog-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Failed-AVP |0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Failed-AVP |0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|
     absent
 
 
@@ -1806,8 +2062,9 @@
 ; AVP: Firmware-Revision
 ; Command: Device-Watchdog-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Firmware-Revision |0-1|0-1|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Firmware-Revision |0-1|0-1|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1816,8 +2073,9 @@
 ; AVP: Host-IP-Address
 ; Command: Device-Watchdog-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Host-IP-Address |1+ |1+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Host-IP-Address |1+ |1+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1826,8 +2084,9 @@
 ; AVP: Inband-Security-Id
 ; Command: Device-Watchdog-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1836,8 +2095,9 @@
 ; AVP: Multi-Round-Time-Out
 ; Command: Device-Watchdog-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Multi-Round-Time-Out|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Multi-Round-Time-Out|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1846,8 +2106,9 @@
 ; AVP: Product-Name
 ; Command: Device-Watchdog-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Product-Name |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Product-Name |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1856,8 +2117,9 @@
 ; AVP: Proxy-Info
 ; Command: Device-Watchdog-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Proxy-Info |0 |0 |0 |0 |0 |0 |0+ |0+ |0+ |0+ |0+ |0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Proxy-Info |0 |0 |0 |0 |0 |0 |0+ |0+ |0+ |0+ |0+ |0+ |
     absent
 
 
@@ -1866,8 +2128,9 @@
 ; AVP: Redirect-Host
 ; Command: Device-Watchdog-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Redirect-Host |0 |0 |0 |0 |0 |0 |0 |0+ |0 |0+ |0 |0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Redirect-Host |0 |0 |0 |0 |0 |0 |0 |0+ |0 |0+ |0 |0+ |
     absent
 
 
@@ -1876,8 +2139,9 @@
 ; AVP: Redirect-Host-Usage
 ; Command: Device-Watchdog-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Redirect-Host-Usage |0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Redirect-Host-Usage |0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1|
     absent
 
 
@@ -1886,8 +2150,10 @@
 ; AVP: Redirect-Max-Cache-Time
 ; Command: Device-Watchdog-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Redirect-Max-Cache- |0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1| Time | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Redirect-Max-Cache- |0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1| Time | | | | | |
+> | | | | | | |
     absent
 
 
@@ -1896,8 +2162,9 @@
 ; AVP: Result-Code
 ; Command: Device-Watchdog-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Result-Code |0 |1 |0 |1 |0 |1 |0 |1 |0 |1 |0 |1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Result-Code |0 |1 |0 |1 |0 |1 |0 |1 |0 |1 |0 |1 |
     absent
 
 
@@ -1906,8 +2173,9 @@
 ; AVP: Re-Auth-Request-Type
 ; Command: Device-Watchdog-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Re-Auth-Request-Type|0 |0 |0 |0 |0 |0 |1 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Re-Auth-Request-Type|0 |0 |0 |0 |0 |0 |1 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1916,8 +2184,9 @@
 ; AVP: Route-Record
 ; Command: Device-Watchdog-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Route-Record |0 |0 |0 |0 |0 |0 |0+ |0 |0+ |0 |0+ |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Route-Record |0 |0 |0 |0 |0 |0 |0+ |0 |0+ |0 |0+ |0 |
     absent
 
 
@@ -1926,8 +2195,9 @@
 ; AVP: Session-Binding
 ; Command: Device-Watchdog-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Binding |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Binding |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1936,8 +2206,9 @@
 ; AVP: Session-Id
 ; Command: Device-Watchdog-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Id |0 |0 |0 |0 |0 |0 |1 |1 |1 |1 |1 |1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Id |0 |0 |0 |0 |0 |0 |1 |1 |1 |1 |1 |1 |
     absent
 
 
@@ -1946,8 +2217,10 @@
 ; AVP: Session-Server-Failover
 ; Command: Device-Watchdog-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Server- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Failover | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Server- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Failover | | | | | | | |
+> | | | | |
     absent
 
 
@@ -1956,8 +2229,9 @@
 ; AVP: Session-Timeout
 ; Command: Device-Watchdog-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Timeout |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Timeout |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1966,8 +2240,9 @@
 ; AVP: Supported-Vendor-Id
 ; Command: Device-Watchdog-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Supported-Vendor-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Supported-Vendor-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -1976,8 +2251,9 @@
 ; AVP: Termination-Cause
 ; Command: Device-Watchdog-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Termination-Cause |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |1 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Termination-Cause |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |1 |0 |
     absent
 
 
@@ -1986,8 +2262,9 @@
 ; AVP: User-Name
 ; Command: Device-Watchdog-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"User-Name |0 |0 |0 |0 |0 |0 |0-1|0-1|0-1|0-1|0-1|0-1|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> User-Name |0 |0 |0 |0 |0 |0 |0-1|0-1|0-1|0-1|0-1|0-1|
     absent
 
 
@@ -1996,8 +2273,9 @@
 ; AVP: Vendor-Id
 ; Command: Device-Watchdog-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Vendor-Id |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Vendor-Id |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2006,8 +2284,10 @@
 ; AVP: Vendor-Specific-Application-Id
 ; Command: Device-Watchdog-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Vendor-Specific- |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Application-Id | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Vendor-Specific- |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Application-Id | | |
+> | | | | | | | | | |
     absent
 
 
@@ -2018,8 +2298,10 @@
 ; AVP: Acct-Interim-Interval
 ; Command: Device-Watchdog-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | |
+> | | | | |
     absent
 
 
@@ -2028,8 +2310,10 @@
 ; AVP: Accounting-Realtime-Required
 ; Command: Device-Watchdog-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | |
+> | | | | | | | |
     absent
 
 
@@ -2038,8 +2322,9 @@
 ; AVP: Acct-Application-Id
 ; Command: Device-Watchdog-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Acct-Application-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Acct-Application-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2048,8 +2333,9 @@
 ; AVP: Auth-Application-Id
 ; Command: Device-Watchdog-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Application-Id |0+ |0+ |0 |0 |0 |0 |1 |0 |1 |0 |1 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Application-Id |0+ |0+ |0 |0 |0 |0 |1 |0 |1 |0 |1 |0 |
     absent
 
 
@@ -2058,8 +2344,9 @@
 ; AVP: Auth-Grace-Period
 ; Command: Device-Watchdog-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Grace-Period |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Grace-Period |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2068,8 +2355,9 @@
 ; AVP: Auth-Request-Type
 ; Command: Device-Watchdog-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Request-Type |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Request-Type |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2078,8 +2366,9 @@
 ; AVP: Auth-Session-State
 ; Command: Device-Watchdog-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Session-State |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Session-State |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2088,8 +2377,10 @@
 ; AVP: Authorization-Lifetime
 ; Command: Device-Watchdog-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Authorization- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Lifetime | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Authorization- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Lifetime | | | | | | | |
+> | | | | |
     absent
 
 
@@ -2098,8 +2389,9 @@
 ; AVP: Class
 ; Command: Device-Watchdog-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Class |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0+ |0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Class |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0+ |0+ |
     absent
 
 
@@ -2108,8 +2400,9 @@
 ; AVP: Disconnect-Cause
 ; Command: Device-Watchdog-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Disconnect-Cause |0 |0 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Disconnect-Cause |0 |0 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2118,8 +2411,9 @@
 ; AVP: Error-Reporting-Host
 ; Command: Device-Watchdog-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Error-Reporting-Host|0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Error-Reporting-Host|0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1|
     absent
 
 
@@ -2128,8 +2422,9 @@
 ; AVP: Firmware-Revision
 ; Command: Device-Watchdog-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Firmware-Revision |0-1|0-1|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Firmware-Revision |0-1|0-1|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2138,8 +2433,9 @@
 ; AVP: Host-IP-Address
 ; Command: Device-Watchdog-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Host-IP-Address |1+ |1+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Host-IP-Address |1+ |1+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2148,8 +2444,9 @@
 ; AVP: Inband-Security-Id
 ; Command: Device-Watchdog-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2158,8 +2455,9 @@
 ; AVP: Multi-Round-Time-Out
 ; Command: Device-Watchdog-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Multi-Round-Time-Out|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Multi-Round-Time-Out|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2168,8 +2466,9 @@
 ; AVP: Product-Name
 ; Command: Device-Watchdog-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Product-Name |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Product-Name |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2178,8 +2477,9 @@
 ; AVP: Proxy-Info
 ; Command: Device-Watchdog-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Proxy-Info |0 |0 |0 |0 |0 |0 |0+ |0+ |0+ |0+ |0+ |0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Proxy-Info |0 |0 |0 |0 |0 |0 |0+ |0+ |0+ |0+ |0+ |0+ |
     absent
 
 
@@ -2188,8 +2488,9 @@
 ; AVP: Redirect-Host
 ; Command: Device-Watchdog-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Redirect-Host |0 |0 |0 |0 |0 |0 |0 |0+ |0 |0+ |0 |0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Redirect-Host |0 |0 |0 |0 |0 |0 |0 |0+ |0 |0+ |0 |0+ |
     absent
 
 
@@ -2198,8 +2499,9 @@
 ; AVP: Redirect-Host-Usage
 ; Command: Device-Watchdog-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Redirect-Host-Usage |0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Redirect-Host-Usage |0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1|
     absent
 
 
@@ -2208,8 +2510,10 @@
 ; AVP: Redirect-Max-Cache-Time
 ; Command: Device-Watchdog-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Redirect-Max-Cache- |0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1| Time | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Redirect-Max-Cache- |0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1| Time | | | | | |
+> | | | | | | |
     absent
 
 
@@ -2218,8 +2522,9 @@
 ; AVP: Re-Auth-Request-Type
 ; Command: Device-Watchdog-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Re-Auth-Request-Type|0 |0 |0 |0 |0 |0 |1 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Re-Auth-Request-Type|0 |0 |0 |0 |0 |0 |1 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2228,8 +2533,9 @@
 ; AVP: Route-Record
 ; Command: Device-Watchdog-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Route-Record |0 |0 |0 |0 |0 |0 |0+ |0 |0+ |0 |0+ |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Route-Record |0 |0 |0 |0 |0 |0 |0+ |0 |0+ |0 |0+ |0 |
     absent
 
 
@@ -2238,8 +2544,9 @@
 ; AVP: Session-Binding
 ; Command: Device-Watchdog-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Binding |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Binding |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2248,8 +2555,9 @@
 ; AVP: Session-Id
 ; Command: Device-Watchdog-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Id |0 |0 |0 |0 |0 |0 |1 |1 |1 |1 |1 |1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Id |0 |0 |0 |0 |0 |0 |1 |1 |1 |1 |1 |1 |
     absent
 
 
@@ -2258,8 +2566,10 @@
 ; AVP: Session-Server-Failover
 ; Command: Device-Watchdog-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Server- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Failover | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Server- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Failover | | | | | | | |
+> | | | | |
     absent
 
 
@@ -2268,8 +2578,9 @@
 ; AVP: Session-Timeout
 ; Command: Device-Watchdog-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Timeout |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Timeout |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2278,8 +2589,9 @@
 ; AVP: Supported-Vendor-Id
 ; Command: Device-Watchdog-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Supported-Vendor-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Supported-Vendor-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2288,8 +2600,9 @@
 ; AVP: Termination-Cause
 ; Command: Device-Watchdog-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Termination-Cause |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |1 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Termination-Cause |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |1 |0 |
     absent
 
 
@@ -2298,8 +2611,9 @@
 ; AVP: User-Name
 ; Command: Device-Watchdog-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"User-Name |0 |0 |0 |0 |0 |0 |0-1|0-1|0-1|0-1|0-1|0-1|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> User-Name |0 |0 |0 |0 |0 |0 |0-1|0-1|0-1|0-1|0-1|0-1|
     absent
 
 
@@ -2308,8 +2622,9 @@
 ; AVP: Vendor-Id
 ; Command: Device-Watchdog-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Vendor-Id |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Vendor-Id |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2318,8 +2633,10 @@
 ; AVP: Vendor-Specific-Application-Id
 ; Command: Device-Watchdog-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Vendor-Specific- |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Application-Id | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Vendor-Specific- |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Application-Id | | |
+> | | | | | | | | | |
     absent
 
 
@@ -2330,8 +2647,9 @@
 ; AVP: Acct-Application-Id
 ; Command: Re-Auth-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Acct-Application-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Acct-Application-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2340,8 +2658,9 @@
 ; AVP: Auth-Grace-Period
 ; Command: Re-Auth-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Grace-Period |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Grace-Period |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2350,8 +2669,9 @@
 ; AVP: Auth-Request-Type
 ; Command: Re-Auth-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Request-Type |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Request-Type |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2360,8 +2680,9 @@
 ; AVP: Auth-Session-State
 ; Command: Re-Auth-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Session-State |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Session-State |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2370,8 +2691,10 @@
 ; AVP: Authorization-Lifetime
 ; Command: Re-Auth-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Authorization- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Lifetime | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Authorization- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Lifetime | | | | | | | |
+> | | | | |
     absent
 
 
@@ -2380,8 +2703,9 @@
 ; AVP: Class
 ; Command: Re-Auth-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Class |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0+ |0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Class |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0+ |0+ |
     absent
 
 
@@ -2390,8 +2714,9 @@
 ; AVP: Disconnect-Cause
 ; Command: Re-Auth-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Disconnect-Cause |0 |0 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Disconnect-Cause |0 |0 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2400,8 +2725,9 @@
 ; AVP: Error-Message
 ; Command: Re-Auth-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Error-Message |0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Error-Message |0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|
     absent
 
 
@@ -2410,8 +2736,9 @@
 ; AVP: Error-Reporting-Host
 ; Command: Re-Auth-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Error-Reporting-Host|0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Error-Reporting-Host|0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1|
     absent
 
 
@@ -2420,8 +2747,9 @@
 ; AVP: Failed-AVP
 ; Command: Re-Auth-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Failed-AVP |0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Failed-AVP |0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|
     absent
 
 
@@ -2430,8 +2758,9 @@
 ; AVP: Firmware-Revision
 ; Command: Re-Auth-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Firmware-Revision |0-1|0-1|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Firmware-Revision |0-1|0-1|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2440,8 +2769,9 @@
 ; AVP: Host-IP-Address
 ; Command: Re-Auth-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Host-IP-Address |1+ |1+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Host-IP-Address |1+ |1+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2450,8 +2780,9 @@
 ; AVP: Inband-Security-Id
 ; Command: Re-Auth-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2460,8 +2791,9 @@
 ; AVP: Multi-Round-Time-Out
 ; Command: Re-Auth-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Multi-Round-Time-Out|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Multi-Round-Time-Out|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2470,8 +2802,9 @@
 ; AVP: Product-Name
 ; Command: Re-Auth-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Product-Name |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Product-Name |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2480,8 +2813,9 @@
 ; AVP: Redirect-Host
 ; Command: Re-Auth-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Redirect-Host |0 |0 |0 |0 |0 |0 |0 |0+ |0 |0+ |0 |0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Redirect-Host |0 |0 |0 |0 |0 |0 |0 |0+ |0 |0+ |0 |0+ |
     absent
 
 
@@ -2490,8 +2824,9 @@
 ; AVP: Redirect-Host-Usage
 ; Command: Re-Auth-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Redirect-Host-Usage |0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Redirect-Host-Usage |0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1|
     absent
 
 
@@ -2500,8 +2835,10 @@
 ; AVP: Redirect-Max-Cache-Time
 ; Command: Re-Auth-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Redirect-Max-Cache- |0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1| Time | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Redirect-Max-Cache- |0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1| Time | | | | | |
+> | | | | | | |
     absent
 
 
@@ -2510,8 +2847,9 @@
 ; AVP: Result-Code
 ; Command: Re-Auth-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Result-Code |0 |1 |0 |1 |0 |1 |0 |1 |0 |1 |0 |1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Result-Code |0 |1 |0 |1 |0 |1 |0 |1 |0 |1 |0 |1 |
     absent
 
 
@@ -2520,8 +2858,9 @@
 ; AVP: Session-Binding
 ; Command: Re-Auth-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Binding |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Binding |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2530,8 +2869,10 @@
 ; AVP: Session-Server-Failover
 ; Command: Re-Auth-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Server- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Failover | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Server- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Failover | | | | | | | |
+> | | | | |
     absent
 
 
@@ -2540,8 +2881,9 @@
 ; AVP: Session-Timeout
 ; Command: Re-Auth-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Timeout |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Timeout |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2550,8 +2892,9 @@
 ; AVP: Supported-Vendor-Id
 ; Command: Re-Auth-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Supported-Vendor-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Supported-Vendor-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2560,8 +2903,9 @@
 ; AVP: Termination-Cause
 ; Command: Re-Auth-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Termination-Cause |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |1 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Termination-Cause |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |1 |0 |
     absent
 
 
@@ -2570,8 +2914,9 @@
 ; AVP: Vendor-Id
 ; Command: Re-Auth-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Vendor-Id |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Vendor-Id |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2580,8 +2925,10 @@
 ; AVP: Vendor-Specific-Application-Id
 ; Command: Re-Auth-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Vendor-Specific- |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Application-Id | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Vendor-Specific- |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Application-Id | | |
+> | | | | | | | | | |
     absent
 
 
@@ -2592,8 +2939,10 @@
 ; AVP: Acct-Interim-Interval
 ; Command: Re-Auth-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | |
+> | | | | |
     absent
 
 
@@ -2602,8 +2951,10 @@
 ; AVP: Accounting-Realtime-Required
 ; Command: Re-Auth-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | |
+> | | | | | | | |
     absent
 
 
@@ -2612,8 +2963,9 @@
 ; AVP: Acct-Application-Id
 ; Command: Re-Auth-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Acct-Application-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Acct-Application-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2622,8 +2974,9 @@
 ; AVP: Auth-Application-Id
 ; Command: Re-Auth-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Application-Id |0+ |0+ |0 |0 |0 |0 |1 |0 |1 |0 |1 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Application-Id |0+ |0+ |0 |0 |0 |0 |1 |0 |1 |0 |1 |0 |
     absent
 
 
@@ -2632,8 +2985,9 @@
 ; AVP: Auth-Grace-Period
 ; Command: Re-Auth-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Grace-Period |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Grace-Period |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2642,8 +2996,9 @@
 ; AVP: Auth-Request-Type
 ; Command: Re-Auth-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Request-Type |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Request-Type |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2652,8 +3007,9 @@
 ; AVP: Auth-Session-State
 ; Command: Re-Auth-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Session-State |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Session-State |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2662,8 +3018,10 @@
 ; AVP: Authorization-Lifetime
 ; Command: Re-Auth-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Authorization- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Lifetime | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Authorization- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Lifetime | | | | | | | |
+> | | | | |
     absent
 
 
@@ -2672,8 +3030,9 @@
 ; AVP: Class
 ; Command: Re-Auth-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Class |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0+ |0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Class |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0+ |0+ |
     absent
 
 
@@ -2682,8 +3041,9 @@
 ; AVP: Disconnect-Cause
 ; Command: Re-Auth-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Disconnect-Cause |0 |0 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Disconnect-Cause |0 |0 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2692,8 +3052,9 @@
 ; AVP: Firmware-Revision
 ; Command: Re-Auth-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Firmware-Revision |0-1|0-1|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Firmware-Revision |0-1|0-1|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2702,8 +3063,9 @@
 ; AVP: Host-IP-Address
 ; Command: Re-Auth-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Host-IP-Address |1+ |1+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Host-IP-Address |1+ |1+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2712,8 +3074,9 @@
 ; AVP: Inband-Security-Id
 ; Command: Re-Auth-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2722,8 +3085,9 @@
 ; AVP: Multi-Round-Time-Out
 ; Command: Re-Auth-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Multi-Round-Time-Out|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Multi-Round-Time-Out|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2732,8 +3096,9 @@
 ; AVP: Product-Name
 ; Command: Re-Auth-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Product-Name |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Product-Name |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2742,8 +3107,9 @@
 ; AVP: Re-Auth-Request-Type
 ; Command: Re-Auth-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Re-Auth-Request-Type|0 |0 |0 |0 |0 |0 |1 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Re-Auth-Request-Type|0 |0 |0 |0 |0 |0 |1 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2752,8 +3118,9 @@
 ; AVP: Route-Record
 ; Command: Re-Auth-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Route-Record |0 |0 |0 |0 |0 |0 |0+ |0 |0+ |0 |0+ |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Route-Record |0 |0 |0 |0 |0 |0 |0+ |0 |0+ |0 |0+ |0 |
     absent
 
 
@@ -2762,8 +3129,9 @@
 ; AVP: Session-Binding
 ; Command: Re-Auth-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Binding |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Binding |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2772,8 +3140,10 @@
 ; AVP: Session-Server-Failover
 ; Command: Re-Auth-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Server- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Failover | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Server- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Failover | | | | | | | |
+> | | | | |
     absent
 
 
@@ -2782,8 +3152,9 @@
 ; AVP: Session-Timeout
 ; Command: Re-Auth-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Timeout |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Timeout |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2792,8 +3163,9 @@
 ; AVP: Supported-Vendor-Id
 ; Command: Re-Auth-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Supported-Vendor-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Supported-Vendor-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2802,8 +3174,9 @@
 ; AVP: Termination-Cause
 ; Command: Re-Auth-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Termination-Cause |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |1 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Termination-Cause |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |1 |0 |
     absent
 
 
@@ -2812,8 +3185,9 @@
 ; AVP: Vendor-Id
 ; Command: Re-Auth-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Vendor-Id |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Vendor-Id |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2822,8 +3196,10 @@
 ; AVP: Vendor-Specific-Application-Id
 ; Command: Re-Auth-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Vendor-Specific- |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Application-Id | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Vendor-Specific- |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Application-Id | | |
+> | | | | | | | | | |
     absent
 
 
@@ -2834,8 +3210,10 @@
 ; AVP: Acct-Interim-Interval
 ; Command: Abort-Session-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | |
+> | | | | |
     absent
 
 
@@ -2844,8 +3222,10 @@
 ; AVP: Accounting-Realtime-Required
 ; Command: Abort-Session-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | |
+> | | | | | | | |
     absent
 
 
@@ -2854,8 +3234,9 @@
 ; AVP: Acct-Application-Id
 ; Command: Abort-Session-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Acct-Application-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Acct-Application-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2864,8 +3245,9 @@
 ; AVP: Auth-Grace-Period
 ; Command: Abort-Session-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Grace-Period |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Grace-Period |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2874,8 +3256,9 @@
 ; AVP: Auth-Request-Type
 ; Command: Abort-Session-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Request-Type |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Request-Type |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2884,8 +3267,9 @@
 ; AVP: Auth-Session-State
 ; Command: Abort-Session-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Session-State |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Session-State |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2894,8 +3278,10 @@
 ; AVP: Authorization-Lifetime
 ; Command: Abort-Session-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Authorization- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Lifetime | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Authorization- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Lifetime | | | | | | | |
+> | | | | |
     absent
 
 
@@ -2904,8 +3290,9 @@
 ; AVP: Class
 ; Command: Abort-Session-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Class |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0+ |0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Class |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0+ |0+ |
     absent
 
 
@@ -2914,8 +3301,9 @@
 ; AVP: Disconnect-Cause
 ; Command: Abort-Session-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Disconnect-Cause |0 |0 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Disconnect-Cause |0 |0 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2924,8 +3312,9 @@
 ; AVP: Error-Message
 ; Command: Abort-Session-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Error-Message |0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Error-Message |0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|
     absent
 
 
@@ -2934,8 +3323,9 @@
 ; AVP: Error-Reporting-Host
 ; Command: Abort-Session-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Error-Reporting-Host|0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Error-Reporting-Host|0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1|
     absent
 
 
@@ -2944,8 +3334,9 @@
 ; AVP: Failed-AVP
 ; Command: Abort-Session-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Failed-AVP |0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Failed-AVP |0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|
     absent
 
 
@@ -2954,8 +3345,9 @@
 ; AVP: Firmware-Revision
 ; Command: Abort-Session-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Firmware-Revision |0-1|0-1|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Firmware-Revision |0-1|0-1|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2964,8 +3356,9 @@
 ; AVP: Host-IP-Address
 ; Command: Abort-Session-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Host-IP-Address |1+ |1+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Host-IP-Address |1+ |1+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2974,8 +3367,9 @@
 ; AVP: Inband-Security-Id
 ; Command: Abort-Session-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2984,8 +3378,9 @@
 ; AVP: Multi-Round-Time-Out
 ; Command: Abort-Session-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Multi-Round-Time-Out|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Multi-Round-Time-Out|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -2994,8 +3389,9 @@
 ; AVP: Product-Name
 ; Command: Abort-Session-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Product-Name |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Product-Name |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3004,8 +3400,9 @@
 ; AVP: Redirect-Host
 ; Command: Abort-Session-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Redirect-Host |0 |0 |0 |0 |0 |0 |0 |0+ |0 |0+ |0 |0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Redirect-Host |0 |0 |0 |0 |0 |0 |0 |0+ |0 |0+ |0 |0+ |
     absent
 
 
@@ -3014,8 +3411,9 @@
 ; AVP: Redirect-Host-Usage
 ; Command: Abort-Session-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Redirect-Host-Usage |0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Redirect-Host-Usage |0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1|
     absent
 
 
@@ -3024,8 +3422,10 @@
 ; AVP: Redirect-Max-Cache-Time
 ; Command: Abort-Session-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Redirect-Max-Cache- |0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1| Time | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Redirect-Max-Cache- |0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1| Time | | | | | |
+> | | | | | | |
     absent
 
 
@@ -3034,8 +3434,9 @@
 ; AVP: Result-Code
 ; Command: Abort-Session-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Result-Code |0 |1 |0 |1 |0 |1 |0 |1 |0 |1 |0 |1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Result-Code |0 |1 |0 |1 |0 |1 |0 |1 |0 |1 |0 |1 |
     absent
 
 
@@ -3044,8 +3445,9 @@
 ; AVP: Re-Auth-Request-Type
 ; Command: Abort-Session-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Re-Auth-Request-Type|0 |0 |0 |0 |0 |0 |1 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Re-Auth-Request-Type|0 |0 |0 |0 |0 |0 |1 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3054,8 +3456,9 @@
 ; AVP: Session-Binding
 ; Command: Abort-Session-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Binding |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Binding |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3064,8 +3467,10 @@
 ; AVP: Session-Server-Failover
 ; Command: Abort-Session-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Server- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Failover | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Server- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Failover | | | | | | | |
+> | | | | |
     absent
 
 
@@ -3074,8 +3479,9 @@
 ; AVP: Session-Timeout
 ; Command: Abort-Session-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Timeout |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Timeout |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3084,8 +3490,9 @@
 ; AVP: Supported-Vendor-Id
 ; Command: Abort-Session-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Supported-Vendor-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Supported-Vendor-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3094,8 +3501,9 @@
 ; AVP: Termination-Cause
 ; Command: Abort-Session-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Termination-Cause |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |1 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Termination-Cause |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |1 |0 |
     absent
 
 
@@ -3104,8 +3512,9 @@
 ; AVP: Vendor-Id
 ; Command: Abort-Session-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Vendor-Id |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Vendor-Id |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3114,8 +3523,10 @@
 ; AVP: Vendor-Specific-Application-Id
 ; Command: Abort-Session-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Vendor-Specific- |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Application-Id | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Vendor-Specific- |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Application-Id | | |
+> | | | | | | | | | |
     absent
 
 
@@ -3126,8 +3537,10 @@
 ; AVP: Acct-Interim-Interval
 ; Command: Abort-Session-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | |
+> | | | | |
     absent
 
 
@@ -3136,8 +3549,10 @@
 ; AVP: Accounting-Realtime-Required
 ; Command: Abort-Session-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | |
+> | | | | | | | |
     absent
 
 
@@ -3146,8 +3561,9 @@
 ; AVP: Acct-Application-Id
 ; Command: Abort-Session-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Acct-Application-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Acct-Application-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3156,8 +3572,9 @@
 ; AVP: Auth-Application-Id
 ; Command: Abort-Session-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Application-Id |0+ |0+ |0 |0 |0 |0 |1 |0 |1 |0 |1 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Application-Id |0+ |0+ |0 |0 |0 |0 |1 |0 |1 |0 |1 |0 |
     absent
 
 
@@ -3166,8 +3583,9 @@
 ; AVP: Auth-Grace-Period
 ; Command: Abort-Session-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Grace-Period |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Grace-Period |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3176,8 +3594,9 @@
 ; AVP: Auth-Request-Type
 ; Command: Abort-Session-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Request-Type |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Request-Type |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3186,8 +3605,9 @@
 ; AVP: Auth-Session-State
 ; Command: Abort-Session-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Session-State |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Session-State |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3196,8 +3616,10 @@
 ; AVP: Authorization-Lifetime
 ; Command: Abort-Session-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Authorization- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Lifetime | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Authorization- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Lifetime | | | | | | | |
+> | | | | |
     absent
 
 
@@ -3206,8 +3628,9 @@
 ; AVP: Class
 ; Command: Abort-Session-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Class |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0+ |0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Class |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0+ |0+ |
     absent
 
 
@@ -3216,8 +3639,9 @@
 ; AVP: Disconnect-Cause
 ; Command: Abort-Session-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Disconnect-Cause |0 |0 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Disconnect-Cause |0 |0 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3226,8 +3650,9 @@
 ; AVP: Firmware-Revision
 ; Command: Abort-Session-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Firmware-Revision |0-1|0-1|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Firmware-Revision |0-1|0-1|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3236,8 +3661,9 @@
 ; AVP: Host-IP-Address
 ; Command: Abort-Session-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Host-IP-Address |1+ |1+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Host-IP-Address |1+ |1+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3246,8 +3672,9 @@
 ; AVP: Inband-Security-Id
 ; Command: Abort-Session-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3256,8 +3683,9 @@
 ; AVP: Multi-Round-Time-Out
 ; Command: Abort-Session-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Multi-Round-Time-Out|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Multi-Round-Time-Out|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3266,8 +3694,9 @@
 ; AVP: Product-Name
 ; Command: Abort-Session-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Product-Name |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Product-Name |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3276,8 +3705,9 @@
 ; AVP: Re-Auth-Request-Type
 ; Command: Abort-Session-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Re-Auth-Request-Type|0 |0 |0 |0 |0 |0 |1 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Re-Auth-Request-Type|0 |0 |0 |0 |0 |0 |1 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3286,8 +3716,9 @@
 ; AVP: Route-Record
 ; Command: Abort-Session-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Route-Record |0 |0 |0 |0 |0 |0 |0+ |0 |0+ |0 |0+ |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Route-Record |0 |0 |0 |0 |0 |0 |0+ |0 |0+ |0 |0+ |0 |
     absent
 
 
@@ -3296,8 +3727,9 @@
 ; AVP: Session-Binding
 ; Command: Abort-Session-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Binding |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Binding |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3306,8 +3738,10 @@
 ; AVP: Session-Server-Failover
 ; Command: Abort-Session-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Server- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Failover | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Server- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Failover | | | | | | | |
+> | | | | |
     absent
 
 
@@ -3316,8 +3750,9 @@
 ; AVP: Session-Timeout
 ; Command: Abort-Session-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Timeout |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Timeout |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3326,8 +3761,9 @@
 ; AVP: Supported-Vendor-Id
 ; Command: Abort-Session-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Supported-Vendor-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Supported-Vendor-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3336,8 +3772,9 @@
 ; AVP: Termination-Cause
 ; Command: Abort-Session-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Termination-Cause |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |1 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Termination-Cause |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |1 |0 |
     absent
 
 
@@ -3346,8 +3783,9 @@
 ; AVP: Vendor-Id
 ; Command: Abort-Session-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Vendor-Id |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Vendor-Id |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3356,8 +3794,10 @@
 ; AVP: Vendor-Specific-Application-Id
 ; Command: Abort-Session-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Vendor-Specific- |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Application-Id | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Vendor-Specific- |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Application-Id | | |
+> | | | | | | | | | |
     absent
 
 
@@ -3368,8 +3808,10 @@
 ; AVP: Acct-Interim-Interval
 ; Command: Session-Termination-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | |
+> | | | | |
     absent
 
 
@@ -3378,8 +3820,10 @@
 ; AVP: Accounting-Realtime-Required
 ; Command: Session-Termination-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | |
+> | | | | | | | |
     absent
 
 
@@ -3388,8 +3832,9 @@
 ; AVP: Acct-Application-Id
 ; Command: Session-Termination-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Acct-Application-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Acct-Application-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3398,8 +3843,9 @@
 ; AVP: Auth-Grace-Period
 ; Command: Session-Termination-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Grace-Period |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Grace-Period |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3408,8 +3854,9 @@
 ; AVP: Auth-Request-Type
 ; Command: Session-Termination-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Request-Type |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Request-Type |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3418,8 +3865,9 @@
 ; AVP: Auth-Session-State
 ; Command: Session-Termination-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Session-State |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Session-State |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3428,8 +3876,10 @@
 ; AVP: Authorization-Lifetime
 ; Command: Session-Termination-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Authorization- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Lifetime | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Authorization- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Lifetime | | | | | | | |
+> | | | | |
     absent
 
 
@@ -3438,8 +3888,9 @@
 ; AVP: Disconnect-Cause
 ; Command: Session-Termination-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Disconnect-Cause |0 |0 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Disconnect-Cause |0 |0 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3448,8 +3899,9 @@
 ; AVP: Error-Message
 ; Command: Session-Termination-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Error-Message |0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Error-Message |0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|
     absent
 
 
@@ -3458,8 +3910,9 @@
 ; AVP: Error-Reporting-Host
 ; Command: Session-Termination-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Error-Reporting-Host|0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Error-Reporting-Host|0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1|
     absent
 
 
@@ -3468,8 +3921,9 @@
 ; AVP: Failed-AVP
 ; Command: Session-Termination-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Failed-AVP |0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Failed-AVP |0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|0 |0-1|
     absent
 
 
@@ -3478,8 +3932,9 @@
 ; AVP: Firmware-Revision
 ; Command: Session-Termination-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Firmware-Revision |0-1|0-1|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Firmware-Revision |0-1|0-1|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3488,8 +3943,9 @@
 ; AVP: Host-IP-Address
 ; Command: Session-Termination-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Host-IP-Address |1+ |1+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Host-IP-Address |1+ |1+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3498,8 +3954,9 @@
 ; AVP: Inband-Security-Id
 ; Command: Session-Termination-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3508,8 +3965,9 @@
 ; AVP: Multi-Round-Time-Out
 ; Command: Session-Termination-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Multi-Round-Time-Out|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Multi-Round-Time-Out|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3518,8 +3976,9 @@
 ; AVP: Product-Name
 ; Command: Session-Termination-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Product-Name |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Product-Name |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3528,8 +3987,9 @@
 ; AVP: Redirect-Host
 ; Command: Session-Termination-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Redirect-Host |0 |0 |0 |0 |0 |0 |0 |0+ |0 |0+ |0 |0+ |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Redirect-Host |0 |0 |0 |0 |0 |0 |0 |0+ |0 |0+ |0 |0+ |
     absent
 
 
@@ -3538,8 +3998,9 @@
 ; AVP: Redirect-Host-Usage
 ; Command: Session-Termination-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Redirect-Host-Usage |0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1|"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Redirect-Host-Usage |0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1|
     absent
 
 
@@ -3548,8 +4009,10 @@
 ; AVP: Redirect-Max-Cache-Time
 ; Command: Session-Termination-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Redirect-Max-Cache- |0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1| Time | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Redirect-Max-Cache- |0 |0 |0 |0 |0 |0 |0 |0-1|0 |0-1|0 |0-1| Time | | | | | |
+> | | | | | | |
     absent
 
 
@@ -3558,8 +4021,9 @@
 ; AVP: Result-Code
 ; Command: Session-Termination-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Result-Code |0 |1 |0 |1 |0 |1 |0 |1 |0 |1 |0 |1 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Result-Code |0 |1 |0 |1 |0 |1 |0 |1 |0 |1 |0 |1 |
     absent
 
 
@@ -3568,8 +4032,9 @@
 ; AVP: Re-Auth-Request-Type
 ; Command: Session-Termination-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Re-Auth-Request-Type|0 |0 |0 |0 |0 |0 |1 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Re-Auth-Request-Type|0 |0 |0 |0 |0 |0 |1 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3578,8 +4043,9 @@
 ; AVP: Session-Binding
 ; Command: Session-Termination-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Binding |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Binding |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3588,8 +4054,10 @@
 ; AVP: Session-Server-Failover
 ; Command: Session-Termination-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Server- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Failover | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Server- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Failover | | | | | | | |
+> | | | | |
     absent
 
 
@@ -3598,8 +4066,9 @@
 ; AVP: Session-Timeout
 ; Command: Session-Termination-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Timeout |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Timeout |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3608,8 +4077,9 @@
 ; AVP: Supported-Vendor-Id
 ; Command: Session-Termination-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Supported-Vendor-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Supported-Vendor-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3618,8 +4088,9 @@
 ; AVP: Vendor-Id
 ; Command: Session-Termination-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Vendor-Id |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Vendor-Id |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3628,8 +4099,10 @@
 ; AVP: Vendor-Specific-Application-Id
 ; Command: Session-Termination-Request
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Vendor-Specific- |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Application-Id | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Vendor-Specific- |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Application-Id | | |
+> | | | | | | | | | |
     absent
 
 
@@ -3640,8 +4113,10 @@
 ; AVP: Acct-Interim-Interval
 ; Command: Session-Termination-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | |
+> | | | | |
     absent
 
 
@@ -3650,8 +4125,10 @@
 ; AVP: Accounting-Realtime-Required
 ; Command: Session-Termination-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | |
+> | | | | | | | |
     absent
 
 
@@ -3660,8 +4137,9 @@
 ; AVP: Acct-Application-Id
 ; Command: Session-Termination-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Acct-Application-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Acct-Application-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3670,8 +4148,9 @@
 ; AVP: Auth-Application-Id
 ; Command: Session-Termination-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Application-Id |0+ |0+ |0 |0 |0 |0 |1 |0 |1 |0 |1 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Application-Id |0+ |0+ |0 |0 |0 |0 |1 |0 |1 |0 |1 |0 |
     absent
 
 
@@ -3680,8 +4159,9 @@
 ; AVP: Auth-Grace-Period
 ; Command: Session-Termination-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Grace-Period |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Grace-Period |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3690,8 +4170,9 @@
 ; AVP: Auth-Request-Type
 ; Command: Session-Termination-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Request-Type |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Request-Type |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3700,8 +4181,9 @@
 ; AVP: Auth-Session-State
 ; Command: Session-Termination-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Auth-Session-State |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Auth-Session-State |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3710,8 +4192,10 @@
 ; AVP: Authorization-Lifetime
 ; Command: Session-Termination-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Authorization- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Lifetime | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Authorization- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Lifetime | | | | | | | |
+> | | | | |
     absent
 
 
@@ -3720,8 +4204,9 @@
 ; AVP: Disconnect-Cause
 ; Command: Session-Termination-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Disconnect-Cause |0 |0 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Disconnect-Cause |0 |0 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3730,8 +4215,9 @@
 ; AVP: Firmware-Revision
 ; Command: Session-Termination-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Firmware-Revision |0-1|0-1|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Firmware-Revision |0-1|0-1|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3740,8 +4226,9 @@
 ; AVP: Host-IP-Address
 ; Command: Session-Termination-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Host-IP-Address |1+ |1+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Host-IP-Address |1+ |1+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3750,8 +4237,9 @@
 ; AVP: Inband-Security-Id
 ; Command: Session-Termination-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3760,8 +4248,9 @@
 ; AVP: Multi-Round-Time-Out
 ; Command: Session-Termination-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Multi-Round-Time-Out|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Multi-Round-Time-Out|0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3770,8 +4259,9 @@
 ; AVP: Product-Name
 ; Command: Session-Termination-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Product-Name |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Product-Name |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3780,8 +4270,9 @@
 ; AVP: Re-Auth-Request-Type
 ; Command: Session-Termination-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Re-Auth-Request-Type|0 |0 |0 |0 |0 |0 |1 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Re-Auth-Request-Type|0 |0 |0 |0 |0 |0 |1 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3790,8 +4281,9 @@
 ; AVP: Route-Record
 ; Command: Session-Termination-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Route-Record |0 |0 |0 |0 |0 |0 |0+ |0 |0+ |0 |0+ |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Route-Record |0 |0 |0 |0 |0 |0 |0+ |0 |0+ |0 |0+ |0 |
     absent
 
 
@@ -3800,8 +4292,9 @@
 ; AVP: Session-Binding
 ; Command: Session-Termination-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Binding |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Binding |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3810,8 +4303,10 @@
 ; AVP: Session-Server-Failover
 ; Command: Session-Termination-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Server- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Failover | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Server- |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Failover | | | | | | | |
+> | | | | |
     absent
 
 
@@ -3820,8 +4315,9 @@
 ; AVP: Session-Timeout
 ; Command: Session-Termination-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Session-Timeout |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Session-Timeout |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3830,8 +4326,9 @@
 ; AVP: Supported-Vendor-Id
 ; Command: Session-Termination-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Supported-Vendor-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Supported-Vendor-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3840,8 +4337,9 @@
 ; AVP: Termination-Cause
 ; Command: Session-Termination-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Termination-Cause |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |1 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Termination-Cause |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |1 |0 |
     absent
 
 
@@ -3850,8 +4348,9 @@
 ; AVP: Vendor-Id
 ; Command: Session-Termination-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Vendor-Id |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Vendor-Id |1 |1 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
 
 
@@ -3860,6 +4359,8 @@
 ; AVP: Vendor-Specific-Application-Id
 ; Command: Session-Termination-Answer
 ; Section: 10.1
-"0 The AVP MUST NOT be present in the message."
-"Vendor-Specific- |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Application-Id | | | | | | | | | | | | |"
+> 0 The AVP MUST NOT be present in the message.
+>
+> Vendor-Specific- |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Application-Id | | |
+> | | | | | | | | | |
     absent

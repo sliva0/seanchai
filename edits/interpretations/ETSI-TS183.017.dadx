@@ -19,7 +19,8 @@
 ; Command: AA-Request
 ; Section: 5.1.1
 ; Versions: 3.2.1
-"When requesting for Hard-state reservation, the AF shall not include an Authorization-Lifetime AVP."
+> When requesting for Hard-state reservation, the AF shall not include an
+> Authorization-Lifetime AVP.
     text-only
 
 
@@ -29,7 +30,9 @@
 ; Command: AA-Request
 ; Section: 5.1.1
 ; Versions: 3.2.1
-"For the purpose of access profile correlation in the A-RACF, the AF shall include within the AA-Request a correlation identifier in the form: • either of the User-Name AVP; and/or • the Globally-Unique-Address AVP."
+> For the purpose of access profile correlation in the A-RACF, the AF shall
+> include within the AA-Request a correlation identifier in the form: • either
+> of the User-Name AVP; and/or • the Globally-Unique-Address AVP.
     text-only
 
 
@@ -41,7 +44,8 @@
 ; Within: Media-Component-Description
 ; Section: 5.1.1
 ; Versions: 3.2.1
-"When using the two phases method, the Flow-Status AVP value of the initial AA-Request message shall be set to DISABLED."
+> When using the two phases method, the Flow-Status AVP value of the initial
+> AA-Request message shall be set to DISABLED.
     text-only
 
 
@@ -52,7 +56,10 @@
 ; Within: Media-Component-Description
 ; Section: 5.1.1
 ; Versions: 3.2.1
-"The AF may further specify the Reservation-Priority AVP in Media-Component-Description AVP(s) in order to assign priority to individual media. If the Reservation-Priority AVP is not specified the requested priority is DEFAULT (0)."
+> The AF may further specify the Reservation-Priority AVP in
+> Media-Component-Description AVP(s) in order to assign priority to individual
+> media. If the Reservation-Priority AVP is not specified the requested priority
+> is DEFAULT (0).
     default DEFAULT
 
 
@@ -65,7 +72,8 @@
 ; Within: Media-Component-Description
 ; Section: 5.1.2
 ; Versions: 3.2.1
-"When using the two phases method, the Flow-Status-AVP value of the first AA-Request message for modifications shall be set to DISABLED."
+> When using the two phases method, the Flow-Status-AVP value of the first
+> AA-Request message for modifications shall be set to DISABLED.
     text-only
 
 
@@ -75,7 +83,7 @@
 ; Command: RA-Answer
 ; Section: 5.1.2
 ; Versions: 3.2.1
-"The AF SHALL NOT use the RAA to modify the session service information."
+> The AF SHALL NOT use the RAA to modify the session service information.
     text-only
 
 
@@ -86,7 +94,8 @@
 ; Command: AA-Request
 ; Section: 5.1.2
 ; Versions: 3.2.1
-"If present, the Reservation-Priority AVP associated with a reservation request or a media component shall not be modified by the AF."
+> If present, the Reservation-Priority AVP associated with a reservation request
+> or a media component shall not be modified by the AF.
     text-only
 
 
@@ -98,7 +107,9 @@
 ; Within: Binding-Information
 ; Section: 5.2.1
 ; Versions: 3.2.1
-"If the resource reservation procedure succeeds and if the requested binding information was received via the Ia interface, the AA-Answer message sent by the SPDF to the AF shall contain the Binding-Output-List AVP"
+> If the resource reservation procedure succeeds and if the requested binding
+> information was received via the Ia interface, the AA-Answer message sent by
+> the SPDF to the AF shall contain the Binding-Output-List AVP
     text-only
 
 
@@ -111,7 +122,10 @@
 ; Command: RA-Request
 ; Section: 6.3
 ; Versions: 3.2.1
-"Otherwise (e.g. in case of a failure multicast notification which has no corresponding Gq' established session), a session-id different from the session-ids of all the established Gq' sessions shall be allocated by the SPDF for the RAR command and also for the corresponding RAA command."
+> Otherwise (e.g. in case of a failure multicast notification which has no
+> corresponding Gq' established session), a session-id different from the
+> session-ids of all the established Gq' sessions shall be allocated by the SPDF
+> for the RAR command and also for the corresponding RAA command.
     text-only
 
 
@@ -123,7 +137,9 @@
 ; Command: AA-Request
 ; Section: 6.5
 ; Versions: 3.2.1
-"The AF obtains the contact address of the SPDF for a given user via the e2 interface (ES 283 035 [13]). Both the Destination-Realm and Destination-Host AVPs shall be present in the request."
+> The AF obtains the contact address of the SPDF for a given user via the e2
+> interface (ES 283 035 [13]). Both the Destination-Realm and Destination-Host
+> AVPs shall be present in the request.
     present
 
 
@@ -133,7 +149,9 @@
 ; Command: ST-Request
 ; Section: 6.5
 ; Versions: 3.2.1
-"The AF obtains the contact address of the SPDF for a given user via the e2 interface (ES 283 035 [13]). Both the Destination-Realm and Destination-Host AVPs shall be present in the request."
+> The AF obtains the contact address of the SPDF for a given user via the e2
+> interface (ES 283 035 [13]). Both the Destination-Realm and Destination-Host
+> AVPs shall be present in the request.
     present
 
 
@@ -145,8 +163,13 @@
 ; Command: AA-Request
 ; Section: 7
 ; Versions: 3.2.1
-"The Gq Diameter application is defined as an IETF vendor specific Diameter application with application ID 16777222, where the vendor is 3GPP."
-"Due to the definition of the commands used over the Gq' interface, there is no possibility to skip the Auth-Application-Id AVP and use the Vendor-Specific-Application-Id AVP instead. Therefore the Gq application identifier shall be included in the Auth-Application-Id AVP."
+> The Gq Diameter application is defined as an IETF vendor specific Diameter
+> application with application ID 16777222, where the vendor is 3GPP.
+>
+> Due to the definition of the commands used over the Gq' interface, there is no
+> possibility to skip the Auth-Application-Id AVP and use the
+> Vendor-Specific-Application-Id AVP instead. Therefore the Gq application
+> identifier shall be included in the Auth-Application-Id AVP.
     range 16777222
 
 
@@ -156,8 +179,13 @@
 ; Command: AA-Answer
 ; Section: 7
 ; Versions: 3.2.1
-"The Gq Diameter application is defined as an IETF vendor specific Diameter application with application ID 16777222, where the vendor is 3GPP."
-"Due to the definition of the commands used over the Gq' interface, there is no possibility to skip the Auth-Application-Id AVP and use the Vendor-Specific-Application-Id AVP instead. Therefore the Gq application identifier shall be included in the Auth-Application-Id AVP."
+> The Gq Diameter application is defined as an IETF vendor specific Diameter
+> application with application ID 16777222, where the vendor is 3GPP.
+>
+> Due to the definition of the commands used over the Gq' interface, there is no
+> possibility to skip the Auth-Application-Id AVP and use the
+> Vendor-Specific-Application-Id AVP instead. Therefore the Gq application
+> identifier shall be included in the Auth-Application-Id AVP.
     range 16777222
 
 
@@ -167,8 +195,13 @@
 ; Command: RA-Request
 ; Section: 7
 ; Versions: 3.2.1
-"The Gq Diameter application is defined as an IETF vendor specific Diameter application with application ID 16777222, where the vendor is 3GPP."
-"Due to the definition of the commands used over the Gq' interface, there is no possibility to skip the Auth-Application-Id AVP and use the Vendor-Specific-Application-Id AVP instead. Therefore the Gq application identifier shall be included in the Auth-Application-Id AVP."
+> The Gq Diameter application is defined as an IETF vendor specific Diameter
+> application with application ID 16777222, where the vendor is 3GPP.
+>
+> Due to the definition of the commands used over the Gq' interface, there is no
+> possibility to skip the Auth-Application-Id AVP and use the
+> Vendor-Specific-Application-Id AVP instead. Therefore the Gq application
+> identifier shall be included in the Auth-Application-Id AVP.
     range 16777222
 
 
@@ -178,8 +211,13 @@
 ; Command: ST-Request
 ; Section: 7
 ; Versions: 3.2.1
-"The Gq Diameter application is defined as an IETF vendor specific Diameter application with application ID 16777222, where the vendor is 3GPP."
-"Due to the definition of the commands used over the Gq' interface, there is no possibility to skip the Auth-Application-Id AVP and use the Vendor-Specific-Application-Id AVP instead. Therefore the Gq application identifier shall be included in the Auth-Application-Id AVP."
+> The Gq Diameter application is defined as an IETF vendor specific Diameter
+> application with application ID 16777222, where the vendor is 3GPP.
+>
+> Due to the definition of the commands used over the Gq' interface, there is no
+> possibility to skip the Auth-Application-Id AVP and use the
+> Vendor-Specific-Application-Id AVP instead. Therefore the Gq application
+> identifier shall be included in the Auth-Application-Id AVP.
     range 16777222
 
 
@@ -189,8 +227,13 @@
 ; Command: AS-Request
 ; Section: 7
 ; Versions: 3.2.1
-"The Gq Diameter application is defined as an IETF vendor specific Diameter application with application ID 16777222, where the vendor is 3GPP."
-"Due to the definition of the commands used over the Gq' interface, there is no possibility to skip the Auth-Application-Id AVP and use the Vendor-Specific-Application-Id AVP instead. Therefore the Gq application identifier shall be included in the Auth-Application-Id AVP."
+> The Gq Diameter application is defined as an IETF vendor specific Diameter
+> application with application ID 16777222, where the vendor is 3GPP.
+>
+> Due to the definition of the commands used over the Gq' interface, there is no
+> possibility to skip the Auth-Application-Id AVP and use the
+> Vendor-Specific-Application-Id AVP instead. Therefore the Gq application
+> identifier shall be included in the Auth-Application-Id AVP.
     range 16777222
 
 
@@ -207,7 +250,11 @@
 ; Command: RA-Request
 ; Section: 7.1.3
 ; Versions: 3.2.1
-"The values INDICATION_OF_RELEASE_OF_BEARER, INDICATION_OF_SUBSCRIBER_DETACHMENT, INDICATION_OF_RESERVATION_EXPIRATION and INDICATION_OF_LOSS_OF_BEARER, INDICATION_OF_RECOVERY_OF_BEARER and INDICATION_OF_RELEASE_OF_BEARER of the Specific-Action AVP shall not be combined with each other in an Re-Auth-Request."
+> The values INDICATION_OF_RELEASE_OF_BEARER,
+> INDICATION_OF_SUBSCRIBER_DETACHMENT, INDICATION_OF_RESERVATION_EXPIRATION and
+> INDICATION_OF_LOSS_OF_BEARER, INDICATION_OF_RECOVERY_OF_BEARER and
+> INDICATION_OF_RELEASE_OF_BEARER of the Specific-Action AVP shall not be
+> combined with each other in an Re-Auth-Request.
     occurs 0..1 if Specific-Action = INDICATION_OF_LOSS_OF_BEARER and Specific-Action in INDICATION_OF_RECOVERY_OF_BEARER,
         INDICATION_OF_RELEASE_OF_BEARER, INDICATION_OF_SUBSCRIBER_DETACHMENT,
         INDICATION_OF_RESERVATION_EXPIRATION or Specific-Action = INDICATION_OF_RECOVERY_OF_BEARER and Specific-Action in INDICATION_OF_RELEASE_OF_BEARER,
@@ -224,9 +271,17 @@
 ; AVP: Binding-Input-List
 ; Section: 7.3.2
 ; Versions: 3.2.1
-"In case one of the V4-Transport-Address AVP or V6-Transport-Address AVP is such pair is unknown, an even number of list elements shall be still provided with the unknown V4-Transport-Address AVP or V6-Transport-Address AVP wild-carded."
-"It shall be one pair of V4-Transport-Address AVP or V6-Transport-Address list elements in the Binding-Input-List AVP for each single Media-Component-Description AVP in an AAR."
-"The list of such pairs shall be given in the same order as the list of Media-Component-Description AVPs."
+> In case one of the V4-Transport-Address AVP or V6-Transport-Address AVP is
+> such pair is unknown, an even number of list elements shall be still provided
+> with the unknown V4-Transport-Address AVP or V6-Transport-Address AVP
+> wild-carded.
+>
+> It shall be one pair of V4-Transport-Address AVP or V6-Transport-Address list
+> elements in the Binding-Input-List AVP for each single
+> Media-Component-Description AVP in an AAR.
+>
+> The list of such pairs shall be given in the same order as the list of
+> Media-Component-Description AVPs.
     text-only
 
 
@@ -235,7 +290,9 @@
 ; AVP: Binding-Output-List
 ; Section: 7.3.3
 ; Versions: 3.2.1
-"The rules for how to populate the Binding-Output-List AVP are the same rules as for how to populate the Binding-Input-list AVP given in clause 7.3.2 provided that Binding-Input-List AVP is replaced by Binding-Output-List AVP."
+> The rules for how to populate the Binding-Output-List AVP are the same rules
+> as for how to populate the Binding-Input-list AVP given in clause 7.3.2
+> provided that Binding-Input-List AVP is replaced by Binding-Output-List AVP.
     text-only
 
 
@@ -245,7 +302,9 @@
 ; Command: AA-Request
 ; Section: 7.3.9
 ; Versions: 3.2.1
-"DEFAULT (0): This is the lowest level of priority. If no Reservation-Priority AVP is specified in the AA-Request, this is the priority associated with the reservation."
+> DEFAULT (0): This is the lowest level of priority. If no Reservation-Priority
+> AVP is specified in the AA-Request, this is the priority associated with the
+> reservation.
     default DEFAULT
 
 
@@ -255,10 +314,13 @@
 ; AVP: Flow-Description
 ; Section: 7.3.17
 ; Versions: 3.2.1
-"Only the Action \"permit\" shall be used."
-"No \"options\" shall be used."
-"The invert modifier \"!\" for addresses shall not be used."
-"The keyword \"assigned\" shall not be used."
+> Only the Action "permit" shall be used.
+>
+> No "options" shall be used.
+>
+> The invert modifier "!" for addresses shall not be used.
+>
+> The keyword "assigned" shall not be used.
     encoding ip-filter from any to any
 
 
@@ -268,7 +330,8 @@
 ; AVP: Flow-Grouping
 ; Section: 7.3.18
 ; Versions: 3.2.1
-"A Flow-Grouping AVP containing no Flows AVP shall not be supplied together with other Flow-Grouping AVP(s)."
+> A Flow-Grouping AVP containing no Flows AVP shall not be supplied together
+> with other Flow-Grouping AVP(s).
     text-only
 
 
@@ -277,7 +340,7 @@
 ; AVP: Flow-Usage
 ; Section: 7.3.22
 ; Versions: 3.2.1
-"NO_INFORMATION is the default value."
+> NO_INFORMATION is the default value.
     default NO_INFORMATION
 
 
@@ -289,11 +352,15 @@
 ; Within: Media-Component-Description
 ; Section: 7.3.26
 ; Versions: 3.2.1
-"Each Media-Component-Description AVP shall contain either zero, or one, or two Codec-Data AVPs."
+> Each Media-Component-Description AVP shall contain either zero, or one, or two
+> Codec-Data AVPs.
     occurs 0..2
-"If the Media-Component-Description AVP contains two Codec-Data AVPs, one of them shall represent an SDP offer and the other one the corresponding SDP answer."
+> If the Media-Component-Description AVP contains two Codec-Data AVPs, one of
+> them shall represent an SDP offer and the other one the corresponding SDP
+> answer.
     text-only
-"and this AVP represents an SDP offer, the AF shall provision the corresponding SDP answer information in a Codec-Data AVP within a subsequent Gq' message."
+> and this AVP represents an SDP offer, the AF shall provision the corresponding
+> SDP answer information in a Codec-Data AVP within a subsequent Gq' message.
     text-only
 
 
@@ -305,7 +372,8 @@
 ; Command: AA-Request
 ; Section: 7.3.26
 ; Versions: 3.2.1
-"Within one Diameter message, a single IP flow shall not be described by more than one Media-Component-Description AVP."
+> Within one Diameter message, a single IP flow shall not be described by more
+> than one Media-Component-Description AVP.
     text-only
 
 
@@ -314,7 +382,9 @@
 ; AVP: SIP-Forking-Indication
 ; Section: 7.3.32
 ; Versions: 3.2.1
-"SINGLE_DIALOGUE (0) - This value is used to indicate that the Diameter session relates to a single SIP dialogue. This is the default value applicable if the AVP is omitted."
+> SINGLE_DIALOGUE (0) - This value is used to indicate that the Diameter session
+> relates to a single SIP dialogue. This is the default value applicable if the
+> AVP is omitted.
     default SINGLE_DIALOGUE
 
 
@@ -325,7 +395,10 @@
 ; Command: AA-Request
 ; Section: A.1.2
 ; Versions: 3.2.1
-"When receiving the first final SIP response, the P-CSCF shall send an AA request without the SIP-Forking-Indication AVP and include the service information derived from the SDP corresponding to the dialogue of the final response."
+> When receiving the first final SIP response, the P-CSCF shall send an AA
+> request without the SIP-Forking-Indication AVP and include the service
+> information derived from the SDP corresponding to the dialogue of the final
+> response.
     text-only
 
 
@@ -338,7 +411,9 @@
 ; Section: B.1
 ; Table: B.1.2
 ; Versions: 3.2.1
-"Uplink and downlink source addresses shall either be derived from the prefix of the destination address or be wildcarded by setting to \"any\", as specified in the present document. Source ports shall not be supplied."
+> Uplink and downlink source addresses shall either be derived from the prefix
+> of the destination address or be wildcarded by setting to "any", as specified
+> in the present document. Source ports shall not be supplied.
     text-only
 
 
@@ -348,5 +423,7 @@
 ; Section: B.1
 ; Table: B.1.2
 ; Versions: 3.2.1
-"The Flow-Usage AVP shall be supplied with value \"RTCP\" if the IP flow(s) described in the Media-Sub-Component AVP are used to transport RTCP. Otherwise the Flow-Usage AVP shall not be supplied."
+> The Flow-Usage AVP shall be supplied with value "RTCP" if the IP flow(s)
+> described in the Media-Sub-Component AVP are used to transport RTCP. Otherwise
+> the Flow-Usage AVP shall not be supplied.
     text-only

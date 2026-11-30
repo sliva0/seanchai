@@ -579,7 +579,7 @@ _INTERPRETATIONS = """\
 ; AVP: UE-Usage-Type
 ; Section: 7.3.202
 ; Versions: 18.7.0..19.6.0
-"The allowed values of UE-Usage-Type shall be in the range of 0 to 255."
+> The allowed values of UE-Usage-Type shall be in the range of 0 to 255.
   range 0..255
 """
 

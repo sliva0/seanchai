@@ -18,7 +18,9 @@
 ; Command: Send-Routing-Info-for-SM-Request
 ; Section: 4.5
 ; Versions: 18.2.0..19.3.0
-"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [20]."
+> The client (server) shall include in its requests (responses) the
+> Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described
+> in IETF RFC 6733 [20].
     range 1
 
 
@@ -28,7 +30,8 @@
 ; Command: Send-Routing-Info-for-SM-Request
 ; Section: 4.5
 ; Versions: 18.2.0..19.3.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -38,7 +41,8 @@
 ; Command: Send-Routing-Info-for-SM-Request
 ; Section: 4.5
 ; Versions: 18.2.0..19.3.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -48,7 +52,9 @@
 ; Command: Send-Routing-info-for-SM-Answer
 ; Section: 4.5
 ; Versions: 18.2.0..19.3.0
-"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [20]."
+> The client (server) shall include in its requests (responses) the
+> Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described
+> in IETF RFC 6733 [20].
     range 1
 
 
@@ -58,7 +64,8 @@
 ; Command: Send-Routing-info-for-SM-Answer
 ; Section: 4.5
 ; Versions: 18.2.0..19.3.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -68,7 +75,8 @@
 ; Command: Send-Routing-info-for-SM-Answer
 ; Section: 4.5
 ; Versions: 18.2.0..19.3.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -78,7 +86,9 @@
 ; Command: Alert-Service-Centre-Request
 ; Section: 4.5
 ; Versions: 18.2.0..19.3.0
-"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [20]."
+> The client (server) shall include in its requests (responses) the
+> Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described
+> in IETF RFC 6733 [20].
     range 1
 
 
@@ -88,7 +98,8 @@
 ; Command: Alert-Service-Centre-Request
 ; Section: 4.5
 ; Versions: 18.2.0..19.3.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -98,7 +109,8 @@
 ; Command: Alert-Service-Centre-Request
 ; Section: 4.5
 ; Versions: 18.2.0..19.3.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -108,7 +120,9 @@
 ; Command: Alert-Service-Centre-Answer
 ; Section: 4.5
 ; Versions: 18.2.0..19.3.0
-"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [20]."
+> The client (server) shall include in its requests (responses) the
+> Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described
+> in IETF RFC 6733 [20].
     range 1
 
 
@@ -118,7 +132,8 @@
 ; Command: Alert-Service-Centre-Answer
 ; Section: 4.5
 ; Versions: 18.2.0..19.3.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -128,7 +143,8 @@
 ; Command: Alert-Service-Centre-Answer
 ; Section: 4.5
 ; Versions: 18.2.0..19.3.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -138,7 +154,9 @@
 ; Command: Report-SM-Delivery-Status-Request
 ; Section: 4.5
 ; Versions: 18.2.0..19.3.0
-"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [20]."
+> The client (server) shall include in its requests (responses) the
+> Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described
+> in IETF RFC 6733 [20].
     range 1
 
 
@@ -148,7 +166,8 @@
 ; Command: Report-SM-Delivery-Status-Request
 ; Section: 4.5
 ; Versions: 18.2.0..19.3.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -158,7 +177,8 @@
 ; Command: Report-SM-Delivery-Status-Request
 ; Section: 4.5
 ; Versions: 18.2.0..19.3.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -168,7 +188,9 @@
 ; Command: Report-SM-Delivery-Status-Answer
 ; Section: 4.5
 ; Versions: 18.2.0..19.3.0
-"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [20]."
+> The client (server) shall include in its requests (responses) the
+> Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described
+> in IETF RFC 6733 [20].
     range 1
 
 
@@ -178,7 +200,8 @@
 ; Command: Report-SM-Delivery-Status-Answer
 ; Section: 4.5
 ; Versions: 18.2.0..19.3.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -188,7 +211,8 @@
 ; Command: Report-SM-Delivery-Status-Answer
 ; Section: 4.5
 ; Versions: 18.2.0..19.3.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -198,7 +222,9 @@
 ; Command: MO-Forward-Short-Message-Request
 ; Section: 4.5
 ; Versions: 18.2.0..19.3.0
-"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [20]."
+> The client (server) shall include in its requests (responses) the
+> Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described
+> in IETF RFC 6733 [20].
     range 1
 
 
@@ -208,7 +234,8 @@
 ; Command: MO-Forward-Short-Message-Request
 ; Section: 4.5
 ; Versions: 18.2.0..19.3.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -218,7 +245,8 @@
 ; Command: MO-Forward-Short-Message-Request
 ; Section: 4.5
 ; Versions: 18.2.0..19.3.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -228,7 +256,9 @@
 ; Command: MO-Forward-Short-Message-Answer
 ; Section: 4.5
 ; Versions: 18.2.0..19.3.0
-"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [20]."
+> The client (server) shall include in its requests (responses) the
+> Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described
+> in IETF RFC 6733 [20].
     range 1
 
 
@@ -238,7 +268,8 @@
 ; Command: MO-Forward-Short-Message-Answer
 ; Section: 4.5
 ; Versions: 18.2.0..19.3.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -248,7 +279,8 @@
 ; Command: MO-Forward-Short-Message-Answer
 ; Section: 4.5
 ; Versions: 18.2.0..19.3.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -258,7 +290,9 @@
 ; Command: MT-Forward-Short-Message-Request
 ; Section: 4.5
 ; Versions: 18.2.0..19.3.0
-"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [20]."
+> The client (server) shall include in its requests (responses) the
+> Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described
+> in IETF RFC 6733 [20].
     range 1
 
 
@@ -268,7 +302,8 @@
 ; Command: MT-Forward-Short-Message-Request
 ; Section: 4.5
 ; Versions: 18.2.0..19.3.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -278,7 +313,8 @@
 ; Command: MT-Forward-Short-Message-Request
 ; Section: 4.5
 ; Versions: 18.2.0..19.3.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -288,7 +324,9 @@
 ; Command: MT-Forward-Short-Message-Answer
 ; Section: 4.5
 ; Versions: 18.2.0..19.3.0
-"The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [20]."
+> The client (server) shall include in its requests (responses) the
+> Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described
+> in IETF RFC 6733 [20].
     range 1
 
 
@@ -298,7 +336,8 @@
 ; Command: MT-Forward-Short-Message-Answer
 ; Section: 4.5
 ; Versions: 18.2.0..19.3.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -308,7 +347,8 @@
 ; Command: MT-Forward-Short-Message-Answer
 ; Section: 4.5
 ; Versions: 18.2.0..19.3.0
-"Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses."
+> Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be
+> present in requests or responses.
     absent
 
 
@@ -322,7 +362,10 @@
 ; Command: Send-Routing-Info-for-SM-Request
 ; Section: 4.9
 ; Versions: 18.2.0..19.3.0
-"On the all reference points as specified in this specification, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415)."
+> On the all reference points as specified in this specification, the
+> Supported-Features AVP is used to identify features that have been defined by
+> 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall
+> contain the vendor ID of 3GPP (10415).
     text-only
 
 
@@ -332,7 +375,10 @@
 ; Command: Send-Routing-info-for-SM-Answer
 ; Section: 4.9
 ; Versions: 18.2.0..19.3.0
-"On the all reference points as specified in this specification, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415)."
+> On the all reference points as specified in this specification, the
+> Supported-Features AVP is used to identify features that have been defined by
+> 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall
+> contain the vendor ID of 3GPP (10415).
     text-only
 
 
@@ -342,7 +388,10 @@
 ; Command: Alert-Service-Centre-Request
 ; Section: 4.9
 ; Versions: 18.2.0..19.3.0
-"On the all reference points as specified in this specification, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415)."
+> On the all reference points as specified in this specification, the
+> Supported-Features AVP is used to identify features that have been defined by
+> 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall
+> contain the vendor ID of 3GPP (10415).
     text-only
 
 
@@ -352,7 +401,10 @@
 ; Command: Alert-Service-Centre-Answer
 ; Section: 4.9
 ; Versions: 18.2.0..19.3.0
-"On the all reference points as specified in this specification, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415)."
+> On the all reference points as specified in this specification, the
+> Supported-Features AVP is used to identify features that have been defined by
+> 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall
+> contain the vendor ID of 3GPP (10415).
     text-only
 
 
@@ -362,7 +414,10 @@
 ; Command: Report-SM-Delivery-Status-Request
 ; Section: 4.9
 ; Versions: 18.2.0..19.3.0
-"On the all reference points as specified in this specification, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415)."
+> On the all reference points as specified in this specification, the
+> Supported-Features AVP is used to identify features that have been defined by
+> 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall
+> contain the vendor ID of 3GPP (10415).
     text-only
 
 
@@ -372,7 +427,10 @@
 ; Command: Report-SM-Delivery-Status-Answer
 ; Section: 4.9
 ; Versions: 18.2.0..19.3.0
-"On the all reference points as specified in this specification, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415)."
+> On the all reference points as specified in this specification, the
+> Supported-Features AVP is used to identify features that have been defined by
+> 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall
+> contain the vendor ID of 3GPP (10415).
     text-only
 
 
@@ -382,7 +440,10 @@
 ; Command: MO-Forward-Short-Message-Request
 ; Section: 4.9
 ; Versions: 18.2.0..19.3.0
-"On the all reference points as specified in this specification, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415)."
+> On the all reference points as specified in this specification, the
+> Supported-Features AVP is used to identify features that have been defined by
+> 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall
+> contain the vendor ID of 3GPP (10415).
     text-only
 
 
@@ -392,7 +453,10 @@
 ; Command: MO-Forward-Short-Message-Answer
 ; Section: 4.9
 ; Versions: 18.2.0..19.3.0
-"On the all reference points as specified in this specification, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415)."
+> On the all reference points as specified in this specification, the
+> Supported-Features AVP is used to identify features that have been defined by
+> 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall
+> contain the vendor ID of 3GPP (10415).
     text-only
 
 
@@ -402,7 +466,10 @@
 ; Command: MT-Forward-Short-Message-Request
 ; Section: 4.9
 ; Versions: 18.2.0..19.3.0
-"On the all reference points as specified in this specification, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415)."
+> On the all reference points as specified in this specification, the
+> Supported-Features AVP is used to identify features that have been defined by
+> 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall
+> contain the vendor ID of 3GPP (10415).
     text-only
 
 
@@ -412,7 +479,10 @@
 ; Command: MT-Forward-Short-Message-Answer
 ; Section: 4.9
 ; Versions: 18.2.0..19.3.0
-"On the all reference points as specified in this specification, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415)."
+> On the all reference points as specified in this specification, the
+> Supported-Features AVP is used to identify features that have been defined by
+> 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall
+> contain the vendor ID of 3GPP (10415).
     text-only
 
 
@@ -425,7 +495,8 @@
 ; Section: 5.2.1.1
 ; Table: 5.2.1.1-1
 ; Versions: 18.2.0..19.3.0
-"This information element shall be present when the MSISDN exists and shall contain the MSISDN of the user."
+> This information element shall be present when the MSISDN exists and shall
+> contain the MSISDN of the user.
     text-only
 
 
@@ -438,9 +509,11 @@
 ; Section: 5.2.1.1
 ; Table: 5.2.1.1-1
 ; Versions: 18.2.0..19.3.0
-"This information element shall be present when the MSISDN does not exist"
+> This information element shall be present when the MSISDN does not exist
     present-if not MSISDN
-"shall contain - the IMSI of the user in the context of T4 device triggering (see 3GPP TS 23.682 [18]; - or the HSS ID value in the context of MSISDN-less SMS delivery in IMS (see 3GPP TS 23.204 [17])"
+> shall contain - the IMSI of the user in the context of T4 device triggering
+> (see 3GPP TS 23.682 [18]; - or the HSS ID value in the context of MSISDN-less
+> SMS delivery in IMS (see 3GPP TS 23.204 [17])
     encoding digits
     length 6..15 digits
 
@@ -454,7 +527,9 @@
 ; Section: 5.2.1.1
 ; Table: 5.2.1.1-1
 ; Versions: 18.2.0..19.3.0
-"This information element shall contain the SIP-URI of the (MSISDN-less) destination user. The SIP-URI of the originating user and the HSS-ID shall be absent from this information element."
+> This information element shall contain the SIP-URI of the (MSISDN-less)
+> destination user. The SIP-URI of the originating user and the HSS-ID shall be
+> absent from this information element.
     requires SMSMI-Correlation-ID/Destination-SIP-URI
     absent-if SMSMI-Correlation-ID/Originating-SIP-URI or SMSMI-Correlation-ID/HSS-ID
 
@@ -467,7 +542,8 @@
 ; Section: 5.2.1.1
 ; Table: 5.2.1.1-1
 ; Versions: 18.2.0..19.3.0
-"This information element shall be present if the SMS-GMSC supports receiving of the two numbers from the HSS."
+> This information element shall be present if the SMS-GMSC supports receiving
+> of the two numbers from the HSS.
     text-only
 
 
@@ -479,7 +555,9 @@
 ; Section: 5.2.1.1
 ; Table: 5.2.1.1-2
 ; Versions: 18.2.0..19.3.0
-"Experimental-Result AVP shall be used for S6c errors. This is a grouped AVP which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in the Experimental-Result-Code AVP."
+> Experimental-Result AVP shall be used for S6c errors. This is a grouped AVP
+> which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in
+> the Experimental-Result-Code AVP.
     requires Experimental-Result/Vendor-Id = 10415
 
 
@@ -493,7 +571,8 @@
 ; Section: 5.2.1.1
 ; Table: 5.2.1.1-2
 ; Versions: 18.2.0..19.3.0
-"This information element shall contain the result of the operation with an indication of the success / errors."
+> This information element shall contain the result of the operation with an
+> indication of the success / errors.
     present-if not Experimental-Result
 
 
@@ -505,9 +584,10 @@
 ; Section: 5.2.1.1
 ; Table: 5.2.1.1-2
 ; Versions: 18.2.0..19.3.0
-"This information element shall be present in a successful answer."
+> This information element shall be present in a successful answer.
     present-if Result-Code = DIAMETER_SUCCESS
-"This information element shall be present in an answer from the HSS to the IP-SM-GW, if an Absent User result is returned and the UNRI is not set."
+> This information element shall be present in an answer from the HSS to the
+> IP-SM-GW, if an Absent User result is returned and the UNRI is not set.
     text-only
 
 
@@ -519,7 +599,9 @@
 ; Section: 5.2.1.1
 ; Table: 5.2.1.1-2
 ; Versions: 18.2.0..19.3.0
-"If the \"SM-Delivery-Not-Intended\" Information Element was present in the request, this information element may be absent. This information element shall be present in a successful answer."
+> If the "SM-Delivery-Not-Intended" Information Element was present in the
+> request, this information element may be absent. This information element
+> shall be present in a successful answer.
     present-if Result-Code = DIAMETER_SUCCESS and not request/SM-Delivery-Not-Intended
 
 
@@ -531,7 +613,8 @@
 ; Section: 5.2.1.1
 ; Table: 5.2.1.1-2
 ; Versions: 18.2.0..19.3.0
-"The HSS shall include the LMSI in a successful response, if the VLR has used the LMSI and if there is the ISDN number of an MSC in the answer."
+> The HSS shall include the LMSI in a successful response, if the VLR has used
+> the LMSI and if there is the ISDN number of an MSC in the answer.
     text-only
 
 
@@ -543,7 +626,8 @@
 ; Section: 5.2.1.1
 ; Table: 5.2.1.1-2
 ; Versions: 18.2.0..19.3.0
-"It shall not contain information delivered in the Serving Node information element."
+> It shall not contain information delivered in the Serving Node information
+> element.
     text-only
 
 
@@ -555,7 +639,8 @@
 ; Section: 5.2.1.1
 ; Table: 5.2.1.1-2
 ; Versions: 18.2.0..19.3.0
-"This information element shall contain the MSISDN stored in the HSS, when available."
+> This information element shall contain the MSISDN stored in the HSS, when
+> available.
     text-only
 
 
@@ -567,7 +652,8 @@
 ; Section: 5.2.1.1
 ; Table: 5.2.1.1-2
 ; Versions: 18.2.0..19.3.0
-"This information element shall contain the reason of the absence of the user when given by the MME and stored in the HSS"
+> This information element shall contain the reason of the absence of the user
+> when given by the MME and stored in the HSS
     text-only
 
 
@@ -578,7 +664,8 @@
 ; Section: 5.2.1.1
 ; Table: 5.2.1.1-2
 ; Versions: 18.2.0..19.3.0
-"This information element shall contain the reason of the absence of the user when given by the MSC and stored in the HSS"
+> This information element shall contain the reason of the absence of the user
+> when given by the MSC and stored in the HSS
     text-only
 
 
@@ -589,7 +676,8 @@
 ; Section: 5.2.1.1
 ; Table: 5.2.1.1-2
 ; Versions: 18.2.0..19.3.0
-"This information element shall contain the reason of the absence of the user when given by the SGSN and stored in the HSS"
+> This information element shall contain the reason of the absence of the user
+> when given by the SGSN and stored in the HSS
     text-only
 
 
@@ -602,9 +690,14 @@
 ; Section: 5.2.1.1
 ; Table: 5.2.1.1-2
 ; Versions: 18.2.0..19.3.0
-"If the \"SM-Delivery-Not-Intended\" Information Element was not present in the request, this information element shall contain the identity of the registered SMSF for 3GPP access."
+> If the "SM-Delivery-Not-Intended" Information Element was not present in the
+> request, this information element shall contain the identity of the registered
+> SMSF for 3GPP access.
     text-only
-"NOTE: If the feature \"SMSF-Support\" is not supported by the SMS-GMSC, IP-SM-GW, or SMS Router, the AVPs SMSF-3GPP-Address, SMSF-Non-3GPP-Address, SMSF-3GPP-Absent-User-Diagnostic and SMSF-Non-3GPP-Absent-User-Diagnostic shall not be present."
+> NOTE: If the feature "SMSF-Support" is not supported by the SMS-GMSC,
+> IP-SM-GW, or SMS Router, the AVPs SMSF-3GPP-Address, SMSF-Non-3GPP-Address,
+> SMSF-3GPP-Absent-User-Diagnostic and SMSF-Non-3GPP-Absent-User-Diagnostic
+> shall not be present.
     text-only
 
 
@@ -615,9 +708,14 @@
 ; Section: 5.2.1.1
 ; Table: 5.2.1.1-2
 ; Versions: 18.2.0..19.3.0
-"If the \"SM-Delivery-Not-Intended\" Information Element was not present in the request, this information element shall contain the identity of the registered SMSF or Non-3GPP access."
+> If the "SM-Delivery-Not-Intended" Information Element was not present in the
+> request, this information element shall contain the identity of the registered
+> SMSF or Non-3GPP access.
     text-only
-"NOTE: If the feature \"SMSF-Support\" is not supported by the SMS-GMSC, IP-SM-GW, or SMS Router, the AVPs SMSF-3GPP-Address, SMSF-Non-3GPP-Address, SMSF-3GPP-Absent-User-Diagnostic and SMSF-Non-3GPP-Absent-User-Diagnostic shall not be present."
+> NOTE: If the feature "SMSF-Support" is not supported by the SMS-GMSC,
+> IP-SM-GW, or SMS Router, the AVPs SMSF-3GPP-Address, SMSF-Non-3GPP-Address,
+> SMSF-3GPP-Absent-User-Diagnostic and SMSF-Non-3GPP-Absent-User-Diagnostic
+> shall not be present.
     text-only
 
 
@@ -628,9 +726,13 @@
 ; Section: 5.2.1.1
 ; Table: 5.2.1.1-2
 ; Versions: 18.2.0..19.3.0
-"This information element shall contain the reason of the absence of the user when given by the SMSF registered for 3GPP access."
+> This information element shall contain the reason of the absence of the user
+> when given by the SMSF registered for 3GPP access.
     text-only
-"NOTE: If the feature \"SMSF-Support\" is not supported by the SMS-GMSC, IP-SM-GW, or SMS Router, the AVPs SMSF-3GPP-Address, SMSF-Non-3GPP-Address, SMSF-3GPP-Absent-User-Diagnostic and SMSF-Non-3GPP-Absent-User-Diagnostic shall not be present."
+> NOTE: If the feature "SMSF-Support" is not supported by the SMS-GMSC,
+> IP-SM-GW, or SMS Router, the AVPs SMSF-3GPP-Address, SMSF-Non-3GPP-Address,
+> SMSF-3GPP-Absent-User-Diagnostic and SMSF-Non-3GPP-Absent-User-Diagnostic
+> shall not be present.
     text-only
 
 
@@ -641,9 +743,13 @@
 ; Section: 5.2.1.1
 ; Table: 5.2.1.1-2
 ; Versions: 18.2.0..19.3.0
-"This information element shall contain the reason of the absence of the user when given by the SMSF registered for Non-3GPP access."
+> This information element shall contain the reason of the absence of the user
+> when given by the SMSF registered for Non-3GPP access.
     text-only
-"NOTE: If the feature \"SMSF-Support\" is not supported by the SMS-GMSC, IP-SM-GW, or SMS Router, the AVPs SMSF-3GPP-Address, SMSF-Non-3GPP-Address, SMSF-3GPP-Absent-User-Diagnostic and SMSF-Non-3GPP-Absent-User-Diagnostic shall not be present."
+> NOTE: If the feature "SMSF-Support" is not supported by the SMS-GMSC,
+> IP-SM-GW, or SMS Router, the AVPs SMSF-3GPP-Address, SMSF-Non-3GPP-Address,
+> SMSF-3GPP-Absent-User-Diagnostic and SMSF-Non-3GPP-Absent-User-Diagnostic
+> shall not be present.
     text-only
 
 
@@ -658,7 +764,9 @@
 ; Command: Send-Routing-info-for-SM-Answer
 ; Section: 5.2.1.3
 ; Versions: 18.2.0..19.3.0
-"In the context of MSISDN-less SMS delivery in IMS (see 3GPP TS 23.204 [17]), if the HSS receives an SMSMI correlation ID, the HSS shall return the IP-SM-GW number and shall not forward the request to an IP-SM-GW."
+> In the context of MSISDN-less SMS delivery in IMS (see 3GPP TS 23.204 [17]),
+> if the HSS receives an SMSMI correlation ID, the HSS shall return the IP-SM-GW
+> number and shall not forward the request to an IP-SM-GW.
     text-only
 
 
@@ -670,7 +778,8 @@
 ; Command: Send-Routing-info-for-SM-Answer
 ; Section: 5.2.1.3
 ; Versions: 18.2.0..19.3.0
-"if the GPRS indicator is not set, only one serving node address shall be returned according to the SM transfer option where MME is considered as a MSC."
+> if the GPRS indicator is not set, only one serving node address shall be
+> returned according to the SM transfer option where MME is considered as a MSC.
     text-only
 
 
@@ -681,7 +790,8 @@
 ; Command: Send-Routing-info-for-SM-Answer
 ; Section: 5.2.1.3
 ; Versions: 19.3.0
-"If allowed by local policy, the HSS shall handle the request with priority, shall include the MPS-Priority AVP in the Send Routing Info for SM answer"
+> If allowed by local policy, the HSS shall handle the request with priority,
+> shall include the MPS-Priority AVP in the Send Routing Info for SM answer
     text-only
 
 
@@ -692,7 +802,10 @@
 ; Section: 5.2.2.1
 ; Table: 5.2.2.1-1
 ; Versions: 18.2.0..19.3.0
-"This information shall contain the SIP-URI of the destination user which is stored in the Message Waiting Data list in a retry context of SMS for IMS UE to IMS UE without MSISDN (see 3GPP TS 23.204 [17]). The HSS-ID and the Originating SIP-URI shall be absent."
+> This information shall contain the SIP-URI of the destination user which is
+> stored in the Message Waiting Data list in a retry context of SMS for IMS UE
+> to IMS UE without MSISDN (see 3GPP TS 23.204 [17]). The HSS-ID and the
+> Originating SIP-URI shall be absent.
     requires SMSMI-Correlation-ID/Destination-SIP-URI
     absent-if SMSMI-Correlation-ID/HSS-ID or SMSMI-Correlation-ID/Originating-SIP-URI
 
@@ -705,7 +818,7 @@
 ; Section: 5.2.2.1
 ; Table: 5.2.2.1-1
 ; Versions: 18.2.0..19.3.0
-"This information element shall be included, if available."
+> This information element shall be included, if available.
     text-only
 
 
@@ -716,7 +829,9 @@
 ; Section: 5.2.2.1
 ; Table: 5.2.2.1-2
 ; Versions: 18.2.0..19.3.0
-"The Experimental-Result AVP shall be used for S6c errors. This is a grouped AVP which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in the Experimental-Result-Code AVP."
+> The Experimental-Result AVP shall be used for S6c errors. This is a grouped
+> AVP which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code
+> in the Experimental-Result-Code AVP.
     requires Experimental-Result/Vendor-Id = 10415
 
 
@@ -728,7 +843,8 @@
 ; Section: 5.2.2.1
 ; Table: 5.2.2.1-2
 ; Versions: 18.2.0..19.3.0
-"This information element shall contain the result of the operation with an indication of the success / errors."
+> This information element shall contain the result of the operation with an
+> indication of the success / errors.
     present-if not Experimental-Result
 
 
@@ -739,7 +855,10 @@
 ; Section: 5.2.3.1
 ; Table: 5.2.3.1-1
 ; Versions: 18.2.0..19.3.0
-"In a retry context of SMS for IMS UE to IMS UE without MSISDN (see 3GPP TS 23.204 [17]), this information element shall contain the SIP-URI of the (MSISDN-less) destination user. The originating SIP-URI and the HSS-ID shall be absent from this information element."
+> In a retry context of SMS for IMS UE to IMS UE without MSISDN (see 3GPP TS
+> 23.204 [17]), this information element shall contain the SIP-URI of the
+> (MSISDN-less) destination user. The originating SIP-URI and the HSS-ID shall
+> be absent from this information element.
     requires SMSMI-Correlation-ID/Destination-SIP-URI
     absent-if SMSMI-Correlation-ID/Originating-SIP-URI or SMSMI-Correlation-ID/HSS-ID
 
@@ -755,9 +874,10 @@
 ; Section: 5.2.3.1
 ; Table: 5.2.3.1-1
 ; Versions: 18.2.0..19.3.0
-"At least one cause shall be present."
+> At least one cause shall be present.
     requires SM-Delivery-Outcome/MSC-SM-Delivery-Outcome/SM-Delivery-Cause or SM-Delivery-Outcome/MME-SM-Delivery-Outcome/SM-Delivery-Cause or SM-Delivery-Outcome/SGSN-SM-Delivery-Outcome/SM-Delivery-Cause or SM-Delivery-Outcome/IP-SM-GW-SM-Delivery-Outcome/SM-Delivery-Cause or SM-Delivery-Outcome/SMSF-3GPP-SM-Delivery-Outcome/SM-Delivery-Cause or SM-Delivery-Outcome/SMSF-Non-3GPP-SM-Delivery-Outcome/SM-Delivery-Cause
-"When the cause is Absent User, the Absent User Diagnostic, if available, shall be associated to the cause."
+> When the cause is Absent User, the Absent User Diagnostic, if available, shall
+> be associated to the cause.
     text-only
 
 
@@ -772,7 +892,8 @@
 ; Section: 5.2.3.1
 ; Table: 5.2.3.1-1
 ; Versions: 18.2.0..19.3.0
-"A cause originated from a MSC and a cause originated from a MME shall not be both present."
+> A cause originated from a MSC and a cause originated from a MME shall not be
+> both present.
     excludes MSC-SM-Delivery-Outcome/SM-Delivery-Cause and MME-SM-Delivery-Outcome/SM-Delivery-Cause
 
 
@@ -785,7 +906,8 @@
 ; Section: 5.2.3.1
 ; Table: 5.2.3.1-1
 ; Versions: 19.3.0
-"This identity shall be as previously provided within the \"Serving-Node\" information element of the SRA message."
+> This identity shall be as previously provided within the "Serving-Node"
+> information element of the SRA message.
     text-only
 
 
@@ -796,7 +918,8 @@
 ; Section: 5.2.3.1
 ; Table: 5.2.3.1-1
 ; Versions: 19.3.0
-"This identity shall be as previously provided within either the \"Additional Serving-Node\" information element of the SRA message."
+> This identity shall be as previously provided within either the "Additional
+> Serving-Node" information element of the SRA message.
     text-only
 
 
@@ -807,7 +930,9 @@
 ; Section: 5.2.3.1
 ; Table: 5.2.3.1-1
 ; Versions: 19.3.0
-"If present, this information element shall contain the identity previously provided within the \"SMSF 3GPP Address\" information element of the SRA message."
+> If present, this information element shall contain the identity previously
+> provided within the "SMSF 3GPP Address" information element of the SRA
+> message.
     text-only
 
 
@@ -818,7 +943,9 @@
 ; Section: 5.2.3.1
 ; Table: 5.2.3.1-1
 ; Versions: 19.3.0
-"If present, this information element shall contain the identity previously provided within the \"SMSF Non 3GPP Address\" information element of the SRA message."
+> If present, this information element shall contain the identity previously
+> provided within the "SMSF Non 3GPP Address" information element of the SRA
+> message.
     text-only
 
 
@@ -829,7 +956,9 @@
 ; Section: 5.2.3.1
 ; Table: 5.2.3.1-2
 ; Versions: 18.2.0..19.3.0
-"The Experimental-Result AVP shall be used for S6c errors. This is a grouped AVP which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in the Experimental-Result-Code AVP."
+> The Experimental-Result AVP shall be used for S6c errors. This is a grouped
+> AVP which contains the 3GPP Vendor ID in the Vendor-Id AVP, and the error code
+> in the Experimental-Result-Code AVP.
     requires Experimental-Result/Vendor-Id = 10415
 
 
@@ -841,7 +970,8 @@
 ; Section: 5.2.3.1
 ; Table: 5.2.3.1-2
 ; Versions: 18.2.0..19.3.0
-"This information element shall contain the result of the operation with an indication of the success / errors."
+> This information element shall contain the result of the operation with an
+> indication of the success / errors.
     present-if not Experimental-Result
 
 
@@ -853,7 +983,8 @@
 ; Section: 5.2.3.1
 ; Table: 5.2.3.1-2
 ; Versions: 18.2.0..19.3.0
-"This information element shall contain the Alert MSISDN of the user if it is different from the MSISDN received in the request."
+> This information element shall contain the Alert MSISDN of the user if it is
+> different from the MSISDN received in the request.
     text-only
 
 
@@ -865,7 +996,8 @@
 ; Section: 5.2.3.1
 ; Table: 5.2.3.1-2
 ; Versions: 19.3.0
-"It shall not contain information delivered in the Serving Node Alert information element."
+> It shall not contain information delivered in the Serving Node Alert
+> information element.
     text-only
 
 
@@ -877,7 +1009,9 @@
 ; Section: 5.2.3.1
 ; Table: 5.2.3.1-2
 ; Versions: 19.3.0
-"NOTE: If the feature \"SMSF-Support\" is not supported by the SMS-GMSC, IP-SM-GW, or SMS Router, the AVPs SMSF-3GPP-Address and SMSF-Non-3GPP-Address shall not be present."
+> NOTE: If the feature "SMSF-Support" is not supported by the SMS-GMSC,
+> IP-SM-GW, or SMS Router, the AVPs SMSF-3GPP-Address and SMSF-Non-3GPP-Address
+> shall not be present.
     text-only
 
 
@@ -888,7 +1022,9 @@
 ; Section: 5.2.3.1
 ; Table: 5.2.3.1-2
 ; Versions: 19.3.0
-"NOTE: If the feature \"SMSF-Support\" is not supported by the SMS-GMSC, IP-SM-GW, or SMS Router, the AVPs SMSF-3GPP-Address and SMSF-Non-3GPP-Address shall not be present."
+> NOTE: If the feature "SMSF-Support" is not supported by the SMS-GMSC,
+> IP-SM-GW, or SMS Router, the AVPs SMSF-3GPP-Address and SMSF-Non-3GPP-Address
+> shall not be present.
     text-only
 
 
@@ -900,8 +1036,16 @@
 ; Command: Send-Routing-Info-for-SM-Request
 ; Section: 5.3.1.1.2
 ; Versions: 18.2.0..19.3.0
-"If the SMS-GMSC or the SMS router has stored or can obtain the address/name and the home network domain name of the HSS identified by the MSISDN or the IMSI, both the Destination-Realm and Destination-Host AVPs shall be present in the request."
-"If the SMS-SC or the SMS-GMSC, in a retry context of SMS for IMS UE to IMS UE without MSISDN (see 3GPP TS 23.204 [17]), has stored or can obtain the address/name and the home network domain name of the HSS identified by the HSS ID, both the Destination-Realm and Destination-Host AVPs shall be present in the request."
+> If the SMS-GMSC or the SMS router has stored or can obtain the address/name
+> and the home network domain name of the HSS identified by the MSISDN or the
+> IMSI, both the Destination-Realm and Destination-Host AVPs shall be present in
+> the request.
+>
+> If the SMS-SC or the SMS-GMSC, in a retry context of SMS for IMS UE to IMS UE
+> without MSISDN (see 3GPP TS 23.204 [17]), has stored or can obtain the
+> address/name and the home network domain name of the HSS identified by the HSS
+> ID, both the Destination-Realm and Destination-Host AVPs shall be present in
+> the request.
     text-only
 
 
@@ -911,8 +1055,16 @@
 ; Command: Report-SM-Delivery-Status-Request
 ; Section: 5.3.1.1.2
 ; Versions: 18.2.0..19.3.0
-"If the SMS-GMSC or the SMS router has stored or can obtain the address/name and the home network domain name of the HSS identified by the MSISDN or the IMSI, both the Destination-Realm and Destination-Host AVPs shall be present in the request."
-"If the SMS-SC or the SMS-GMSC, in a retry context of SMS for IMS UE to IMS UE without MSISDN (see 3GPP TS 23.204 [17]), has stored or can obtain the address/name and the home network domain name of the HSS identified by the HSS ID, both the Destination-Realm and Destination-Host AVPs shall be present in the request."
+> If the SMS-GMSC or the SMS router has stored or can obtain the address/name
+> and the home network domain name of the HSS identified by the MSISDN or the
+> IMSI, both the Destination-Realm and Destination-Host AVPs shall be present in
+> the request.
+>
+> If the SMS-SC or the SMS-GMSC, in a retry context of SMS for IMS UE to IMS UE
+> without MSISDN (see 3GPP TS 23.204 [17]), has stored or can obtain the
+> address/name and the home network domain name of the HSS identified by the HSS
+> ID, both the Destination-Realm and Destination-Host AVPs shall be present in
+> the request.
     text-only
 
 
@@ -926,8 +1078,11 @@
 ; Command: Send-Routing-Info-for-SM-Request
 ; Section: 5.3.2.2
 ; Versions: 18.2.0..19.3.0
-"The Vendor-Specific-Application-Id AVP shall not be included in any command sent by Diameter nodes supporting applications defined in this specification."
-"If the Vendor-Specific-Application-Id AVP is received in any of the commands defined in this specification, it shall be ignored by the receiving node."
+> The Vendor-Specific-Application-Id AVP shall not be included in any command
+> sent by Diameter nodes supporting applications defined in this specification.
+>
+> If the Vendor-Specific-Application-Id AVP is received in any of the commands
+> defined in this specification, it shall be ignored by the receiving node.
     text-only
 
 
@@ -937,8 +1092,11 @@
 ; Command: Send-Routing-info-for-SM-Answer
 ; Section: 5.3.2.2
 ; Versions: 18.2.0..19.3.0
-"The Vendor-Specific-Application-Id AVP shall not be included in any command sent by Diameter nodes supporting applications defined in this specification."
-"If the Vendor-Specific-Application-Id AVP is received in any of the commands defined in this specification, it shall be ignored by the receiving node."
+> The Vendor-Specific-Application-Id AVP shall not be included in any command
+> sent by Diameter nodes supporting applications defined in this specification.
+>
+> If the Vendor-Specific-Application-Id AVP is received in any of the commands
+> defined in this specification, it shall be ignored by the receiving node.
     text-only
 
 
@@ -948,8 +1106,11 @@
 ; Command: Alert-Service-Centre-Request
 ; Section: 5.3.2.2
 ; Versions: 18.2.0..19.3.0
-"The Vendor-Specific-Application-Id AVP shall not be included in any command sent by Diameter nodes supporting applications defined in this specification."
-"If the Vendor-Specific-Application-Id AVP is received in any of the commands defined in this specification, it shall be ignored by the receiving node."
+> The Vendor-Specific-Application-Id AVP shall not be included in any command
+> sent by Diameter nodes supporting applications defined in this specification.
+>
+> If the Vendor-Specific-Application-Id AVP is received in any of the commands
+> defined in this specification, it shall be ignored by the receiving node.
     text-only
 
 
@@ -959,8 +1120,11 @@
 ; Command: Alert-Service-Centre-Answer
 ; Section: 5.3.2.2
 ; Versions: 18.2.0..19.3.0
-"The Vendor-Specific-Application-Id AVP shall not be included in any command sent by Diameter nodes supporting applications defined in this specification."
-"If the Vendor-Specific-Application-Id AVP is received in any of the commands defined in this specification, it shall be ignored by the receiving node."
+> The Vendor-Specific-Application-Id AVP shall not be included in any command
+> sent by Diameter nodes supporting applications defined in this specification.
+>
+> If the Vendor-Specific-Application-Id AVP is received in any of the commands
+> defined in this specification, it shall be ignored by the receiving node.
     text-only
 
 
@@ -970,8 +1134,11 @@
 ; Command: Report-SM-Delivery-Status-Request
 ; Section: 5.3.2.2
 ; Versions: 18.2.0..19.3.0
-"The Vendor-Specific-Application-Id AVP shall not be included in any command sent by Diameter nodes supporting applications defined in this specification."
-"If the Vendor-Specific-Application-Id AVP is received in any of the commands defined in this specification, it shall be ignored by the receiving node."
+> The Vendor-Specific-Application-Id AVP shall not be included in any command
+> sent by Diameter nodes supporting applications defined in this specification.
+>
+> If the Vendor-Specific-Application-Id AVP is received in any of the commands
+> defined in this specification, it shall be ignored by the receiving node.
     text-only
 
 
@@ -981,8 +1148,11 @@
 ; Command: Report-SM-Delivery-Status-Answer
 ; Section: 5.3.2.2
 ; Versions: 18.2.0..19.3.0
-"The Vendor-Specific-Application-Id AVP shall not be included in any command sent by Diameter nodes supporting applications defined in this specification."
-"If the Vendor-Specific-Application-Id AVP is received in any of the commands defined in this specification, it shall be ignored by the receiving node."
+> The Vendor-Specific-Application-Id AVP shall not be included in any command
+> sent by Diameter nodes supporting applications defined in this specification.
+>
+> If the Vendor-Specific-Application-Id AVP is received in any of the commands
+> defined in this specification, it shall be ignored by the receiving node.
     text-only
 
 
@@ -991,7 +1161,8 @@
 ; AVP: SM-RP-SMEA
 ; Section: 5.3.3.3
 ; Versions: 18.2.0..19.3.0
-"It shall be formatted according to the formatting rules of the address fields described in 3GPP TS 23.040 [3]."
+> It shall be formatted according to the formatting rules of the address fields
+> described in 3GPP TS 23.040 [3].
     encoding element TS23.040 9.1.2.5 "Address fields"
 
 
@@ -1001,7 +1172,8 @@
 ; Section: 5.3.3.4
 ; Table: 5.3.3.4/1
 ; Versions: 18.2.0..19.3.0
-"NOTE 1: Bits not defined in this table shall be cleared by the sending entity and discarded by the receiving entity."
+> NOTE 1: Bits not defined in this table shall be cleared by the sending entity
+> and discarded by the receiving entity.
     bits only 0 1 2
 
 
@@ -1014,11 +1186,15 @@
 ; AVP: Serving-Node
 ; Section: 5.3.3.6
 ; Versions: 18.2.0..19.3.0
-"The following combinations are allowed:"
-"a) SGSN-Number"
-"c) MME-Name & MME-Realm & MME-Number-for-MT-SMS"
-"d) MSC-Number"
-"f) IP-SM-GW-Number"
+> The following combinations are allowed:
+>
+> a) SGSN-Number
+>
+> c) MME-Name & MME-Realm & MME-Number-for-MT-SMS
+>
+> d) MSC-Number
+>
+> f) IP-SM-GW-Number
     members at-least-one SGSN-Number MME-Number-for-MT-SMS MSC-Number IP-SM-GW-Number
 
 
@@ -1028,9 +1204,13 @@
 ; Within: Serving-Node
 ; Section: 5.3.3.6
 ; Versions: 18.2.0..19.3.0
-"The following combinations are allowed:"
-"a) SGSN-Number"
-"b) SGSN-Name & SGSN-Realm & SGSN-Number if the HSS supports the \"Gdd in SGSN\" feature and has received the \"Gdd in SGSN\" indication over S6a or Gr interface from the SGSN (cf. 3GPP TS 29.272 [4] and 3GPP TS 29.002 [9])"
+> The following combinations are allowed:
+>
+> a) SGSN-Number
+>
+> b) SGSN-Name & SGSN-Realm & SGSN-Number if the HSS supports the "Gdd in SGSN"
+> feature and has received the "Gdd in SGSN" indication over S6a or Gr interface
+> from the SGSN (cf. 3GPP TS 29.272 [4] and 3GPP TS 29.002 [9])
     excludes MME-Name or MME-Realm or MME-Number-for-MT-SMS or MSC-Number or IP-SM-GW-Number or IP-SM-GW-Name or IP-SM-GW-Realm or IP-SM-GW-SBI-Support-Indicator
 
 
@@ -1040,8 +1220,11 @@
 ; Within: Serving-Node
 ; Section: 5.3.3.6
 ; Versions: 18.2.0..19.3.0
-"The following combinations are allowed:"
-"b) SGSN-Name & SGSN-Realm & SGSN-Number if the HSS supports the \"Gdd in SGSN\" feature and has received the \"Gdd in SGSN\" indication over S6a or Gr interface from the SGSN (cf. 3GPP TS 29.272 [4] and 3GPP TS 29.002 [9])"
+> The following combinations are allowed:
+>
+> b) SGSN-Name & SGSN-Realm & SGSN-Number if the HSS supports the "Gdd in SGSN"
+> feature and has received the "Gdd in SGSN" indication over S6a or Gr interface
+> from the SGSN (cf. 3GPP TS 29.272 [4] and 3GPP TS 29.002 [9])
     requires SGSN-Realm and SGSN-Number
 
 
@@ -1051,8 +1234,11 @@
 ; Within: Serving-Node
 ; Section: 5.3.3.6
 ; Versions: 18.2.0..19.3.0
-"The following combinations are allowed:"
-"b) SGSN-Name & SGSN-Realm & SGSN-Number if the HSS supports the \"Gdd in SGSN\" feature and has received the \"Gdd in SGSN\" indication over S6a or Gr interface from the SGSN (cf. 3GPP TS 29.272 [4] and 3GPP TS 29.002 [9])"
+> The following combinations are allowed:
+>
+> b) SGSN-Name & SGSN-Realm & SGSN-Number if the HSS supports the "Gdd in SGSN"
+> feature and has received the "Gdd in SGSN" indication over S6a or Gr interface
+> from the SGSN (cf. 3GPP TS 29.272 [4] and 3GPP TS 29.002 [9])
     requires SGSN-Name and SGSN-Number
 
 
@@ -1062,9 +1248,11 @@
 ; Within: Serving-Node
 ; Section: 5.3.3.6
 ; Versions: 18.2.0..19.3.0
-"The following combinations are allowed:"
-"c) MME-Name & MME-Realm & MME-Number-for-MT-SMS"
-"e) MSC-Number & MME-Name & MME-Realm"
+> The following combinations are allowed:
+>
+> c) MME-Name & MME-Realm & MME-Number-for-MT-SMS
+>
+> e) MSC-Number & MME-Name & MME-Realm
     requires MME-Realm and MME-Number-for-MT-SMS or MME-Realm and MSC-Number
 
 
@@ -1074,9 +1262,11 @@
 ; Within: Serving-Node
 ; Section: 5.3.3.6
 ; Versions: 18.2.0..19.3.0
-"The following combinations are allowed:"
-"c) MME-Name & MME-Realm & MME-Number-for-MT-SMS"
-"e) MSC-Number & MME-Name & MME-Realm"
+> The following combinations are allowed:
+>
+> c) MME-Name & MME-Realm & MME-Number-for-MT-SMS
+>
+> e) MSC-Number & MME-Name & MME-Realm
     requires MME-Name
 
 
@@ -1086,8 +1276,9 @@
 ; Within: Serving-Node
 ; Section: 5.3.3.6
 ; Versions: 18.2.0..19.3.0
-"The following combinations are allowed:"
-"c) MME-Name & MME-Realm & MME-Number-for-MT-SMS"
+> The following combinations are allowed:
+>
+> c) MME-Name & MME-Realm & MME-Number-for-MT-SMS
     requires MME-Name and MME-Realm
     excludes MSC-Number or IP-SM-GW-Number
 
@@ -1098,9 +1289,11 @@
 ; Within: Serving-Node
 ; Section: 5.3.3.6
 ; Versions: 18.2.0..19.3.0
-"The following combinations are allowed:"
-"d) MSC-Number"
-"e) MSC-Number & MME-Name & MME-Realm"
+> The following combinations are allowed:
+>
+> d) MSC-Number
+>
+> e) MSC-Number & MME-Name & MME-Realm
     excludes IP-SM-GW-Number
 
 
@@ -1110,9 +1303,11 @@
 ; Within: Serving-Node
 ; Section: 5.3.3.6
 ; Versions: 18.2.0..19.3.0
-"The following combinations are allowed:"
-"g) IP-SM-GW-Number & IP-SM-GW-Name"
-"i) IP-SM-GW-Number & IP-SM-GW-Name & IP-SM-GW-SBI-Support-Indicator"
+> The following combinations are allowed:
+>
+> g) IP-SM-GW-Number & IP-SM-GW-Name
+>
+> i) IP-SM-GW-Number & IP-SM-GW-Name & IP-SM-GW-SBI-Support-Indicator
     requires IP-SM-GW-Number
 
 
@@ -1122,9 +1317,11 @@
 ; Within: Serving-Node
 ; Section: 5.3.3.6
 ; Versions: 18.2.0..19.3.0
-"The following combinations are allowed:"
-"h) IP-SM-GW-Number & IP-SM-GW-SBI-Support-Indicator"
-"i) IP-SM-GW-Number & IP-SM-GW-Name & IP-SM-GW-SBI-Support-Indicator"
+> The following combinations are allowed:
+>
+> h) IP-SM-GW-Number & IP-SM-GW-SBI-Support-Indicator
+>
+> i) IP-SM-GW-Number & IP-SM-GW-Name & IP-SM-GW-SBI-Support-Indicator
     requires IP-SM-GW-Number
 
 
@@ -1136,11 +1333,15 @@
 ; Within: Serving-Node
 ; Section: 5.3.3.6
 ; Versions: 18.2.0..19.3.0
-"The following combinations are allowed:"
-"f) IP-SM-GW-Number"
-"g) IP-SM-GW-Number & IP-SM-GW-Name"
-"h) IP-SM-GW-Number & IP-SM-GW-SBI-Support-Indicator"
-"i) IP-SM-GW-Number & IP-SM-GW-Name & IP-SM-GW-SBI-Support-Indicator"
+> The following combinations are allowed:
+>
+> f) IP-SM-GW-Number
+>
+> g) IP-SM-GW-Number & IP-SM-GW-Name
+>
+> h) IP-SM-GW-Number & IP-SM-GW-SBI-Support-Indicator
+>
+> i) IP-SM-GW-Number & IP-SM-GW-Name & IP-SM-GW-SBI-Support-Indicator
     text-only
 
 
@@ -1150,10 +1351,13 @@
 ; AVP: Additional-Serving-Node
 ; Section: 5.3.3.7
 ; Versions: 18.2.0..19.3.0
-"The following combinations are allowed:"
-"a) SGSN-Number"
-"c) MME-Name & MME-Realm & MME-Number-for-MT-SMS"
-"d) MSC-Number"
+> The following combinations are allowed:
+>
+> a) SGSN-Number
+>
+> c) MME-Name & MME-Realm & MME-Number-for-MT-SMS
+>
+> d) MSC-Number
     members at-least-one SGSN-Number MME-Number-for-MT-SMS MSC-Number
 
 
@@ -1163,9 +1367,13 @@
 ; Within: Additional-Serving-Node
 ; Section: 5.3.3.7
 ; Versions: 18.2.0..19.3.0
-"The following combinations are allowed:"
-"a) SGSN-Number"
-"b) SGSN-Name & SGSN-Realm & SGSN-Number if the HSS supports the \"Gdd in SGSN\" feature and has received the \"Gdd in SGSN\" indication over S6a or Gr interface from the SGSN (cf. 3GPP TS 29.272 [4] and 3GPP TS 29.002 [9]"
+> The following combinations are allowed:
+>
+> a) SGSN-Number
+>
+> b) SGSN-Name & SGSN-Realm & SGSN-Number if the HSS supports the "Gdd in SGSN"
+> feature and has received the "Gdd in SGSN" indication over S6a or Gr interface
+> from the SGSN (cf. 3GPP TS 29.272 [4] and 3GPP TS 29.002 [9]
     excludes MME-Name or MME-Realm or MME-Number-for-MT-SMS or MSC-Number
 
 
@@ -1175,8 +1383,11 @@
 ; Within: Additional-Serving-Node
 ; Section: 5.3.3.7
 ; Versions: 18.2.0..19.3.0
-"The following combinations are allowed:"
-"b) SGSN-Name & SGSN-Realm & SGSN-Number if the HSS supports the \"Gdd in SGSN\" feature and has received the \"Gdd in SGSN\" indication over S6a or Gr interface from the SGSN (cf. 3GPP TS 29.272 [4] and 3GPP TS 29.002 [9]"
+> The following combinations are allowed:
+>
+> b) SGSN-Name & SGSN-Realm & SGSN-Number if the HSS supports the "Gdd in SGSN"
+> feature and has received the "Gdd in SGSN" indication over S6a or Gr interface
+> from the SGSN (cf. 3GPP TS 29.272 [4] and 3GPP TS 29.002 [9]
     requires SGSN-Realm and SGSN-Number
 
 
@@ -1186,8 +1397,11 @@
 ; Within: Additional-Serving-Node
 ; Section: 5.3.3.7
 ; Versions: 18.2.0..19.3.0
-"The following combinations are allowed:"
-"b) SGSN-Name & SGSN-Realm & SGSN-Number if the HSS supports the \"Gdd in SGSN\" feature and has received the \"Gdd in SGSN\" indication over S6a or Gr interface from the SGSN (cf. 3GPP TS 29.272 [4] and 3GPP TS 29.002 [9]"
+> The following combinations are allowed:
+>
+> b) SGSN-Name & SGSN-Realm & SGSN-Number if the HSS supports the "Gdd in SGSN"
+> feature and has received the "Gdd in SGSN" indication over S6a or Gr interface
+> from the SGSN (cf. 3GPP TS 29.272 [4] and 3GPP TS 29.002 [9]
     requires SGSN-Name and SGSN-Number
 
 
@@ -1197,9 +1411,11 @@
 ; Within: Additional-Serving-Node
 ; Section: 5.3.3.7
 ; Versions: 18.2.0..19.3.0
-"The following combinations are allowed:"
-"c) MME-Name & MME-Realm & MME-Number-for-MT-SMS"
-"e) MSC-Number & MME-Name & MME-Realm"
+> The following combinations are allowed:
+>
+> c) MME-Name & MME-Realm & MME-Number-for-MT-SMS
+>
+> e) MSC-Number & MME-Name & MME-Realm
     requires MME-Realm and MME-Number-for-MT-SMS or MME-Realm and MSC-Number
 
 
@@ -1209,9 +1425,11 @@
 ; Within: Additional-Serving-Node
 ; Section: 5.3.3.7
 ; Versions: 18.2.0..19.3.0
-"The following combinations are allowed:"
-"c) MME-Name & MME-Realm & MME-Number-for-MT-SMS"
-"e) MSC-Number & MME-Name & MME-Realm"
+> The following combinations are allowed:
+>
+> c) MME-Name & MME-Realm & MME-Number-for-MT-SMS
+>
+> e) MSC-Number & MME-Name & MME-Realm
     requires MME-Name
 
 
@@ -1221,8 +1439,9 @@
 ; Within: Additional-Serving-Node
 ; Section: 5.3.3.7
 ; Versions: 18.2.0..19.3.0
-"The following combinations are allowed:"
-"c) MME-Name & MME-Realm & MME-Number-for-MT-SMS"
+> The following combinations are allowed:
+>
+> c) MME-Name & MME-Realm & MME-Number-for-MT-SMS
     requires MME-Name and MME-Realm
     excludes MSC-Number
 
@@ -1234,8 +1453,11 @@
 ; Section: 5.3.3.8
 ; Table: 5.3.3.8/1
 ; Versions: 19.3.0
-"This bit, when set, shall indicate that the HSS/UDM is waiting for a reachability notification / registration from 5G non-3GPP serving nodes"
-"NOTE: Bits not defined in this table shall be cleared by the sending HSS and discarded by the receiving MME."
+> This bit, when set, shall indicate that the HSS/UDM is waiting for a
+> reachability notification / registration from 5G non-3GPP serving nodes
+>
+> NOTE: Bits not defined in this table shall be cleared by the sending HSS and
+> discarded by the receiving MME.
     bits only 0 1 2 3 4 5
 
 
@@ -1247,8 +1469,11 @@
 ; Section: 5.3.3.8
 ; Table: 5.3.3.8/1
 ; Versions: 18.2.0
-"This bit, when set, shall indicate that the HSS/UDM is waiting for a reachability notification / registration from 5G serving nodes."
-"NOTE: Bits not defined in this table shall be cleared by the sending HSS and discarded by the receiving MME."
+> This bit, when set, shall indicate that the HSS/UDM is waiting for a
+> reachability notification / registration from 5G serving nodes.
+>
+> NOTE: Bits not defined in this table shall be cleared by the sending HSS and
+> discarded by the receiving MME.
     bits only 0 1 2 3 4
 
 
@@ -1257,7 +1482,7 @@
 ; AVP: MME-Absent-User-Diagnostic-SM
 ; Section: 5.3.3.9
 ; Versions: 18.2.0..19.3.0
-"The values are defined in 3GPP TS 23.040 [3] clause 3.3.2."
+> The values are defined in 3GPP TS 23.040 [3] clause 3.3.2.
     encoding element TS23.040 3.3.2 "Reason for absence"
 
 
@@ -1266,7 +1491,7 @@
 ; AVP: MSC-Absent-User-Diagnostic-SM
 ; Section: 5.3.3.10
 ; Versions: 18.2.0..19.3.0
-"The values are defined in 3GPP TS 23.040 [3] clause 3.3.2."
+> The values are defined in 3GPP TS 23.040 [3] clause 3.3.2.
     encoding element TS23.040 3.3.2 "Reason for absence"
 
 
@@ -1275,7 +1500,7 @@
 ; AVP: SGSN-Absent-User-Diagnostic-SM
 ; Section: 5.3.3.11
 ; Versions: 18.2.0..19.3.0
-"The values are defined in 3GPP TS 23.040 [3] clause 3.3.2."
+> The values are defined in 3GPP TS 23.040 [3] clause 3.3.2.
     encoding element TS23.040 3.3.2 "Reason for absence"
 
 
@@ -1290,7 +1515,7 @@
 ; Application-ID: 16777312
 ; Section: 5.3.3.12
 ; Versions: 18.2.0..19.3.0
-"For this release, the Feature-List-ID AVP value shall be set to 1."
+> For this release, the Feature-List-ID AVP value shall be set to 1.
     values 1 if Vendor-Id = 10415
 
 
@@ -1299,7 +1524,7 @@
 ; AVP: Absent-User-Diagnostic-SM
 ; Section: 5.3.3.20
 ; Versions: 18.2.0..19.3.0
-"The values are defined in 3GPP TS 23.040 [3] clause 3.3.2."
+> The values are defined in 3GPP TS 23.040 [3] clause 3.3.2.
     encoding element TS23.040 3.3.2 "Reason for absence"
 
 
@@ -1309,7 +1534,8 @@
 ; Section: 5.3.3.21
 ; Table: 5.3.3.21/1
 ; Versions: 18.2.0..19.3.0
-"NOTE 1: Bits not defined in this table shall be cleared by the sending entity and discarded by the receiving entity."
+> NOTE 1: Bits not defined in this table shall be cleared by the sending entity
+> and discarded by the receiving entity.
     bits only 0
 
 
@@ -1319,7 +1545,8 @@
 ; Section: 5.3.3.23
 ; Table: 5.3.3.23/1
 ; Versions: 18.2.0..19.3.0
-"NOTE 1: Bits not defined in this table shall be cleared by the sending entity and discarded by the receiving entity."
+> NOTE 1: Bits not defined in this table shall be cleared by the sending entity
+> and discarded by the receiving entity.
     bits only 0 1
 
 
@@ -1328,7 +1555,7 @@
 ; AVP: SMSF-3GPP-Absent-User-Diagnostic-SM
 ; Section: 5.3.3.25
 ; Versions: 18.2.0..19.3.0
-"The values are defined in 3GPP TS 23.040 [3] clause 3.3.2."
+> The values are defined in 3GPP TS 23.040 [3] clause 3.3.2.
     encoding element TS23.040 3.3.2 "Reason for absence"
 
 
@@ -1337,7 +1564,7 @@
 ; AVP: SMSF-Non-3GPP-Absent-User-Diagnostic-SM
 ; Section: 5.3.3.26
 ; Versions: 18.2.0..19.3.0
-"The values are defined in 3GPP TS 23.040 [3] clause 3.3.2."
+> The values are defined in 3GPP TS 23.040 [3] clause 3.3.2.
     encoding element TS23.040 3.3.2 "Reason for absence"
 
 
@@ -1346,8 +1573,12 @@
 ; AVP: SMSF-3GPP-Number
 ; Section: 5.3.3.29
 ; Versions: 18.2.0..19.3.0
-"This AVP contains an SMSF-3GPP-Number in international number format as described in ITU-T Rec E.164 [13] and shall be encoded as a TBCD-string."
-"This AVP shall not include leading indicators for the nature of address and the numbering plan; it shall contain only the TBCD-encoded digits of the address."
+> This AVP contains an SMSF-3GPP-Number in international number format as
+> described in ITU-T Rec E.164 [13] and shall be encoded as a TBCD-string.
+>
+> This AVP shall not include leading indicators for the nature of address and
+> the numbering plan; it shall contain only the TBCD-encoded digits of the
+> address.
     encoding e164-tbcd
 
 
@@ -1356,8 +1587,12 @@
 ; AVP: SMSF-Non-3GPP-Number
 ; Section: 5.3.3.30
 ; Versions: 18.2.0..19.3.0
-"This AVP contains an SMSF-Non-3GPP-Number in international number format as described in ITU-T Rec E.164 [13] and shall be encoded as a TBCD-string."
-"This AVP shall not include leading indicators for the nature of address and the numbering plan; it shall contain only the TBCD-encoded digits of the address."
+> This AVP contains an SMSF-Non-3GPP-Number in international number format as
+> described in ITU-T Rec E.164 [13] and shall be encoded as a TBCD-string.
+>
+> This AVP shall not include leading indicators for the nature of address and
+> the numbering plan; it shall contain only the TBCD-encoded digits of the
+> address.
     encoding e164-tbcd
 
 
@@ -1369,7 +1604,10 @@
 ; Section: 6.2.1.1
 ; Table: 6.2.1.1/1
 ; Versions: 18.2.0..19.3.0
-"When present, this information element shall contain an HSS-ID identifying the destination user's HSS, a Destination SIP-URI identifying the MSISDN-less destination user, and an Originating SIP-URI identifying the MSISDN-less originating user."
+> When present, this information element shall contain an HSS-ID identifying the
+> destination user's HSS, a Destination SIP-URI identifying the MSISDN-less
+> destination user, and an Originating SIP-URI identifying the MSISDN-less
+> originating user.
     requires SMSMI-Correlation-ID/HSS-ID and SMSMI-Correlation-ID/Destination-SIP-URI and SMSMI-Correlation-ID/Originating-SIP-URI
 
 
@@ -1382,7 +1620,9 @@
 ; Section: 6.2.1.1
 ; Table: 6.2.1.1/1
 ; Versions: 18.2.0..19.3.0
-"This information element shall be present if the SMSMI Correlation ID is present and shall contain the IP-SM-GW SM Delivery Outcome with the causes for setting the message waiting data in the HSS."
+> This information element shall be present if the SMSMI Correlation ID is
+> present and shall contain the IP-SM-GW SM Delivery Outcome with the causes for
+> setting the message waiting data in the HSS.
     present-if SMSMI-Correlation-ID
     requires SM-Delivery-Outcome/IP-SM-GW-SM-Delivery-Outcome/SM-Delivery-Cause
 
@@ -1394,7 +1634,8 @@
 ; Section: 6.2.1.1
 ; Table: 6.2.1.1/2
 ; Versions: 18.2.0..19.3.0
-"This is a grouped AVP which shall contain the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in the Experimental-Result-Code AVP."
+> This is a grouped AVP which shall contain the 3GPP Vendor ID in the Vendor-Id
+> AVP, and the error code in the Experimental-Result-Code AVP.
     requires Experimental-Result/Vendor-Id = 10415
 
 
@@ -1406,7 +1647,7 @@
 ; Section: 6.2.1.1
 ; Table: 6.2.1.1/2
 ; Versions: 18.2.0..19.3.0
-"This information element shall contain the result of the operation."
+> This information element shall contain the result of the operation.
     present-if not Experimental-Result
 
 
@@ -1420,11 +1661,16 @@
 ; Section: 6.2.1.1
 ; Table: 6.2.1.1/2
 ; Versions: 18.2.0..19.3.0
-"If the Experimental-Result-Code is set to DIAMETER_ERROR_SM_DELIVERY_FAILURE, this information element shall be present and indicate one of the following:"
-"unknown Service Centre/MTC-IWF address"
-"Service Centre/MTC-IWF congestion"
-"invalid Short Message Entity address"
-"user not Service Centre/SCS-AS user"
+> If the Experimental-Result-Code is set to DIAMETER_ERROR_SM_DELIVERY_FAILURE,
+> this information element shall be present and indicate one of the following:
+>
+> unknown Service Centre/MTC-IWF address
+>
+> Service Centre/MTC-IWF congestion
+>
+> invalid Short Message Entity address
+>
+> user not Service Centre/SCS-AS user
     present-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code = DIAMETER_ERROR_SM_DELIVERY_FAILURE
     excludes Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code = DIAMETER_ERROR_SM_DELIVERY_FAILURE and not SM-Delivery-Failure-Cause/SM-Enumerated-Delivery-Failure-Cause in UNKNOWN_SERVICE_CENTRE,
         SC-CONGESTION, INVALID_SME-ADDRESS, USER_NOT_SC-USER
@@ -1438,7 +1684,8 @@
 ; Section: 6.2.1.1
 ; Table: 6.2.1.1/2
 ; Versions: 18.2.0..19.3.0
-"Shall be present when the answer is sent over T4 to the SMS-IWMSC for charging."
+> Shall be present when the answer is sent over T4 to the SMS-IWMSC for
+> charging.
     text-only
 
 
@@ -1449,7 +1696,11 @@
 ; Command: MO-Forward-Short-Message-Request
 ; Section: 6.2.1.2
 ; Versions: 19.3.0
-"The MME shall include the MPS-Priority AVP, shall include a DSCP with a value appropriate for MPS and shall include the DRMP AVP indicating MPS priority level, according to local policy, in requests toward the SMS-IWMSC if the MPS-for-Messaging bit in the MPS-Priority AVP in the most recently received IDR or ULA (as defined in 3GPP TS 29.272 [4]) is set."
+> The MME shall include the MPS-Priority AVP, shall include a DSCP with a value
+> appropriate for MPS and shall include the DRMP AVP indicating MPS priority
+> level, according to local policy, in requests toward the SMS-IWMSC if the
+> MPS-for-Messaging bit in the MPS-Priority AVP in the most recently received
+> IDR or ULA (as defined in 3GPP TS 29.272 [4]) is set.
     text-only
 
 
@@ -1461,7 +1712,10 @@
 ; Section: 6.2.2.1
 ; Table: 6.2.2.1/1
 ; Versions: 18.2.0..19.3.0
-"When present, this information element shall contain the Destination SIP-URI identifying the (MSISDN-less) destination user and the Originating SIP-URI identifying the (MSISDN-less) originating user. The HSS-ID shall be absent from this information element."
+> When present, this information element shall contain the Destination SIP-URI
+> identifying the (MSISDN-less) destination user and the Originating SIP-URI
+> identifying the (MSISDN-less) originating user. The HSS-ID shall be absent
+> from this information element.
     requires SMSMI-Correlation-ID/Destination-SIP-URI and SMSMI-Correlation-ID/Originating-SIP-URI
     absent-if SMSMI-Correlation-ID/HSS-ID
 
@@ -1475,7 +1729,9 @@
 ; Section: 6.2.2.1
 ; Table: 6.2.2.1/1
 ; Versions: 18.2.0..19.3.0
-"This information element shall contain - either an IMSI - or a HSS ID value if an SMSMI-Correlation ID is present, the destination user being identified by the Destination SIP-URI within the SMSMI Correlation ID."
+> This information element shall contain - either an IMSI - or a HSS ID value if
+> an SMSMI-Correlation ID is present, the destination user being identified by
+> the Destination SIP-URI within the SMSMI Correlation ID.
     encoding digits
     length 6..15 digits
 
@@ -1488,7 +1744,8 @@
 ; Section: 6.2.2.1
 ; Table: 6.2.2.1/1
 ; Versions: 18.2.0..19.3.0
-"This Information Element contains the ISDN number of the MME (see 3GPP TS 23.003 [3]) and shall be present when the request is sent to a MME."
+> This Information Element contains the ISDN number of the MME (see 3GPP TS
+> 23.003 [3]) and shall be present when the request is sent to a MME.
     text-only
 
 
@@ -1499,7 +1756,8 @@
 ; Section: 6.2.2.1
 ; Table: 6.2.2.1/1
 ; Versions: 18.2.0..19.3.0
-"This Information Element contains the ISDN number of the SGSN (see 3GPP TS 23.003 [3]) and shall be present when the request is sent to a SGSN."
+> This Information Element contains the ISDN number of the SGSN (see 3GPP TS
+> 23.003 [3]) and shall be present when the request is sent to a SGSN.
     text-only
 
 
@@ -1512,7 +1770,7 @@
 ; Section: 6.2.2.1
 ; Table: 6.2.2.1/1
 ; Versions: 18.2.0..19.3.0
-"This information element should be included."
+> This information element should be included.
     present
 
 
@@ -1523,7 +1781,7 @@
 ; Section: 6.2.2.1
 ; Table: 6.2.2.1/1
 ; Versions: 18.2.0..19.3.0
-"This information element should be included."
+> This information element should be included.
     present
 
 
@@ -1534,7 +1792,8 @@
 ; Section: 6.2.2.1
 ; Table: 6.2.2.1/1
 ; Versions: 18.2.0..19.3.0
-"This IE shall be present if the Maximum Retransmission Time IE is present in the message."
+> This IE shall be present if the Maximum Retransmission Time IE is present in
+> the message.
     present-if Maximum-Retransmission-Time
 
 
@@ -1545,7 +1804,8 @@
 ; Section: 6.2.2.1
 ; Table: 6.2.2.1/2
 ; Versions: 18.2.0..19.3.0
-"This is a grouped AVP which shall contain the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in the Experimental-Result-Code AVP."
+> This is a grouped AVP which shall contain the 3GPP Vendor ID in the Vendor-Id
+> AVP, and the error code in the Experimental-Result-Code AVP.
     requires Experimental-Result/Vendor-Id = 10415
 
 
@@ -1557,7 +1817,7 @@
 ; Section: 6.2.2.1
 ; Table: 6.2.2.1/2
 ; Versions: 18.2.0..19.3.0
-"This information element shall contain the result of the operation."
+> This information element shall contain the result of the operation.
     present-if not Experimental-Result
 
 
@@ -1571,10 +1831,15 @@
 ; Section: 6.2.2.1
 ; Table: 6.2.2.1/2
 ; Versions: 18.2.0..19.3.0
-"If Experimental-Result-Code is set to DIAMETER_ERROR_SM_DELIVERY_FAILURE, this information element shall be present and indicate one of the following:"
-"memory capacity exceeded in the mobile equipment"
-"UE error"
-"mobile equipment not equipped to support the mobile terminated short message service"
+> If Experimental-Result-Code is set to DIAMETER_ERROR_SM_DELIVERY_FAILURE, this
+> information element shall be present and indicate one of the following:
+>
+> memory capacity exceeded in the mobile equipment
+>
+> UE error
+>
+> mobile equipment not equipped to support the mobile terminated short message
+> service
     present-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code = DIAMETER_ERROR_SM_DELIVERY_FAILURE
     excludes Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code = DIAMETER_ERROR_SM_DELIVERY_FAILURE and not SM-Delivery-Failure-Cause/SM-Enumerated-Delivery-Failure-Cause in MEMORY_CAPACITY_EXCEEDED,
         EQUIPMENT_PROTOCOL_ERROR, EQUIPMENT_NOT_SM-EQUIPPED
@@ -1588,9 +1853,12 @@
 ; Section: 6.2.2.1
 ; Table: 6.2.2.1/2
 ; Versions: 18.2.0..19.3.0
-"This information element may only be present if the Experimental-Result-Code is set to DIAMETER_ERROR_ABSENT_USER and if the Maximum Retransmission Time information element is present in the MT Forward Short Message Request."
+> This information element may only be present if the Experimental-Result-Code
+> is set to DIAMETER_ERROR_ABSENT_USER and if the Maximum Retransmission Time
+> information element is present in the MT Forward Short Message Request.
     requires Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code = DIAMETER_ERROR_ABSENT_USER and request/Maximum-Retransmission-Time
-"The Requested Retransmission Time shall not exceed the Maximum Retransmission Time received from the SMS-GMSC."
+> The Requested Retransmission Time shall not exceed the Maximum Retransmission
+> Time received from the SMS-GMSC.
     text-only
 
 
@@ -1603,9 +1871,11 @@
 ; Section: 6.2.2.1
 ; Table: 6.2.2.1/2
 ; Versions: 18.2.0..19.3.0
-"This IE shall be present in the message from the SMS Router to the SMS-GMSC, if the Requested Retransmission Time IE is present in the message."
+> This IE shall be present in the message from the SMS Router to the SMS-GMSC,
+> if the Requested Retransmission Time IE is present in the message.
     text-only
-"When present, this information shall contain an MT Correlation ID (encoded in the User-Name AVP)."
+> When present, this information shall contain an MT Correlation ID (encoded in
+> the User-Name AVP).
     requires User-Identifier/User-Name
 
 
@@ -1617,7 +1887,15 @@
 ; Command: MT-Forward-Short-Message-Request
 ; Section: 6.2.2.3
 ; Versions: 19.3.0
-"The SMS-GMSC shall handle the request with priority, shall include the MPS-for-Messaging bit in the MPS-Priority AVP in the MT Forward Short Message Request, shall include a DSCP with a value appropriate for MPS and shall include the DRMP AVP indicating MPS priority level, according to local policy, in requests toward the MME, toward the IP-SM-GW or toward the SMSF if the MPS-for-Messaging bit in the MPS-Priority AVP in the most recently received Send Routing Info for SM answer (e.g., as received from the HSS in clause 5.2.1.3) is set or if the SMS-GMSC receives an indication of MPS priority from the SMS-SC as specified in 3GPP TS 23.272 [2], Annex C."
+> The SMS-GMSC shall handle the request with priority, shall include the
+> MPS-for-Messaging bit in the MPS-Priority AVP in the MT Forward Short Message
+> Request, shall include a DSCP with a value appropriate for MPS and shall
+> include the DRMP AVP indicating MPS priority level, according to local policy,
+> in requests toward the MME, toward the IP-SM-GW or toward the SMSF if the
+> MPS-for-Messaging bit in the MPS-Priority AVP in the most recently received
+> Send Routing Info for SM answer (e.g., as received from the HSS in clause
+> 5.2.1.3) is set or if the SMS-GMSC receives an indication of MPS priority from
+> the SMS-SC as specified in 3GPP TS 23.272 [2], Annex C.
     text-only
 
 
@@ -1632,11 +1910,16 @@
 ; Section: 6.2.3.1
 ; Table: 6.2.3.1-1
 ; Versions: 18.2.0..19.3.0
-"This IE shall be present if available and if the SMS-GMSC Alert Event indicates that the UE has moved under the coverage of another MME or SGSN."
+> This IE shall be present if available and if the SMS-GMSC Alert Event
+> indicates that the UE has moved under the coverage of another MME or SGSN.
     text-only
-"It shall be encoded as:"
-"an MME-Name, MME Realm and MME-Number-for-MT-SMS, if the new serving node is an MME;"
-"an SGSN-Number and, an SGSN-Name and SGSN Realm if available, if the new serving node is an SGSN."
+> It shall be encoded as:
+>
+> an MME-Name, MME Realm and MME-Number-for-MT-SMS, if the new serving node is
+> an MME;
+>
+> an SGSN-Number and, an SGSN-Name and SGSN Realm if available, if the new
+> serving node is an SGSN.
     excludes SMS-GMSC-Alert-Event and not Serving-Node/MME-Number-for-MT-SMS and not Serving-Node/SGSN-Number
 
 
@@ -1649,9 +1932,12 @@
 ; Section: 6.2.3.1
 ; Table: 6.2.3.1-1
 ; Versions: 18.2.0..19.3.0
-"This IE shall contain the type of event that caused the Alert Service Centre Request to the SMS-GMSC:"
-"UE is available for MT SMS;"
-"UE has moved under the coverage of another MME or SGSN."
+> This IE shall contain the type of event that caused the Alert Service Centre
+> Request to the SMS-GMSC:
+>
+> UE is available for MT SMS;
+>
+> UE has moved under the coverage of another MME or SGSN.
     bits at-least-one 0 1
 
 
@@ -1662,8 +1948,11 @@
 ; Command: MO-Forward-Short-Message-Request
 ; Section: 6.3.2.2
 ; Versions: 18.2.0..19.3.0
-"The Vendor-Specific-Application-Id AVP shall not be included in any command sent by Diameter nodes supporting applications defined in this specification."
-"If the Vendor-Specific-Application-Id AVP is received in any of the commands defined in this specification, it shall be ignored by the receiving node."
+> The Vendor-Specific-Application-Id AVP shall not be included in any command
+> sent by Diameter nodes supporting applications defined in this specification.
+>
+> If the Vendor-Specific-Application-Id AVP is received in any of the commands
+> defined in this specification, it shall be ignored by the receiving node.
     text-only
 
 
@@ -1673,8 +1962,11 @@
 ; Command: MO-Forward-Short-Message-Answer
 ; Section: 6.3.2.2
 ; Versions: 18.2.0..19.3.0
-"The Vendor-Specific-Application-Id AVP shall not be included in any command sent by Diameter nodes supporting applications defined in this specification."
-"If the Vendor-Specific-Application-Id AVP is received in any of the commands defined in this specification, it shall be ignored by the receiving node."
+> The Vendor-Specific-Application-Id AVP shall not be included in any command
+> sent by Diameter nodes supporting applications defined in this specification.
+>
+> If the Vendor-Specific-Application-Id AVP is received in any of the commands
+> defined in this specification, it shall be ignored by the receiving node.
     text-only
 
 
@@ -1684,8 +1976,11 @@
 ; Command: MT-Forward-Short-Message-Request
 ; Section: 6.3.2.2
 ; Versions: 18.2.0..19.3.0
-"The Vendor-Specific-Application-Id AVP shall not be included in any command sent by Diameter nodes supporting applications defined in this specification."
-"If the Vendor-Specific-Application-Id AVP is received in any of the commands defined in this specification, it shall be ignored by the receiving node."
+> The Vendor-Specific-Application-Id AVP shall not be included in any command
+> sent by Diameter nodes supporting applications defined in this specification.
+>
+> If the Vendor-Specific-Application-Id AVP is received in any of the commands
+> defined in this specification, it shall be ignored by the receiving node.
     text-only
 
 
@@ -1695,8 +1990,11 @@
 ; Command: MT-Forward-Short-Message-Answer
 ; Section: 6.3.2.2
 ; Versions: 18.2.0..19.3.0
-"The Vendor-Specific-Application-Id AVP shall not be included in any command sent by Diameter nodes supporting applications defined in this specification."
-"If the Vendor-Specific-Application-Id AVP is received in any of the commands defined in this specification, it shall be ignored by the receiving node."
+> The Vendor-Specific-Application-Id AVP shall not be included in any command
+> sent by Diameter nodes supporting applications defined in this specification.
+>
+> If the Vendor-Specific-Application-Id AVP is received in any of the commands
+> defined in this specification, it shall be ignored by the receiving node.
     text-only
 
 
@@ -1705,8 +2003,13 @@
 ; AVP: SC-Address
 ; Section: 6.3.3.2
 ; Versions: 18.2.0..19.3.0
-"The SC-Address AVP is of type OctetString and it shall contain the E.164 number of the SMS-SC or MTC-IWF, in international number format as described in ITU-T Recommendation E.164 [13] and encoded as a TBCD-string."
-"This AVP shall not include leading indicators for the nature of address and the numbering plan; it shall contain only the TBCD-encoded digits of the address."
+> The SC-Address AVP is of type OctetString and it shall contain the E.164
+> number of the SMS-SC or MTC-IWF, in international number format as described
+> in ITU-T Recommendation E.164 [13] and encoded as a TBCD-string.
+>
+> This AVP shall not include leading indicators for the nature of address and
+> the numbering plan; it shall contain only the TBCD-encoded digits of the
+> address.
     encoding e164-tbcd
 
 
@@ -1715,9 +2018,12 @@
 ; AVP: SM-RP-UI
 ; Section: 6.3.3.3
 ; Versions: 18.2.0..19.3.0
-"The SM-RP-UI is of type OctetString and it shall contain a short message transfer protocol data unit (TPDU) which is defined in 3GPP TS 23.040 [3] and represents the user data field carried by the short message service relay sub-layer protocol."
+> The SM-RP-UI is of type OctetString and it shall contain a short message
+> transfer protocol data unit (TPDU) which is defined in 3GPP TS 23.040 [3] and
+> represents the user data field carried by the short message service relay
+> sub-layer protocol.
     encoding element TS23.040 9.2.2 "TPDU"
-"Its maximum length is of 200 octets."
+> Its maximum length is of 200 octets.
     length *..200 octets
 
 
@@ -1727,7 +2033,8 @@
 ; Section: 6.3.3.4
 ; Table: 6.3.3.4/1
 ; Versions: 18.2.0..19.3.0
-"NOTE 1: Bits not defined in this table shall be cleared by the sending entity and discarded by the receiving entity."
+> NOTE 1: Bits not defined in this table shall be cleared by the sending entity
+> and discarded by the receiving entity.
     bits only 0
 
 
@@ -1738,7 +2045,7 @@
 ; Application-ID: 16777313
 ; Section: 6.3.3.8
 ; Versions: 18.2.0..19.3.0
-"For this release, the Feature-List-ID AVP value shall be set to 1."
+> For this release, the Feature-List-ID AVP value shall be set to 1.
     values 1 if Vendor-Id = 10415
 
 
@@ -1751,7 +2058,8 @@
 ; AVP: HSS-ID
 ; Section: 6.3.3.14
 ; Versions: 18.2.0..19.3.0
-"The definition and the composition of the HSS-ID are specified in 3GPP TS 23.003 [16]."
+> The definition and the composition of the HSS-ID are specified in 3GPP TS
+> 23.003 [16].
     encoding element TS23.003 5.3 "HSS-ID"
     encoding digits
     length 6..15 digits
@@ -1762,8 +2070,13 @@
 ; AVP: SMS-GMSC-Address
 ; Section: 6.3.3.19
 ; Versions: 18.2.0..19.3.0
-"The SMS-GMSC-Address AVP is of type OctetString and it shall contain the E.164 number of the SMS-GMSC or SMS Router, in international number format as described in ITU-T Recommendation E.164 [13] and encoded as a TBCD-string."
-"This AVP shall not include leading indicators for the nature of address and the numbering plan; it shall contain only the TBCD-encoded digits of the address."
+> The SMS-GMSC-Address AVP is of type OctetString and it shall contain the E.164
+> number of the SMS-GMSC or SMS Router, in international number format as
+> described in ITU-T Recommendation E.164 [13] and encoded as a TBCD-string.
+>
+> This AVP shall not include leading indicators for the nature of address and
+> the numbering plan; it shall contain only the TBCD-encoded digits of the
+> address.
     encoding e164-tbcd
 
 
@@ -1774,7 +2087,8 @@
 ; Command: Send-Routing-info-for-SM-Answer
 ; Section: 7.3.1
 ; Versions: 18.2.0..19.3.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     absent-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code in DIAMETER_ERROR_USER_UNKNOWN,
         DIAMETER_ERROR_ABSENT_USER, DIAMETER_ERROR_USER_BUSY_FOR_MT_SMS,
         DIAMETER_ERROR_FACILITY_NOT_SUPPORTED, DIAMETER_ERROR_ILLEGAL_USER,
@@ -1790,7 +2104,8 @@
 ; Command: Alert-Service-Centre-Answer
 ; Section: 7.3.1
 ; Versions: 18.2.0..19.3.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     absent-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code in DIAMETER_ERROR_USER_UNKNOWN,
         DIAMETER_ERROR_ABSENT_USER, DIAMETER_ERROR_USER_BUSY_FOR_MT_SMS,
         DIAMETER_ERROR_FACILITY_NOT_SUPPORTED, DIAMETER_ERROR_ILLEGAL_USER,
@@ -1806,7 +2121,8 @@
 ; Command: Report-SM-Delivery-Status-Answer
 ; Section: 7.3.1
 ; Versions: 18.2.0..19.3.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     absent-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code in DIAMETER_ERROR_USER_UNKNOWN,
         DIAMETER_ERROR_ABSENT_USER, DIAMETER_ERROR_USER_BUSY_FOR_MT_SMS,
         DIAMETER_ERROR_FACILITY_NOT_SUPPORTED, DIAMETER_ERROR_ILLEGAL_USER,
@@ -1822,7 +2138,8 @@
 ; Command: MO-Forward-Short-Message-Answer
 ; Section: 7.3.1
 ; Versions: 18.2.0..19.3.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     absent-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code in DIAMETER_ERROR_USER_UNKNOWN,
         DIAMETER_ERROR_ABSENT_USER, DIAMETER_ERROR_USER_BUSY_FOR_MT_SMS,
         DIAMETER_ERROR_FACILITY_NOT_SUPPORTED, DIAMETER_ERROR_ILLEGAL_USER,
@@ -1838,7 +2155,8 @@
 ; Command: MT-Forward-Short-Message-Answer
 ; Section: 7.3.1
 ; Versions: 18.2.0..19.3.0
-"When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and the Result-Code AVP shall be absent."
+> When one of the result codes defined here is included in a response, it shall
+> be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     absent-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code in DIAMETER_ERROR_USER_UNKNOWN,
         DIAMETER_ERROR_ABSENT_USER, DIAMETER_ERROR_USER_BUSY_FOR_MT_SMS,
         DIAMETER_ERROR_FACILITY_NOT_SUPPORTED, DIAMETER_ERROR_ILLEGAL_USER,
