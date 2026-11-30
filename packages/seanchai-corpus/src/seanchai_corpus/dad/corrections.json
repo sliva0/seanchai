@@ -30805,9 +30805,17 @@
      "kind": "interpret",
      "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Vendor-Specific- |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 | Application-Id | | | | | | | | | | | | |'"
     },
+    "RFC6733.dadx#rar-accounting-realtime-required-table-occurs": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 10.1: '0-1 Zero or one instance of the AVP MAY be present in the message. It is considered an error if there are more than one instance of the AVP.'; 'Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | | | | | | | | | |'"
+    },
     "RFC6733.dadx#rar-acct-application-id-table-absent": {
      "kind": "interpret",
      "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Acct-Application-Id |0+ |0+ |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |'"
+    },
+    "RFC6733.dadx#rar-acct-interim-interval-table-occurs": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 10.1: '0-1 Zero or one instance of the AVP MAY be present in the message. It is considered an error if there are more than one instance of the AVP.'; 'Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | | | | | | |'"
     },
     "RFC6733.dadx#rar-auth-grace-period-table-absent": {
      "kind": "interpret",

@@ -1125,7 +1125,6 @@ Accounting-Realtime-Required ::= < Enumerated AVP header: 483 >
 > Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | |
 > | | | | |
     absent
-    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#cer-accounting-realtime-required-table-absent)
@@ -1138,7 +1137,6 @@ Accounting-Realtime-Required ::= < Enumerated AVP header: 483 >
 > Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | |
 > | | | | | | | |
     absent
-    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#cer-auth-grace-period-table-absent)
@@ -1407,7 +1405,6 @@ Accounting-Realtime-Required ::= < Enumerated AVP header: 483 >
 > Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | |
 > | | | | |
     absent
-    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#cea-accounting-realtime-required-table-absent)
@@ -1420,7 +1417,6 @@ Accounting-Realtime-Required ::= < Enumerated AVP header: 483 >
 > Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | |
 > | | | | | | | |
     absent
-    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#cea-auth-grace-period-table-absent)
@@ -1656,7 +1652,6 @@ Accounting-Realtime-Required ::= < Enumerated AVP header: 483 >
 > Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | |
 > | | | | |
     absent
-    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#dpr-accounting-realtime-required-table-absent)
@@ -1669,7 +1664,6 @@ Accounting-Realtime-Required ::= < Enumerated AVP header: 483 >
 > Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | |
 > | | | | | | | |
     absent
-    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#dpr-acct-application-id-table-absent)
@@ -2039,7 +2033,6 @@ Accounting-Realtime-Required ::= < Enumerated AVP header: 483 >
 > Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | |
 > | | | | |
     absent
-    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#dpa-accounting-realtime-required-table-absent)
@@ -2052,7 +2045,6 @@ Accounting-Realtime-Required ::= < Enumerated AVP header: 483 >
 > Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | |
 > | | | | | | | |
     absent
-    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#dpa-acct-application-id-table-absent)
@@ -2400,7 +2392,6 @@ Accounting-Realtime-Required ::= < Enumerated AVP header: 483 >
 > Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | |
 > | | | | |
     absent
-    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#dwr-accounting-realtime-required-table-absent)
@@ -2413,7 +2404,6 @@ Accounting-Realtime-Required ::= < Enumerated AVP header: 483 >
 > Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | |
 > | | | | | | | |
     absent
-    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#dwr-acct-application-id-table-absent)
@@ -2783,7 +2773,6 @@ Accounting-Realtime-Required ::= < Enumerated AVP header: 483 >
 > Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | |
 > | | | | |
     absent
-    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#dwa-accounting-realtime-required-table-absent)
@@ -2796,7 +2785,6 @@ Accounting-Realtime-Required ::= < Enumerated AVP header: 483 >
 > Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | |
 > | | | | | | | |
     absent
-    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#dwa-acct-application-id-table-absent)
@@ -3123,6 +3111,32 @@ Accounting-Realtime-Required ::= < Enumerated AVP header: 483 >
     absent
 
 
+; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#rar-acct-interim-interval-table-occurs)
+; AVP: Acct-Interim-Interval
+; Command: Re-Auth-Request
+; Section: 10.1
+; Page: 133
+> 0-1 Zero or one instance of the AVP MAY be present in the message. It is
+> considered an error if there are more than one instance of the AVP.
+>
+> Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | |
+> | | | | |
+    occurs 0..1
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#rar-accounting-realtime-required-table-occurs)
+; AVP: Accounting-Realtime-Required
+; Command: Re-Auth-Request
+; Section: 10.1
+; Page: 133
+> 0-1 Zero or one instance of the AVP MAY be present in the message. It is
+> considered an error if there are more than one instance of the AVP.
+>
+> Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | |
+> | | | | | | | |
+    occurs 0..1
+
+
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#rar-acct-application-id-table-absent)
 ; AVP: Acct-Application-Id
 ; Command: Re-Auth-Request
@@ -3424,7 +3438,6 @@ Accounting-Realtime-Required ::= < Enumerated AVP header: 483 >
 > Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | |
 > | | | | |
     absent
-    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#raa-accounting-realtime-required-table-absent)
@@ -3437,7 +3450,6 @@ Accounting-Realtime-Required ::= < Enumerated AVP header: 483 >
 > Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | |
 > | | | | | | | |
     absent
-    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#raa-acct-application-id-table-absent)
@@ -3696,7 +3708,6 @@ Accounting-Realtime-Required ::= < Enumerated AVP header: 483 >
 > Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | |
 > | | | | |
     absent
-    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#asr-accounting-realtime-required-table-absent)
@@ -3709,7 +3720,6 @@ Accounting-Realtime-Required ::= < Enumerated AVP header: 483 >
 > Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | |
 > | | | | | | | |
     absent
-    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#asr-acct-application-id-table-absent)
@@ -4024,7 +4034,6 @@ Accounting-Realtime-Required ::= < Enumerated AVP header: 483 >
 > Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | |
 > | | | | |
     absent
-    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#asa-accounting-realtime-required-table-absent)
@@ -4037,7 +4046,6 @@ Accounting-Realtime-Required ::= < Enumerated AVP header: 483 >
 > Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | |
 > | | | | | | | |
     absent
-    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#asa-acct-application-id-table-absent)
@@ -4296,7 +4304,6 @@ Accounting-Realtime-Required ::= < Enumerated AVP header: 483 >
 > Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | |
 > | | | | |
     absent
-    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#str-accounting-realtime-required-table-absent)
@@ -4309,7 +4316,6 @@ Accounting-Realtime-Required ::= < Enumerated AVP header: 483 >
 > Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | |
 > | | | | | | | |
     absent
-    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#str-acct-application-id-table-absent)
@@ -4602,7 +4608,6 @@ Accounting-Realtime-Required ::= < Enumerated AVP header: 483 >
 > Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | |
 > | | | | |
     absent
-    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#sta-accounting-realtime-required-table-absent)
@@ -4615,7 +4620,6 @@ Accounting-Realtime-Required ::= < Enumerated AVP header: 483 >
 > Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | |
 > | | | | | | | |
     absent
-    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#sta-acct-application-id-table-absent)

@@ -2845,9 +2845,9 @@ which no application's own print of a command shares
 | | |
 |---|---|
 | sections 2.4 to 9.8 (applications, capabilities, routing, errors, sessions, accounting) | 47 blocks |
-| section 10.1's table, each "0" cell of an AVP the command's body admits only through `* [ AVP ]` | 331 blocks, 2 of them text-only |
-| blocks | 378: 346 within a command, 9 in every answer, 1 within a grouped AVP, 22 on an AVP wherever read |
-| readings | 384 |
+| section 10.1's table, each "0" cell, and the RAR's two "0-1" cells, of an AVP the command's body admits only through `* [ AVP ]` | 333 blocks, 2 of them text-only |
+| blocks | 380: 348 within a command, 9 in every answer, 1 within a grouped AVP, 22 on an AVP wherever read |
+| readings | 386 |
 
 | Rules | |
 |---|---|
@@ -2859,9 +2859,10 @@ which no application's own print of a command shares
 | `present-if` | 7, in every answer: Session-Id and Proxy-Info after the request's (section 6.2), Failed-AVP with the seven permanent failures whose clause requires one (7.1.5), Redirect-Host with DIAMETER_REDIRECT_INDICATION (6.12), Redirect-Max-Cache-Time beside a Redirect-Host-Usage other than DONT_CACHE (6.14), Result-Code where there is no Experimental-Result (7.6) and Re-Auth-Request-Type beside an Authorization-Lifetime of 1 to 4294967294 (8.12) |
 | `equals` | 2: Session-Id in every answer (section 6.2) and in ACA (9.7.2), the request's |
 | `absent` | 337: Destination-Host and Destination-Realm in every answer (sections 6.5, 6.6) and in CER, DPR and DWR, which cannot be proxied (6.1), and table 10.1's other "0" cells, Inband-Security-Id's among them in the ten commands after CER and CEA |
+| `occurs` | 2: the RAR's Acct-Interim-Interval and Accounting-Realtime-Required at most once, table 10.1's "0-1" |
 | reading the request | 4: the answers' Session-Id and Proxy-Info, ACA's Session-Id |
 | `text-only` | 30 |
-| `partial` | 47 |
+| `partial` | 25 |
 
 The header's fields and flags (sections 3 and 7.2: the version, the R, P, E
 and T bits, a protocol error's E bit, the P bit an answer shares with its
@@ -2923,7 +2924,7 @@ DPA, where section 8.16 says it "MAY be included in any Diameter message,
 including CER", so the two cells are text-only, neither read over the
 other; and the table gives the RAR Acct-Interim-Interval and
 Accounting-Realtime-Required "0-1", which its body admits only through
-`* [ AVP ]`. Left unread: section
+`* [ AVP ]`, read as `occurs 0..1`. Left unread: section
 10.2's accounting table, whose requirements it calls "guidelines, which may
 be expanded, and/or overridden by application-specific requirements";
 DIAMETER_MISSING_AVP's Failed-AVP, which "SHOULD be included"; section 6.1's
