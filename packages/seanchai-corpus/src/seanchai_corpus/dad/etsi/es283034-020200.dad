@@ -19,6 +19,7 @@
 > information element i.e. the corresponding Diameter AVP defined by the AVP
 > Code and the other fields set as expected for this information element.
     present-if Result-Code = DIAMETER_MISSING_AVP
+    partial
 > If multiple information elements are missing, all corresponding AVP codes
 > shall be included in the Failed-AVP AVP.
     text-only
@@ -93,6 +94,7 @@
 > return an Access Profile Push response with a Result-Code AVP value set to
 > DIAMETER_INVALID_AVP_VALUE.
     absent-if not request/IP-Connectivity-Status = IP-CONNECTIVITY-LOST and not request/Logical-Access-ID
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (ETSI-ES283.034.dadx#uda-logical-access-id), quoted from the PDF
@@ -103,6 +105,7 @@
 > Logical Access ID Logical-Access-Id M The identity of the logical access to
 > which the user equipment is connected.
     present-if Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (ETSI-ES283.034.dadx#udr-globally-unique-address), quoted from the PDF
@@ -136,6 +139,7 @@
 > The AF-Application-Identifier AVP shall be present and set to the A-RACF
 > Identity.
     present
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (ETSI-ES283.034.dadx#uda-without-keys), quoted from the PDF
@@ -147,6 +151,7 @@
 > return an Access Pull Profile response with Result-Code set to
 > DIAMETER_MISSING_AVP.
     absent-if not request/Globally-Unique-Address and not request/User-Name
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (ETSI-ES283.034.dadx#pnr-release-globally-unique-address), quoted from the PDF
@@ -510,6 +515,7 @@ Globally-Unique-Address ::= < AVP header: 300 13019 >
 > The Address-Realm AVP (AVP code 301 13019) is of type OctetString and contains
 > an address realm in the form of a FQDN.
     encoding labels
+    partial
 
 
 ; Type: Grouped AVP

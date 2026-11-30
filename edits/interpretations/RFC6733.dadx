@@ -87,6 +87,7 @@
 > A request that is not able to be proxied (such as a CER) MUST NOT contain
 > either Destination-Realm or Destination-Host AVPs.
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -97,6 +98,7 @@
 > A request that is not able to be proxied (such as a CER) MUST NOT contain
 > either Destination-Realm or Destination-Host AVPs.
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -107,6 +109,7 @@
 > A request that is not able to be proxied (such as a CER) MUST NOT contain
 > either Destination-Realm or Destination-Host AVPs.
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -117,6 +120,7 @@
 > A request that is not able to be proxied (such as a CER) MUST NOT contain
 > either Destination-Realm or Destination-Host AVPs.
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -127,6 +131,7 @@
 > A request that is not able to be proxied (such as a CER) MUST NOT contain
 > either Destination-Realm or Destination-Host AVPs.
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -137,6 +142,7 @@
 > A request that is not able to be proxied (such as a CER) MUST NOT contain
 > either Destination-Realm or Destination-Host AVPs.
     absent
+    partial
 
 
 ;; Whether a request was forwarded, and by whom, the request does not show:
@@ -169,6 +175,7 @@
 > answer.
     present-if request/Session-Id
     equals request/Session-Id
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -179,6 +186,7 @@
 > Any Proxy-Info AVPs in the request MUST be added to the answer message, in the
 > same order they were present in the request.
     present-if request/Proxy-Info
+    partial
 
 
 ;; Whether a request is an unsolicited agent-initiated one is the node's;
@@ -304,6 +312,7 @@
 > One or more instances of this AVP MUST be present if the answer message's 'E'
 > bit is set and the Result-Code AVP is set to DIAMETER_REDIRECT_INDICATION.
     present-if Result-Code = DIAMETER_REDIRECT_INDICATION
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -328,6 +337,7 @@
 > Result-Code AVP is set to DIAMETER_REDIRECT_INDICATION, and whose
 > Redirect-Host-Usage AVP set to a non-zero value.
     present-if Result-Code = DIAMETER_REDIRECT_INDICATION and Redirect-Host-Usage and not Redirect-Host-Usage = DONT_CACHE
+    partial
 
 
 ;; Which host set the Result-Code the answer does not show.
@@ -386,6 +396,7 @@
         DIAMETER_INVALID_AVP_VALUE, DIAMETER_CONTRADICTING_AVPS,
         DIAMETER_AVP_NOT_ALLOWED, DIAMETER_AVP_OCCURS_TOO_MANY_TIMES,
         DIAMETER_INVALID_AVP_LENGTH, DIAMETER_INVALID_AVP_BIT_COMBO
+    partial
 > DIAMETER_MISSING_AVP 5005
 >
 > The Failed-AVP AVP MUST contain an example of the missing AVP complete with
@@ -419,6 +430,7 @@
 > All Diameter answer messages defined in vendor-specific applications MUST
 > include either one Result-Code AVP or one Experimental-Result AVP.
     present-if not Experimental-Result
+    partial
 
 
 ;; The server's intent, which the answer does not show.
@@ -454,6 +466,7 @@
 > DiameterIdentity type (see Section 4.3.1). The remainder of the Session-Id is
 > delimited by a ";" character
     encoding session-id
+    partial
 > All messages pertaining to a specific session MUST include only one Session-Id
 > AVP, and the same value MUST be used throughout the life of a session.
     text-only
@@ -498,6 +511,7 @@
 > If the answer message contains an Authorization-Lifetime AVP with a positive
 > value, the Re-Auth-Request-Type AVP MUST be present in an answer message.
     present-if Authorization-Lifetime in 1..4294967294
+    partial
 
 
 ;; Two values compared.
@@ -617,6 +631,7 @@
 > The Acct-Multi-Session-Id AVP (AVP Code 50) is of type UTF8String, following
 > the format specified in Section 8.8.
     encoding session-id
+    partial
 
 
 ;; Earlier messages.
@@ -642,6 +657,7 @@
 > Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | |
 > | | | | |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -654,6 +670,7 @@
 > Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | |
 > | | | | | | | |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -924,6 +941,7 @@
 > Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | |
 > | | | | |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -936,6 +954,7 @@
 > Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | |
 > | | | | | | | |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1173,6 +1192,7 @@
 > Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | |
 > | | | | |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1185,6 +1205,7 @@
 > Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | |
 > | | | | | | | |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1329,6 +1350,7 @@
 >
 > Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1558,6 +1580,7 @@
 > Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | |
 > | | | | |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1570,6 +1593,7 @@
 > Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | |
 > | | | | | | | |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1703,6 +1727,7 @@
 >
 > Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1921,6 +1946,7 @@
 > Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | |
 > | | | | |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1933,6 +1959,7 @@
 > Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | |
 > | | | | | | | |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -2088,6 +2115,7 @@
 >
 > Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -2303,6 +2331,7 @@
 > Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | |
 > | | | | |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -2315,6 +2344,7 @@
 > Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | |
 > | | | | | | | |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -2448,6 +2478,7 @@
 >
 > Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -2784,6 +2815,7 @@
 >
 > Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -2944,6 +2976,7 @@
 > Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | |
 > | | | | |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -2956,6 +2989,7 @@
 > Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | |
 > | | | | | | | |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -3078,6 +3112,7 @@
 >
 > Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -3215,6 +3250,7 @@
 > Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | |
 > | | | | |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -3227,6 +3263,7 @@
 > Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | |
 > | | | | | | | |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -3371,6 +3408,7 @@
 >
 > Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -3542,6 +3580,7 @@
 > Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | |
 > | | | | |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -3554,6 +3593,7 @@
 > Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | |
 > | | | | | | | |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -3676,6 +3716,7 @@
 >
 > Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -3813,6 +3854,7 @@
 > Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | |
 > | | | | |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -3825,6 +3867,7 @@
 > Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | |
 > | | | | | | | |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -3958,6 +4001,7 @@
 >
 > Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -4118,6 +4162,7 @@
 > Acct-Interim- |0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Interval | | | | | | | |
 > | | | | |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -4130,6 +4175,7 @@
 > Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | |
 > | | | | | | | |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -4241,6 +4287,7 @@
 >
 > Inband-Security-Id |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |0 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints

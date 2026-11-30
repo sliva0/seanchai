@@ -180,6 +180,7 @@
 > required by the used EAP-method do not include any Mobile IPv6 bootstrapping
 > AVPs.
     absent-if Result-Code = DIAMETER_MULTI_ROUND_AUTH
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC5778.dadx#dea-mip6-feature-vector-not-multi-round)
@@ -193,6 +194,7 @@
 > required by the used EAP-method do not include any Mobile IPv6 bootstrapping
 > AVPs.
     absent-if Result-Code = DIAMETER_MULTI_ROUND_AUTH
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC5778.dadx#dea-mip6-agent-info-not-multi-round)
@@ -206,6 +208,7 @@
 > required by the used EAP-method do not include any Mobile IPv6 bootstrapping
 > AVPs.
     absent-if Result-Code = DIAMETER_MULTI_ROUND_AUTH
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC5778.dadx#dea-service-selection-not-multi-round)
@@ -219,6 +222,7 @@
 > required by the used EAP-method do not include any Mobile IPv6 bootstrapping
 > AVPs.
     absent-if Result-Code = DIAMETER_MULTI_ROUND_AUTH
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC5778.dadx#dea-qos-resources-not-multi-round)
@@ -232,6 +236,7 @@
 > required by the used EAP-method do not include any Mobile IPv6 bootstrapping
 > AVPs.
     absent-if Result-Code = DIAMETER_MULTI_ROUND_AUTH
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC5778.dadx#dea-chargeable-user-identity-not-multi-round)
@@ -245,6 +250,7 @@
 > required by the used EAP-method do not include any Mobile IPv6 bootstrapping
 > AVPs.
     absent-if Result-Code = DIAMETER_MULTI_ROUND_AUTH
+    partial
 
 
 ; Type: Message
@@ -386,6 +392,7 @@ MIP6-Auth-Mode             494    6.20      Enumerated    M      P     -       V
 > server returns a valid MIP-MN-HA-MSA AVP in the MIA message, this AVP MUST be
 > present inside the MIP-MN-HA-MSA AVP.
     absent-if request/MIP6-Auth-Mode = MIP6_AUTH_MN_AAA and not MIP-MN-HA-MSA/MIP-MN-HA-SPI
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC5778.dadx#mip-mobile-node-address-family)
@@ -478,6 +485,7 @@ MIP-Algorithm-Type ::= < Enumerated AVP header: 345 >
 > server returns a valid MIP-MN-HA-MSA AVP in the MIA message, this AVP MUST be
 > present inside the MIP-MN-HA-MSA AVP.
     absent-if request/MIP6-Auth-Mode = MIP6_AUTH_MN_AAA and not MIP-MN-HA-MSA/MIP-Algorithm-Type
+    partial
 
 
 ; Type: Enumerated AVP
@@ -614,6 +622,7 @@ DIAMETER_ERROR_MIP6_AUTH_MODE = 5041 ; 7.2
 >
 > MIP-MSA-Lifetime | 0 | 0 | 0 | 1 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC5778.dadx#der-mip-mn-ha-msa-table-absent)
@@ -640,6 +649,7 @@ DIAMETER_ERROR_MIP6_AUTH_MODE = 5041 ; 7.2
 >
 > MIP-Timestamp | 0 | 0 | 0-1 | 0-1 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC5778.dadx#der-mip6-auth-mode-table-absent)
@@ -731,6 +741,7 @@ DIAMETER_ERROR_MIP6_AUTH_MODE = 5041 ; 7.2
 >
 > MIP-MSA-Lifetime | 0 | 0 | 0 | 1 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC5778.dadx#dea-mip-mn-ha-msa-table-absent)
@@ -757,6 +768,7 @@ DIAMETER_ERROR_MIP6_AUTH_MODE = 5041 ; 7.2
 >
 > MIP-Timestamp | 0 | 0 | 0-1 | 0-1 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC5778.dadx#dea-qos-capability-table-absent)
@@ -796,6 +808,7 @@ DIAMETER_ERROR_MIP6_AUTH_MODE = 5041 ; 7.2
 >
 > MIP-MSA-Lifetime | 0 | 0 | 0 | 1 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC5778.dadx#mir-mip-mn-ha-msa-table-absent)

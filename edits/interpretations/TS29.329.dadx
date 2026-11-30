@@ -193,6 +193,7 @@
 > The exact content and format of this AVP is described in 3GPP TS 29.328 [1]
 > Annex C as Sh-Data.
     encoding element TS29.328 C "Sh-Data"
+    partial
 
 
 ;; A Wildcarded PSI and a Wildcarded IMPU are both text a single message

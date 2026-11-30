@@ -167,6 +167,7 @@
 > the Sponsored-Connectivity-Data AVP.
     present-if Specific-Action = USAGE_REPORT
     absent-if Specific-Action = USAGE_REPORT and not Sponsored-Connectivity-Data/Used-Service-Unit
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.214.dadx#rar-access-network-info-report)
@@ -191,6 +192,7 @@
 > "ACCESS_NETWORK_INFO_REPORT" within the Specific-Action AVP and shall include
 > the required access network information within the Required-Access-Info AVP.
     present-if Specific-Action = ACCESS_NETWORK_INFO_REPORT
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.214.dadx#aar-restoration-auth-session-state)
@@ -220,6 +222,7 @@
 > IP-Domain-ID is not available, the P-CSCF shall include the IMSI in the
 > Subscription-Id AVP and the APN in the Called-Station-Id AVP.
     present-if Rx-Request-Type = PCSCF_RESTORATION and not Framed-IP-Address and not Framed-IPv6-Prefix
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.214.dadx#aar-restoration-called-station-id)
@@ -236,6 +239,7 @@
 > IP-Domain-ID is not available, the P-CSCF shall include the IMSI in the
 > Subscription-Id AVP and the APN in the Called-Station-Id AVP.
     present-if Rx-Request-Type = PCSCF_RESTORATION and not Framed-IP-Address and not Framed-IPv6-Prefix
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.214.dadx#aaa-restoration-auth-session-state)
@@ -249,6 +253,7 @@
 > NO_STATE_MAINTAINED (1).
     present-if request/Rx-Request-Type = PCSCF_RESTORATION and Result-Code = DIAMETER_SUCCESS
     values 1 if request/Rx-Request-Type = PCSCF_RESTORATION and Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.214.dadx#aar-restoration-imsi)
@@ -265,6 +270,7 @@
 > IP-Domain-ID is not available, the P-CSCF shall include the IMSI in the
 > Subscription-Id AVP and the APN in the Called-Station-Id AVP.
     present-if Rx-Request-Type = PCSCF_RESTORATION and not Framed-IPv6-Prefix and not Subscription-Id/Subscription-Id-Type = END_USER_IMSI
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.214.dadx#rar-flows-content-versions)
@@ -388,6 +394,7 @@
 > AuthorizationForMpsSignalling feature is supported, the AF shall provide the
 > MPS-Action AVP set to value AUTHORIZE_AND_ENABLE_MPS_FOR_AF_SIGNALLING (3).
     present-if MPS-Action = AUTHORIZE_AND_ENABLE_MPS_FOR_AF_SIGNALLING
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.214.dadx#aar-mps-signalling-media-component)
@@ -405,6 +412,7 @@
 > AuthorizationForMpsSignalling feature is supported, the AF shall provide the
 > MPS-Action AVP set to value AUTHORIZE_AND_ENABLE_MPS_FOR_AF_SIGNALLING (3).
     present-if MPS-Action = AUTHORIZE_AND_ENABLE_MPS_FOR_AF_SIGNALLING
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.214.dadx#aar-mps-signalling-framed-ip-address)
@@ -422,6 +430,7 @@
 > AuthorizationForMpsSignalling feature is supported, the AF shall provide the
 > MPS-Action AVP set to value AUTHORIZE_AND_ENABLE_MPS_FOR_AF_SIGNALLING (3).
     present-if MPS-Action = AUTHORIZE_AND_ENABLE_MPS_FOR_AF_SIGNALLING and not Framed-IPv6-Prefix
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.214.dadx#aar-mps-signalling-flow)
@@ -435,6 +444,7 @@
 > "0", and including a Media-Sub-Component AVP that contains the
 > Flow-Description AVP set to the AF signalling IP flow.
     requires not MPS-Action = AUTHORIZE_AND_ENABLE_MPS_FOR_AF_SIGNALLING or Media-Component-Description/Media-Component-Number = 0 and Media-Component-Description/Media-Sub-Component/Flow-Description
+    partial
 
 
 ; Type: Application Scope
@@ -1036,6 +1046,7 @@ Specific-Action ::= < Enumerated AVP header: 513 10415 >
 > AA-Request and shall then be applicable for the entire lifetime of the Rx
 > session.
     values 12, 21 if Rx-Request-Type = UPDATE_REQUEST
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.214.dadx#rar-charging-correlation)
@@ -1050,6 +1061,7 @@ Specific-Action ::= < Enumerated AVP header: 513 10415 >
 > The Access-Network-Charging-Identifier AVP shall be included within the
 > request.
     present-if Specific-Action = CHARGING_CORRELATION_EXCHANGE
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.214.dadx#rar-flows)
@@ -1065,6 +1077,7 @@ Specific-Action ::= < Enumerated AVP header: 513 10415 >
 > The SDFs that are deactivated as a consequence of this loss of bearer shall be
 > provided within the Flows AVP.
     present-if Specific-Action = INDICATION_OF_LOSS_OF_BEARER
+    partial
 > Within a RAR, this value shall be used when the server reports a recovery of a
 > bearer (in the case of 3GPP-GPRS or 3GPP-EPS when PGW interoperates with a
 > Gn/Gp SGSN, PDP context bandwidth modification from 0 kbit to another value
@@ -1073,6 +1086,7 @@ Specific-Action ::= < Enumerated AVP header: 513 10415 >
 > The SDFs that are re-activated as a consequence of the recovery of bearer
 > shall be provided within the Flows AVP.
     present-if Specific-Action = INDICATION_OF_RECOVERY_OF_BEARER
+    partial
 > Within a RAR, this value shall be used when the server reports the release of
 > a bearer (e.g. PDP context removal for 3GPP-GPRS or bearer/PDP context removal
 > for 3GPP-EPS) to the AF.
@@ -1080,6 +1094,7 @@ Specific-Action ::= < Enumerated AVP header: 513 10415 >
 > The SDFs that are deactivated as a consequence of this release of bearer shall
 > be provided within the Flows AVP.
     present-if Specific-Action = INDICATION_OF_RELEASE_OF_BEARER
+    partial
 > Within a RAR, this value shall be used when the PCRF reports to the AF that
 > SDFs have run out of credit, and that the termination action indicated by the
 > corresponding Final-Unit-Action AVP applies (3GPP TS 32.240 [23] and 3GPP TS
@@ -1088,6 +1103,7 @@ Specific-Action ::= < Enumerated AVP header: 513 10415 >
 > The SDFs that are impacted as a consequence of the out of credit condition
 > shall be provided within the Flows AVP.
     present-if Specific-Action = INDICATION_OF_OUT_OF_CREDIT
+    partial
 > Within a RAR, this value shall be used by the PCRF to indicate that the
 > resources requested for particular service information have been successfully
 > allocated.
@@ -1097,6 +1113,7 @@ Specific-Action ::= < Enumerated AVP header: 513 10415 >
 > Content-Version AVP as included when the corresponding media component was
 > provisioned.
     present-if Specific-Action = INDICATION_OF_SUCCESSFUL_RESOURCES_ALLOCATION
+    partial
 > Within a RAR, this value shall be used by the PCRF to indicate that the
 > resources requested for a particular service information cannot be
 > successfully allocated.
@@ -1104,6 +1121,7 @@ Specific-Action ::= < Enumerated AVP header: 513 10415 >
 > The SDFs corresponding to the resources that could not be allocated shall be
 > provided within the Flows AVP.
     present-if Specific-Action = INDICATION_OF_FAILED_RESOURCES_ALLOCATION
+    partial
 > Within a RAR, this value shall be used to report to the AF the SDFs for which
 > credit has been reallocated after the former out of credit indication (3GPP TS
 > 32.240 [23] and 3GPP TS 32.299 [24]).
@@ -1111,6 +1129,7 @@ Specific-Action ::= < Enumerated AVP header: 513 10415 >
 > The SDFs that are impacted as a consequence of the reallocation of credit
 > condition shall be provided within the Flows AVP.
     present-if Specific-Action = INDICATION_OF_REALLOCATION_OF_CREDIT
+    partial
 > If an IP-CAN type or RAT type change is due to IP flow mobility and a subset
 > of the flows within the AF session is affected, the affected service data
 > flows shall be provided in the same request.
@@ -1128,6 +1147,7 @@ Specific-Action ::= < Enumerated AVP header: 513 10415 >
 > ,AN-Trusted AVP (if applicable) and AN-GW-Address AVP (if applicable) shall be
 > provided in the same request with the new/valid value(s).
     present-if Specific-Action = IP-CAN_CHANGE and not MA-Information/IP-CAN-Type
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.214.dadx#rar-ip-can-change-rat-type)
@@ -1181,6 +1201,7 @@ Specific-Action ::= < Enumerated AVP header: 513 10415 >
 > 3GPP-SGSN-MCC-MNC AVP shall be provided in the same RAR command with the new
 > value and, if available, the NID AVP.
     present-if Specific-Action = PLMN_CHANGE
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.214.dadx#max-requested-bandwidth-dl-extended)
@@ -1301,6 +1322,7 @@ Media-Component-Description ::= < AVP header: 517 10415 > ;; corrected: (TS29.21
 > Extended-Max-Requested-BW-UL AVP and/or the Extended-Max-Requested-BW-DL AVP
 > (see clause 4.4.10) indicating the maximum acceptable bandwidth.
     members only Media-Component-Number Max-Requested-Bandwidth-UL Max-Requested-Bandwidth-DL Extended-Max-Requested-BW-UL Extended-Max-Requested-BW-DL
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.214.dadx#media-component-number-af-signalling)
@@ -1671,6 +1693,7 @@ MA-Information ::= < AVP header: 570 10415 > ;; corrected: (TS29.214.py#vendor-i
 > Identifier (NID) consisting on 44 bits (11 hexadecimal digits), as specified
 > in 3GPP TS 23.003 [38], clause 12.7.
     encoding element TS23.003 12.7.1 "NID"
+    partial
 
 
 ; Type: Grouped AVP
@@ -1692,6 +1715,7 @@ MA-Information ::= < AVP header: 570 10415 > ;; corrected: (TS29.214.py#vendor-i
 > The AVP shall be coded as per the 5GMM Cause in clause 9.11.3.2 of 3GPP TS
 > 24.501 [70].
     encoding element TS24.501 9.11.3.2 "5GMM cause"
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.214.dadx#5gsm-cause-coding)
@@ -1702,6 +1726,7 @@ MA-Information ::= < AVP header: 570 10415 > ;; corrected: (TS29.214.py#vendor-i
 > The AVP shall be coded as per the 5GSM Cause in clause 9.11.4.2 of 3GPP TS
 > 24.501 [70].
     encoding element TS24.501 9.11.4.2 "5GSM cause"
+    partial
 
 
 ; Type: Grouped AVP
@@ -1788,6 +1813,7 @@ Wireline-User-Location-Info ::= < AVP header: 578 10415 > ;; corrected: (TS29.21
 > specified in BBF WT-470 [74].
     encoding base64
     length *..200 octets
+    partial
 
 
 ; Type: Enumerated AVP
@@ -1839,6 +1865,7 @@ MPS-Action ::= < Enumerated AVP header: 582 10415 >
 > Only CC-Total-Octets, one of the CC-Input-Octets and CC-Output-Octets, or
 > CC-Time AVPs are reused.
     members only CC-Total-Octets CC-Input-Octets CC-Output-Octets CC-Time
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.214.dadx#sponsored-connectivity-used-service-unit-members)
@@ -1851,6 +1878,7 @@ MPS-Action ::= < Enumerated AVP header: 582 10415 >
 > Only CC-Total-Octets, one of the CC-Input-Octets and CC-Output-Octets, or
 > CC-Time AVPs are reused.
     members only CC-Total-Octets CC-Input-Octets CC-Output-Octets CC-Time
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.214.dadx#tos-traffic-class-mask)
@@ -1977,6 +2005,7 @@ AuthorizationForMpsSignalling = 16 ; O
 > include the Supported-Features AVP(s) in the AAA command, with the ‘M’ bit
 > cleared, indicating only the features that both the PCRF and AF support.
     present-if request/Rx-Request-Type = INITIAL_REQUEST and request/Supported-Features and Result-Code = DIAMETER_SUCCESS or request/Rx-Request-Type = PCSCF_RESTORATION and request/Supported-Features and Result-Code = DIAMETER_SUCCESS
+    partial
 > The following exceptions apply to the initial and stateless AAR/AAA command
 > pair:
 >

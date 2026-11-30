@@ -26,6 +26,7 @@
 > direction, expected number of UEs within the Number-Of-UEs AVP and desired
 > time window within the Time-Window AVP.
     present-if Transfer-Request-Type = 0
+    partial
 
 
 ;; The volume is the downlink's, the uplink's or both, or the total's: at
@@ -46,6 +47,7 @@
 > direction, expected number of UEs within the Number-Of-UEs AVP and desired
 > time window within the Time-Window AVP.
     present-if Transfer-Request-Type = 0 and not CC-Output-Octets and not CC-Input-Octets
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -64,6 +66,7 @@
 > direction, expected number of UEs within the Number-Of-UEs AVP and desired
 > time window within the Time-Window AVP.
     present-if Transfer-Request-Type = 0
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -82,6 +85,7 @@
 > direction, expected number of UEs within the Number-Of-UEs AVP and desired
 > time window within the Time-Window AVP.
     present-if Transfer-Request-Type = 0
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -99,6 +103,7 @@
 > policies within Transfer-Policy AVP (s) and a reference ID within Reference-Id
 > AVP.
     present-if request/Transfer-Request-Type = 0 and Result-Code = DIAMETER_SUCCESS
+    partial
 > The Transfer-Policy AVP(s) shall include the Transfer-Policy-Id AVP, the
 > Time-Window AVP, the Rating-Group AVP, and may also include an
 > Max-Requested-Bandwidth-DL AVP and/or an Max-Requested-Bandwidth-UL AVP.
@@ -121,6 +126,7 @@
 > policies within Transfer-Policy AVP (s) and a reference ID within Reference-Id
 > AVP.
     present-if request/Transfer-Request-Type = 0 and Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ;; How many Transfer-Policy AVPs the BTA holds no kind counts.
@@ -151,6 +157,7 @@
 > identity of the selected transfer policy within the Transfer-Policy-Id AVP and
 > the destination PCRF Id within the Destination-Host AVP.
     present-if Transfer-Request-Type = 1
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -169,6 +176,7 @@
 > identity of the selected transfer policy within the Transfer-Policy-Id AVP and
 > the destination PCRF Id within the Destination-Host AVP.
     present-if Transfer-Request-Type = 1
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -187,6 +195,7 @@
 > identity of the selected transfer policy within the Transfer-Policy-Id AVP and
 > the destination PCRF Id within the Destination-Host AVP.
     present-if Transfer-Request-Type = 1
+    partial
 
 
 ;; Clause 5.2: Nt's session is one exchange, in both commands; that no
@@ -228,6 +237,7 @@
 > contains the network area information which is coded as specified in 3GPP TS
 > 29.274 [6] in Presence Reporting Area Action IE, starting from octet 9.
     encoding element TS29.274 8.108 "Presence Reporting Area Action"
+    partial
 
 
 ;; Whether another PLMN's PCRF assigned the same identifier no message
@@ -398,6 +408,7 @@
 > with an Event-Configuration-Answer (ECA) command including the
 > Event-Configuration-Status AVP.
     present-if Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ;; Whether the PCRF holds an IP-CAN session whose PCEF or BBERF supports

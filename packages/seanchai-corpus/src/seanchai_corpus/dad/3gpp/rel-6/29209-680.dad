@@ -112,6 +112,7 @@
 > Media-Component-Description AVP(s).
     present-if Result-Code in DIAMETER_SUCCESS,
         DIAMETER_LIMITED_SUCCESS and request/Specific-Action = SERVICE_INFORMATION_REQUEST
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.209.dadx#sdp-flow-description-source-port)

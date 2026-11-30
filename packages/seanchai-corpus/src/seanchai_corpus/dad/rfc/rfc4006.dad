@@ -100,6 +100,7 @@
 > A CCA message with this error MUST contain one or more Failed-AVP AVPs
 > containing the missing and/or unsupported AVPs that caused the failure.
     present-if Result-Code = DIAMETER_RATING_FAILED
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4006.dadx#ccr-session-id-the-sessions)
@@ -279,6 +280,7 @@
 > credit-control client in the Cost-Information AVP in the Credit-Control-Answer
 > message.
     present-if request/Requested-Action = PRICE_ENQUIRY and Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4006.dadx#ccr-check-balance-event-request)
@@ -314,6 +316,7 @@
 > credit-control client in the Check-Balance-Result AVP in the
 > Credit-Control-Answer message.
     present-if request/Requested-Action = CHECK_BALANCE and Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4006.dadx#ccr-direct-debiting-event-request)
@@ -610,6 +613,7 @@ Multiple-Services-Credit-Control ::= < AVP header: 456 >
 > used units before, and after tariff time change the Used-Service-Unit AVP MUST
 > be used.
     absent-if Multiple-Services-Credit-Control/Tariff-Change-Usage
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4006.dadx#cca-tariff-change-two-quotas)
@@ -716,6 +720,7 @@ Tariff-Change-Usage ::= < Enumerated AVP header: 452 >
 ; Page: 68
 > This value is to be used only in the Used-Service-Unit AVP.
     exclude 2
+    partial
 
 
 ; Type: Grouped AVP
@@ -896,6 +901,7 @@ Service-Parameter-Info ::= < AVP header: 440 >
 > Failed-AVP AVPs containing the Service-Parameter-Info AVPs that caused the
 > failure.
     present-if Result-Code = DIAMETER_RATING_FAILED
+    partial
 
 
 ; Type: Grouped AVP
@@ -996,6 +1002,7 @@ DIAMETER_RATING_FAILED                 = 5031 ; 9.2
 > that could not be processed successfully or an example of the missing AVP
 > complete with the Vendor-Id if applicable.
     present-if Result-Code = DIAMETER_RATING_FAILED
+    partial
 > The value field of the missing AVP should be of correct minimum length and
 > contain zeros.
     text-only

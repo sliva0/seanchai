@@ -40,6 +40,7 @@
 > A CCA message with this error MUST contain one or more Failed-AVP AVPs
 > containing the missing and/or unsupported AVPs that caused the failure.
     present-if Result-Code = DIAMETER_RATING_FAILED
+    partial
 
 
 ;; The session spans messages.
@@ -248,6 +249,7 @@
 > credit-control client in the Cost-Information AVP in the Credit-Control-Answer
 > message.
     present-if request/Requested-Action = PRICE_ENQUIRY and Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -286,6 +288,7 @@
 > credit-control client in the Check-Balance-Result AVP in the
 > Credit-Control-Answer message.
     present-if request/Requested-Action = CHECK_BALANCE and Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -505,6 +508,7 @@
 > process reports to the credit-control client in blocks of n octets, and one
 > block straddled the tariff change).
     exclude 2
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -617,6 +621,7 @@
 > Failed-AVP AVPs containing the Service-Parameter-Info AVPs that caused the
 > failure.
     present-if Result-Code = DIAMETER_RATING_FAILED
+    partial
 
 
 ;; A text's form chosen by a sibling's value, which no kind reads.
@@ -684,6 +689,7 @@
 ; Section: 8.52
 > Exactly one AVP MUST be included inside the User-Equipment-Info-Extension AVP.
     excludes User-Equipment-Info-MAC or User-Equipment-Info-EUI64 or User-Equipment-Info-ModifiedEUI64 or User-Equipment-Info-IMEI
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -693,6 +699,7 @@
 ; Section: 8.52
 > Exactly one AVP MUST be included inside the User-Equipment-Info-Extension AVP.
     excludes User-Equipment-Info-EUI64 or User-Equipment-Info-ModifiedEUI64 or User-Equipment-Info-IMEI
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -702,6 +709,7 @@
 ; Section: 8.52
 > Exactly one AVP MUST be included inside the User-Equipment-Info-Extension AVP.
     excludes User-Equipment-Info-ModifiedEUI64 or User-Equipment-Info-IMEI
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -711,6 +719,7 @@
 ; Section: 8.52
 > Exactly one AVP MUST be included inside the User-Equipment-Info-Extension AVP.
     excludes User-Equipment-Info-IMEI
+    partial
 
 
 ;; TS 23.003's 16 decimal digits, which neither document says how an
@@ -723,6 +732,7 @@
 > Identifier and Software Version in the IMEISV format according to 3GPP TS
 > 23.003 [TGPPIMEI].
     encoding element TS23.003 6.2.2 "IMEISV"
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -763,6 +773,7 @@
 > The User-Equipment-Info-IMEI AVP contains the International Mobile Equipment
 > Identifier in the IMEI format according to 3GPP TS 23.003 [TGPPIMEI].
     encoding element TS23.003 6.2.1 "IMEI"
+    partial
 
 
 ;; That an identifier is present the body's [ AVP ] may meet with a type
@@ -784,6 +795,7 @@
     text-only
 > Exactly one sub-AVP MUST be included inside the Subscription-Id-Extension AVP.
     members at-most-one Subscription-Id-E164 Subscription-Id-IMSI Subscription-Id-SIP-URI Subscription-Id-NAI Subscription-Id-Private
+    partial
 
 
 ;; Texts other documents define, which no codec or element reads.
@@ -841,6 +853,7 @@
 ; Section: 8.64
 > Exactly one AVP MUST be included inside the Redirect-Server-Extension AVP.
     members at-most-one Redirect-Address-IPAddress Redirect-Address-URL Redirect-Address-SIP-URI
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -916,6 +929,7 @@
 > or AVPs that could not be processed successfully or (2) an example of the
 > missing AVP, complete with the Vendor-Id if applicable.
     present-if Result-Code = DIAMETER_RATING_FAILED
+    partial
 > The value field of the missing AVP should be of correct minimum length and
 > contain zeros.
     text-only

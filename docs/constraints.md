@@ -41,7 +41,17 @@ from the printed facts, so a consumer can weigh it:
 - A reading whose quote states more than its rules check ends in `partial`,
   after those rules: the rest of the quote is the reader's, as a `text-only`
   quote is. It checks nothing; the dictionary's and the export's readings
-  carry it as `partial`, and the plugin and the vectors ignore it.
+  carry it as `partial`, and the plugin and the vectors ignore it. A
+  reading is marked where its quote asks what no reading anywhere checks
+  and the command's or grouped AVP's body does not enforce: a value or
+  presence turning on the node, an earlier message, a feature or the
+  subscriber; a rule held under narrower or wider conditions than the
+  quote's, a success's answer alone among them, even where a note says
+  why; a sentence on several commands or AVPs that some of them hold with
+  no block; an `encoding element` whose entry checks less of the layout
+  the quote points to ([Elements](#elements)). Not where a `text-only`
+  reading records the rest, nor for what no message could be seen to
+  break, nor for a quote saying what an AVP carries or means.
 
 Trust a rule as far as you trust its quote. Where the quote says "should", or
 is a NOTE, the rule is the reader's; read the quote before rejecting traffic
@@ -810,6 +820,7 @@ result codes.
 | `absent` | 37: Authorization-Lifetime and Session-Timeout in 18 commands, MIP6-Home-Link-Prefix in S6a's MIP6-Agent-Info |
 | reading the request | 8: the IDA's EPS-User-State and EPS-Location-Information where the IDR's IDR-Flags asks for them, its Monitoring-Event-Config-Status beside the IDR's Monitoring-Event-Configuration, no success for an IDR asking the current location alone, the ULA's and UVA's subscription data unless the request skips it, and an AIA's no vectors and no success where both of the AIR's requested-info AVPs hold Re-Synchronization-Info |
 | `text-only` | 83 |
+| `partial` | 34 |
 
 The text-only rules are mostly conditions on the node, the interface, an
 earlier message or a feature (an information element's "shall be present if
@@ -901,6 +912,7 @@ sentence read and holds all 18 blocks.
 | `bits` | 1: `only` (UDR-Flags) |
 | `members` | 1: `at-least-one` (User-Identity) |
 | `text-only` | 3 |
+| `partial` | 1 |
 
 The text-only rules are the two notes making a second Data-Reference in PUR,
 and any in PUA, depend on both nodes supporting Update-Eff-Enhance, and
@@ -975,6 +987,7 @@ is `text-only` there, on the AVP at its table's clause.
 | `excludes` | 9: Wildcarded-Public-Identity and Wildcarded-IMPU not together in each request, UDR-Flags' two bits only where CS or PS location information is asked, a Wildcarded-IMPU beside no PSIActivation in the UDR, PUR and SNR |
 | `default` | 2: Identity-Set ALL_IDENTITIES in the UDR and SNR |
 | `text-only` | 32 |
+| `partial` | 12 |
 
 On TS 29.329's commands:
 
@@ -1200,6 +1213,7 @@ from the value.
 | `members` | 18: `only` 7 (Trace-Info in an answer), `at-least-one` 11 (Trace-Info, Access-Network-Info's SSID, IMEI in STa's and SWd's Terminal-Information, the requested connectivity's Connectivity-Flags and PDN-Type, a PGW identity's address or host name) |
 | `unique` | 1: WLAN-Identifier in TWAN-Access-Info, octet for octet |
 | `text-only` | 120 |
+| `partial` | 88 |
 
 Clause 5.2.3.24's Location-Information, Location-Data and Operator-Name
 are RFC 5580's, its entries of the element registry wherever the document
@@ -1332,6 +1346,7 @@ clause 4.5.5.0).
 | `bits` | 2: `set` and `clear`, an ADC rule's ToS-Traffic-Class mask 11111100 |
 | `members` | 12: `at-least-one` 10 (TDF-Information's realm and host or address, Conditional-APN-Aggregate-Max-Bitrate's bandwidths and conditions, the Flow-Description and Flow-Direction of Application-Detection-Information's Flow-Information, Tunnel-Information's length or filter, CS-Service-Resource-Report's operation, identifier and cause), `only` 2 (an ADC rule's QoS-Information, its maximum bandwidths, and Sd's Application-Detection-Information's Flow-Information) |
 | `text-only` | 95 |
+| `partial` | 56 |
 
 Most checked rules are clause 5.3.7's: an event trigger a CCR reports, of
 any of its Event-Trigger AVPs, with the AVP the value's description says it
@@ -1480,6 +1495,7 @@ or a modifying request must carry is `text-only`.
 | `bits` | 3: `at-most-one` (Pre-emption-Control-Info), `set` and `clear`, ToS-Traffic-Class's mask 11111100 |
 | `members` | 4: `only` 3 (Acceptable-Service-Info's Media-Component-Description, Sponsored-Connectivity-Data's Granted- and Used-Service-Unit), `at-least-one` (Wireline-User-Location-Info) |
 | `text-only` | 44, 2 of them the Supported-Features Vendor-Id |
+| `partial` | 30 |
 
 Most checked rules are clause 5.3.13's: a value a RAR reports, of any of its
 Specific-Action AVPs, with the AVP its description says it carries (the
@@ -1595,6 +1611,7 @@ contradicts. Rf's commands print once under 3 and Ro's once under 4.
 | `default` | 14 |
 | `members` | 5: `at-least-one` 4, Address-Domain, Basic-Service-Code, Offline-Charging's Multiple-Services-Credit-Control's Rating-Group, 3GPP-OC-Specific-Reduction's rating group or request type, and `only` under a condition, RFC 4006's Final-Unit-Indication's Final-Unit-Action with TERMINATE (clause 6.5.3) |
 | `text-only` | 45, one of them the Supported-Features Vendor-Id |
+| `partial` | 26 |
 
 Most checked rules are defaults ("If this AVP is not present, this means
 ...") and clause 7.2.175's Reporting-Reason: never at command level, sent
@@ -1748,6 +1765,7 @@ S6c's application (clause 6.3.2.2), so the tables of clauses 5.2.2.1 and
 | `members` | 2: `at-least-one`, Serving-Node's and Additional-Serving-Node's numbers |
 | `present` | 2: the TFR's SM-Delivery-Timer and SM-Delivery-Start-Time, which "should be included" |
 | `text-only` | 61, 10 of them Vendor-Specific-Application-Id's in each command and 10 the Supported-Features Vendor-Id |
+| `partial` | 14 |
 
 Clause 4.5's "shall include ... the Auth-Session-State AVP set to the value
 NO_STATE_MAINTAINED (1)" and "Neither the Authorization-Lifetime AVP nor the
@@ -1896,6 +1914,7 @@ holds of both, as an establishment's AVPs, which the SCEF never requests.
 | `values` | 2: a reachability report's Reachability-Information REACHABLE_FOR_DATA, the TDA's Result-Code DIAMETER_SUCCESS beside the Acknowledged Delivery bit |
 | `bits` | 2, each `only`: CMR-Flags, TDA-Flags |
 | `text-only` | 41, 10 of them Vendor-Specific-Application-Id's in each command and 10 the Supported-Features Vendor-Id |
+| `partial` | 11 |
 
 Clause 6.1.4's session handling and clause 6.2.2's Vendor-Specific-
 Application-Id are read in each of the ten commands as TS 29.338's clauses
@@ -2015,6 +2034,7 @@ UE's identity.
 | `bits` | 16: `only` 12, a flags AVP's NOTE that undefined bits are cleared, Supported-Monitoring-Events' in Release 19 alone; `at-most-one` 4 (Reachability-Type, IMEI-Change, Battery-Indicator's bit 0 against bits 1 and 2) |
 | `members` | 13, each `at-least-one`: User-Identifier not empty, Serving-Node's and Additional-Serving-Node's numbers, the reference IDs of Monitoring-Event-Configuration, AESE-Communication-Pattern and Updated-Network-Configuration, the SCEF's NIDD-Authorization-Request's APN, each Group-User-Identifier's IMSI and MSISDN or External-Identifier, AdditionalIdentifiers, Exclude-Identifiers, Include-Identifiers, Enhanced-Coverage-Restriction's lists |
 | `text-only` | 49, 8 of them Vendor-Specific-Application-Id's in each command and 8 the Supported-Features Vendor-Id |
+| `partial` | 31 |
 
 Clauses 6.1.4 and 8.1.4's session handling and clauses 6.2.2 and 8.2.2's
 Vendor-Specific-Application-Id are read in each of the eight commands as TS
@@ -2170,6 +2190,7 @@ prints do.
 | `bits` | 2, each `only`: MBMS-Flags, Diagnostic-Info |
 | `members` | 1: `only` under a condition, a session start's QoS-Information, its four members applicable to the MBMS bearer service, in SGmb's RAR with MBMS-StartStop-Indication START (clause 20.4.1) |
 | `text-only` | 29, 2 of them SGmb's Supported-Features Vendor-Id |
+| `partial` | 25 |
 
 The sub-attributes' blocks with no scope hold wherever a document reads
 the AVP, TS 29.212's, 29.214's and 32.299's among them, but where a
@@ -2305,6 +2326,7 @@ the values of, says, 0 or 1.
 | `unique` | 1: Transfer-Policy-Id within Transfer-Policy |
 | `present` | 2: the ECR's Event-Configuration and the ERR's Event-Reports, which their bodies print optional |
 | `text-only` | 25, 4 of them Vendor-Specific-Application-Id's in each of Nta's commands, 4 the Supported-Features Vendor-Id and 3 Load's M bit |
+| `partial` | 11 |
 
 A transfer policy request's BTR carries the ASP's identity, a volume, the
 number of UEs and the time window, the volume the downlink's, the uplink's
@@ -2397,6 +2419,7 @@ LCS-Capabilities-Sets.
 | `bits` | 1, `only`: RIA-Flags |
 | `members` | 2, each `at-least-one`: the RIA's Serving-Node's and Additional-Serving-Node's node name or number |
 | `text-only` | 9, 2 of them Vendor-Specific-Application-Id's in both commands |
+| `partial` | 8 |
 
 Clause 6.1.4's session handling and clause 6.2.2's Vendor-Specific-
 Application-Id are read in both commands as TS 29.338's clauses 4.5 and
@@ -2509,6 +2532,7 @@ SWx's Confidentiality-Key, TS 29.234's Wx and Zh keep no length.
 | `bits` | 4, each `only`: UAR-Flags, LIA-Flags, SAR-Flags, RTR-Flags |
 | `members` | 1: `at-least-one`, Failed-PCSCF's FQDN or address |
 | `text-only` | 43 |
+| `partial` | 21 |
 
 Clause 5.3's session handling is read in each of the twelve commands as TS
 29.338's clause 4.5 is, the two AVPs RFC 6733 defines admitted through each
@@ -2661,7 +2685,7 @@ one clause in one block (an SAA's User-Name apart from the SAR's).
 | rows read | the C rows stating a condition, the M and O rows stating one (each answer's Result, the RTR's Destination-Host, which TS 29.229 clause 6.1.9's ABNF does not print, the SAR's Failed-PCSCF, the SAA's Associated-Identities and Priviledged-Sender-Indication, the Authentication Scheme of the MAR's and MAA's SIP-Auth-Data-Item, table 6.3.7's Digest-Algorithm, Digest-QoP and notes) |
 | procedure clauses (6.1.1.1, 6.1.2.1, 6.1.3.1, 6.1.4.1, 6.2.2.1, 6.3.1), clause 6.6, clause 7.7 | what an answer holds beside its result, the identities a SAR and SAA hold, the profile's download and schema |
 | blocks | 76: 35 on a TS 29.229 command, 41 with no scope |
-| readings | 113: 54 rules, 59 `text-only` (13 of them in a command's block) |
+| readings | 113: 54 rules, 31 of them `partial`, 59 `text-only` (13 of them in a command's block) |
 
 On TS 29.229's commands:
 
@@ -2837,6 +2861,7 @@ which no application's own print of a command shares
 | `absent` | 337: Destination-Host and Destination-Realm in every answer (sections 6.5, 6.6) and in CER, DPR and DWR, which cannot be proxied (6.1), and table 10.1's other "0" cells, Inband-Security-Id's among them in the ten commands after CER and CEA |
 | reading the request | 4: the answers' Session-Id and Proxy-Info, ACA's Session-Id |
 | `text-only` | 30 |
+| `partial` | 47 |
 
 The header's fields and flags (sections 3 and 7.2: the version, the R, P, E
 and T bits, a protocol error's E bit, the P bit an answer shares with its
@@ -2948,6 +2973,7 @@ CCR or CCA binds RFC 4006's print alone, and one in every answer
 | `absent` | 26: table 10.1's "0" cells |
 | reading the request | 3 rules, in the CCA |
 | `text-only` | 31 |
+| `partial` | 7 |
 
 Section 6's one-time events are told apart by their Requested-Action: a
 PRICE_ENQUIRY, CHECK_BALANCE, DIRECT_DEBITING or REFUND_ACCOUNT CCR is an
@@ -3052,6 +3078,7 @@ names `; Versions:`.
 | `absent` | 29: table 10.1's "0" cells |
 | reading the request | 3 rules, in the CCA |
 | `text-only` | 41 |
+| `partial` | 14 |
 
 The rules RFC 4006 states the document states again, but for the CCR's
 Tariff-Change-Usage: where RFC 4006 keeps it out of a request's
@@ -3139,6 +3166,7 @@ has one edition, so no block names `; Versions:`.
 | `present-if` | 2: a peer report's SourceID, within an OC-OLR whose OC-Report-Type is PEER_REPORT (RFC 8581 sections 6.2.4, 7.2) |
 | `members` | 3: a Load's SourceID, Load-Type and Load-Value, which an endpoint's report and an agent's carry alike (RFC 8583 section 6.1.1, section 6.1.2's same sentences of an agent's recorded `text-only` beside them) |
 | `text-only` | 46: RFC 7683's 23, RFC 8581's 11, RFC 8583's 7, RFC 7944's 5 |
+| `partial` | 4: RFC 8581's 2, RFC 8583's 2 |
 
 A receiver reads an OC-Validity-Duration above the maximum as the default
 and ignores an OC-Reduction-Percentage above 100 (RFC 7683 sections 7.5,
@@ -3223,7 +3251,7 @@ RFC has one edition, so no block names `; Versions:`.
 |---|---|
 | sections read | 4 to 8 |
 | blocks | 4: 3 within OC-OLR, 1 on an AVP wherever read |
-| readings | 4: 2 rules, 2 `text-only` |
+| readings | 4: 2 rules, 1 of them `partial`, 2 `text-only` |
 
 An OC-OLR holding an OC-Maximum-Rate is a rate report, the AVP the rate
 algorithm's alone (section 7.2.1), so that section 6.5's "the
@@ -3285,6 +3313,7 @@ so no block names `; Versions:`.
 | `absent` | 28: RFC 5778 table 8.1's "0" cells |
 | reading the request | 3: the MIA's MIP-MN-HA-MSA members after the MIR's MIP6_AUTH_MN_AAA, and its User-Name after the MIR's |
 | `text-only` | 30: RFC 5447's 3, RFC 5777's 8, RFC 5778's 11, RFC 5779's 8 |
+| `partial` | 17: RFC 5777's 3, RFC 5778's 13, RFC 5779's 1 |
 
 RFC 5777's Treatment-Action values, listed in clause 5.1's prose and read
 by no value table, are written as numbers, 1 shape and 2 mark. An absent
@@ -3412,6 +3441,7 @@ which set these aside in its commands ([Precedence](#precedence)). Sections
 | `encoding element` | 7: each attribute's layout, RFC 5580 4.1 to 4.7 ([above](#elements)), the AVP carrying the attribute's value field, so that a Length of n is n - 2 octets: Operator-Name's at most 253 bytes, Location-Information's attribute at most 253 octets, Basic-Location-Policy-Rules' reserved flag bits zero, Extended-Location-Policy-Rules' two octets at least, Location-Capable's and Requested-Location-Info's four octets |
 | `length` | 1: Operator-Name, RADIUS Text, UTF-8 of two characters at least, the Namespace ID's and a name's (section 4.1) |
 | `text-only` | 36 |
+| `partial` | 2 |
 
 Each attribute's value is laid out as the section draws it, an entry of the
 element registry: a Namespace ID and a name, an index with its profile
@@ -3500,6 +3530,7 @@ one edition, so no block names `; Versions:`.
 | `absent` | 67: table 11.1's "0" cells |
 | reading the request | 6 readings, in the AMA and HAA |
 | `text-only` | 28 |
+| `partial` | 17 |
 
 MIP-Feature-Vector's flags, which section 7.5 lists by value, "1
 Mobile-Node-Home-Address-Requested" to "256 Co-Located-Mobile-Node", are
@@ -3620,6 +3651,7 @@ so no block names `; Versions:`.
 | `absent` | 187: the tables' "0" cells |
 | reading the request | 8 rules, in the NASREQ documents' Accounting-Answer, RFC 4005's 6, and RFC 4072's DEA |
 | `text-only` | 27: RFC 4005's 10, RFC 7155's 12, RFC 4072's 5 |
+| `partial` | 34: RFC 4005's 18, RFC 7155's 14, RFC 4072's 2 |
 
 The text-only rules are an earlier message (the State an AA-Request or DER
 returns from the answer before, RFC 4005 section 9.3.4's State returned
@@ -3726,6 +3758,7 @@ command holds the AVP.
 | `default` | 2: Flow-Usage NO_INFORMATION, SIP-Forking-Indication SINGLE_DIALOGUE |
 | reading the request | 1: the RAA's Media-Component-Description |
 | `text-only` | 19 |
+| `partial` | 1 |
 
 Clause 6.1's "the Gq application identifier shall be included in the
 Auth-Application-Id AVP" is read in each command printing it, the AAA among
@@ -3851,6 +3884,7 @@ one reads it, TS 183 020, built on it, among them.
 | `occurs` | 2: one Specific-Action at most in a RAR holding two of its five values, which two make, so never; a Media-Component-Description's Codec-Data, two at most (clause 7.3.26) |
 | `default` | 4: Reservation-Priority DEFAULT in the AAR and in a Media-Component-Description, Flow-Usage NO_INFORMATION, SIP-Forking-Indication SINGLE_DIALOGUE |
 | `text-only` | 17 |
+| `partial` | none |
 
 Clause 6.5's "Both the Destination-Realm and Destination-Host AVPs shall be
 present in the request" is read on the AF's requests, the AAR and STR, as the
@@ -3961,6 +3995,7 @@ mandatory are read by it.
 | `excludes` | 4: Experimental-Result in the UDA and PNA holding DIAMETER_SYSTEM_UNAVAILABLE (4001) under the ETSI Vendor-Id beside no Result-Code; Initial-Gate-Setting-ID beside no Initial-Gate-Setting-Description in the UDA and PNR |
 | reading the request | 2 rules, in the UDA and PNA |
 | `text-only` | 8 |
+| `partial` | 6 |
 
 Clause 5.1.1's categories are TS 29.328's: an M row is read where the body
 prints the AVP optional, the push's Globally-Unique-Address and
@@ -4090,6 +4125,7 @@ readings of them in every answer.
 | `absent` | 3: AoC-Cost-Information in the ACR, ACA and CCR themselves, which their `* [ AVP ]` admit (clause 6.2.77) |
 | reading the request | 3 rules, in the ACA and CCA |
 | `text-only` | 14 |
+| `partial` | none |
 
 Clause 6.2.10's Check-Balance-Result is "applicable only" to the answer to
 a balance check, as RFC 4006 section 8.6 reads it, the element's

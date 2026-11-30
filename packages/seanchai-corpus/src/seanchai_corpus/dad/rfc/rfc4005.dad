@@ -14,6 +14,7 @@
 > Capabilities-Exchange-Request (CER), AA-Request (AAR), and AA-Answer (AAA)
 > messages.
     range 1
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#aaa-auth-application-id-nasreq)
@@ -26,6 +27,7 @@
 > Capabilities-Exchange-Request (CER), AA-Request (AAR), and AA-Answer (AAA)
 > messages.
     range 1
+    partial
 
 
 ; Type: Application Scope ;; inserted: (RFC4005.py#application-id)
@@ -518,6 +520,7 @@
     present-if request/Acct-Application-Id
     absent-if not request/Acct-Application-Id
     equals request/Acct-Application-Id
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#aca-vendor-specific-application-id-the-requests)
@@ -529,6 +532,7 @@
 > present, as it was in the request.
     present-if request/Vendor-Specific-Application-Id
     absent-if not request/Vendor-Specific-Application-Id
+    partial
 
 
 ; Type: AVP Table
@@ -708,6 +712,7 @@ NAS-Port-Type ::= < Enumerated AVP header: 61 >
 ; Page: 24
 > The Value field contains two octets (00 - 99).
     length 2 octets
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#user-password-length)
@@ -748,6 +753,7 @@ CHAP-Auth ::= < AVP header: 402 >
 > If the CHAP-Auth AVP is found in a message, the CHAP-Challenge AVP MUST be
 > present as well.
     requires CHAP-Challenge
+    partial
 
 
 ; Type: Enumerated AVP
@@ -796,9 +802,11 @@ CHAP-Algorithm ::= < Enumerated AVP header: 403 >
 > when the Framed-Protocol AVP (see section 6.10.1) is included in the message
 > and is set to ARAP.
     requires Framed-Protocol = "AppleTalk Remote Access Protocol (ARAP)"
+    partial
 > This AVP MUST NOT be present if either the User-Password or the CHAP-Auth AVP
 > is present.
     excludes User-Password or CHAP-Auth
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#aaa-arap-challenge-response-for-arap)
@@ -810,6 +818,7 @@ CHAP-Algorithm ::= < Enumerated AVP header: 403 >
 > only present when the Framed-Protocol AVP (see section 6.10.1) is included in
 > the message and is set to ARAP.
     requires Framed-Protocol = "AppleTalk Remote Access Protocol (ARAP)"
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#arap-challenge-response-octets)
@@ -1161,6 +1170,7 @@ Tunnel-Medium-Type ::= < Enumerated AVP header: 65 >
 > It can only be present in ACR messages with an Accounting-Record-Type of
 > INTERIM_RECORD or STOP_RECORD.
     requires Accounting-Record-Type in INTERIM_RECORD, STOP_RECORD
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#acr-accounting-output-octets-interim-or-stop)
@@ -1171,6 +1181,7 @@ Tunnel-Medium-Type ::= < Enumerated AVP header: 65 >
 > It can only be present in ACR messages with an Accounting-Record-Type of
 > INTERIM_RECORD or STOP_RECORD.
     requires Accounting-Record-Type in INTERIM_RECORD, STOP_RECORD
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#acr-accounting-input-packets-interim-or-stop)
@@ -1181,6 +1192,7 @@ Tunnel-Medium-Type ::= < Enumerated AVP header: 65 >
 > It can only be present in ACR messages with an Accounting-Record-Type of
 > INTERIM_RECORD or STOP_RECORD.
     requires Accounting-Record-Type in INTERIM_RECORD, STOP_RECORD
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#acr-accounting-output-packets-interim-or-stop)
@@ -1191,6 +1203,7 @@ Tunnel-Medium-Type ::= < Enumerated AVP header: 65 >
 > It can only be present in ACR messages with an Accounting-Record-Type of
 > INTERIM_RECORD or STOP_RECORD.
     requires Accounting-Record-Type in INTERIM_RECORD, STOP_RECORD
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#acr-acct-session-time-interim-or-stop)
@@ -1201,6 +1214,7 @@ Tunnel-Medium-Type ::= < Enumerated AVP header: 65 >
 > It can only be present in ACR messages with an Accounting-Record-Type of
 > INTERIM_RECORD or STOP_RECORD.
     requires Accounting-Record-Type in INTERIM_RECORD, STOP_RECORD
+    partial
 
 
 ; Type: Enumerated AVP
@@ -1892,6 +1906,7 @@ Origin-AAA-Protocol ::= < Enumerated AVP header: 408 >
 >
 > Accounting-Input-Octets | 1 | 0 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#aca-accounting-output-octets-tables-absent)
@@ -1903,6 +1918,7 @@ Origin-AAA-Protocol ::= < Enumerated AVP header: 408 >
 >
 > Accounting-Output-Octets | 1 | 0 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#aca-acct-authentic-tables-absent)
@@ -1914,6 +1930,7 @@ Origin-AAA-Protocol ::= < Enumerated AVP header: 408 >
 >
 > Acct-Authentic | 1 | 0 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#aca-acct-delay-time-tables-absent)
@@ -1947,6 +1964,7 @@ Origin-AAA-Protocol ::= < Enumerated AVP header: 408 >
 >
 > Acct-Session-Time | 1 | 0 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4005.dadx#aca-authorization-lifetime-tables-absent)

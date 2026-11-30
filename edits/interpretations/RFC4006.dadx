@@ -41,6 +41,7 @@
 > A CCA message with this error MUST contain one or more Failed-AVP AVPs
 > containing the missing and/or unsupported AVPs that caused the failure.
     present-if Result-Code = DIAMETER_RATING_FAILED
+    partial
 
 
 ;; The session spans messages.
@@ -248,6 +249,7 @@
 > credit-control client in the Cost-Information AVP in the Credit-Control-Answer
 > message.
     present-if request/Requested-Action = PRICE_ENQUIRY and Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -284,6 +286,7 @@
 > credit-control client in the Check-Balance-Result AVP in the
 > Credit-Control-Answer message.
     present-if request/Requested-Action = CHECK_BALANCE and Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -448,6 +451,7 @@
 > used units before, and after tariff time change the Used-Service-Unit AVP MUST
 > be used.
     absent-if Multiple-Services-Credit-Control/Tariff-Change-Usage
+    partial
 
 
 ;; Two Multiple-Services-Credit-Control AVPs, which no kind counts; and
@@ -500,6 +504,7 @@
 ; Section: 8.27
 > This value is to be used only in the Used-Service-Unit AVP.
     exclude 2
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -601,6 +606,7 @@
 > Failed-AVP AVPs containing the Service-Parameter-Info AVPs that caused the
 > failure.
     present-if Result-Code = DIAMETER_RATING_FAILED
+    partial
 
 
 ;; A text's form chosen by a sibling's value, which no kind reads.
@@ -653,6 +659,7 @@
 > that could not be processed successfully or an example of the missing AVP
 > complete with the Vendor-Id if applicable.
     present-if Result-Code = DIAMETER_RATING_FAILED
+    partial
 > The value field of the missing AVP should be of correct minimum length and
 > contain zeros.
     text-only

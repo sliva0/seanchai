@@ -511,11 +511,13 @@
 ; Versions: 18.2.0..19.3.0
 > This information element shall be present when the MSISDN does not exist
     present-if not MSISDN
+    partial
 > shall contain - the IMSI of the user in the context of T4 device triggering
 > (see 3GPP TS 23.682 [18]; - or the HSS ID value in the context of MSISDN-less
 > SMS delivery in IMS (see 3GPP TS 23.204 [17])
     encoding digits
     length 6..15 digits
+    partial
 
 
 ;; The grouped AVP's members, read through paths from the command, whose
@@ -808,6 +810,7 @@
 > Originating SIP-URI shall be absent.
     requires SMSMI-Correlation-ID/Destination-SIP-URI
     absent-if SMSMI-Correlation-ID/HSS-ID or SMSMI-Correlation-ID/Originating-SIP-URI
+    partial
 
 
 ;; What the HSS has available.
@@ -861,6 +864,7 @@
 > be absent from this information element.
     requires SMSMI-Correlation-ID/Destination-SIP-URI
     absent-if SMSMI-Correlation-ID/Originating-SIP-URI or SMSMI-Correlation-ID/HSS-ID
+    partial
 
 
 ;; The grouped AVP's members, read through paths from the command: at least
@@ -1164,6 +1168,7 @@
 > It shall be formatted according to the formatting rules of the address fields
 > described in 3GPP TS 23.040 [3].
     encoding element TS23.040 9.1.2.5 "Address fields"
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1212,6 +1217,7 @@
 > feature and has received the "Gdd in SGSN" indication over S6a or Gr interface
 > from the SGSN (cf. 3GPP TS 29.272 [4] and 3GPP TS 29.002 [9])
     excludes MME-Name or MME-Realm or MME-Number-for-MT-SMS or MSC-Number or IP-SM-GW-Number or IP-SM-GW-Name or IP-SM-GW-Realm or IP-SM-GW-SBI-Support-Indicator
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1226,6 +1232,7 @@
 > feature and has received the "Gdd in SGSN" indication over S6a or Gr interface
 > from the SGSN (cf. 3GPP TS 29.272 [4] and 3GPP TS 29.002 [9])
     requires SGSN-Realm and SGSN-Number
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1240,6 +1247,7 @@
 > feature and has received the "Gdd in SGSN" indication over S6a or Gr interface
 > from the SGSN (cf. 3GPP TS 29.272 [4] and 3GPP TS 29.002 [9])
     requires SGSN-Name and SGSN-Number
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1375,6 +1383,7 @@
 > feature and has received the "Gdd in SGSN" indication over S6a or Gr interface
 > from the SGSN (cf. 3GPP TS 29.272 [4] and 3GPP TS 29.002 [9]
     excludes MME-Name or MME-Realm or MME-Number-for-MT-SMS or MSC-Number
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1389,6 +1398,7 @@
 > feature and has received the "Gdd in SGSN" indication over S6a or Gr interface
 > from the SGSN (cf. 3GPP TS 29.272 [4] and 3GPP TS 29.002 [9]
     requires SGSN-Realm and SGSN-Number
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1403,6 +1413,7 @@
 > feature and has received the "Gdd in SGSN" indication over S6a or Gr interface
 > from the SGSN (cf. 3GPP TS 29.272 [4] and 3GPP TS 29.002 [9]
     requires SGSN-Name and SGSN-Number
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1734,6 +1745,7 @@
 > the Destination SIP-URI within the SMSMI Correlation ID.
     encoding digits
     length 6..15 digits
+    partial
 
 
 ;; The node the request is sent to, which it does not carry.
@@ -1921,6 +1933,7 @@
 > an SGSN-Number and, an SGSN-Name and SGSN Realm if available, if the new
 > serving node is an SGSN.
     excludes SMS-GMSC-Alert-Event and not Serving-Node/MME-Number-for-MT-SMS and not Serving-Node/SGSN-Number
+    partial
 
 
 ;; The event is one of the two the row names: a value with neither bit set
@@ -2023,6 +2036,7 @@
 > represents the user data field carried by the short message service relay
 > sub-layer protocol.
     encoding element TS23.040 9.2.2 "TPDU"
+    partial
 > Its maximum length is of 200 octets.
     length *..200 octets
 

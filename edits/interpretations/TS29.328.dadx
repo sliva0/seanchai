@@ -226,6 +226,7 @@
 > criteria are limited to those initial filter criteria which are relevant to
 > the requesting AS.
     present-if Data-Reference = InitialFilterCriteria
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -261,6 +262,7 @@
 > shall stop processing the request and set Result-Code to
 > DIAMETER_UNABLE_TO_COMPLY.
     absent-if not Result-Code = DIAMETER_SUCCESS
+    partial
 > If both the AS and the HSS have determined via mutual feature evaluation to
 > not support the Notif-Eff feature and in the case that requested data is not
 > available to the HSS, the HSS shall not include the User-Data AVP in the
@@ -291,6 +293,7 @@
 > shall stop processing the request and set Result-Code to
 > DIAMETER_UNABLE_TO_COMPLY.
     absent-if Result-Code and not Result-Code = DIAMETER_SUCCESS
+    partial
 > NOTE 2: If the requested data pertains to a specific domain (e.g., 5G User
 > State), the corresponding Experimental Result shall apply only to that domain,
 > irrespective of the presence of User Data in other domains.
@@ -429,6 +432,7 @@
 > the request, the Sh Update response shall contain the corresponding Data
 > Reference indicating the first data instance for which an error occurred.
     requires Data-Reference = request/Data-Reference
+    partial
 
 
 ;; Clause 6.1.3, the SNR (table 6.1.3.1) and SNA (table 6.1.3.2).
@@ -644,6 +648,7 @@
 > above steps, e.g. due to database error, it shall stop processing the request
 > and set Result-Code to DIAMETER_UNABLE_TO_COMPLY.
     absent-if not Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ;; Clause 6.1.4, the PNR (table 6.1.4.1) and PNA (table 6.1.4.2). Whether
@@ -785,6 +790,7 @@
 > AVP, the Public-Identity AVP shall be included in Sh messages only for allowed
 > Data References as described in Table 7.6.1.
     values 0, 10, 12, 13, 16, 18, 19 if Wildcarded-Public-Identity and User-Identity/Public-Identity and not User-Identity/MSISDN and not User-Identity/External-Identifier
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -808,6 +814,7 @@
 > AVP, the Public-Identity AVP shall be included in Sh messages only for allowed
 > Data References as described in Table 7.6.1.
     values 0, 10, 12, 13, 16, 18, 19 if Wildcarded-Public-Identity and User-Identity/Public-Identity and not User-Identity/MSISDN and not User-Identity/External-Identifier
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -831,6 +838,7 @@
 > AVP, the Public-Identity AVP shall be included in Sh messages only for allowed
 > Data References as described in Table 7.6.1.
     values 0, 10, 12, 13, 16, 18, 19 if Wildcarded-Public-Identity and User-Identity/Public-Identity and not User-Identity/MSISDN and not User-Identity/External-Identifier
+    partial
 
 
 ;; Beside a Wildcarded Public User Identity the Public Identity is an IMS
@@ -847,6 +855,7 @@
 > AVP, the Public-Identity AVP shall be included in Sh messages only for allowed
 > Data References as described in Table 7.6.1.
     excludes Data-Reference = PSIActivation
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -860,6 +869,7 @@
 > AVP, the Public-Identity AVP shall be included in Sh messages only for allowed
 > Data References as described in Table 7.6.1.
     excludes Data-Reference = PSIActivation
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -873,6 +883,7 @@
 > AVP, the Public-Identity AVP shall be included in Sh messages only for allowed
 > Data References as described in Table 7.6.1.
     excludes Data-Reference = PSIActivation
+    partial
 
 
 ;; Clause 7.1.1: no codec reads a SIP or tel URI.
@@ -1003,6 +1014,7 @@
 > Data Reference + ( IMS Public User Identity OR MSISDN OR External Identifier )
 > + [ Private Identity ] + Requested Domain + [ Requested Nodes ]
     present-if Data-Reference in LocationInformation, UserState
+    partial
 
 
 ; Type: Interpreted Constraints

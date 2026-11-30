@@ -148,6 +148,7 @@
 > of APN-in use and related PDN GW identity when the subscribed APN is the
 > wildcard APN
     present-if not Specific-APN-Info
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -168,6 +169,7 @@
 > of APN-in use and related PDN GW identity when the subscribed APN is the
 > wildcard APN
     present-if not Specific-APN-Info
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -188,6 +190,7 @@
 > of APN-in use and related PDN GW identity when the subscribed APN is the
 > wildcard APN
     present-if not Specific-APN-Info
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -225,6 +228,7 @@
         DIAMETER_ERROR_ROAMING_NOT_ALLOWED
     values 0, 1 if Experimental-Result/Experimental-Result-Code = DIAMETER_ERROR_UNKNOWN_EPS_SUBSCRIPTION
     values 2, 3, 4 if Experimental-Result/Experimental-Result-Code = DIAMETER_ERROR_ROAMING_NOT_ALLOWED
+    partial
 
 
 ;; What the HSS puts in the subscription data of a ULA, a complete profile
@@ -409,6 +413,7 @@
 ; Versions: 18.7.0..19.6.0
 > It shall be present if EPS user state was requested within IDR.
     present-if request/IDR-Flags bit "EPS User State Request" and Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -421,6 +426,7 @@
 ; Versions: 18.7.0..19.6.0
 > It shall be present if EPS location information was requested within IDR.
     present-if request/IDR-Flags bit "EPS Location Information Request" and Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -459,6 +465,7 @@
 > This Information Element shall be present if Monitoring event configuration is
 > included in IDR.
     present-if request/Subscription-Data/Monitoring-Event-Configuration and Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -503,6 +510,7 @@
 > (i.e. the "EPS Location Information Request" bit is not set), the MME or SGSN
 > or combined MME/SGSN shall set the Result-Code to DIAMETER_UNABLE_TO_COMPLY.
     excludes Result-Code = DIAMETER_SUCCESS and request/IDR-Flags bit "Current Location Request" and not request/IDR-Flags bit "EPS Location Information Request"
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -579,6 +587,7 @@
 > This element shall be present only if the "SMS Withdrawal" bit is set in the
 > DSR-Flags and the SMS related teleservice codes are to be deleted.
     requires DSR-Flags bit "SMS Withdrawal"
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -619,6 +628,7 @@
 > is set in the DSR-Flags and the corresponding eDRX Cycle Lengths are to be
 > deleted.
     requires DSR-Flags bit eDRX-Cycle-Length-Withdrawal
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -714,6 +724,7 @@
 > indicates that only CS service is allowed).
     requires Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code = DIAMETER_ERROR_UNKNOWN_EPS_SUBSCRIPTION
     values 0, 1 if Experimental-Result/Experimental-Result-Code = DIAMETER_ERROR_UNKNOWN_EPS_SUBSCRIPTION
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -748,6 +759,7 @@
 > Any authentication vectors shall not be sent by the HSS to the requesting node
 > in the response.
     absent-if request/Requested-EUTRAN-Authentication-Info/Re-Synchronization-Info and request/Requested-UTRAN-GERAN-Authentication-Info/Re-Synchronization-Info
+    partial
 > If more than one EPS or UTRAN or GERAN Vector is to be included within one
 > Authentication-Info AVP, the Item-Number AVP shall be present within each
 > Vector.
@@ -767,6 +779,7 @@
 > them include the Re-Synchronization-Info AVP, the HSS shall not check the AUTS
 > parameter and return the result code of DIAMETER_UNABLE_TO_COMPLY.
     excludes Result-Code = DIAMETER_SUCCESS and request/Requested-EUTRAN-Authentication-Info/Re-Synchronization-Info and request/Requested-UTRAN-GERAN-Authentication-Info/Re-Synchronization-Info
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -836,6 +849,7 @@
 > For establishment of emergency PDN connections, this IE shall contain the
 > identity of the PDN-GW used to establish those PDN connections.
     present-if Emergency-Services bit Emergency-Indication
+    partial
 
 
 ;; The Emergency-Services row has the MME include the AVP, its
@@ -2515,6 +2529,7 @@
 >
 > both, an IPv4 address and an IPv6 address/prefix.
     encoding ip-address
+    partial
 > For the IPv6 prefix, the lower 64 bits of the address shall be set to zero.
     text-only
 
@@ -2657,11 +2672,13 @@
 > Max-Requested-Bandwidth-UL (or DL, respectively) AVP shall be present, and set
 > to its upper limit 4294967295
     requires Max-Requested-Bandwidth-UL = 4294967295
+    partial
 > NOTE: The value applicable for Max-Requested-Bandwidth-UL (or DL,
 > respectively) is between 1 and 4294967295 bits per second, and the value
 > applicable for Extended-Max-Requested-BW-UL (or -DL, respectively) is between
 > 4294968 and 4294967295 kilobits per second.
     range 4294968..4294967295
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -2681,11 +2698,13 @@
 > Max-Requested-Bandwidth-UL (or DL, respectively) AVP shall be present, and set
 > to its upper limit 4294967295
     requires Max-Requested-Bandwidth-DL = 4294967295
+    partial
 > NOTE: The value applicable for Max-Requested-Bandwidth-UL (or DL,
 > respectively) is between 1 and 4294967295 bits per second, and the value
 > applicable for Extended-Max-Requested-BW-UL (or -DL, respectively) is between
 > 4294968 and 4294967295 kilobits per second.
     range 4294968..4294967295
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -2697,6 +2716,7 @@
 > Destination-Host shall contain the hostname of the PDN-GW, formatted as
 > described in TS 29.303 [38], clause 4.3.2.
     encoding element TS29.303 4.3.2
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -2774,6 +2794,7 @@
 > It shall contain the leading digits of an IMSI (i.e. MCC, MNC, leading digits
 > of MSIN, see TS 23.003 [3], clause 2.2) formatted as a character string.
     encoding digits
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -2900,6 +2921,7 @@
 ; Versions: 18.7.0..19.6.0
 > Octets are coded according to TS 32.422 [23].
     encoding element TS32.422 5.5 "List of Interfaces"
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -2909,6 +2931,7 @@
 ; Versions: 18.7.0..19.6.0
 > Octets are coded according to TS 32.422 [23].
     encoding element TS32.422 5.1 "Triggering Events"
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -3002,6 +3025,7 @@
 > Ext-QoS-Subscribed, Ext2-QoS-Subscribed, Ext3-QoS-Subscribed and
 > Ext4-QoS-Subscribed values are concatenated).
     encoding element TS29.002 17.7.1 "QoS-Subscribed"
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -3338,6 +3362,7 @@
 >
 > The most significant bit is bit 8 of the first octet.
     encoding element TS32.422 5.10.3 "List of Measurements"
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -3349,6 +3374,7 @@
 >
 > The most significant bit is bit 8 of the first octet.
     encoding element TS32.422 5.10.4 "Reporting Trigger"
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -3358,6 +3384,7 @@
 ; Versions: 18.7.0..19.6.0
 > See TS 32.422 [23] for allowed values
     encoding element TS32.422 5.10.7 "Event Threshold for Event A2"
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -3367,6 +3394,7 @@
 ; Versions: 18.7.0..19.6.0
 > See TS 32.422 [23] for allowed values
     encoding element TS32.422 5.10.7 "Event Threshold for Event A2"
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -3493,6 +3521,7 @@
 > Subscriber Data" flag within the ULR-Flags AVP.
     excludes ULR-Flags bit "Skip Subscriber Data" and SMS-Register-Request in SMS_REGISTRATION_REQUIRED,
         SMS_REGISTRATION_NOT_PREFERRED
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -3555,6 +3584,7 @@
 > The possible values are those defined in TS 32.422 [23] for Positioning
 > Method.
     encoding element TS32.422 5.10.19 "Positioning Method"
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -3576,6 +3606,7 @@
 ; Versions: 18.7.0..19.6.0
 > See TS 32.422 [23] for allowed values
     encoding element TS32.422 5.10.13 "Event Threshold for Event 1f"
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -3777,6 +3808,7 @@
 > interfaces if Monitoring-Type is LOCATION_REPORTING (2) and
 > MONTE-Location-Type is LAST_KNOWN_LOCATION (1).
     values 0, 1 if Monitoring-Type = 2 and Location-Information-Configuration/MONTE-Location-Type = 1 and SCEF-Reference-ID or Monitoring-Type = 2 and Location-Information-Configuration/MONTE-Location-Type = 1 and SCEF-Reference-ID-Ext
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -4061,6 +4093,7 @@
 ; Versions: 18.7.0..19.6.0
 > See TS 23.501 [69] for allowed values.
     encoding element TS23.501 "5QI"
+    partial
 > If the 5QI is used in PC5 QoS parameter, it shall contain PQI, PQI is a
 > special 5QI (see clause 5.4.2.1 of TS 23.287 [68]).
     text-only
@@ -4092,6 +4125,7 @@
 ; Versions: 18.7.0..19.6.0
 > Octets are coded as described in TS 29.002 [24].
     encoding element TS29.002 17.7.8 "NR-CGI"
+    partial
 
 
 ; Type: Interpreted Constraints

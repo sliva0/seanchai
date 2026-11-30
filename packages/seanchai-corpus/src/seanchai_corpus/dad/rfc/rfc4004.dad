@@ -12,6 +12,7 @@
 > The home agent processes the MIP-Reg-Request AVP and creates the Registration
 > Reply, encapsulating it within the MIP-Reg-Reply AVP.
     present-if Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4004.dadx#haa-success-addresses)
@@ -315,6 +316,7 @@
 > keys were requested in the AMR and the Co-Located-Mobile-Node bit was set in
 > the MIP-Feature-Vector AVP.
     present-if Result-Code = DIAMETER_SUCCESS and request/MIP-Feature-Vector bit MN-HA-Key-Request and request/MIP-Feature-Vector bit Co-Located-Mobile-Node
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4004.dadx#ama-co-located-mip-ha-to-mn-msa)
@@ -326,6 +328,7 @@
 > keys were requested in the AMR and the Co-Located-Mobile-Node bit was set in
 > the MIP-Feature-Vector AVP.
     present-if Result-Code = DIAMETER_SUCCESS and request/MIP-Feature-Vector bit MN-HA-Key-Request and request/MIP-Feature-Vector bit Co-Located-Mobile-Node
+    partial
 
 
 ; Type: Message
@@ -488,6 +491,7 @@ DIAMETER_ERROR_END_TO_END_MIP_KEY_ENCRYPTION = 5025 ; 6.2
 > Mobile IPv4 Registration Request [MOBILEIP] sent by the mobile node to the
 > foreign agent.
     encoding element RFC3344 3.3 "Registration Request"
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4004.dadx#mip-reg-reply-layout)
@@ -498,6 +502,7 @@ DIAMETER_ERROR_END_TO_END_MIP_KEY_ENCRYPTION = 5025 ; 6.2
 > Mobile IPv4 Registration Reply [MOBILEIP] sent by the home agent to the
 > foreign agent.
     encoding element RFC3344 3.4 "Registration Reply"
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4004.dadx#mip-mobile-node-address-family)
@@ -577,6 +582,7 @@ Co-Located-Mobile-Node                      = 8
 > flag or the Home-Agent-Requested flag to one, it MUST set the
 > MN-HA-Key-Request flag to one.
     absent-if MIP-Feature-Vector bit Mobile-Node-Home-Address-Requested and not MIP-Feature-Vector bit MN-HA-Key-Request and not MIP-Feature-Vector bit Co-Located-Mobile-Node or MIP-Feature-Vector bit Home-Agent-Requested and not MIP-Feature-Vector bit MN-HA-Key-Request and not MIP-Feature-Vector bit Co-Located-Mobile-Node
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4004.dadx#mip-feature-vector-flags)
@@ -739,6 +745,7 @@ MIP-Home-Agent-Host ::= < AVP header: 348 >
 > The HA conveys the SPI that the FA MUST use in the HAA; this is similar to the
 > way in which the FA conveys that the SPI that the HA MUST use in the AMR.
     present-if Result-Code = DIAMETER_SUCCESS and request/MIP-HA-to-FA-MSA
+    partial
 
 
 ; Type: Grouped AVP
@@ -941,6 +948,7 @@ MIP-Replay-Mode ::= < Enumerated AVP header: 346 >
 >
 > MIP-MN-to-FA-MSA | 0 | 0 | 0-1 | 0 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4004.dadx#amr-mip-fa-to-ha-spi-table-absent)
@@ -1018,6 +1026,7 @@ MIP-Replay-Mode ::= < Enumerated AVP header: 346 >
 >
 > Redirect-Host-Usage | 0 | 0-1 | 0 | 0-1 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4004.dadx#amr-redirect-max-cache-time-table-absent)
@@ -1029,6 +1038,7 @@ MIP-Replay-Mode ::= < Enumerated AVP header: 346 >
 >
 > Redirect-Max-Cache-Time | 0 | 0-1 | 0 | 0-1 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4004.dadx#amr-result-code-table-absent)
@@ -1150,6 +1160,7 @@ MIP-Replay-Mode ::= < Enumerated AVP header: 346 >
 >
 > MIP-HA-to-FA-SPI | 0 | 0 | 0 | 0-1 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4004.dadx#ama-mip-fa-to-mn-spi-table-absent)
@@ -1282,6 +1293,7 @@ MIP-Replay-Mode ::= < Enumerated AVP header: 346 >
 >
 > MIP-HA-to-FA-SPI | 0 | 0 | 0 | 0-1 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4004.dadx#har-mip-fa-to-mn-spi-table-absent)
@@ -1337,6 +1349,7 @@ MIP-Replay-Mode ::= < Enumerated AVP header: 346 >
 >
 > Redirect-Host-Usage | 0 | 0-1 | 0 | 0-1 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4004.dadx#har-redirect-max-cache-time-table-absent)
@@ -1348,6 +1361,7 @@ MIP-Replay-Mode ::= < Enumerated AVP header: 346 >
 >
 > Redirect-Max-Cache-Time | 0 | 0-1 | 0 | 0-1 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4004.dadx#har-result-code-table-absent)
@@ -1513,6 +1527,7 @@ MIP-Replay-Mode ::= < Enumerated AVP header: 346 >
 >
 > MIP-MN-to-FA-MSA | 0 | 0 | 0-1 | 0 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4004.dadx#haa-mip-mn-to-ha-msa-table-absent)
@@ -1524,6 +1539,7 @@ MIP-Replay-Mode ::= < Enumerated AVP header: 346 >
 >
 > MIP-MN-to-HA-MSA | 0 | 0-1 | 0-1 | 0 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4004.dadx#haa-mip-feature-vector-table-absent)
@@ -1634,6 +1650,7 @@ MIP-Replay-Mode ::= < Enumerated AVP header: 346 >
 >
 > MIP-HA-to-FA-SPI | 0 | 0 | 0 | 0-1 |
     occurs 0..1
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4004.dadx#accounting-table)

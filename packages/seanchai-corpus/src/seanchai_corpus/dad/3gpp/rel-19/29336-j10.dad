@@ -457,6 +457,7 @@ MPS-Priority                          TS29.272   MUST-NOT
 >
 > In this release, only the Device Triggering and SMS_MO services are supported.
     encoding e164-tbcd
+    partial
 > For S6n (i.e., when the procedure is invoked by the MTC-AAA), this IE is not
 > applicable, and shall be absent.
     absent-if not SIR-Flags bit "S6m/S6n Indicator"
@@ -538,6 +539,7 @@ MPS-Priority                          TS29.272   MUST-NOT
 > does not have any External Identifiers or MSISDNs assigned).
     present-if Result-Code = DIAMETER_SUCCESS and not request/SIR-Flags bit "S6m/S6n Indicator"
     excludes not request/SIR-Flags bit "S6m/S6n Indicator" and User-Identifier/External-Identifier and User-Identifier/MSISDN or not request/SIR-Flags bit "S6m/S6n Indicator" and User-Identifier/External-Identifier and User-Identifier/User-Name or not request/SIR-Flags bit "S6m/S6n Indicator" and User-Identifier/MSISDN and User-Identifier/User-Name
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.336.dadx#sir-flags-mtc-iwf)
@@ -572,6 +574,7 @@ MPS-Priority                          TS29.272   MUST-NOT
 > shall contain only the IMSI of the UE.
     requires SIR-Flags bit "S6m/S6n Indicator" or User-Identifier/User-Name
     excludes not SIR-Flags bit "S6m/S6n Indicator" and User-Identifier/MSISDN or not SIR-Flags bit "S6m/S6n Indicator" and User-Identifier/External-Identifier or not SIR-Flags bit "S6m/S6n Indicator" and User-Identifier/LMSI
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.336.dadx#sir-auth-session-state)
@@ -769,6 +772,7 @@ User-Identifier ::= < AVP header: 3102 10415 >
 > The IMSI of the UE shall be included (when applicable) in the User-Name AVP.
     encoding digits
     length 6..15 digits
+    partial
 
 
 ; Type: Enumerated AVP
@@ -950,6 +954,7 @@ Serving-Node ::= < AVP header: 2401 10415 >
 > feature and has received the "Gdd in SGSN" indication over S6a or Gr interface
 > from the SGSN (cf. 3GPP TS 29.272 [4] and 3GPP TS 29.002 [9])
     excludes MME-Name or MME-Realm or MME-Number-for-MT-SMS or MSC-Number or IP-SM-GW-Number or IP-SM-GW-Name or IP-SM-GW-Realm
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.336.dadx#serving-node-sgsn-name)
@@ -964,6 +969,7 @@ Serving-Node ::= < AVP header: 2401 10415 >
 > feature and has received the "Gdd in SGSN" indication over S6a or Gr interface
 > from the SGSN (cf. 3GPP TS 29.272 [4] and 3GPP TS 29.002 [9])
     requires SGSN-Realm and SGSN-Number
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.336.dadx#serving-node-sgsn-realm)
@@ -978,6 +984,7 @@ Serving-Node ::= < AVP header: 2401 10415 >
 > feature and has received the "Gdd in SGSN" indication over S6a or Gr interface
 > from the SGSN (cf. 3GPP TS 29.272 [4] and 3GPP TS 29.002 [9])
     requires SGSN-Name and SGSN-Number
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.336.dadx#serving-node-mme-name)
@@ -1103,6 +1110,7 @@ Additional-Serving-Node ::= < AVP header: 2406 10415 >
 > feature and has received the "Gdd in SGSN" indication over S6a or Gr interface
 > from the SGSN (cf. 3GPP TS 29.272 [4] and 3GPP TS 29.002 [9])
     excludes MME-Name or MME-Realm or MME-Number-for-MT-SMS or MSC-Number
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.336.dadx#additional-serving-node-sgsn-name)
@@ -1117,6 +1125,7 @@ Additional-Serving-Node ::= < AVP header: 2406 10415 >
 > feature and has received the "Gdd in SGSN" indication over S6a or Gr interface
 > from the SGSN (cf. 3GPP TS 29.272 [4] and 3GPP TS 29.002 [9])
     requires SGSN-Realm and SGSN-Number
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.336.dadx#additional-serving-node-sgsn-realm)
@@ -1131,6 +1140,7 @@ Additional-Serving-Node ::= < AVP header: 2406 10415 >
 > feature and has received the "Gdd in SGSN" indication over S6a or Gr interface
 > from the SGSN (cf. 3GPP TS 29.272 [4] and 3GPP TS 29.002 [9])
     requires SGSN-Name and SGSN-Number
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.336.dadx#additional-serving-node-mme-name)
@@ -1277,6 +1287,7 @@ Additional-Serving-Node ::= < AVP header: 2406 10415 >
 > is a grouped AVP which contains the 3GPP Vendor ID in the Vendor-Id AVP, and
 > the error code in the Experimental-Result-Code AVP.
     requires Experimental-Result/Vendor-Id = 10415
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.336.dadx#cia-result)
@@ -1319,6 +1330,7 @@ Additional-Serving-Node ::= < AVP header: 2406 10415 >
 > message contains the identity of a Group of UEs (i.e. External Group
 > Identifier).
     present-if request/User-Identifier/Type-Of-External-Identifier = EXTERNAL-GROUP-IDENTIFIER-TYPE and Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.336.dadx#cia-monitoring-event-report)
@@ -1344,6 +1356,7 @@ Additional-Serving-Node ::= < AVP header: 2406 10415 >
 > CIR and if the Result-Code AVP in Configuration Information Answer is
 > DIAMETER_SUCCESS.
     present-if request/Monitoring-Event-Configuration and Result-Code = DIAMETER_SUCCESS and not request/CIR-Flags bit "IMSI Group Id retrieval"
+    partial
 > Multiple instances of this IE may be present; they shall contain the
 > configuration status for all monitoring event configurations that were
 > requested.
@@ -1371,6 +1384,7 @@ Additional-Serving-Node ::= < AVP header: 2406 10415 >
 > It shall be present if the request contained a CIR-Flag AVP with the bit for
 > Enhanced-Coverage-Query set.
     present-if request/CIR-Flags bit "Enhanced Coverage Query" and Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.336.dadx#cia-imsi-group-id)
@@ -1641,6 +1655,7 @@ Additional-Serving-Node ::= < AVP header: 2406 10415 >
 > External Identifier or both.
     excludes NIDD-Authorization-Request and User-Identifier/External-Identifier and User-Identifier/MSISDN
     requires not NIDD-Authorization-Update or User-Identifier/User-Name and User-Identifier/MSISDN or User-Identifier/User-Name and User-Identifier/External-Identifier
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.336.dadx#nir-nidd-authorization-request)
@@ -1654,6 +1669,7 @@ Additional-Serving-Node ::= < AVP header: 2406 10415 >
 > NIDD-Authorization-Request shall be present, and it shall contain the APN for
 > which NIDD authorization is requested. Shall be absent when sent by the HSS.
     members at-least-one Service-Selection
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.336.dadx#nir-nidd-authorization-update)
@@ -1668,6 +1684,7 @@ Additional-Serving-Node ::= < AVP header: 2406 10415 >
 >
 > Shall be absent when sent by the HSS.
     excludes NIDD-Authorization-Request
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.336.dadx#nir-group-user-identifier)
@@ -1718,6 +1735,7 @@ Additional-Serving-Node ::= < AVP header: 2406 10415 >
 > DIAMETER_SUCCESS. Shall be absent when sent by the SCEF.
     requires Result-Code = DIAMETER_SUCCESS
     absent-if request/NIDD-Authorization-Update
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.336.dadx#nia-group-user-identifier)
@@ -1743,11 +1761,13 @@ Additional-Serving-Node ::= < AVP header: 2406 10415 >
 > External Identifier in the NIDD-Authorization-Response.
     present-if request/NIDD-Authorization-Request and request/User-Identifier/External-Identifier and not request/User-Identifier/Type-Of-External-Identifier = EXTERNAL-GROUP-IDENTIFIER-TYPE and Result-Code = DIAMETER_SUCCESS
     requires not request/User-Identifier/External-Identifier or request/User-Identifier/Type-Of-External-Identifier = EXTERNAL-GROUP-IDENTIFIER-TYPE or NIDD-Authorization-Response/User-Name
+    partial
 > 5. If the User-Identifier contains an MSISDN, the HSS shall include the IMSI
 > and if available, the appropriate External Identifier associated with the
 > MSISDN in the NIDD-Authorization-Response.
     present-if request/NIDD-Authorization-Request and request/User-Identifier/MSISDN and Result-Code = DIAMETER_SUCCESS
     requires not request/User-Identifier/MSISDN or NIDD-Authorization-Response/User-Name
+    partial
 > 6. If the User-Identifier contains an IMSI the HSS shall include the MSISDN
 > and the appropriate External Identifier assigned to the IMSI in the
 > NIDD-Authorization-Response.
@@ -1768,6 +1788,7 @@ Additional-Serving-Node ::= < AVP header: 2406 10415 >
 > member of the group in the Group-User-Identifier.
     members at-least-one User-Name
     members at-least-one MSISDN External-Identifier
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.336.dadx#nia-group-user-identifier-segment)
@@ -1782,6 +1803,7 @@ Additional-Serving-Node ::= < AVP header: 2406 10415 >
 > Group User Identifier List", and send subsequent segments with separate NIR
 > commands to the SCEF.
     present-if NIA-Flags bit "Incomplete Group-User-Identifier-List"
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.336.dadx#cir-auth-session-state)
@@ -1999,6 +2021,7 @@ Additional-Serving-Node ::= < AVP header: 2406 10415 >
 > CIR command, both the Destination-Realm and Destination-Host AVPs shall be
 > present in request commands sent by the HSS to the SCEF.
     present-if NIDD-Authorization-Update
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.336.dadx#cir-supported-features-vendor)
@@ -2330,6 +2353,7 @@ Monitoring-Event-Report ::= < AVP header: 3123 10415 >
 > when sent within a Monitoring-Event-Configuration AVP in S6t-CIR, SCEF-ID AVP
 > and Origin-Host AVP shall have the same value.
     equals Monitoring-Event-Configuration/SCEF-ID
+    partial
 
 
 ; Type: Value Table
@@ -2360,6 +2384,7 @@ SAT_SF_OPERATION_INFO                                     = 11
 > This AVP shall not be present when Monitoring-Type is
 > AVAILABILITY_AFTER_DDN_FAILURE (6).
     absent-if Monitoring-Type = AVAILABILITY_AFTER_DDN_FAILURE and SCEF-Reference-ID or Monitoring-Type = AVAILABILITY_AFTER_DDN_FAILURE and SCEF-Reference-ID-Ext
+    partial
 > This AVP shall not be greater than one if:
 >
 > - Monitoring-Type is UE_REACHABILITY (1) and Reachability-Type is
@@ -2368,6 +2393,7 @@ SAT_SF_OPERATION_INFO                                     = 11
 > - Monitoring-Type is LOCATION_REPORTING (2) and MONTE-Location-Type is
 > LAST_KNOWN_LOCATION (1).
     values 0, 1 if Monitoring-Type = UE_REACHABILITY and UE-Reachability-Configuration/Reachability-Type bit "Reachability for SMS" and SCEF-Reference-ID or Monitoring-Type = UE_REACHABILITY and UE-Reachability-Configuration/Reachability-Type bit "Reachability for SMS" and SCEF-Reference-ID-Ext or Monitoring-Type = UE_REACHABILITY and not UE-Reachability-Configuration/Reachability-Type and SCEF-Reference-ID or Monitoring-Type = UE_REACHABILITY and not UE-Reachability-Configuration/Reachability-Type and SCEF-Reference-ID-Ext or Monitoring-Type = LOCATION_REPORTING and Location-Information-Configuration/MONTE-Location-Type = LAST_KNOWN_LOCATION and SCEF-Reference-ID or Monitoring-Type = LOCATION_REPORTING and Location-Information-Configuration/MONTE-Location-Type = LAST_KNOWN_LOCATION and SCEF-Reference-ID-Ext or Monitoring-Type = LOCATION_REPORTING and not Location-Information-Configuration/MONTE-Location-Type and SCEF-Reference-ID or Monitoring-Type = LOCATION_REPORTING and not Location-Information-Configuration/MONTE-Location-Type and SCEF-Reference-ID-Ext
+    partial
 
 
 ; Type: Grouped AVP
@@ -2803,6 +2829,7 @@ Service-Result ::= < AVP header: 3146 10415 >
 > protocol by IETF (see IETF RFC 6733 [23]), then the Vendor-Id shall be absent
 > or set to the value 0.
     values 0, 10415 if Service-Result-Code
+    partial
 
 
 ; Type: Value Table
@@ -2881,6 +2908,7 @@ SAT-SF-Operation                                  = 9
 > NOTE: Bits not defined in this table shall be cleared by the sender and
 > discarded by the receiver of the command.
     bits only 0 1 2 3 4 5 6 7 8 9
+    partial
 
 
 ; Type: Value Table
@@ -3432,6 +3460,7 @@ PDN-Connectivity-Status-Report ::= < AVP header: 3181 10415 >
 > - both, an IPv4 address and an IPv6 address/prefix (for dual-stack UEs with
 > PDN-Type set to "IPv4v6").
     encoding ip-address
+    partial
 > For the IPv6 prefix, the lower 64 bits of the address shall be set to zero.
     text-only
 
@@ -3555,6 +3584,7 @@ Exclude-Identifiers ::= < AVP header: 3188 10415 >
 > The Exclude-Identifiers AVP is of type Grouped, and it shall contain External
 > Group Identifiers or MSISDNs.
     members at-least-one External-Identifier MSISDN
+    partial
 
 
 ; Type: Grouped AVP
@@ -3575,3 +3605,4 @@ Include-Identifiers ::= < AVP header: 3189 10415 >
 > The Include-Identifiers AVP is of type Grouped, and it shall contain External
 > Group Identifiers or MSISDNs.
     members at-least-one External-Identifier MSISDN
+    partial

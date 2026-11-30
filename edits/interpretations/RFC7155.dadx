@@ -126,6 +126,7 @@
 ; Section: 4.2.8
 > The Value field contains two octets (00 - 99).
     length 2 octets
+    partial
 
 
 ;; The AVP carries the clear text: the encryption is the transport's, IPsec
@@ -149,6 +150,7 @@
 > If the CHAP-Auth AVP is found in a message, the CHAP-Challenge AVP (Section
 > 4.3.8) MUST be present as well.
     requires CHAP-Challenge
+    partial
 
 
 ;; CHAP with MD5 (5), the one value the clause defines.
@@ -193,9 +195,11 @@
 > when the Framed-Protocol AVP (Section 4.4.10.1) is included in the message and
 > is set to ARAP.
     requires Framed-Protocol = "AppleTalk Remote Access Protocol (ARAP)"
+    partial
 > This AVP MUST NOT be present if either the User-Password or the CHAP-Auth AVP
 > is present.
     excludes User-Password or CHAP-Auth
+    partial
 
 
 ;; As section 4.3.9's: the AA-Answer is the one command of the document
@@ -209,6 +213,7 @@
 > only present when the Framed-Protocol AVP (Section 4.4.10.1) is included in
 > the message and is set to ARAP.
     requires Framed-Protocol = "AppleTalk Remote Access Protocol (ARAP)"
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -430,6 +435,7 @@
 > It can only be present in ACR messages with an Accounting-Record-Type
 > [RFC6733] of INTERIM_RECORD or STOP_RECORD.
     requires Accounting-Record-Type in INTERIM_RECORD, STOP_RECORD
+    partial
 
 
 ;; As section 4.6.1's.
@@ -441,6 +447,7 @@
 > It can only be present in ACR messages with an Accounting-Record-Type of
 > INTERIM_RECORD or STOP_RECORD.
     requires Accounting-Record-Type in INTERIM_RECORD, STOP_RECORD
+    partial
 
 
 ;; As section 4.6.1's.
@@ -452,6 +459,7 @@
 > It can only be present in ACR messages with an Accounting-Record-Type of
 > INTERIM_RECORD or STOP_RECORD.
     requires Accounting-Record-Type in INTERIM_RECORD, STOP_RECORD
+    partial
 
 
 ;; As section 4.6.1's.
@@ -463,6 +471,7 @@
 > It can only be present in ACR messages with an Accounting-Record-Type of
 > INTERIM_RECORD or STOP_RECORD.
     requires Accounting-Record-Type in INTERIM_RECORD, STOP_RECORD
+    partial
 
 
 ;; As section 4.6.1's.
@@ -474,6 +483,7 @@
 > It can only be present in ACR messages with an Accounting-Record-Type of
 > INTERIM_RECORD or STOP_RECORD.
     requires Accounting-Record-Type in INTERIM_RECORD, STOP_RECORD
+    partial
 
 
 ;; Table 5.1's AAR column: what its "0" says the AA-Request never
@@ -1115,6 +1125,7 @@
 >
 > Accounting-Input-Octets | 1 | 0 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1126,6 +1137,7 @@
 >
 > Accounting-Output-Octets | 1 | 0 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1137,6 +1149,7 @@
 >
 > Acct-Authentic | 1 | 0 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1170,6 +1183,7 @@
 >
 > Acct-Session-Time | 1 | 0 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints

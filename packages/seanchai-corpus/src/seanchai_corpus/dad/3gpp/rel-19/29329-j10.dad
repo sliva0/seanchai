@@ -492,6 +492,7 @@ User-Identity ::= < AVP header: 700 10415 >
 > The exact content and format of this AVP is described in 3GPP TS 29.328 [1]
 > Annex C as Sh-Data.
     encoding element TS29.328 C "Sh-Data"
+    partial
 
 
 ; Type: Enumerated AVP

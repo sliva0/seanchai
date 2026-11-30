@@ -89,6 +89,7 @@
 > The reporting node MUST include its DiameterIdentity in the SourceID AVP in
 > the OC-OLR AVP.
     present-if OC-Report-Type = PEER_REPORT
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC8581.dadx#oc-olr-peer-report-agent-strip)
@@ -172,3 +173,4 @@ OC-OLR ::= < AVP header: 623 >
 >
 > The SourceID AVP is used in the OC-OLR AVP to carry this DiameterIdentity.
     present-if OC-Report-Type = PEER_REPORT
+    partial

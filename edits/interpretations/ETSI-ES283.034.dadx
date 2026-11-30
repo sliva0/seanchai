@@ -44,6 +44,7 @@
 > information element i.e. the corresponding Diameter AVP defined by the AVP
 > Code and the other fields set as expected for this information element.
     present-if Result-Code = DIAMETER_MISSING_AVP
+    partial
 > If multiple information elements are missing, all corresponding AVP codes
 > shall be included in the Failed-AVP AVP.
     text-only
@@ -145,6 +146,7 @@
 > return an Access Profile Push response with a Result-Code AVP value set to
 > DIAMETER_INVALID_AVP_VALUE.
     absent-if not request/IP-Connectivity-Status = IP-CONNECTIVITY-LOST and not request/Logical-Access-ID
+    partial
 
 
 ;; Clause 5.2.2.1's table 6, Logical Access ID M: a success's, clause
@@ -158,6 +160,7 @@
 > Logical Access ID Logical-Access-Id M The identity of the logical access to
 > which the user equipment is connected.
     present-if Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ;; Clause 5.2.2.2, the A-RACF's Access Profile Pull. A configuration
@@ -197,6 +200,7 @@
 > The AF-Application-Identifier AVP shall be present and set to the A-RACF
 > Identity.
     present
+    partial
 
 
 ;; Clause 5.2.2.3's third step, of steps taken "in the following order": a
@@ -214,6 +218,7 @@
 > return an Access Pull Profile response with Result-Code set to
 > DIAMETER_MISSING_AVP.
     absent-if not request/Globally-Unique-Address and not request/User-Name
+    partial
 
 
 ;; Clause 5.2.3.1's table 7, the IP connectivity release indication, a
@@ -458,6 +463,7 @@
 > The Address-Realm AVP (AVP code 301 13019) is of type OctetString and contains
 > an address realm in the form of a FQDN.
     encoding labels
+    partial
 
 
 ;; Clause 7.3.16: a filter for multicast traffic is one whose destination

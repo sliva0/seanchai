@@ -15,6 +15,7 @@
 > to EVENT_RECORD to the Network Element in order to inform that charging
 > information was received.
     values 1 if request/Accounting-Record-Type = EVENT_RECORD and Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS32.299.dadx#aca-session-record-type)
@@ -26,12 +27,15 @@
 > The CDF returns Accounting-Answer (ACA) message with Accounting-Record-Type
 > set to START_RECORD to the Network Element
     values 2 if request/Accounting-Record-Type = START_RECORD and Result-Code = DIAMETER_SUCCESS
+    partial
 > The CDF returns Accounting-Answer (ACA) message with Accounting-Record-Type
 > set to INTERIM_RECORD to the Network Element.
     values 3 if request/Accounting-Record-Type = INTERIM_RECORD and Result-Code = DIAMETER_SUCCESS
+    partial
 > The CDF returns Accounting-Answer (ACA) message with Accounting-Record-Type
 > set to STOP_RECORD to the Network Element.
     values 4 if request/Accounting-Record-Type = STOP_RECORD and Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ; Type: Application Scope ;; inserted: (TS32.299.py#application-id-rf)
@@ -1209,11 +1213,13 @@ AVP                              OC
 > The OCS returns CCA message with CC-Request-Type AVP set to EVENT_REQUEST to
 > the Network Element in order to authorize the service execution
     values 4 if request/CC-Request-Type = EVENT_REQUEST and Result-Code = DIAMETER_SUCCESS
+    partial
 > The Requested-Action AVP (RA) is set to REFUND-ACCOUNT.
 >
 > The OCS returns CCA message with CC-Request-Type AVP set to EVENT_REQUEST and
 > the related result code.
     values 4 if request/CC-Request-Type = EVENT_REQUEST and request/Requested-Action = REFUND_ACCOUNT
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS32.299.dadx#cca-ecur-request-type)
@@ -1226,9 +1232,11 @@ AVP                              OC
 > CC-Request-Type set to INITIAL_REQUEST to the Network Element in order to
 > authorize the service execution
     values 1 if request/CC-Request-Type = INITIAL_REQUEST and Result-Code = DIAMETER_SUCCESS
+    partial
 > The OCS acknowledges the reception of the CCR message by sending CCA message
 > with CC-Request-Type AVP indicating TERMINATION_REQUEST
     values 3 if request/CC-Request-Type = TERMINATION_REQUEST and Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS32.299.dadx#cca-scur-request-type)
@@ -1241,12 +1249,15 @@ AVP                              OC
 > CC-Request-Type set to INITIAL_REQUEST to the Network Element in order to
 > authorize the service execution
     values 1 if request/CC-Request-Type = INITIAL_REQUEST and Result-Code = DIAMETER_SUCCESS
+    partial
 > Once the deduction and reservation have been made, the OCS returns CCA message
 > with CC-Request-Type set to UPDATE_REQUEST to the Network Element
     values 2 if request/CC-Request-Type = UPDATE_REQUEST and Result-Code = DIAMETER_SUCCESS
+    partial
 > The OCS acknowledges the reception of the CCR message by sending CCA message
 > with CC-Request-Type AVP indicating TERMINATION_REQUEST
     values 3 if request/CC-Request-Type = TERMINATION_REQUEST and Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ; Type: Information Elements
@@ -1786,6 +1797,7 @@ AVP                       OC
 > DIAMETER_ERROR_FEATURE_UNSUPPORTED and includes the Supported-Features AVPs
 > containing lists of all features supported by the server.
     present-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code = DIAMETER_ERROR_FEATURE_UNSUPPORTED and request/Accounting-Record-Type = START_RECORD
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS32.299.dadx#aca-supported-features-failed-avp)
@@ -1836,6 +1848,7 @@ AVP                       OC
 > DIAMETER_ERROR_FEATURE_UNSUPPORTED and includes the Supported-Features AVPs
 > containing lists of all features supported by the server.
     present-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code = DIAMETER_ERROR_FEATURE_UNSUPPORTED and request/CC-Request-Type = INITIAL_REQUEST
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS32.299.dadx#cca-supported-features-failed-avp)
@@ -1918,6 +1931,7 @@ AVP                       OC
 > The Called-Station-Id AVP (AVP code 30) shall contain the Access Point Name
 > (APN) the user is connected to.
     encoding labels
+    partial
 
 
 ; Type: Value Table
@@ -2027,6 +2041,7 @@ DIAMETER_RATING_FAILED                 = 5031
 > that could not be processed successfully or an example of the missing AVP
 > complete with the Vendor-Id if applicable.
     present-if Result-Code = DIAMETER_RATING_FAILED
+    partial
 > The Result-Code AVP operates as described in RFC 6733 [401] and RFC 4006
 > [402].
     present-if Result-Code in DIAMETER_AVP_UNSUPPORTED,
@@ -2448,6 +2463,7 @@ Basic-Service-Code ::= < AVP header: 3411 10415 > ;; corrected: (TS32.299.py#ven
 ; Versions: 18.0.0..19.0.0
 > The value as described in TS 29.078 [233] shall be used.
     encoding element TS29.078 5.1 "BearerCapability"
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS32.299.dadx#called-asserted-identity-presence)
@@ -3092,6 +3108,7 @@ Local-GW-Inserted-Indication ::= < Enumerated AVP header: 2604 10415 >
 > Refers to the geographical area description in TS 23.032 [227] for the
 > internal structure and encoding of this AVP.
     encoding element TS23.032 7 "Geographical area description"
+    partial
 
 
 ; Type: Enumerated AVP
@@ -3623,6 +3640,7 @@ PDP-Context-Type ::= < Enumerated AVP header: 1247 10415 >
 ; Versions: 18.0.0..19.0.0
 > This AVP shall only be present in the CCR[Initial].
     absent-if Service-Information/PS-Information/PDP-Context-Type and not CC-Request-Type = INITIAL_REQUEST
+    partial
 
 
 ; Type: Enumerated AVP
@@ -4042,6 +4060,7 @@ PS-Information ::= < AVP header: 874 10415 > ;; corrected: (TS32.299.py#vendor-p
 ; Versions: 18.0.0..19.0.0
 > This optional AVP may only occur in a CCA command.
     absent-if Multiple-Services-Credit-Control/Quota-Holding-Time
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS32.299.dadx#radio-frequency-arfcn)
@@ -4052,6 +4071,7 @@ PS-Information ::= < AVP header: 874 10415 > ;; corrected: (TS32.299.py#vendor-p
 > The format of the value is according to the ARFCN-ValueEUTRA-r9 ASN.1 data
 > type described in TS 36.331 [241].
     encoding element TS36.331 6.3.4 "ARFCN-ValueEUTRA-r9"
+    partial
 
 
 ; Type: Grouped AVP
@@ -4071,6 +4091,7 @@ Radio-Parameter-Set-Info ::= < AVP header: 3463 10415 > ;; corrected: (TS32.299.
 > The format of the value is according to the SL-Preconfiguration-r12 ASN.1 data
 > type described in TS 36.331 [241].
     encoding element TS36.331 9.3.2 "SL-Preconfiguration-r12"
+    partial
 
 
 ; Type: Grouped AVP
@@ -4348,6 +4369,7 @@ Reporting-Reason ::= < Enumerated AVP header: 872 10415 >
 > request.
     present-if Reporting-Reason = RATING_CONDITION_CHANGE
     excludes Reporting-Reason = RATING_CONDITION_CHANGE and not Trigger/Trigger-Type
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS32.299.dadx#requested-party-address-different)
@@ -4662,6 +4684,7 @@ SM-Message-Type ::= < Enumerated AVP header: 2007 10415 >
 ; Versions: 18.0.0..19.0.0
 > Encoding is as described in TS 23.040 [216].
     encoding element TS23.040 9.2.3.24 "User-Data-Header"
+    partial
 
 
 ; Type: Grouped AVP
@@ -5049,6 +5072,7 @@ Trigger-Type ::= < Enumerated AVP header: 870 10415 >
 > Presence-Reporting-Area-Status AVP shall be provided in the
 > Presence-Reporting-Area-Information AVP with the event report.
     excludes Multiple-Services-Credit-Control/Trigger/Trigger-Type = CHANGE_OF_UE_PRESENCE_IN_PRESENCE_REPORTING_AREA and not Service-Information/PS-Information/Presence-Reporting-Area-Information/Presence-Reporting-Area-Identifier or Multiple-Services-Credit-Control/Trigger/Trigger-Type = CHANGE_OF_UE_PRESENCE_IN_PRESENCE_REPORTING_AREA and not Service-Information/PS-Information/Presence-Reporting-Area-Information/Presence-Reporting-Area-Status
+    partial
 
 
 ; Type: Grouped AVP
@@ -5394,6 +5418,7 @@ WLAN-Operator-Id ::= < AVP header: 1306 10415 > ;; corrected: (TS32.299.py#vendo
 > Name of the trusted or untrusted WLAN Operator, as specified in subclause 19.
 > 8 of 3GPP TS 23.003 [224].
     encoding element TS23.003 19.8 "TWAN Operator Name"
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS32.299.dadx#nr-cgi-ncgi)
@@ -5405,6 +5430,7 @@ WLAN-Operator-Id ::= < AVP header: 1306 10415 > ;; corrected: (TS32.299.py#vendo
 > Cell Identity, with the format as specified in clause 19.6A of TS 23.003
 > [224].
     encoding element TS23.003 19.6A "NCGI"
+    partial
 
 
 ; Type: Grouped AVP

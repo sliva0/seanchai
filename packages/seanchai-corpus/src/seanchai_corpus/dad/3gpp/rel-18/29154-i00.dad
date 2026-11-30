@@ -21,6 +21,7 @@
 > direction, expected number of UEs within the Number-Of-UEs AVP and desired
 > time window within the Time-Window AVP.
     present-if Transfer-Request-Type = 0
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.154.dadx#btr-request-volume)
@@ -39,6 +40,7 @@
 > direction, expected number of UEs within the Number-Of-UEs AVP and desired
 > time window within the Time-Window AVP.
     present-if Transfer-Request-Type = 0 and not CC-Output-Octets and not CC-Input-Octets
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.154.dadx#btr-request-number-of-ues)
@@ -57,6 +59,7 @@
 > direction, expected number of UEs within the Number-Of-UEs AVP and desired
 > time window within the Time-Window AVP.
     present-if Transfer-Request-Type = 0
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.154.dadx#btr-request-time-window)
@@ -75,6 +78,7 @@
 > direction, expected number of UEs within the Number-Of-UEs AVP and desired
 > time window within the Time-Window AVP.
     present-if Transfer-Request-Type = 0
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.154.dadx#bta-request-transfer-policy)
@@ -92,6 +96,7 @@
 > policies within Transfer-Policy AVP (s) and a reference ID within Reference-Id
 > AVP.
     present-if request/Transfer-Request-Type = 0 and Result-Code = DIAMETER_SUCCESS
+    partial
 > The Transfer-Policy AVP(s) shall include the Transfer-Policy-Id AVP, the
 > Time-Window AVP, the Rating-Group AVP, and may also include an
 > Max-Requested-Bandwidth-DL AVP and/or an Max-Requested-Bandwidth-UL AVP.
@@ -114,6 +119,7 @@
 > policies within Transfer-Policy AVP (s) and a reference ID within Reference-Id
 > AVP.
     present-if request/Transfer-Request-Type = 0 and Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.154.dadx#bta-pcrf-address)
@@ -143,6 +149,7 @@
 > identity of the selected transfer policy within the Transfer-Policy-Id AVP and
 > the destination PCRF Id within the Destination-Host AVP.
     present-if Transfer-Request-Type = 1
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.154.dadx#btr-notification-transfer-policy-id)
@@ -161,6 +168,7 @@
 > identity of the selected transfer policy within the Transfer-Policy-Id AVP and
 > the destination PCRF Id within the Destination-Host AVP.
     present-if Transfer-Request-Type = 1
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.154.dadx#btr-notification-destination-host)
@@ -179,6 +187,7 @@
 > identity of the selected transfer policy within the Transfer-Policy-Id AVP and
 > the destination PCRF Id within the Destination-Host AVP.
     present-if Transfer-Request-Type = 1
+    partial
 
 
 ; Type: Application Scope
@@ -402,6 +411,7 @@ Transfer-Start-Time      4206   5.3.7     Time          M,V    P     -       -  
 > contains the network area information which is coded as specified in 3GPP TS
 > 29.274 [6] in Presence Reporting Area Action IE, starting from octet 9.
     encoding element TS29.274 8.108 "Presence Reporting Area Action"
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.154.dadx#reference-id-unique)
@@ -634,6 +644,7 @@ Transfer-Policy ::= < AVP header: 4207 10415 > ;; corrected: (TS29.154.py#vendor
 > with an Event-Configuration-Answer (ECA) command including the
 > Event-Configuration-Status AVP.
     present-if Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.154.dadx#eca-final-report)

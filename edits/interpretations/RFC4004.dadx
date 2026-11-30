@@ -28,6 +28,7 @@
 > The home agent processes the MIP-Reg-Request AVP and creates the Registration
 > Reply, encapsulating it within the MIP-Reg-Reply AVP.
     present-if Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -285,6 +286,7 @@
 > keys were requested in the AMR and the Co-Located-Mobile-Node bit was set in
 > the MIP-Feature-Vector AVP.
     present-if Result-Code = DIAMETER_SUCCESS and request/MIP-Feature-Vector bit MN-HA-Key-Request and request/MIP-Feature-Vector bit Co-Located-Mobile-Node
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -296,6 +298,7 @@
 > keys were requested in the AMR and the Co-Located-Mobile-Node bit was set in
 > the MIP-Feature-Vector AVP.
     present-if Result-Code = DIAMETER_SUCCESS and request/MIP-Feature-Vector bit MN-HA-Key-Request and request/MIP-Feature-Vector bit Co-Located-Mobile-Node
+    partial
 
 
 ;; The Registration Request's 0.0.0.0, the HA's allocation, and the keys
@@ -354,6 +357,7 @@
 > Mobile IPv4 Registration Request [MOBILEIP] sent by the mobile node to the
 > foreign agent.
     encoding element RFC3344 3.3 "Registration Request"
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -364,6 +368,7 @@
 > Mobile IPv4 Registration Reply [MOBILEIP] sent by the home agent to the
 > foreign agent.
     encoding element RFC3344 3.4 "Registration Reply"
+    partial
 
 
 ;; Either family, as RFC 5778 reads the AVP where it re-uses it; that
@@ -437,6 +442,7 @@
 > flag or the Home-Agent-Requested flag to one, it MUST set the
 > MN-HA-Key-Request flag to one.
     absent-if MIP-Feature-Vector bit Mobile-Node-Home-Address-Requested and not MIP-Feature-Vector bit MN-HA-Key-Request and not MIP-Feature-Vector bit Co-Located-Mobile-Node or MIP-Feature-Vector bit Home-Agent-Requested and not MIP-Feature-Vector bit MN-HA-Key-Request and not MIP-Feature-Vector bit Co-Located-Mobile-Node
+    partial
 
 
 ;; Which flags the FA sets and which the AAAF, and what the Registration
@@ -585,6 +591,7 @@
 > The HA conveys the SPI that the FA MUST use in the HAA; this is similar to the
 > way in which the FA conveys that the SPI that the HA MUST use in the AMR.
     present-if Result-Code = DIAMETER_SUCCESS and request/MIP-HA-to-FA-MSA
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -704,6 +711,7 @@
 >
 > MIP-MN-to-FA-MSA | 0 | 0 | 0-1 | 0 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -781,6 +789,7 @@
 >
 > Redirect-Host-Usage | 0 | 0-1 | 0 | 0-1 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -792,6 +801,7 @@
 >
 > Redirect-Max-Cache-Time | 0 | 0-1 | 0 | 0-1 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -915,6 +925,7 @@
 >
 > MIP-HA-to-FA-SPI | 0 | 0 | 0 | 0-1 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1049,6 +1060,7 @@
 >
 > MIP-HA-to-FA-SPI | 0 | 0 | 0 | 0-1 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1104,6 +1116,7 @@
 >
 > Redirect-Host-Usage | 0 | 0-1 | 0 | 0-1 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1115,6 +1128,7 @@
 >
 > Redirect-Max-Cache-Time | 0 | 0-1 | 0 | 0-1 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1282,6 +1296,7 @@
 >
 > MIP-MN-to-FA-MSA | 0 | 0 | 0-1 | 0 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1293,6 +1308,7 @@
 >
 > MIP-MN-to-HA-MSA | 0 | 0-1 | 0-1 | 0 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1407,6 +1423,7 @@
 >
 > MIP-HA-to-FA-SPI | 0 | 0 | 0 | 0-1 |
     occurs 0..1
+    partial
 
 
 ;; RFC 6733's ACR and ACA, which the document does not print and no block

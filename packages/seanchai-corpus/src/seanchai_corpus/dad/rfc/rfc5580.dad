@@ -47,6 +47,7 @@
 >
 > The Namespace ID value is encoded in ASCII.
     encoding element RFC5580 4.1 "Operator-Name"
+    partial
 > The data type of this field is a text.
     length 2..* characters
 > The Operator-Name Attribute SHOULD be sent in Access-Request and
@@ -83,6 +84,7 @@
 >
 > The format of the location data depends on the location profile.
     encoding element RFC5580 4.3 "Location-Data"
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC5580.dadx#location-data-civic)

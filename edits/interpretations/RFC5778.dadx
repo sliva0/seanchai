@@ -127,6 +127,7 @@
 > required by the used EAP-method do not include any Mobile IPv6 bootstrapping
 > AVPs.
     absent-if Result-Code = DIAMETER_MULTI_ROUND_AUTH
+    partial
 
 
 ;; As MIP-Mobile-Node-Address's.
@@ -141,6 +142,7 @@
 > required by the used EAP-method do not include any Mobile IPv6 bootstrapping
 > AVPs.
     absent-if Result-Code = DIAMETER_MULTI_ROUND_AUTH
+    partial
 
 
 ;; As MIP-Mobile-Node-Address's.
@@ -155,6 +157,7 @@
 > required by the used EAP-method do not include any Mobile IPv6 bootstrapping
 > AVPs.
     absent-if Result-Code = DIAMETER_MULTI_ROUND_AUTH
+    partial
 
 
 ;; As MIP-Mobile-Node-Address's.
@@ -169,6 +172,7 @@
 > required by the used EAP-method do not include any Mobile IPv6 bootstrapping
 > AVPs.
     absent-if Result-Code = DIAMETER_MULTI_ROUND_AUTH
+    partial
 
 
 ;; As MIP-Mobile-Node-Address's.
@@ -183,6 +187,7 @@
 > required by the used EAP-method do not include any Mobile IPv6 bootstrapping
 > AVPs.
     absent-if Result-Code = DIAMETER_MULTI_ROUND_AUTH
+    partial
 
 
 ;; As MIP-Mobile-Node-Address's.
@@ -197,6 +202,7 @@
 > required by the used EAP-method do not include any Mobile IPv6 bootstrapping
 > AVPs.
     absent-if Result-Code = DIAMETER_MULTI_ROUND_AUTH
+    partial
 
 
 ;; The MIR's body prints { User-Name }, so a well-formed request holds one.
@@ -242,6 +248,7 @@
 > server returns a valid MIP-MN-HA-MSA AVP in the MIA message, this AVP MUST be
 > present inside the MIP-MN-HA-MSA AVP.
     absent-if request/MIP6-Auth-Mode = MIP6_AUTH_MN_AAA and not MIP-MN-HA-MSA/MIP-MN-HA-SPI
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -316,6 +323,7 @@
 > server returns a valid MIP-MN-HA-MSA AVP in the MIA message, this AVP MUST be
 > present inside the MIP-MN-HA-MSA AVP.
     absent-if request/MIP6-Auth-Mode = MIP6_AUTH_MN_AAA and not MIP-MN-HA-MSA/MIP-Algorithm-Type
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -448,6 +456,7 @@
 >
 > MIP-MSA-Lifetime | 0 | 0 | 0 | 1 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -474,6 +483,7 @@
 >
 > MIP-Timestamp | 0 | 0 | 0-1 | 0-1 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -567,6 +577,7 @@
 >
 > MIP-MSA-Lifetime | 0 | 0 | 0 | 1 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -593,6 +604,7 @@
 >
 > MIP-Timestamp | 0 | 0 | 0-1 | 0-1 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -634,6 +646,7 @@
 >
 > MIP-MSA-Lifetime | 0 | 0 | 0 | 1 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints

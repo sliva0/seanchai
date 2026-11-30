@@ -52,6 +52,7 @@
 > AVP MUST be included in the OC-OLR AVP and the OC-Reduction-Percentage AVP
 > MUST NOT be included.
     excludes OC-Reduction-Percentage
+    partial
 
 
 ;; The body's [ OC-Maximum-Rate ], which RFC 7683's print, the one the

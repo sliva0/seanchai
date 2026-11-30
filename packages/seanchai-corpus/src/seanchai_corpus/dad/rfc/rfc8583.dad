@@ -15,9 +15,11 @@
 > The Diameter endpoint MUST include its own DiameterIdentity in the SourceID
 > AVP included in the Load AVP.
     members at-least-one SourceID
+    partial
 > The Diameter endpoint MUST include a Load-Type AVP of type "HOST" in the Load
 > AVP.
     members at-least-one Load-Type
+    partial
 > The Diameter endpoint MUST include its Load value in the Load-Value AVP in the
 > Load AVP.
     members at-least-one Load-Value

@@ -41,6 +41,7 @@
 > EAP-Reissued-Payload AVP encapsulating the previous EAP Request sent by the
 > server.
     present-if Result-Code = DIAMETER_MULTI_ROUND_AUTH and not EAP-Payload
+    partial
 
 
 ;; The EAP packet's Code, the EAP-Payload's first octet, which no condition
@@ -81,6 +82,7 @@
 > The Reply-Message AVP [NASREQ] MUST NOT be included in any Diameter message
 > containing an EAP-Payload AVP.
     excludes EAP-Payload
+    partial
 
 
 ;; As section 2.8.2's: the EAP packet's Code.

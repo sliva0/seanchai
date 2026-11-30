@@ -139,6 +139,7 @@
 > Media-Component-Description AVP(s).
     present-if Result-Code in DIAMETER_SUCCESS,
         DIAMETER_LIMITED_SUCCESS and request/Specific-Action = SERVICE_INFORMATION_REQUEST
+    partial
 
 
 ;; Clause 5.3.1, the P-CSCF's: a Flow-Description of another AF need not

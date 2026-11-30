@@ -490,6 +490,7 @@
 > AAA Server authorizes the SCM for EPC access for the UE and the Result-Code
 > AVP is set to DIAMETER_MULTI_ROUND_AUTH.
     absent-if Result-Code = DIAMETER_MULTI_ROUND_AUTH and DEA-Flags bit TWAN-S2a-Connectivity-Indicator
+    partial
 
 
 ;; The answer of the first exchange: a row allowed with DIAMETER_SUCCESS
@@ -510,6 +511,7 @@
 ; Versions: 18.6.0..19.2.0
 > This IE shall be present if Result-Code AVP is set to DIAMETER_SUCCESS.
     present-if Result-Code = DIAMETER_SUCCESS and not request/DER-Flags bit ERP-Re-Authentication
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -529,6 +531,7 @@
 > DEA-Flags.
     requires Result-Code = DIAMETER_SUCCESS or Result-Code = DIAMETER_MULTI_ROUND_AUTH and DEA-Flags bit TWAN-S2a-Connectivity-Indicator
     absent-if Emergency-Services bit Emergency-Indication
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -547,6 +550,7 @@
 > TWAN-S2a-Connectivity-Indicator is set in DEA-Flags.
     requires Result-Code = DIAMETER_SUCCESS or Result-Code = DIAMETER_MULTI_ROUND_AUTH and DEA-Flags bit TWAN-S2a-Connectivity-Indicator
     absent-if Emergency-Services bit Emergency-Indication
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -565,6 +569,7 @@
 > TWAN-S2a-Connectivity-Indicator is set in DEA-Flags.
     requires Result-Code = DIAMETER_SUCCESS or Result-Code = DIAMETER_MULTI_ROUND_AUTH and DEA-Flags bit TWAN-S2a-Connectivity-Indicator
     absent-if Emergency-Services bit Emergency-Indication
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -581,6 +586,7 @@
 > DIAMETER_MULTI_ROUND_AUTH, and TWAN-S2a-Connectivity-Indicator is set in
 > DEA-Flags.
     requires Result-Code = DIAMETER_SUCCESS or Result-Code = DIAMETER_MULTI_ROUND_AUTH and DEA-Flags bit TWAN-S2a-Connectivity-Indicator
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -628,6 +634,7 @@
 > It shall be present only if the non-3GPP access network was decided to be
 > trusted, the Result-Code AVP is set to DIAMETER_SUCCESS and ANID is "HRPD".
     requires Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ;; The first exchange is SWa's and STa's (clause 4.2.1), and a
@@ -713,6 +720,7 @@
 > is set to either: - DIAMETER_SUCCESS or - DIAMETER_MULTI_ROUND_AUTH, and
 > TWAN-S2a-Connectivity-Indicator is set in DEA-Flags.
     requires Subscription-Id/Subscription-Id-Type = END_USER_E164
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -791,6 +799,7 @@
 > When present, this grouped AVP shall contain the IMEI AVP and, if available,
 > the Software Version AVP.
     members at-least-one IMEI
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -929,6 +938,7 @@
 > AAA Server authorizes the SCM for EPC access for the UE and the Result-Code
 > AVP is set to DIAMETER_MULTI_ROUND_AUTH.
     absent-if Result-Code = DIAMETER_MULTI_ROUND_AUTH and DEA-Flags bit TWAN-S2a-Connectivity-Indicator
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -943,6 +953,7 @@
 ; Versions: 18.6.0..19.2.0
 > This IE shall be present if Result-Code AVP is set to DIAMETER_SUCCESS.
     present-if Result-Code = DIAMETER_SUCCESS and not request/DER-Flags bit ERP-Re-Authentication
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -962,6 +973,7 @@
 > DEA-Flags.
     requires Result-Code = DIAMETER_SUCCESS or Result-Code = DIAMETER_MULTI_ROUND_AUTH and DEA-Flags bit TWAN-S2a-Connectivity-Indicator
     absent-if Emergency-Services bit Emergency-Indication
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -980,6 +992,7 @@
 > TWAN-S2a-Connectivity-Indicator is set in DEA-Flags.
     requires Result-Code = DIAMETER_SUCCESS or Result-Code = DIAMETER_MULTI_ROUND_AUTH and DEA-Flags bit TWAN-S2a-Connectivity-Indicator
     absent-if Emergency-Services bit Emergency-Indication
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -998,6 +1011,7 @@
 > TWAN-S2a-Connectivity-Indicator is set in DEA-Flags.
     requires Result-Code = DIAMETER_SUCCESS or Result-Code = DIAMETER_MULTI_ROUND_AUTH and DEA-Flags bit TWAN-S2a-Connectivity-Indicator
     absent-if Emergency-Services bit Emergency-Indication
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1014,6 +1028,7 @@
 > DIAMETER_MULTI_ROUND_AUTH, and TWAN-S2a-Connectivity-Indicator is set in
 > DEA-Flags.
     requires Result-Code = DIAMETER_SUCCESS or Result-Code = DIAMETER_MULTI_ROUND_AUTH and DEA-Flags bit TWAN-S2a-Connectivity-Indicator
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1089,6 +1104,7 @@
 > is set to either: - DIAMETER_SUCCESS or - DIAMETER_MULTI_ROUND_AUTH, and
 > TWAN-S2a-Connectivity-Indicator is set in DEA-Flags.
     requires Subscription-Id/Subscription-Id-Type = END_USER_E164
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1148,6 +1164,7 @@
 > When present, this grouped AVP shall contain the IMEI AVP and, if available,
 > the Software Version AVP.
     members at-least-one IMEI
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1234,6 +1251,7 @@
 > Emergency-Indication AVP was not present in the initial Authentication and
 > Authorization Answer and the Result-Code AVP is set to DIAMETER_SUCCESS.
     requires Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1249,6 +1267,7 @@
 > initial Authentication and Authorization Answer and the Result-Code AVP is set
 > to DIAMETER_SUCCESS.
     requires Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1263,6 +1282,7 @@
 > the Emergency-Services AVP was not set in the initial Authentication and
 > Authorization Answer and the Result-Code AVP is set to DIAMETER_SUCCESS.
     requires Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ;; The command's body prints no AMBR: the row describes an AVP the
@@ -1327,6 +1347,7 @@
 > This AVP shall contain the MSISDN of the UE and shall be sent if it is
 > available and the Result-Code AVP is set to DIAMETER_SUCCESS.
     requires Subscription-Id/Subscription-Id-Type = END_USER_E164
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1399,6 +1420,7 @@
 ; Versions: 18.6.0..19.2.0
 > This IE shall be sent if Result-Code AVP is set to DIAMETER_SUCCESS.
     present-if Result-Code = DIAMETER_SUCCESS and not request/DER-Flags bit ERP-Re-Authentication
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1461,6 +1483,7 @@
 > It shall be present only if the non-3GPP access network was decided to be
 > trusted, the Result-Code AVP is set to DIAMETER_SUCCESS and ANID is "HRPD".
     requires Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1520,6 +1543,7 @@
 > This AVP shall contain the MSISDN of the UE and shall be sent if it is
 > available and the Result-Code AVP is set to DIAMETER_SUCCESS.
     requires Subscription-Id/Subscription-Id-Type = END_USER_E164
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1616,6 +1640,7 @@
 > The ANID AVP is of type UTF8String; this AVP contains the Access Network
 > Identity; see
     encoding element TS24.302 8.1.1 "Access Network Identity"
+    partial
 
 
 ;; Each application of the document sets it to 1 in a clause of its own
@@ -1654,6 +1679,7 @@
 > The MIP-FA-RK-SPI AVP is of type Unsigned32; this AVP contains the security
 > index used in identifying the security context for the FA-RK as defined by
     encoding element TS33.402 9.2.1.2.2 "FA-RK-SPI"
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1665,6 +1691,7 @@
 > Full Network Name and be encoded as the Full name value field of the
 > AT_FULL_NAME_FOR_NETWORK attribute specified in clause 8.2.5.1
     encoding element TS24.302 8.2.5.1 "Full name value"
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1676,6 +1703,7 @@
 > Short Network Name and be encoded as the Short name value field of the
 > AT_SHORT_NAME_FOR_NETWORK attribute specified in clause 8.2.5.2
     encoding element TS24.302 8.2.5.2 "Short name value"
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1738,6 +1766,7 @@
 > above for a trusted WLAN, where the operator name indicates the WLAN operator
 > name.
     members at-least-one SSID
+    partial
 
 
 ;; RFC 5580's layouts, wherever the document reads the AVPs, and within an
@@ -1754,6 +1783,7 @@
 > [46]; the content of Location-Information shall indicate that the encoding
 > follows a civic location profile, by setting the "Code" field to 0.
     encoding element TS29.273 5.2.3.24 "Location-Information"
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1764,6 +1794,7 @@
 > The Location-Data and Location-Information AVPs are defined in IETF RFC 5580
 > [46]
     encoding element RFC5580 4.2 "Location-Information"
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1774,6 +1805,7 @@
 > The Location-Data and Location-Information AVPs are defined in IETF RFC 5580
 > [46]
     encoding element RFC5580 4.3 "Location-Data"
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1783,6 +1815,7 @@
 ; Versions: 18.6.0..19.2.0
 > The Operator-Name AVP is defined in IETF RFC 5580 [46]
     encoding element RFC5580 4.1 "Operator-Name"
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1796,6 +1829,7 @@
 > encoded as a single ASCII character. Only values "1" (Realm) and "2" (E212,
 > containing MCC and MNC values) shall be used in this specification.
     encoding element TS29.273 5.2.3.24 "Operator-Name"
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1844,6 +1878,7 @@
 > These AVPs shall be present if the S2a connection was successfully
 > established, and they shall contain either of:
     encoding ip-address
+    partial
 > For the IPv6 interface identifier, the higher 64 bits of the address shall be
 > set to zero.
     text-only
@@ -2239,6 +2274,7 @@
 > This AVP shall be absent if the UE indicated the establishment of an emergency
 > session during the IKEv2 tunnel establishment
     absent-if Emergency-Services bit Emergency-Indication
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -2287,6 +2323,7 @@
 > For an untrusted WLAN access, this grouped AVP shall contain the IMEI AVP and,
 > if available, the Software-Version AVP.
     requires not RAT-Type = WLAN or Terminal-Information/IMEI
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -2366,6 +2403,7 @@
 > Request and the Result-Code AVP is set to DIAMETER_SUCCESS.
     requires Result-Code = DIAMETER_SUCCESS
     absent-if request/Emergency-Services bit Emergency-Indication
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -2410,6 +2448,7 @@
 > This AVP shall contain the MSISDN of the UE and shall be sent only if it is
 > available.
     requires Subscription-Id/Subscription-Id-Type = END_USER_E164
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -2563,6 +2602,7 @@
 > Emergency-Services AVP was not set in the initial Authentication and
 > Authorization Request, and the Result-Code AVP is set to DIAMETER_SUCCESS.
     requires Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -2577,6 +2617,7 @@
 > DIAMETER_SUCCESS and the Emergency-Indication bit of the Emergency-Services
 > AVP was not set in the initial Authentication and Authorization Request.
     requires Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -2595,6 +2636,7 @@
 > Only the Trace-Reference AVP shall be included if trace deactivation is
 > requested.
     members only Trace-Data Trace-Reference
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -2608,6 +2650,7 @@
 > This AVP shall contain the MSISDN of the UE and shall be sent only if it is
 > available.
     requires Subscription-Id/Subscription-Id-Type = END_USER_E164
+    partial
 
 
 ;; "should", and clauses 7.1.2.1.2 and 7.1.2.2.2 forward the WLAN
@@ -3047,6 +3090,7 @@
 > Any other value shall be considered as an error case.
     range 1..14
     exclude 2, 3, 4, 6, 7, 11
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -3074,6 +3118,7 @@
 > Server-Assignment-Type is set to PGW_UPDATE.
     present-if Server-Assignment-Type = 13
     members at-least-one MIP-Home-Agent-Address MIP-Home-Agent-Host
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -3086,6 +3131,7 @@
 > For emergency PDN connection establishment, this information element shall be
 > left absent.
     absent-if Emergency-Services bit Emergency-Indication
+    partial
 
 
 ;; The PGW Identity is MIP6-Agent-Info, its FQDN MIP-Home-Agent-Host's
@@ -3116,9 +3162,11 @@
 > the Server-Assignment-Type is set to PGW_UPDATE.
     present-if Server-Assignment-Type = PGW_UPDATE and not Emergency-Services bit Emergency-Indication
     encoding apn-ni
+    partial
 > For emergency PDN connection establishment, this information element shall be
 > left absent.
     absent-if Emergency-Services bit Emergency-Indication
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -3152,6 +3200,7 @@
 > Emergency-Indication bit, to notify the HSS that a new PDN-GW has been
 > selected for the establishment of an emergency PDN connection
     bits set 0
+    partial
 > This IE shall only be included when the Server-Assignment-Type is set to
 > PGW_UPDATE.
     requires Server-Assignment-Type = 13
@@ -3237,6 +3286,7 @@
 > restoration for WLAN; then, the Non-3GPP-User-Data AVP shall be included as an
 > empty AVP.
     present-if PPR-Flags bit "P-CSCF Restoration Request"
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -3318,6 +3368,7 @@
 > The Non-3GPP-User-Data AVP shall only contain APN-Configuration AVP(s)
 > configured in the user subscription with an IP PDN type.
     excludes APN-Configuration/Non-IP-PDN-Type-Indicator = TRUE or APN-Configuration/Ethernet-PDN-Type-Indicator = TRUE
+    partial
 > If the Non-3GPP-User-Data AVP is not empty, the Non-3GPP-IP-Acess AVP, the
 > Non-3GPP-IP-Access-APN AVP, the Context-Identifier AVP and at least one item
 > of the APN-Configuration AVP shall always be included, except when the
@@ -3325,6 +3376,7 @@
 > deactivation information on the SWx interface, for an already registered user,
 > or when the Non-3GPP-User-Data is used for downloading the Emergency-Info.
     present-if Non-3GPP-IP-Access and not Trace-Info and not Emergency-Info or Non-3GPP-IP-Access-APN and not Trace-Info and not Emergency-Info or Context-Identifier and not Trace-Info and not Emergency-Info or Subscription-Id and not Trace-Info and not Emergency-Info or RAT-Type and not Trace-Info and not Emergency-Info or Session-Timeout and not Trace-Info and not Emergency-Info or MIP6-Feature-Vector and not Trace-Info and not Emergency-Info or AMBR and not Trace-Info and not Emergency-Info or 3GPP-Charging-Characteristics and not Trace-Info and not Emergency-Info or APN-OI-Replacement and not Trace-Info and not Emergency-Info or TWAN-Default-APN-Context-Id and not Trace-Info and not Emergency-Info or TWAN-Access-Info and not Trace-Info and not Emergency-Info or UE-Usage-Type and not Trace-Info and not Emergency-Info or ERP-Authorization and not Trace-Info and not Emergency-Info or Core-Network-Restrictions and not Trace-Info and not Emergency-Info or MPS-Priority and not Trace-Info and not Emergency-Info
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -3343,6 +3395,7 @@
 > deactivation information on the SWx interface, for an already registered user,
 > or when the Non-3GPP-User-Data is used for downloading the Emergency-Info.
     present-if Non-3GPP-IP-Access and not Trace-Info and not Emergency-Info or Non-3GPP-IP-Access-APN and not Trace-Info and not Emergency-Info or APN-Configuration and not Trace-Info and not Emergency-Info or Subscription-Id and not Trace-Info and not Emergency-Info or RAT-Type and not Trace-Info and not Emergency-Info or Session-Timeout and not Trace-Info and not Emergency-Info or MIP6-Feature-Vector and not Trace-Info and not Emergency-Info or AMBR and not Trace-Info and not Emergency-Info or 3GPP-Charging-Characteristics and not Trace-Info and not Emergency-Info or APN-OI-Replacement and not Trace-Info and not Emergency-Info or TWAN-Default-APN-Context-Id and not Trace-Info and not Emergency-Info or TWAN-Access-Info and not Trace-Info and not Emergency-Info or UE-Usage-Type and not Trace-Info and not Emergency-Info or ERP-Authorization and not Trace-Info and not Emergency-Info or Core-Network-Restrictions and not Trace-Info and not Emergency-Info or MPS-Priority and not Trace-Info and not Emergency-Info
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -3425,6 +3478,7 @@
 > deactivation information on the SWx interface, for an already registered user,
 > or when the Non-3GPP-User-Data is used for downloading the Emergency-Info.
     present-if Non-3GPP-IP-Access-APN and not Trace-Info and not Emergency-Info or Context-Identifier and not Trace-Info and not Emergency-Info or APN-Configuration and not Trace-Info and not Emergency-Info or Subscription-Id and not Trace-Info and not Emergency-Info or RAT-Type and not Trace-Info and not Emergency-Info or Session-Timeout and not Trace-Info and not Emergency-Info or MIP6-Feature-Vector and not Trace-Info and not Emergency-Info or AMBR and not Trace-Info and not Emergency-Info or 3GPP-Charging-Characteristics and not Trace-Info and not Emergency-Info or APN-OI-Replacement and not Trace-Info and not Emergency-Info or TWAN-Default-APN-Context-Id and not Trace-Info and not Emergency-Info or TWAN-Access-Info and not Trace-Info and not Emergency-Info or UE-Usage-Type and not Trace-Info and not Emergency-Info or ERP-Authorization and not Trace-Info and not Emergency-Info or Core-Network-Restrictions and not Trace-Info and not Emergency-Info or MPS-Priority and not Trace-Info and not Emergency-Info
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -3440,6 +3494,7 @@
 > deactivation information on the SWx interface, for an already registered user,
 > or when the Non-3GPP-User-Data is used for downloading the Emergency-Info.
     present-if Non-3GPP-IP-Access and not Trace-Info and not Emergency-Info or Context-Identifier and not Trace-Info and not Emergency-Info or APN-Configuration and not Trace-Info and not Emergency-Info or Subscription-Id and not Trace-Info and not Emergency-Info or RAT-Type and not Trace-Info and not Emergency-Info or Session-Timeout and not Trace-Info and not Emergency-Info or MIP6-Feature-Vector and not Trace-Info and not Emergency-Info or AMBR and not Trace-Info and not Emergency-Info or 3GPP-Charging-Characteristics and not Trace-Info and not Emergency-Info or APN-OI-Replacement and not Trace-Info and not Emergency-Info or TWAN-Default-APN-Context-Id and not Trace-Info and not Emergency-Info or TWAN-Access-Info and not Trace-Info and not Emergency-Info or UE-Usage-Type and not Trace-Info and not Emergency-Info or ERP-Authorization and not Trace-Info and not Emergency-Info or Core-Network-Restrictions and not Trace-Info and not Emergency-Info or MPS-Priority and not Trace-Info and not Emergency-Info
+    partial
 
 
 ;; Of RFC 4006's END_USER_E164 (0), END_USER_IMSI (1), END_USER_SIP_URI
@@ -3506,6 +3561,7 @@
 > Type) in SAA, and shall not send subsequent PPR commands when such
 > subscription data are updated.
     excludes Non-3GPP-User-Data/UE-Usage-Type and not request/Supported-Features/Feature-List bit "Dedicated Core Networks"
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -4082,6 +4138,7 @@
 > PDN GW identity in the MIP6-Agent-Info AVP.
     present-if Result-Code = 2009
     members at-least-one MIP-Home-Agent-Address MIP-Home-Agent-Host
+    partial
 
 
 ;; Both procedures sharing the print, PMIPv6's or GTPv2's (clause
@@ -4115,6 +4172,7 @@
 > of the PDN GW used for the establishment of emergency PDN connections.
     present-if Emergency-Services bit Emergency-Indication
     members at-least-one MIP-Home-Agent-Address MIP-Home-Agent-Host
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -4221,6 +4279,7 @@
 ; Versions: 18.6.0..19.2.0
 > The 3GPP AAA Server shall insert this AVP if the authorization was successful.
     present-if Result-Code = DIAMETER_SUCCESS and request/MIP6-Feature-Vector
+    partial
 > The PMIP6_SUPPORTED or the GTPv2_SUPPORTED flag shall be set according to the
 > value received in the Authorization request.
     text-only
@@ -4262,6 +4321,7 @@
 > This AVP shall be included only if the QoS-Capability AVP was received in the
 > authorization request and the authorization succeeded.
     requires request/QoS-Capability and Result-Code = DIAMETER_SUCCESS or not request/MIP6-Feature-Vector
+    partial
 > The QoS profile template value in this IE shall be set to 0.
     text-only
 
@@ -4324,6 +4384,7 @@
 > restoration for WLAN, only the P-CSCF Restoration Request bit shall be set in
 > the RAR Flags.
     bits at-most-one 0 1
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -4411,6 +4472,7 @@
 > If it indicates AUTHORIZE_AUTHENTICATE, Result-Code shall be set to
 > DIAMETER_INVALID_AVP_VALUE.
     excludes Result-Code = DIAMETER_SUCCESS and request/Re-Auth-Request-Type = AUTHORIZE_AUTHENTICATE
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -4905,6 +4967,7 @@
 > When one of the result codes defined here is included in a response, it shall
 > be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -4918,6 +4981,7 @@
 > When one of the result codes defined here is included in a response, it shall
 > be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -4931,6 +4995,7 @@
 > When one of the result codes defined here is included in a response, it shall
 > be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -4944,6 +5009,7 @@
 > When one of the result codes defined here is included in a response, it shall
 > be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -4957,6 +5023,7 @@
 > When one of the result codes defined here is included in a response, it shall
 > be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -4970,6 +5037,7 @@
 > When one of the result codes defined here is included in a response, it shall
 > be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -4983,6 +5051,7 @@
 > When one of the result codes defined here is included in a response, it shall
 > be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -4996,6 +5065,7 @@
 > When one of the result codes defined here is included in a response, it shall
 > be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -5009,6 +5079,7 @@
 > When one of the result codes defined here is included in a response, it shall
 > be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -5022,6 +5093,7 @@
 > When one of the result codes defined here is included in a response, it shall
 > be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -5035,6 +5107,7 @@
 > When one of the result codes defined here is included in a response, it shall
 > be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -5048,6 +5121,7 @@
 > When one of the result codes defined here is included in a response, it shall
 > be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -5061,6 +5135,7 @@
 > When one of the result codes defined here is included in a response, it shall
 > be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -5074,6 +5149,7 @@
 > When one of the result codes defined here is included in a response, it shall
 > be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -5087,6 +5163,7 @@
 > When one of the result codes defined here is included in a response, it shall
 > be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -5110,6 +5187,7 @@
         DIAMETER_ERROR_TRUSTED_NON_3GPP_ACCESS_NOT_ALLOWED,
         DIAMETER_ERROR_UNTRUSTED_NON_3GPP_ACCESS_NOT_ALLOWED
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -5133,6 +5211,7 @@
         DIAMETER_ERROR_TRUSTED_NON_3GPP_ACCESS_NOT_ALLOWED,
         DIAMETER_ERROR_UNTRUSTED_NON_3GPP_ACCESS_NOT_ALLOWED
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -5156,6 +5235,7 @@
         DIAMETER_ERROR_TRUSTED_NON_3GPP_ACCESS_NOT_ALLOWED,
         DIAMETER_ERROR_UNTRUSTED_NON_3GPP_ACCESS_NOT_ALLOWED
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -5179,6 +5259,7 @@
         DIAMETER_ERROR_TRUSTED_NON_3GPP_ACCESS_NOT_ALLOWED,
         DIAMETER_ERROR_UNTRUSTED_NON_3GPP_ACCESS_NOT_ALLOWED
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -5192,6 +5273,7 @@
 > When one of the result codes defined here is included in a response, it shall
 > be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -5205,6 +5287,7 @@
 > When one of the result codes defined here is included in a response, it shall
 > be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -5218,6 +5301,7 @@
 > When one of the result codes defined here is included in a response, it shall
 > be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -5231,6 +5315,7 @@
 > When one of the result codes defined here is included in a response, it shall
 > be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -5244,6 +5329,7 @@
 > When one of the result codes defined here is included in a response, it shall
 > be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -5257,6 +5343,7 @@
 > When one of the result codes defined here is included in a response, it shall
 > be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -5270,6 +5357,7 @@
 > When one of the result codes defined here is included in a response, it shall
 > be inside an Experimental-Result AVP and the Result-Code AVP shall be absent.
     exclude 5450, 5451, 5452, 5453, 5454, 5455, 5456, 5554
+    partial
 
 
 ;; The 3GPP AAA Server/Proxy - EIR reference point, clause 11: the

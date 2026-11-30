@@ -753,6 +753,7 @@
 ; Versions: 18.1.0..19.1.0
 > The exact content and format of this AVP is described in 3GPP TS 29.228 [1].
     encoding element TS29.228 E "IMSSubscription"
+    partial
 
 
 ;; A count of the answer's SIP-Auth-Data-Items, which no kind compares
@@ -796,6 +797,7 @@
 > significant octets shall contain the RAND, the 16 least significant octets
 > shall contain the AUTN.
     length 32 octets
+    partial
 
 
 ;; The request's RAND and AUTS, 30 octets, and the answer's XRES, 4 to 16
@@ -915,6 +917,7 @@
 > in the HSS. The syntax of the contents of this AVP is described in 3GPP TS
 > 23.003 [13].
     encoding element TS23.003 13.5 "Wildcarded PSI"
+    partial
 
 
 ;; The algorithms are RFC 7616's tokens, text values no kind reads.
@@ -936,6 +939,7 @@
 > This AVP contains a Wildcarded Public User Identity stored in the HSS. The
 > syntax of the contents of this AVP is described in 3GPP TS 23.003 [13].
     encoding element TS23.003 13.4A "Wildcarded Public User Identity"
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -958,6 +962,7 @@
 > The Framed-IPv6-Prefix AVP is defined in IETF RFC 4005 [19], and it shall be
 > encoded as defined in IETF RFC 3162 [22].
     encoding element RFC3162 2.3 "Framed-IPv6-Prefix"
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1082,6 +1087,7 @@
 > Features that are not indicated in the Supported-Features AVPs within a given
 > application message shall not be used to construct that message.
     excludes SAR-Flags bit "P-CSCF Restoration Indication" and not Supported-Features/Vendor-Id = 10415 or SAR-Flags bit "P-CSCF Restoration Indication" and not Supported-Features/Feature-List-ID = 1 or SAR-Flags bit "P-CSCF Restoration Indication" and not Supported-Features/Feature-List bit P-CSCF-Restoration-mechanism
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1093,6 +1099,7 @@
 > Features that are not indicated in the Supported-Features AVPs within a given
 > application message shall not be used to construct that message.
     requires Supported-Features/Feature-List bit IMSRestorationInd and Supported-Features/Vendor-Id = 10415 and Supported-Features/Feature-List-ID = 1
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1104,9 +1111,11 @@
 > Features that are not indicated in the Supported-Features AVPs within a given
 > application message shall not be used to construct that message.
     requires Supported-Features/Feature-List bit IMSRestorationInd and Supported-Features/Vendor-Id = 10415 and Supported-Features/Feature-List-ID = 1
+    partial
 > An answer application message shall be compliant with the features commonly
 > supported by the sender of the request and answer application messages.
     requires request/Supported-Features/Feature-List bit IMSRestorationInd and request/Supported-Features/Vendor-Id = 10415 and request/Supported-Features/Feature-List-ID = 1
+    partial
 
 
 ;; Clause 7.2.1's discovery of features, wherever a document reads the AVP:
@@ -1172,6 +1181,7 @@
 > it shall include also Supported-Features AVPs containing lists of all features
 > that it supports.
     present-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code = DIAMETER_ERROR_FEATURE_UNSUPPORTED
+    partial
 > The Supported-Features AVP within a request application message shall always
 > have the 'M' bit set and within an answer application message the AVP shall
 > never have the 'M' bit set.
@@ -1195,6 +1205,7 @@
 > The Experimental-Result-Code AVP shall not be set to
 > DIAMETER_ERROR_FEATURE_UNSUPPORTED.
     absent-if not request/Supported-Features and Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code = DIAMETER_ERROR_FEATURE_UNSUPPORTED
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1209,6 +1220,7 @@
 > it shall include also Supported-Features AVPs containing lists of all features
 > that it supports.
     present-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code = DIAMETER_ERROR_FEATURE_UNSUPPORTED
+    partial
 > The Supported-Features AVP within a request application message shall always
 > have the 'M' bit set and within an answer application message the AVP shall
 > never have the 'M' bit set.
@@ -1229,6 +1241,7 @@
 > The Experimental-Result-Code AVP shall not be set to
 > DIAMETER_ERROR_FEATURE_UNSUPPORTED.
     absent-if not request/Supported-Features and Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code = DIAMETER_ERROR_FEATURE_UNSUPPORTED
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1243,6 +1256,7 @@
 > it shall include also Supported-Features AVPs containing lists of all features
 > that it supports.
     present-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code = DIAMETER_ERROR_FEATURE_UNSUPPORTED
+    partial
 > The Supported-Features AVP within a request application message shall always
 > have the 'M' bit set and within an answer application message the AVP shall
 > never have the 'M' bit set.
@@ -1263,6 +1277,7 @@
 > The Experimental-Result-Code AVP shall not be set to
 > DIAMETER_ERROR_FEATURE_UNSUPPORTED.
     absent-if not request/Supported-Features and Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code = DIAMETER_ERROR_FEATURE_UNSUPPORTED
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1277,6 +1292,7 @@
 > it shall include also Supported-Features AVPs containing lists of all features
 > that it supports.
     present-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code = DIAMETER_ERROR_FEATURE_UNSUPPORTED
+    partial
 > The Supported-Features AVP within a request application message shall always
 > have the 'M' bit set and within an answer application message the AVP shall
 > never have the 'M' bit set.
@@ -1297,6 +1313,7 @@
 > The Experimental-Result-Code AVP shall not be set to
 > DIAMETER_ERROR_FEATURE_UNSUPPORTED.
     absent-if not request/Supported-Features and Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code = DIAMETER_ERROR_FEATURE_UNSUPPORTED
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1311,6 +1328,7 @@
 > it shall include also Supported-Features AVPs containing lists of all features
 > that it supports.
     present-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code = DIAMETER_ERROR_FEATURE_UNSUPPORTED
+    partial
 > The Supported-Features AVP within a request application message shall always
 > have the 'M' bit set and within an answer application message the AVP shall
 > never have the 'M' bit set.
@@ -1331,6 +1349,7 @@
 > The Experimental-Result-Code AVP shall not be set to
 > DIAMETER_ERROR_FEATURE_UNSUPPORTED.
     absent-if not request/Supported-Features and Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code = DIAMETER_ERROR_FEATURE_UNSUPPORTED
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1345,6 +1364,7 @@
 > it shall include also Supported-Features AVPs containing lists of all features
 > that it supports.
     present-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code = DIAMETER_ERROR_FEATURE_UNSUPPORTED
+    partial
 > The Supported-Features AVP within a request application message shall always
 > have the 'M' bit set and within an answer application message the AVP shall
 > never have the 'M' bit set.
@@ -1365,3 +1385,4 @@
 > The Experimental-Result-Code AVP shall not be set to
 > DIAMETER_ERROR_FEATURE_UNSUPPORTED.
     absent-if not request/Supported-Features and Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code = DIAMETER_ERROR_FEATURE_UNSUPPORTED
+    partial

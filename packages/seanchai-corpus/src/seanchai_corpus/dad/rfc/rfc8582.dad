@@ -36,6 +36,7 @@
 > AVP MUST be included in the OC-OLR AVP and the OC-Reduction-Percentage AVP
 > MUST NOT be included.
     excludes OC-Reduction-Percentage
+    partial
 
 
 ; Type: AVP Table

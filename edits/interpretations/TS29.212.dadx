@@ -107,6 +107,7 @@
 > not provide the RAT Type AVP, The Logical-Access-ID AVP and the
 > Physical-Access-ID AVP shall be provided.
     present-if CC-Request-Type = INITIAL_REQUEST and not IP-CAN-Type = xDSL and not User-Equipment-Info and not User-Equipment-Info-Extension
+    partial
 
 
 ;; An IPv4 address allocated later, which clause 5.3.7's
@@ -150,6 +151,7 @@
 > the QoS-Information AVP to indicate the requested QoS for the new packet
 > filters.
     present-if Packet-Filter-Operation = ADDITION
+    partial
 > When the UE requests to modify existing packet filter the PCEF shall set the
 > Packet-Filter-Operation AVP to "MODIFICATION", and shall include:
 >
@@ -201,6 +203,7 @@
 > AVP is provided with this value, no other Event-Trigger AVP shall be provided
 > in the CCA or RAR command.
     values 14 if Event-Trigger = NO_EVENT_TRIGGERS
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -215,6 +218,7 @@
 > AVP is provided with this value, no other Event-Trigger AVP shall be provided
 > in the CCA or RAR command.
     values 14 if Event-Trigger = NO_EVENT_TRIGGERS
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -228,6 +232,7 @@
 > Charging-Rule-Definition AVP. The QoS-Information AVP shall not contain a
 > Bearer-Identifier AVP.
     excludes QoS-Information/Bearer-Identifier
+    partial
 
 
 ;; An RAA reports a PUSH installation's failure alone, each report its own
@@ -250,6 +255,7 @@
     absent-if not Charging-Rule-Report/Charging-Rule-Name and not Charging-Rule-Report/Charging-Rule-Base-Name
     absent-if not Charging-Rule-Report/Rule-Failure-Code
     absent-if not Charging-Rule-Report/PCC-Rule-Status
+    partial
 
 
 ;; Clause 4b.5.6 says the same of Sd's.
@@ -265,6 +271,7 @@
 >
 > The monitoring key shall be provided in the Monitoring-Key AVP.
     requires Monitoring-Key
+    partial
 
 
 ;; A CCR's Usage-Monitoring-Information is a usage report, an event
@@ -285,6 +292,7 @@
 > the Used-Service-Unit AVP.
     absent-if not Usage-Monitoring-Information/Monitoring-Key
     absent-if not Usage-Monitoring-Information/Used-Service-Unit
+    partial
 
 
 ;; Clause 4b.5.7.4 says the same of Sd's.
@@ -299,6 +307,7 @@
 > within the Monitoring-Key AVP and the Usage-Monitoring-Support AVP set to
 > USAGE_MONITORING_DISABLED.
     requires not Usage-Monitoring-Support = USAGE_MONITORING_DISABLED or Monitoring-Key and not Granted-Service-Unit and not Used-Service-Unit and not Quota-Consumption-Time and not Usage-Monitoring-Level and not Usage-Monitoring-Report
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -312,6 +321,7 @@
 > value REMOVAL_OF_ACCESS (0) and the IP-CAN-Type AVP set to the value of
 > removed access in the CCA or RAR command.
     present-if Removal-Of-Access = REMOVAL_OF_ACCESS
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -325,6 +335,7 @@
 > value REMOVAL_OF_ACCESS (0) and the IP-CAN-Type AVP set to the value of
 > removed access in the CCA or RAR command.
     present-if Removal-Of-Access = REMOVAL_OF_ACCESS
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -342,6 +353,7 @@
 > be provided within the Access-Availability-Change-Reason AVP in the same CCR
 > command.
     present-if Event-Trigger = UNAVAILABLITY_OF_ACCESS
+    partial
 > When the PCEF receives an indication that an access becomes available again as
 > defined in 3GPP TS 29.274 [22], PCEF shall send a CCR command to the PCRF
 > including the Event-Trigger AVP set to AVAILABLITY_OF_ACCESS to the PCRF. The
@@ -350,6 +362,7 @@
 > be provided within the Access-Availability-Change-Reason AVP in the same CCR
 > command.
     present-if Event-Trigger = AVAILABLITY_OF_ACCESS
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -367,6 +380,7 @@
 > be provided within the Access-Availability-Change-Reason AVP in the same CCR
 > command.
     present-if Event-Trigger = UNAVAILABLITY_OF_ACCESS
+    partial
 > When the PCEF receives an indication that an access becomes available again as
 > defined in 3GPP TS 29.274 [22], PCEF shall send a CCR command to the PCRF
 > including the Event-Trigger AVP set to AVAILABLITY_OF_ACCESS to the PCRF. The
@@ -375,6 +389,7 @@
 > be provided within the Access-Availability-Change-Reason AVP in the same CCR
 > command.
     present-if Event-Trigger = AVAILABLITY_OF_ACCESS
+    partial
 
 
 ;; 2^32-1 bit/s is 4294967.295 kbit/s: an extended value is more.
@@ -390,6 +405,7 @@
 > For values lower or equal to 2^32-1 bps AVPs representing bitrates in bps
 > shall be used.
     range 4294968..*
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -404,6 +420,7 @@
 > For values lower or equal to 2^32-1 bps AVPs representing bitrates in bps
 > shall be used.
     range 4294968..*
+    partial
 
 
 ;; Gxx, clause 4a.5.1: the CC-Request of a Gateway Control Session's
@@ -420,6 +437,7 @@
 > Subscription-Id AVP and the access network gateway address within the
 > AN-GW-Address AVP.
     present-if CC-Request-Type = INITIAL_REQUEST
+    partial
 
 
 ;; An emergency session's BBERF without the IMSI sends the IMEI(SV) in
@@ -438,6 +456,7 @@
 > Subscription-Id AVP and the access network gateway address within the
 > AN-GW-Address AVP.
     present-if CC-Request-Type = INITIAL_REQUEST and not User-Equipment-Info and not User-Equipment-Info-Extension
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -453,6 +472,7 @@
 > the UE and the QoS-Information AVP to indicate the requested QoS for the
 > affected packet filters.
     present-if Packet-Filter-Operation = ADDITION
+    partial
 
 
 ;; A modification's filters added to an existing TFT carry no identifier
@@ -473,6 +493,7 @@
 > Packet-Filter-Identifier AVP identifying the previously requested packet
 > filter being deleted.
     absent-if Packet-Filter-Operation = DELETION and not Packet-Filter-Information/Packet-Filter-Identifier
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -485,6 +506,7 @@
 > When an Event-Trigger AVP is provided with this value, no other Event-Trigger
 > AVP shall be provided in the CCA or RAR command.
     values 14 if Event-Trigger = NO_EVENT_TRIGGERS
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -497,6 +519,7 @@
 > When an Event-Trigger AVP is provided with this value, no other Event-Trigger
 > AVP shall be provided in the CCA or RAR command.
     values 14 if Event-Trigger = NO_EVENT_TRIGGERS
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -524,6 +547,7 @@
 > the Framed-Ipv6-Prefix AVP. These parameters shall uniquely identify the
 > session between the PCRF and the TDF.
     present-if not Framed-IPv6-Prefix
+    partial
 
 
 ;; Which pair, the feature and the bandwidth decide (clause 4b.5.17).
@@ -540,6 +564,7 @@
 > or the Extended-Max-Requested-BW-UL AVP and the Extended-Max-Requested-BW-DL
 > AVP (see subclause 4b.5.17) shall be used.
     members only Max-Requested-Bandwidth-UL Max-Requested-Bandwidth-DL Extended-Max-Requested-BW-UL Extended-Max-Requested-BW-DL
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -552,6 +577,7 @@
 > When an Event-Trigger AVP is provided with this value, no other Event-Trigger
 > AVP shall be provided in the CCA or RAR command.
     values 14 if Event-Trigger = NO_EVENT_TRIGGERS
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -564,6 +590,7 @@
 > When an Event-Trigger AVP is provided with this value, no other Event-Trigger
 > AVP shall be provided in the CCA or RAR command.
     values 14 if Event-Trigger = NO_EVENT_TRIGGERS
+    partial
 
 
 ;; A TSA and an RAA report a PUSH installation's failure alone, a
@@ -585,6 +612,7 @@
     absent-if not ADC-Rule-Report/ADC-Rule-Name and not ADC-Rule-Report/ADC-Rule-Base-Name
     absent-if not ADC-Rule-Report/Rule-Failure-Code
     absent-if not ADC-Rule-Report/PCC-Rule-Status
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -604,6 +632,7 @@
     absent-if not ADC-Rule-Report/ADC-Rule-Name and not ADC-Rule-Report/ADC-Rule-Base-Name
     absent-if not ADC-Rule-Report/Rule-Failure-Code
     absent-if not ADC-Rule-Report/PCC-Rule-Status
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -620,6 +649,7 @@
 > volume usage in the Used-Service-Unit AVP.
     absent-if not Usage-Monitoring-Information/Monitoring-Key
     absent-if not Usage-Monitoring-Information/Used-Service-Unit
+    partial
 
 
 ;; Sd's RAR prints no Framed-IP-Address of its own: it is the
@@ -638,6 +668,7 @@
 > done by using the Event-Report-Indication AVP within a RAR command.
     absent-if Event-Report-Indication/Event-Trigger in UE_IP_ADDRESS_ALLOCATE,
         UE_IP_ADDRESS_RELEASE and not Event-Report-Indication/Framed-IP-Address
+    partial
 
 
 ;; A solicited TDF session begins with the PCRF's TS-Request: an Sd
@@ -655,6 +686,7 @@
 > IP address using either Framed-IP-Address AVP or Framed-Ipv6-Prefix AVP and,
 > if available, the PDN identifier.
     present-if CC-Request-Type = INITIAL_REQUEST and not Framed-IPv6-Prefix
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -672,6 +704,7 @@
 > and ADC-Rule-Install AVP(s) , and if required by the operator policies, the
 > PDN information within the Called-Station-Id AVP.
     present-if Request-Type = 0 and not Framed-IPv6-Prefix
+    partial
 
 
 ;; An update's TSR may hold no ADC rule (clause 4c.4.4's NOTE 1).
@@ -690,6 +723,7 @@
 > and ADC-Rule-Install AVP(s) , and if required by the operator policies, the
 > PDN information within the Called-Station-Id AVP.
     present-if Request-Type = 0
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -723,6 +757,7 @@
     absent-if not ADC-Rule-Report/ADC-Rule-Name and not ADC-Rule-Report/ADC-Rule-Base-Name
     absent-if not ADC-Rule-Report/Rule-Failure-Code
     absent-if not ADC-Rule-Report/PCC-Rule-Status
+    partial
 
 
 ;; That the TNR carries a report, a notification no other clause
@@ -741,6 +776,7 @@
 > INACTIVE.
     absent-if not ADC-Rule-Report/Rule-Failure-Code
     absent-if not ADC-Rule-Report/PCC-Rule-Status = INACTIVE
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -771,6 +807,7 @@
 > command with the Request-Type AVP set to "1 (update request)".
     values 1 if Event-Report-Indication/Event-Trigger in UE_IP_ADDRESS_ALLOCATE,
         UE_IP_ADDRESS_RELEASE
+    partial
 
 
 ;; Gx's AVP clauses, clause 5.3.
@@ -1407,6 +1444,7 @@
 >
 > The invert modifier "!" for addresses shall not be used.
     encoding ip-filter out from any to assigned
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1648,6 +1686,7 @@
 >
 > The invert modifier "!" for addresses shall not be used.
     encoding ip-filter from any assigned port to any assigned port
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1658,6 +1697,7 @@
 > The Tunnel-Information AVP may include only the Tunnel-Header-Length AVP, only
 > the Tunnel-Header-Filter AVP, or both.
     members at-least-one Tunnel-Header-Length Tunnel-Header-Filter
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1769,6 +1809,7 @@
 > The Flow-Direction AVP shall be included unless no other AVPs other than
 > Packet-Filter-Identifier AVP are included within the Flow-Information AVP.
     present-if Flow-Description or Packet-Filter-Usage or ToS-Traffic-Class or Security-Parameter-Index or Flow-Label or Routing-Rule-Identifier
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1819,6 +1860,7 @@
 >
 > The invert modifier "!" for addresses shall not be used.
     encoding ip-filter out from any to assigned
+    partial
 
 
 ;; A deletion's Packet-Filter-Information holds a Packet-Filter-Identifier
@@ -1835,6 +1877,7 @@
 > When the Packet-Filter-Operation AVP included within the CCR command indicates
 > DELETION, only the Packet-Filter-Identifier AVP shall be provided.
     absent-if Packet-Filter-Operation = DELETION and Packet-Filter-Information/Precedence or Packet-Filter-Operation = DELETION and Packet-Filter-Information/Packet-Filter-Content or Packet-Filter-Operation = DELETION and Packet-Filter-Information/ToS-Traffic-Class or Packet-Filter-Operation = DELETION and Packet-Filter-Information/Security-Parameter-Index or Packet-Filter-Operation = DELETION and Packet-Filter-Information/Flow-Label or Packet-Filter-Operation = DELETION and Packet-Filter-Information/Flow-Direction or Packet-Filter-Operation = DELETION and not Packet-Filter-Information/Packet-Filter-Identifier
+    partial
 > When the Packet-Filter-Operation AVP included within the CCR command indicates
 > ADDITION and is linked to an existing packet filter, only the
 > Packet-Filter-Identifier AVP shall be provided for the existing packet filter.
@@ -1851,6 +1894,7 @@
 > Packet-Filter-Identifier AVP are included within the Packet-Filter-Information
 > AVP.
     present-if Precedence or Packet-Filter-Content or ToS-Traffic-Class or Security-Parameter-Index or Flow-Label
+    partial
 
 
 ;; Gx's: Sd's table 5b.4.0.1 has no PCC_RULE_LEVEL, and names no default.
@@ -1935,6 +1979,7 @@
 > TDF-Destination-Host AVP, or the TDF-IP-Address AVP.
     members at-least-one TDF-Destination-Realm TDF-IP-Address
     members at-least-one TDF-Destination-Host TDF-IP-Address
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1956,6 +2001,7 @@
 > Redirect-Address-Type AVP shall also be provided indicating the type of
 > address given in the Redirect-Server-Address AVP.
     present-if Redirect-Server-Address
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -2088,6 +2134,7 @@
 > feature is supported, one of the Extended-APN-AMBR-UL AVP and
 > Extended-APN-AMBR-DL AVP shall be present.
     members at-least-one APN-Aggregate-Max-Bitrate-UL APN-Aggregate-Max-Bitrate-DL Extended-APN-AMBR-UL Extended-APN-AMBR-DL
+    partial
 > At least one of the RAT-Type and IP-CAN-Type shall be present.
     members at-least-one RAT-Type IP-CAN-Type
 
@@ -2100,6 +2147,7 @@
 > The AVP shall be coded as per the RAN/NAS Cause in clause 8.103 of 3GPP TS
 > 29.274 [22], starting with Octet 5.
     encoding element TS29.274 8.103 "RAN/NAS Cause"
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -2111,6 +2159,7 @@
 > Octetstring and is coded as specified in 3GPP TS 29.274 [22] in Presence
 > Reporting Area Action IE, starting from octet 9.
     encoding element TS29.274 8.108 "Presence Reporting Area Action"
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -2263,6 +2312,7 @@
 > defined in IETF RFC 3162 [15], clause 2.3. The "Reserved", "Prefix-Length" and
 > "Prefix" fields shall be included in this order.
     encoding element RFC3162 2.3 "Framed-IPv6-Prefix"
+    partial
 
 
 ;; A members rule names the members RFC 8506's body prints, and
@@ -2339,6 +2389,7 @@
 > the Supported-Features AVP in the CCA command, with the 'M' bit cleared,
 > indicating only the features that both the PCRF and PCEF support.
     present-if CC-Request-Type = INITIAL_REQUEST and request/Supported-Features and Result-Code = DIAMETER_SUCCESS
+    partial
 > If the CCR command does not contain any Supported-Features AVP(s) and the PCRF
 > supports Rel-7 Gx functionality, the CCA command shall not include the
 > Supported-Features AVP.
@@ -2708,6 +2759,7 @@
 > If the TSR command does not contain any Supported-Features AVP(s), the TSA
 > command shall not include the Supported-Features AVP.
     absent-if not request/Supported-Features
+    partial
 
 
 ;; Clause 5b.5.1, the Experimental-Result of every Sd answer.
@@ -2873,6 +2925,7 @@
 > address within the HeNB-Local-IP-Address AVP and the UDP source port number of
 > IPSec tunnel within the UDP-Source-Port AVP if available.
     present-if CC-Request-Type = INITIAL_REQUEST
+    partial
 
 
 ;; An allocation's CCR sets no CS-Service-QoS-Request-Operation, and no
@@ -2896,6 +2949,7 @@
 > assigned by the HNB GW within CS-Service-QoS-Request-Identifier AVP in the CCR
 > command.
     present-if CS-Service-QoS-Request-Operation = MODIFICATION
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -2922,6 +2976,7 @@
 > QoS request identifier assigned by the HNB GW within
 > CS-Service-QoS-Request-Identifier AVP in the CCR command.
     present-if CS-Service-QoS-Request-Operation in MODIFICATION, DELETION
+    partial
 
 
 ;; S15's RAR alone carries the AVP.
@@ -2939,6 +2994,7 @@
     members at-least-one CS-Service-Resource-Result-Operation
     members at-least-one CS-Service-QoS-Request-Identifier
     members at-least-one CS-Service-Resource-Failure-Cause
+    partial
 
 
 ;; S15, clause E.6.4.2.

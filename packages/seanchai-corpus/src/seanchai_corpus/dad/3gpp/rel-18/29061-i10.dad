@@ -160,6 +160,7 @@
 > Request message (3GPP TS 29.274 [81]) for the P-GW.
     encoding digits
     length 1 digits
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.061.dadx#charging-characteristics-characters)
@@ -222,6 +223,7 @@
 > The 3GPP- IPv6-DNS-Servers sub-attribute provides a list of one or more (‘n’)
 > IPv6 addresses of Domain Name Server (DNS) servers for an APN.
     length 16..* octets
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.061.dadx#sgsn-mcc-mnc-digits)
@@ -346,6 +348,7 @@
 > specified in 3GPP TS 29.274 [81] in UE-Time Zone IE and represented as Octet
 > String type.
     length 2 octets
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.061.dadx#camel-charging-info-container)
@@ -356,6 +359,7 @@
 > The coding of this field is as specified in 3GPP TS 29.060 [24] and
 > represented as Octet String type.
     encoding element TS29.060 7.7.54 "CAMEL Charging Information Container"
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.061.dadx#packet-filter-all-or-none)
@@ -373,6 +377,7 @@
 >
 > 00000010: Bidirectional
     encoding element TS29.061 16.4.7.2 "3GPP-Packet-Filter"
+    partial
 > When the GGSN/P-GW sends the packet filter information, the RADIUS message
 > shall carry ALL (or none) of the packet filters.
     text-only
@@ -399,6 +404,7 @@
 > IP Type field: It is encoded in Octet String type and the following decimal
 > equivalent values apply:
     length 1 octets
+    partial
 > If multiple Access-Request signalling towards a AAA server is needed during
 > the lifetime of a PDN connection (e.g. for PDN/PDP type IPv4v6 and deferred
 > IPv4 addressing), this sub-attribute shall be included in the Access-Request
@@ -414,6 +420,7 @@
 > The coding of this field shall be the same as for the GTP TWAN Identifier
 > starting with Octet 5, as per clause 8.100 in 3GPP TS 29.274 [81].
     encoding element TS29.274 8.100 "TWAN Identifier"
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.061.dadx#user-location-info-time-octets)
@@ -457,6 +464,7 @@
 > is UE local IPv6 address.
     length 5..17 octets
     encoding element TS29.061 16.4.7.2 "3GPP-UE-Local-IP-Address"
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.061.dadx#ue-source-port-octets)
@@ -1529,6 +1537,7 @@ DIAMETER_PDP_CONTEXT_DELETION_INDICATION = 2021
 > Session, the only Gmb specific AVP that shall be included is the 3GPP-IMSI
 > AVP.
     absent-if request/Additional-MBMS-Trace-Info
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.061.dadx#gmb-aaa-trace-imsi)
@@ -1542,6 +1551,7 @@ DIAMETER_PDP_CONTEXT_DELETION_INDICATION = 2021
 > Session, the only Gmb specific AVP that shall be included is the 3GPP-IMSI
 > AVP.
     present-if request/Additional-MBMS-Trace-Info and Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.061.dadx#gmb-aaa-trace-tmgi)
@@ -1555,6 +1565,7 @@ DIAMETER_PDP_CONTEXT_DELETION_INDICATION = 2021
 > Session, the only Gmb specific AVP that shall be included is the 3GPP-IMSI
 > AVP.
     absent-if request/Additional-MBMS-Trace-Info
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.061.dadx#gmb-aaa-trace-bearer-capabilities)
@@ -1568,6 +1579,7 @@ DIAMETER_PDP_CONTEXT_DELETION_INDICATION = 2021
 > Session, the only Gmb specific AVP that shall be included is the 3GPP-IMSI
 > AVP.
     absent-if request/Additional-MBMS-Trace-Info
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.061.dadx#gmb-str-trace-deactivation)
@@ -1641,6 +1653,7 @@ DIAMETER_PDP_CONTEXT_DELETION_INDICATION = 2021
 ; Versions: 18.1.0..19.1.0
 > The encoding of TMGI is specified in 3GPP TS 24.008 [54].
     encoding element TS24.008 10.5.6.13 "Temporary Mobile Group Identity"
+    partial
 > When allocating the TMGI, BM-SC shall always include the MCC and MNC in the
 > TMGI.
     text-only
@@ -1654,6 +1667,7 @@ DIAMETER_PDP_CONTEXT_DELETION_INDICATION = 2021
 > The information contained in this AVP is UTF-8 encoded MBMS bearer
 > capabilities as defined in 3GPP TS 24.008 [54].
     encoding element TS24.008 10.5.6.14 "MBMS bearer capabilities"
+    partial
 
 
 ; Type: Enumerated AVP
@@ -1679,6 +1693,7 @@ MBMS-StartStop-Indication ::= < Enumerated AVP header: 902 10415 >
 >
 > A consecutive list of N MBMS service area codes
     length 3..513 octets
+    partial
 > Each MBMS service area code shall only be present once in the list.
     text-only
 
@@ -1762,6 +1777,7 @@ MBMS-2G-3G-Indicator ::= < Enumerated AVP header: 907 10415 >
 > BM-SC, Trace Activity Control For BM-SC which are all part of the Additional
 > MBMS Trace Info IE as specified in TS 29.060 [24].
     encoding element TS29.060 7.7.68 "Additional MBMS Trace Info"
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.061.dadx#time-to-data-transfer-octet)
@@ -1945,6 +1961,7 @@ DIAMETER_ERROR_OUT_OF_RESOURCES            = 4121 ; 17.8.3
 > activate the bearer resources are missing (QoS, MBMS Service Area…). The
 > Failed-AVP AVP must contain the missing AVP.
     excludes Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code = 5120 and not Failed-AVP
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.061.dadx#sgmb-raa-start-indication-failed-avp)
@@ -1961,6 +1978,7 @@ DIAMETER_ERROR_OUT_OF_RESOURCES            = 4121 ; 17.8.3
 > activate the bearer resources are missing (QoS, MBMS Service Area…). The
 > Failed-AVP AVP must contain the missing AVP.
     excludes Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code = 5120 and not Failed-AVP
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.061.dadx#mz-aar-destination-realm)
@@ -2160,6 +2178,7 @@ DIAMETER_ERROR_UNKNOWN_MBMS_BEARER_SERVICE = 5122 ; 19.5.2
 >
 > the Restart-Counter AVP set to the local restart counter of the sender.
     present-if MBMS-StartStop-Indication = HEARTBEAT
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.061.dadx#sgmb-raa-heartbeat-indication)
@@ -2175,6 +2194,7 @@ DIAMETER_ERROR_UNKNOWN_MBMS_BEARER_SERVICE = 5122 ; 19.5.2
 > the MBMS-StartStop-Indication AVP set to the value "heartbeat";
     present-if request/MBMS-StartStop-Indication = HEARTBEAT and Result-Code = DIAMETER_SUCCESS
     values 3 if request/MBMS-StartStop-Indication = HEARTBEAT
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.061.dadx#sgmb-raa-heartbeat-restart-counter)
@@ -2189,6 +2209,7 @@ DIAMETER_ERROR_UNKNOWN_MBMS_BEARER_SERVICE = 5122 ; 19.5.2
 >
 > the Restart-Counter AVP set to the local restart counter of the sender.
     present-if request/MBMS-StartStop-Indication = HEARTBEAT and Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ; Type: Enumerated AVP
@@ -2210,6 +2231,7 @@ MBMS-Access-Indicator ::= < Enumerated AVP header: 923 10415 >
 > contains the Sgi-mb (transport) plane IPv4 destination multicast address used
 > by BM-SC for IP multicast encapsulation of application IP multicast datagrams.
     length 4 octets
+    partial
 
 
 ; Type: Enumerated AVP
@@ -2229,6 +2251,7 @@ MBMS-GW-UDP-Port-Indicator ::= < Enumerated AVP header: 928 10415 >
 ; Versions: 18.1.0..19.1.0
 > This AVP is only valid for E-UTRAN access type.
     excludes MBMS-Access-Indicator = UTRAN
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.061.dadx#sgmb-rar-data-transfer-stop-access)
@@ -2240,6 +2263,7 @@ MBMS-GW-UDP-Port-Indicator ::= < Enumerated AVP header: 928 10415 >
 ; Versions: 18.1.0..19.1.0
 > This AVP is only valid for E-UTRAN access type.
     excludes MBMS-Access-Indicator = UTRAN
+    partial
 
 
 ; Type: Value Table
@@ -2299,6 +2323,7 @@ UPFAIL = 0
 > of 3GPP TS 29.274 [81].
     length 9..28674 octets
     encoding element TS29.061 20.5a.12 "MBMS-Cell-List"
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.061.dadx#sgmb-raa-unknown-bearer-service)

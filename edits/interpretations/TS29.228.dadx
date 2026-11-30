@@ -115,30 +115,36 @@
 > Experimental-Result-Code shall be set to DIAMETER_FIRST_REGISTRATION. The HSS
 > shall not return any S-CSCF name.
     absent-if Experimental-Result/Experimental-Result-Code = DIAMETER_FIRST_REGISTRATION
+    partial
 > If it is unregistered (i.e. registered as a consequence of an originating or
 > terminating request or there is an S-CSCF keeping the user profile stored) and
 > User-Authorization-Type is equal to DE-REGISTRATION, the HSS shall return the
 > stored S-CSCF name and the Result-Code shall be set to DIAMETER_SUCCESS.
     present-if Result-Code = DIAMETER_SUCCESS and request/User-Authorization-Type = DE_REGISTRATION
+    partial
 > If the User-Authorization-Type is equal to REGISTRATION or is absent, then the
 > HSS shall return the stored S-CSCF name and the Experimental-Result-Code set
 > to DIAMETER_SUBSEQUENT_REGISTRATION.
     present-if Experimental-Result/Experimental-Result-Code = DIAMETER_SUBSEQUENT_REGISTRATION
+    partial
 > Otherwise, if Authentication pending flag is not set, the HSS shall not return
 > any S-CSCF name or S-CSCF capabilities. The HSS shall set the
 > Experimental-Result-Code to DIAMETER_ERROR_IDENTITY_NOT_REGISTERED in the
 > response.
     absent-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code = DIAMETER_ERROR_IDENTITY_NOT_REGISTERED
+    partial
 > If it is REGISTRATION_AND_CAPABILITIES, the HSS shall check whether the UAR
 > Flags indicate that this is an IMS Emergency Registration:
 >
 > Result-Code shall be set to DIAMETER_SUCCESS. The HSS shall not return any
 > S-CSCF name. Stop processing.
     absent-if Result-Code = DIAMETER_SUCCESS and request/User-Authorization-Type = REGISTRATION_AND_CAPABILITIES
+    partial
 > If the HSS cannot fulfil received request, e.g. due to database error, it
 > shall set Result-Code to DIAMETER_UNABLE_TO_COMPLY. No S-CSCF name or S-CSCF
 > capabilities shall be present in the response.
     absent-if Result-Code = DIAMETER_UNABLE_TO_COMPLY
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -162,21 +168,25 @@
 > to DIAMETER_SUBSEQUENT_REGISTRATION. The HSS shall not return any S-CSCF
 > capabilities.
     absent-if Result-Code = DIAMETER_SUCCESS and request/User-Authorization-Type = DE_REGISTRATION
+    partial
 > If there is at least one Public User Identity within the IMS Subscription that
 > is registered, the HSS shall return the S-CSCF name assigned for that Public
 > User Identity and Experimental-Result-Code set to
 > DIAMETER_SUBSEQUENT_REGISTRATION. The HSS shall not return any S-CSCF
 > capabilities.
     absent-if Experimental-Result/Experimental-Result-Code = DIAMETER_SUBSEQUENT_REGISTRATION
+    partial
 > Otherwise, if Authentication pending flag is not set, the HSS shall not return
 > any S-CSCF name or S-CSCF capabilities. The HSS shall set the
 > Experimental-Result-Code to DIAMETER_ERROR_IDENTITY_NOT_REGISTERED in the
 > response.
     absent-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code = DIAMETER_ERROR_IDENTITY_NOT_REGISTERED
+    partial
 > If the HSS cannot fulfil received request, e.g. due to database error, it
 > shall set Result-Code to DIAMETER_UNABLE_TO_COMPLY. No S-CSCF name or S-CSCF
 > capabilities shall be present in the response.
     absent-if Result-Code = DIAMETER_UNABLE_TO_COMPLY
+    partial
 
 
 ;; Clause 6.1.2, the SAR (table 6.1.2.1) and SAA (table 6.1.2.2). The
@@ -291,6 +301,7 @@
 > If those conditions are not fulfilled, the Information Element shall be
 > absent.
     requires Server-Assignment-Type in REGISTRATION, RE_REGISTRATION
+    partial
 
 
 ;; The registration's being multiple and what the S-CSCF stores are its
@@ -311,6 +322,7 @@
 > If those conditions are not fulfilled, the Information Element shall be
 > absent.
     requires Server-Assignment-Type = REGISTRATION
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -324,6 +336,7 @@
 > addresses) of a failed P-CSCF; it shall only be included if the SAR Flags IE
 > contains the "P-CSCF Restoration Indication" (see clause 7.28).
     requires SAR-Flags bit "P-CSCF Restoration Indication"
+    partial
 
 
 ;; As the UAA's.
@@ -441,6 +454,7 @@
 > absent.
     absent-if not request/Server-Assignment-Type in UNREGISTERED_USER,
         NO_ASSIGNMENT, REGISTRATION, RE_REGISTRATION
+    partial
 
 
 ;; Whether restoration is supported and which identities are registered
@@ -460,6 +474,7 @@
 > this AVP shall not be present.
     absent-if not request/Server-Assignment-Type in REGISTRATION,
         RE_REGISTRATION
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -495,6 +510,7 @@
 > absent.
     requires request/Server-Assignment-Type in UNREGISTERED_USER,
         NO_ASSIGNMENT and not request/Wildcarded-Public-Identity
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -525,6 +541,7 @@
 > If those conditions are not fulfilled, the Information Element shall be
 > absent.
     requires User-Data
+    partial
 
 
 ;; Clause 6.1.2.1's steps: a REGISTRATION or RE_REGISTRATION from the
@@ -559,15 +576,18 @@
 > in SAR-Flags AVP download the relevant user information.
     present-if Result-Code = DIAMETER_SUCCESS and request/User-Data-Already-Available = USER_DATA_NOT_AVAILABLE and not request/SAR-Flags bit "P-CSCF Restoration Indication" and request/Server-Assignment-Type in NO_ASSIGNMENT,
         REGISTRATION, RE_REGISTRATION, UNREGISTERED_USER
+    partial
 > If those conditions are not fulfilled, the Information Element shall be
 > absent.
     absent-if not request/Server-Assignment-Type in NO_ASSIGNMENT, REGISTRATION,
         RE_REGISTRATION, UNREGISTERED_USER
+    partial
 > If the HSS cannot fulfil the received request, e.g. due to database error, it
 > shall set the Result-Code to DIAMETER_UNABLE_TO_COMPLY. The HSS shall not
 > modify any registration state nor download any Public Identity information to
 > the S-CSCF.
     absent-if Result-Code = DIAMETER_UNABLE_TO_COMPLY
+    partial
 
 
 ;; Clause 6.1.2.1's REGISTRATION, RE_REGISTRATION and UNREGISTERED_USER
@@ -597,6 +617,7 @@
 > DIAMETER_ERROR_IDENTITY_ALREADY_REGISTERED.
     present-if Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code = DIAMETER_ERROR_IDENTITY_ALREADY_REGISTERED and request/Server-Assignment-Type in REGISTRATION,
         RE_REGISTRATION or Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code = DIAMETER_ERROR_IDENTITY_ALREADY_REGISTERED and request/Server-Assignment-Type = UNREGISTERED_USER and not request/SAR-Flags bit "P-CSCF Restoration Indication"
+    partial
 
 
 ;; The Public Identity's kind (a Public User or Public Service Identity)
@@ -722,6 +743,7 @@
 > returned to the HSS.
     present-if Result-Code = DIAMETER_LIMITED_SUCCESS and request/Deregistration-Reason/Reason-Code in PERMANENT_TERMINATION,
         REMOVE_S-CSCF
+    partial
 
 
 ;; Clause 6.1.4, the LIR (table 6.1.4.1) and LIA (table 6.1.4.2).
@@ -756,6 +778,7 @@
 > If those conditions are not fulfilled, the Information Element shall be
 > absent.
     range 2
+    partial
 
 
 ;; As the UAA's.
@@ -808,13 +831,16 @@
 > LIA-Flags AVP, then I-CSCF shall not perform IMS Restoration Procedures (see
 > clause 4.3.3 in TS 23.380 [19]).
     present-if LIA-Flags bit "PSI Direct Routing Indication"
+    partial
 > The Server-Name AVP shall not be present. The Experimental-Result-Code shall
 > be set to DIAMETER_UNREGISTERED_SERVICE.
     absent-if Experimental-Result/Experimental-Result-Code = DIAMETER_UNREGISTERED_SERVICE
+    partial
 > If the HSS cannot fulfil the received request, e.g. due to database error, it
 > shall set Result-Code to DIAMETER_UNABLE_TO_COMPLY. No S-CSCF name or S-CSCF
 > capabilities shall be present in the response.
     absent-if Result-Code = DIAMETER_UNABLE_TO_COMPLY
+    partial
 
 
 ;; Every step 3 branch returning an S-CSCF name says so; step 2a's
@@ -834,10 +860,12 @@
 > The Server-Name AVP shall contain the SIP URI of the server. The
 > Server-Capabilities AVP shall not be present.
     absent-if Server-Name and request/Originating-Request
+    partial
 > If the HSS cannot fulfil the received request, e.g. due to database error, it
 > shall set Result-Code to DIAMETER_UNABLE_TO_COMPLY. No S-CSCF name or S-CSCF
 > capabilities shall be present in the response.
     absent-if Result-Code = DIAMETER_UNABLE_TO_COMPLY
+    partial
 
 
 ;; The bit is set in step 2's AS name branch alone: a success answering a
@@ -856,6 +884,7 @@
 > LIA-Flags AVP, then I-CSCF shall not perform IMS Restoration Procedures (see
 > clause 4.3.3 in TS 23.380 [19]).
     absent-if LIA-Flags bit "PSI Direct Routing Indication" and request/Originating-Request or LIA-Flags bit "PSI Direct Routing Indication" and not Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ;; Clause 6.2.2, the PPR (table 6.2.2.1) and PPA (table 6.2.2.2). Whether
@@ -871,6 +900,7 @@
 > User-Data AVP is not present, the SIP-Auth-Data-Item or Charging-Information
 > AVP or Allowed-WAF-WWSF-Identities AVP shall be present.
     present-if not SIP-Auth-Data-Item and not Charging-Information and not Allowed-WAF-WWSF-Identities
+    partial
 
 
 ;; In PPR: SIP-Auth-Data-Item, within it SIP-Digest-Authenticate (the
@@ -1271,6 +1301,7 @@
 > situations, the Result-Code shall be set to DIAMETER_UNABLE_TO_COMPLY. No
 > authentication information shall be returned.
     absent-if Result-Code = DIAMETER_UNABLE_TO_COMPLY
+    partial
 
 
 ;; Clause 6.6's download: which features both nodes support is theirs,

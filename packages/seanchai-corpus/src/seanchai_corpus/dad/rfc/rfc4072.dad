@@ -36,6 +36,7 @@
 > EAP-Reissued-Payload AVP encapsulating the previous EAP Request sent by the
 > server.
     present-if Result-Code = DIAMETER_MULTI_ROUND_AUTH and not EAP-Payload
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4072.dadx#dea-eap-payload-framed-mtu)
@@ -70,6 +71,7 @@
 > The Reply-Message AVP [NASREQ] MUST NOT be included in any Diameter message
 > containing an EAP-Payload AVP.
     excludes EAP-Payload
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4072.dadx#der-eap-payload-no-eap-request)

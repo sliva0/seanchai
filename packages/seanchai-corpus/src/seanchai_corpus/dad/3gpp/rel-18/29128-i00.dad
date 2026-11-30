@@ -445,6 +445,7 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 > Monitoring-Event-Report AVP indicates that UE reachability is reported.
     present-if Monitoring-Type = UE_REACHABILITY or Monitoring-Type = UE_REACHABILITY_AND_IDLE_STATUS_INDICATION and not Idle-Status-Indication
     values 1 if Monitoring-Type = UE_REACHABILITY or Monitoring-Type = UE_REACHABILITY_AND_IDLE_STATUS_INDICATION and not Idle-Status-Indication
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.128.dadx#eps-location-information-event)
@@ -491,6 +492,7 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 > the Monitoring-Type of the corresponding event configuration.
     requires Monitoring-Type in UE_REACHABILITY_AND_IDLE_STATUS_INDICATION,
         AVAILABILITY_AFTER_DDN_FAILURE_AND_IDLE_STATUS_INDICATION
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.128.dadx#pdn-connectivity-status-report-event)
@@ -610,6 +612,7 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 > If present in the subscription data received from the HSS, this information
 > element shall contain the External-Identifier or the MSISDN.
     requires User-Identifier/External-Identifier or User-Identifier/MSISDN
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.128.dadx#cia-5-4-1-experimental-result-vendor)
@@ -809,6 +812,7 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 > within the TDA-Flags AVP.
     present-if TDA-Flags bit 0
     values 2001 if TDA-Flags bit 0
+    partial
 
 
 ; Type: Information Elements
@@ -903,6 +907,7 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 > It shall be present if the request is for a T6a/b connection establishment or
 > for a T6a/b connection update.
     present-if Connection-Action = CONNECTION_ESTABLISHMENT
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.128.dadx#cmr-visited-plmn-id)
@@ -915,6 +920,7 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 > It shall be present if the request is for a T6a/b connection establishment or
 > for a T6a/b connection update.
     present-if Connection-Action = CONNECTION_ESTABLISHMENT
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.128.dadx#cmr-terminal-information)
@@ -963,6 +969,7 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Versions: 18.0.0..19.2.0
 > shall be present if the answer is for a T6a/b connection establishment.
     present-if request/Connection-Action = CONNECTION_ESTABLISHMENT and Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.128.dadx#cma-extended-pco)
@@ -1973,6 +1980,7 @@ MISCELLANEOUS       = 4
 >
 > TS 36.413 [13].
     encoding element TS36.413 9.2.1.3 "Cause"
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.128.dadx#s1ap-cause-type)
@@ -1987,6 +1995,7 @@ MISCELLANEOUS       = 4
 > 6.4.5 above.
     requires Cause-Type in RADIO_NETWORK_LAYER, TRANSPORT_LAYER, NAS, PROTOCOL,
         MISCELLANEOUS
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.128.dadx#ranap-cause-coding)
@@ -1999,6 +2008,7 @@ MISCELLANEOUS       = 4
 >
 > TS 25.413 [11].
     encoding element TS25.413 9.2.1.4 "Cause"
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.128.dadx#bssgp-cause-coding)
@@ -2158,6 +2168,7 @@ UE-Reachable-Indicator = 0
 >
 > TS 24.301[28].
     encoding element TS24.301 9.9.4.26 "Extended protocol configuration options"
+    partial
 
 
 ; Type: Grouped AVP

@@ -22,6 +22,7 @@
 > Capabilities-Exchange-Request (CER), AA-Request (AAR), and AA-Answer (AAA)
 > messages.
     range 1
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -34,6 +35,7 @@
 > Capabilities-Exchange-Request (CER), AA-Request (AAR), and AA-Answer (AAA)
 > messages.
     range 1
+    partial
 
 
 ;; The State AVPs of the AA-Answer before, an earlier message.
@@ -98,6 +100,7 @@
     present-if request/Acct-Application-Id
     absent-if not request/Acct-Application-Id
     equals request/Acct-Application-Id
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -109,6 +112,7 @@
 > present, as it was in the request.
     present-if request/Vendor-Specific-Application-Id
     absent-if not request/Vendor-Specific-Application-Id
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -117,6 +121,7 @@
 ; Section: 4.8
 > The Value field contains two octets (00 - 99).
     length 2 octets
+    partial
 
 
 ;; The AVP carries the clear text: the encryption is the transport's, IPsec
@@ -141,6 +146,7 @@
 > If the CHAP-Auth AVP is found in a message, the CHAP-Challenge AVP MUST be
 > present as well.
     requires CHAP-Challenge
+    partial
 
 
 ;; CHAP with MD5 (5), the one value the clause defines.
@@ -185,9 +191,11 @@
 > when the Framed-Protocol AVP (see section 6.10.1) is included in the message
 > and is set to ARAP.
     requires Framed-Protocol = "AppleTalk Remote Access Protocol (ARAP)"
+    partial
 > This AVP MUST NOT be present if either the User-Password or the CHAP-Auth AVP
 > is present.
     excludes User-Password or CHAP-Auth
+    partial
 
 
 ;; As section 5.9's: the AA-Answer is the one command of the document
@@ -201,6 +209,7 @@
 > only present when the Framed-Protocol AVP (see section 6.10.1) is included in
 > the message and is set to ARAP.
     requires Framed-Protocol = "AppleTalk Remote Access Protocol (ARAP)"
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -417,6 +426,7 @@
 > It can only be present in ACR messages with an Accounting-Record-Type of
 > INTERIM_RECORD or STOP_RECORD.
     requires Accounting-Record-Type in INTERIM_RECORD, STOP_RECORD
+    partial
 
 
 ;; As section 8.1's.
@@ -428,6 +438,7 @@
 > It can only be present in ACR messages with an Accounting-Record-Type of
 > INTERIM_RECORD or STOP_RECORD.
     requires Accounting-Record-Type in INTERIM_RECORD, STOP_RECORD
+    partial
 
 
 ;; As section 8.1's.
@@ -439,6 +450,7 @@
 > It can only be present in ACR messages with an Accounting-Record-Type of
 > INTERIM_RECORD or STOP_RECORD.
     requires Accounting-Record-Type in INTERIM_RECORD, STOP_RECORD
+    partial
 
 
 ;; As section 8.1's.
@@ -450,6 +462,7 @@
 > It can only be present in ACR messages with an Accounting-Record-Type of
 > INTERIM_RECORD or STOP_RECORD.
     requires Accounting-Record-Type in INTERIM_RECORD, STOP_RECORD
+    partial
 
 
 ;; As section 8.1's.
@@ -461,6 +474,7 @@
 > It can only be present in ACR messages with an Accounting-Record-Type of
 > INTERIM_RECORD or STOP_RECORD.
     requires Accounting-Record-Type in INTERIM_RECORD, STOP_RECORD
+    partial
 
 
 ;; The State an earlier answer carried.
@@ -1106,6 +1120,7 @@
 >
 > Accounting-Input-Octets | 1 | 0 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1117,6 +1132,7 @@
 >
 > Accounting-Output-Octets | 1 | 0 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1128,6 +1144,7 @@
 >
 > Acct-Authentic | 1 | 0 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1161,6 +1178,7 @@
 >
 > Acct-Session-Time | 1 | 0 |
     absent
+    partial
 
 
 ; Type: Interpreted Constraints

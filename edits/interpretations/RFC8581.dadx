@@ -106,6 +106,7 @@
 > The reporting node MUST include its DiameterIdentity in the SourceID AVP in
 > the OC-OLR AVP.
     present-if OC-Report-Type = PEER_REPORT
+    partial
 
 
 ;; The agent's role, and the answer it received: the one it sends, after
@@ -163,3 +164,4 @@
 >
 > The SourceID AVP is used in the OC-OLR AVP to carry this DiameterIdentity.
     present-if OC-Report-Type = PEER_REPORT
+    partial

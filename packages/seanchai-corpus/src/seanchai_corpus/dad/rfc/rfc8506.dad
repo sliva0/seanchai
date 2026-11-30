@@ -104,6 +104,7 @@
 > A CCA message with this error MUST contain one or more Failed-AVP AVPs
 > containing the missing and/or unsupported AVPs that caused the failure.
     present-if Result-Code = DIAMETER_RATING_FAILED
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#ccr-session-id-the-sessions)
@@ -284,6 +285,7 @@
 > credit-control client in the Cost-Information AVP in the Credit-Control-Answer
 > message.
     present-if request/Requested-Action = PRICE_ENQUIRY and Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#ccr-check-balance-event-request)
@@ -321,6 +323,7 @@
 > credit-control client in the Check-Balance-Result AVP in the
 > Credit-Control-Answer message.
     present-if request/Requested-Action = CHECK_BALANCE and Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#ccr-direct-debiting-event-request)
@@ -745,6 +748,7 @@ Tariff-Change-Usage ::= < Enumerated AVP header: 452 >
 > process reports to the credit-control client in blocks of n octets, and one
 > block straddled the tariff change).
     exclude 2
+    partial
 
 
 ; Type: Grouped AVP
@@ -933,6 +937,7 @@ Service-Parameter-Info ::= < AVP header: 440 >
 > Failed-AVP AVPs containing the Service-Parameter-Info AVPs that caused the
 > failure.
     present-if Result-Code = DIAMETER_RATING_FAILED
+    partial
 
 
 ; Type: Grouped AVP
@@ -1044,6 +1049,7 @@ User-Equipment-Info-Extension ::= < AVP header: 653 >
 ; Page: 85
 > Exactly one AVP MUST be included inside the User-Equipment-Info-Extension AVP.
     excludes User-Equipment-Info-MAC or User-Equipment-Info-EUI64 or User-Equipment-Info-ModifiedEUI64 or User-Equipment-Info-IMEI
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#user-equipment-info-extension-mac-alone)
@@ -1053,6 +1059,7 @@ User-Equipment-Info-Extension ::= < AVP header: 653 >
 ; Page: 85
 > Exactly one AVP MUST be included inside the User-Equipment-Info-Extension AVP.
     excludes User-Equipment-Info-EUI64 or User-Equipment-Info-ModifiedEUI64 or User-Equipment-Info-IMEI
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#user-equipment-info-extension-eui64-alone)
@@ -1062,6 +1069,7 @@ User-Equipment-Info-Extension ::= < AVP header: 653 >
 ; Page: 85
 > Exactly one AVP MUST be included inside the User-Equipment-Info-Extension AVP.
     excludes User-Equipment-Info-ModifiedEUI64 or User-Equipment-Info-IMEI
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#user-equipment-info-extension-modified-eui64-alone)
@@ -1071,6 +1079,7 @@ User-Equipment-Info-Extension ::= < AVP header: 653 >
 ; Page: 85
 > Exactly one AVP MUST be included inside the User-Equipment-Info-Extension AVP.
     excludes User-Equipment-Info-IMEI
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#user-equipment-info-imeisv-element)
@@ -1081,6 +1090,7 @@ User-Equipment-Info-Extension ::= < AVP header: 653 >
 > Identifier and Software Version in the IMEISV format according to 3GPP TS
 > 23.003 [TGPPIMEI].
     encoding element TS23.003 6.2.2 "IMEISV"
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#user-equipment-info-mac-element)
@@ -1119,6 +1129,7 @@ User-Equipment-Info-Extension ::= < AVP header: 653 >
 > The User-Equipment-Info-IMEI AVP contains the International Mobile Equipment
 > Identifier in the IMEI format according to 3GPP TS 23.003 [TGPPIMEI].
     encoding element TS23.003 6.2.1 "IMEI"
+    partial
 
 
 ; Type: Grouped AVP
@@ -1148,6 +1159,7 @@ Subscription-Id-Extension ::= < AVP header: 659 >
     text-only
 > Exactly one sub-AVP MUST be included inside the Subscription-Id-Extension AVP.
     members at-most-one Subscription-Id-E164 Subscription-Id-IMSI Subscription-Id-SIP-URI Subscription-Id-NAI Subscription-Id-Private
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#subscription-id-e164-format)
@@ -1214,6 +1226,7 @@ Redirect-Server-Extension ::= < AVP header: 665 >
 ; Page: 88
 > Exactly one AVP MUST be included inside the Redirect-Server-Extension AVP.
     members at-most-one Redirect-Address-IPAddress Redirect-Address-URL Redirect-Address-SIP-URI
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#redirect-address-ip-address-family)
@@ -1306,6 +1319,7 @@ DIAMETER_RATING_FAILED                 = 5031 ; 9.2
 > or AVPs that could not be processed successfully or (2) an example of the
 > missing AVP, complete with the Vendor-Id if applicable.
     present-if Result-Code = DIAMETER_RATING_FAILED
+    partial
 > The value field of the missing AVP should be of correct minimum length and
 > contain zeros.
     text-only
