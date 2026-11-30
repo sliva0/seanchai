@@ -23,6 +23,14 @@
     text-only
 
 
+; Type: Interpreted Constraints ;; interpreted: (OMA-DDS-Charging_Data.dadx#inter-operator-id-both-online), quoted from the PDF
+; AVP: Inter-Operator-Identifier
+; Section: 6.1.3
+; Versions: 1.0
+"Inter-Operator Id Optional The IOI identifies both originating and terminating networks involved in a session/transaction. 2 Originating IOI Mandatory Identifies the originating network. 2 Terminating IOI Mandatory Identifies the terminating network."
+    text-only
+
+
 ; Type: Interpreted Constraints ;; interpreted: (OMA-DDS-Charging_Data.dadx#aoc-currency-code-monetary), quoted from the PDF
 ; AVP: Currency-Code
 ; Section: 6.1.4
@@ -96,6 +104,16 @@ PoC-Server-Role ::= < Enumerated AVP header: 883 10415 >
 ; Versions: 1.0
 "The specific service the request relates to is uniquely identified by the combination of Service-Context-Id and Service-Identifier."
     text-only
+"BCAST SUBSCRIBE 100 SUBSCRIPTION_UPDATE 101 UNSUBSCRIBE 102 TOKEN_PURCHASE 103 SERVICE_INTERACTION 104 SIMPLE_IM PAGER_MODE 200 LARGE_MESSAGE_MODE 201 SESSION_MODE 202 CONVERSATION_HISTORY 203"
+    text-only
+
+
+; Type: Interpreted Constraints ;; interpreted: (OMA-DDS-Charging_Data.dadx#service-specific-units-service), quoted from the PDF
+; AVP: CC-Service-Specific-Units
+; Section: 6.2.48
+; Versions: 1.0
+"The service specific units always refer to the service identified in the Service Identifier data element."
+    text-only
 
 
 ;; For the data element AoC Request Type, which table 10 maps to AoC-Request-Type;
@@ -127,6 +145,33 @@ AoC-Request-Type ::= < Enumerated AVP header: 2055 10415 >
 ; Versions: 1.0
 "AoC-Cost-Information is used only in the Credit Control Answer."
     text-only
+
+
+; Type: Interpreted Constraints ;; interpreted: (OMA-DDS-Charging_Data.dadx#acr-aoc-cost-information-absent), quoted from the PDF
+; AVP: AoC-Cost-Information
+; Command: Accounting-Request
+; Section: 6.2.77
+; Versions: 1.0
+"AoC-Cost-Information is used only in the Credit Control Answer."
+    absent
+
+
+; Type: Interpreted Constraints ;; interpreted: (OMA-DDS-Charging_Data.dadx#aca-aoc-cost-information-absent), quoted from the PDF
+; AVP: AoC-Cost-Information
+; Command: Accounting-Answer
+; Section: 6.2.77
+; Versions: 1.0
+"AoC-Cost-Information is used only in the Credit Control Answer."
+    absent
+
+
+; Type: Interpreted Constraints ;; interpreted: (OMA-DDS-Charging_Data.dadx#ccr-aoc-cost-information-absent), quoted from the PDF
+; AVP: AoC-Cost-Information
+; Command: Credit-Control-Request
+; Section: 6.2.77
+; Versions: 1.0
+"AoC-Cost-Information is used only in the Credit Control Answer."
+    absent
 
 
 ; Type: Application Scope
@@ -708,6 +753,8 @@ Requested-Action ::= < Enumerated AVP header: 436 >
 ; AVP: Service-Context-Id
 ; Section: 8.5.9
 ; Versions: 1.0
+"The format of the Service-Context-Id is: “extensions”.”Release”.”service-context” “@” “domain”"
+    text-only
 "The OMA specific value for “domain” is “openmobilealliance.org”. The OMA specific values for the “service-context” SHALL be derived from the service enabler names."
     text-only
 "For valid values see section 6.2.45."

@@ -4069,18 +4069,19 @@ readings of them in every answer.
 | | |
 |---|---|
 | clause 6.1's tables (1 to 4) | their Mandatory and Optional, the sub-elements' among them, and the descriptions stating a condition |
-| clause 6.2's descriptions (6.2.1 to 6.2.81) | 81: with something to declare 4 (6.2.10, 6.2.29, 6.2.46, 6.2.77), in 5 blocks |
+| clause 6.2's descriptions (6.2.1 to 6.2.81) | 81: with something to declare 5 (6.2.10, 6.2.29, 6.2.46, 6.2.48, 6.2.77), in 9 blocks |
 | clause 8's commands, tables 10 and 11, clause 8.5's usage (8.5.1 to 8.5.11) | the answers' request types, the application ids, the Requested-Action, the Service-Context-Id |
-| blocks | 16: 11 within a command, 5 on an AVP wherever read |
-| readings | 17 |
+| blocks | 21: 14 within a command, 7 on an AVP wherever read |
+| readings | 24 |
 
 | Rules | |
 |---|---|
 | `range` | 4: Acct-Application-Id 3 in the ACR and ACA, Auth-Application-Id 4 in the CCR and CCA (clauses 8.5.1, 8.5.3) |
 | `equals` | 2: the ACA's Accounting-Record-Type and the CCA's CC-Request-Type the request's (clauses 8.1.2, 8.2.2) |
 | `requires` | 1: the CCA's Check-Balance-Result answering a CHECK_BALANCE (clause 6.2.10) |
+| `absent` | 3: AoC-Cost-Information in the ACR, ACA and CCR themselves, which their `* [ AVP ]` admit (clause 6.2.77) |
 | reading the request | 3 rules, in the ACA and CCA |
-| `text-only` | 10 |
+| `text-only` | 14 |
 
 Clause 6.2.10's Check-Balance-Result is "applicable only" to the answer to
 a balance check, as RFC 4006 section 8.6 reads it, the element's
@@ -4089,7 +4090,12 @@ Accounting-Record-Type and CC-Request-Type "will be the same one contained
 in the same AVP of the corresponding request", read as `equals`, of every
 answer, where TS 32.299's file reads its own
 clauses' successful answers' values. The application ids are read on the
-command-level AVP, as RFC 4006 and TS 32.299 read theirs.
+command-level AVP, as RFC 4006 and TS 32.299 read theirs. Clause 6.2.77's
+AoC-Cost-Information, "used only in the Credit Control Answer", is read
+in the ACR, ACA and CCR themselves as `absent`: a message holding it there
+and fitting RFC 6733's or RFC 8506's print alike, which precede this one's,
+is held to theirs, so the rule is checked where this document's print is
+the one chosen.
 
 The text-only rules are clause 6.2.77's AoC-Cost-Information, "used only
 in the Credit Control Answer", which a path from the requests'
@@ -4102,19 +4108,29 @@ the document says twice, table 1's offline
 request with a Service Context Id "Mandatory" where clause 8.1.1's ACR
 prints `[ Service-Context-Id ]` and table 11 marks it O; a "should",
 Money's Currency Code; sub-elements of another document's grouped AVP, the
-Inter-Operator Id's Originating and Terminating IOI "Mandatory" where TS
-32.299 prints both optional, and the AoC Currency Code "Ommited if the
-amount is in non-monetary units", whose units no AVP of the
-AoC-Cost-Information says; clause 8.5.8's Requested-Action "being sent by
+Inter-Operator Id's Originating and Terminating IOI "Mandatory" in the
+offline and the online requests (tables 1 and 3) where TS 32.299 prints
+both optional, which a path through the requests' Service-Information
+would read, as clause 6.2.77's, and which, the IMS-Information holding
+Inter-Operator-Identifier more than once, a path from the command would
+read of any one, where each must hold both, and the AoC Currency Code
+"Ommited if the amount is in non-monetary units", whose units no AVP of
+the AoC-Cost-Information says; clause 6.2.48's service specific units
+referring "always" to the Service Identifier's service, which may stand in
+another Multiple-Services-Credit-Control or an earlier request; clause
+8.5.8's Requested-Action "being sent by
 Credit-Control-Request command where the CC-Request-Type is set to
 EVENT_REQUEST", RFC 4006 section 8.41's words, which say where it is sent
 and not that it is sent nowhere else, and which RFC 4006's and RFC 8506's
-files leave unread; and texts no kind reads, the Service-Context-Id's
-`"extensions"."Release"."service-context" "@" "domain"` with the
-`openmobilealliance.org` domain and the values of clause 6.2.45's table 8,
-and the Service Identifier values each service context gives (clause
-6.2.46, table 9), which would need a condition on a text's value (a
-language change).
+files leave unread, as clause 6.2.40's "when Request Type is set to
+EVENT_REQUEST" of the data element; and texts no kind reads, the
+Service-Context-Id's
+`"extensions"."Release"."service-context" "@" "domain"`, its extensions
+and Release optional, with the `openmobilealliance.org` domain, OMA's and
+not another body's or operator's, and the values of clause 6.2.45's table
+8, and the Service Identifier values each service context gives (clause
+6.2.46, table 9's BCAST 100 to 104 and SIMPLE_IM 200 to 203), which would
+need a condition on a text's value (a language change).
 
 The document disagrees with itself where the corpus reads around it:
 clause 6.2.10 names the request's Requested Action BALANCE_CHECK and
@@ -4126,10 +4142,17 @@ clauses are 8.5.2, 8.5.1 and 8.5.3; its "Used in" columns mark
 Currency-Code and Unit-Value M within the Multiple-Services-Credit-Control,
 where table 3's Money has its Currency Code optional and RFC 4006's
 CC-Money prints `[ Currency-Code ]`; clause 8.5.10 heads its ABNF
-"Services-Generic-Information". Left unread: clause 6.2.50's Session Id,
+"Services-Generic-Information"; table 10 maps Role of User to
+PoC-User-Role, which table 11 and TS 32.299 type Grouped, where clause
+6.2.44's table 7 gives it values, NORMAL_PARTICIPANT 4 and SESSION_OWNER
+3. Left unread: clause 6.2.50's Session Id,
 "All messages pertaining to a specific session must use the same value",
 the session's, and a block on Session-Id would set aside RFC 6733's
-readings of it; clause 8.5.4's CC-Request-Type "MUST be present in all
+readings of it, one with no scope its `session-id` codec, one on a
+command its every-answer echo;
+the values tables 5 and 6 give Application-Service-Type and
+PoC-Server-Role for SIMPLE_IM, the context's, which a condition on a
+text's value would read; clause 8.5.4's CC-Request-Type "MUST be present in all
 Credit-Control-Request messages", which the CCR's ABNF prints required;
 clause 6's "can be used" descriptions and the tables' Optional; table 11's
 "Used in" columns' cells, whose M of a command's own members repeats the

@@ -26148,11 +26148,19 @@
      "kind": "interpret",
      "reason": "interpreted from clause 8.5.1: 'Since the protocol used on CH-1 is Diameter Accounting, this AVP shall contain the value of 3 as defined in [RFC3588].'"
     },
+    "OMA-DDS-Charging_Data.dadx#aca-aoc-cost-information-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.2.77: 'AoC-Cost-Information is used only in the Credit Control Answer.'"
+    },
     "OMA-DDS-Charging_Data.dadx#acr-acct-application-id": {
      "kind": "interpret",
      "reason": "interpreted from clause 8.5.1: 'Since the protocol used on CH-1 is Diameter Accounting, this AVP shall contain the value of 3 as defined in [RFC3588].'"
     },
     "OMA-DDS-Charging_Data.dadx#acr-aoc-cost-information": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.2.77: 'AoC-Cost-Information is used only in the Credit Control Answer.'"
+    },
+    "OMA-DDS-Charging_Data.dadx#acr-aoc-cost-information-absent": {
      "kind": "interpret",
      "reason": "interpreted from clause 6.2.77: 'AoC-Cost-Information is used only in the Credit Control Answer.'"
     },
@@ -26180,6 +26188,10 @@
      "kind": "interpret",
      "reason": "interpreted from clause 6.2.77: 'AoC-Cost-Information is used only in the Credit Control Answer.'"
     },
+    "OMA-DDS-Charging_Data.dadx#ccr-aoc-cost-information-absent": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.2.77: 'AoC-Cost-Information is used only in the Credit Control Answer.'"
+    },
     "OMA-DDS-Charging_Data.dadx#ccr-auth-application-id": {
      "kind": "interpret",
      "reason": "interpreted from clause 8.5.3: 'Since the protocol used on CH-2 is Diameter Credit Control, this AVP shall contain the value of 4 as defined in [RFC4006].'"
@@ -26192,17 +26204,25 @@
      "kind": "interpret",
      "reason": "interpreted from clause 6.1.1: 'Inter-Operator Id Optional The IOI identifies both originating and terminating networks involved in a session/transaction. 2 Originating IOI Mandatory Identifies the originating network. 2 Terminating IOI Mandatory Identifies the terminating network.'"
     },
+    "OMA-DDS-Charging_Data.dadx#inter-operator-id-both-online": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.1.3: 'Inter-Operator Id Optional The IOI identifies both originating and terminating networks involved in a session/transaction. 2 Originating IOI Mandatory Identifies the originating network. 2 Terminating IOI Mandatory Identifies the terminating network.'"
+    },
     "OMA-DDS-Charging_Data.dadx#money-currency-code": {
      "kind": "interpret",
      "reason": "interpreted from clause 6.2.29: 'The Currency Code data element should be included when this data element is included.'"
     },
     "OMA-DDS-Charging_Data.dadx#service-context-id-oma-domain": {
      "kind": "interpret",
-     "reason": "interpreted from clause 8.5.9: 'The OMA specific value for “domain” is “openmobilealliance.org”. The OMA specific values for the “service-context” SHALL be derived from the service enabler names.'; 'For valid values see section 6.2.45.'"
+     "reason": "interpreted from clause 8.5.9: 'The format of the Service-Context-Id is: “extensions”.”Release”.”service-context” “@” “domain”'; 'The OMA specific value for “domain” is “openmobilealliance.org”. The OMA specific values for the “service-context” SHALL be derived from the service enabler names.'; 'For valid values see section 6.2.45.'"
     },
     "OMA-DDS-Charging_Data.dadx#service-identifier-context": {
      "kind": "interpret",
-     "reason": "interpreted from clause 6.2.46: 'The specific service the request relates to is uniquely identified by the combination of Service-Context-Id and Service-Identifier.'"
+     "reason": "interpreted from clause 6.2.46: 'The specific service the request relates to is uniquely identified by the combination of Service-Context-Id and Service-Identifier.'; 'BCAST SUBSCRIBE 100 SUBSCRIPTION_UPDATE 101 UNSUBSCRIBE 102 TOKEN_PURCHASE 103 SERVICE_INTERACTION 104 SIMPLE_IM PAGER_MODE 200 LARGE_MESSAGE_MODE 201 SESSION_MODE 202 CONVERSATION_HISTORY 203'"
+    },
+    "OMA-DDS-Charging_Data.dadx#service-specific-units-service": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.2.48: 'The service specific units always refer to the service identified in the Service Identifier data element.'"
     },
     "OMA-DDS-Charging_Data.py#accounting-record-number-origin": {
      "kind": "correction",

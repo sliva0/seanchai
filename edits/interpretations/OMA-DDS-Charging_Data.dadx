@@ -34,13 +34,26 @@
     text-only
 
 
-;; A block within TS 32.299's Inter-Operator-Identifier, whose body prints
-;; both optional, would hold in TS 32.299's messages of the same
-;; applications.
+;; Tables 1 and 3, the offline and online requests: a block within TS
+;; 32.299's Inter-Operator-Identifier, whose body prints both optional,
+;; would hold in TS 32.299's messages of the same applications, and the
+;; ACR's and CCR's Service-Information, through which a path would reach
+;; it, the corpus reads with no body (clause 6.2.77's below). A path from
+;; the command would read any one of the IMS-Information's
+;; Inter-Operator-Identifier AVPs, each of which must hold both.
 ; Type: Interpreted Constraints
 ; Id: inter-operator-id-both
 ; AVP: Inter-Operator-Identifier
 ; Section: 6.1.1
+; Versions: 1.0
+"Inter-Operator Id Optional The IOI identifies both originating and terminating networks involved in a session/transaction. 2 Originating IOI Mandatory Identifies the originating network. 2 Terminating IOI Mandatory Identifies the terminating network."
+    text-only
+
+
+; Type: Interpreted Constraints
+; Id: inter-operator-id-both-online
+; AVP: Inter-Operator-Identifier
+; Section: 6.1.3
 ; Versions: 1.0
 "Inter-Operator Id Optional The IOI identifies both originating and terminating networks involved in a session/transaction. 2 Originating IOI Mandatory Identifies the originating network. 2 Terminating IOI Mandatory Identifies the terminating network."
     text-only
@@ -81,13 +94,30 @@
 
 
 ;; Which value a service context gives each service no condition on a
-;; text's value reads.
+;; text's value reads: table 9's BCAST and SIMPLE_IM values, under a
+;; Service-Context-Id its "Release" and "extensions" may prefix (clause
+;; 8.5.9), other contexts giving others (a language change).
 ; Type: Interpreted Constraints
 ; Id: service-identifier-context
 ; AVP: Service-Identifier
 ; Section: 6.2.46
 ; Versions: 1.0
 "The specific service the request relates to is uniquely identified by the combination of Service-Context-Id and Service-Identifier."
+    text-only
+"BCAST SUBSCRIBE 100 SUBSCRIPTION_UPDATE 101 UNSUBSCRIBE 102 TOKEN_PURCHASE 103 SERVICE_INTERACTION 104 SIMPLE_IM PAGER_MODE 200 LARGE_MESSAGE_MODE 201 SESSION_MODE 202 CONVERSATION_HISTORY 203"
+    text-only
+
+
+;; Clause 6.2.48, table 10's CC-Service-Specific-Units, RFC 4006's: the
+;; Service-Identifier the units refer to may stand in another
+;; Multiple-Services-Credit-Control, or in an earlier request of the
+;; session, which no rule ties to the units.
+; Type: Interpreted Constraints
+; Id: service-specific-units-service
+; AVP: CC-Service-Specific-Units
+; Section: 6.2.48
+; Versions: 1.0
+"The service specific units always refer to the service identified in the Service Identifier data element."
     text-only
 
 
@@ -115,6 +145,38 @@
 ; Versions: 1.0
 "AoC-Cost-Information is used only in the Credit Control Answer."
     text-only
+
+
+;; Clause 6.2.77, of the AVP in the command itself, where the requests' and
+;; the ACA's `* [ AVP ]` admit it: it is in none of them.
+; Type: Interpreted Constraints
+; Id: acr-aoc-cost-information-absent
+; AVP: AoC-Cost-Information
+; Command: Accounting-Request
+; Section: 6.2.77
+; Versions: 1.0
+"AoC-Cost-Information is used only in the Credit Control Answer."
+    absent
+
+
+; Type: Interpreted Constraints
+; Id: aca-aoc-cost-information-absent
+; AVP: AoC-Cost-Information
+; Command: Accounting-Answer
+; Section: 6.2.77
+; Versions: 1.0
+"AoC-Cost-Information is used only in the Credit Control Answer."
+    absent
+
+
+; Type: Interpreted Constraints
+; Id: ccr-aoc-cost-information-absent
+; AVP: AoC-Cost-Information
+; Command: Credit-Control-Request
+; Section: 6.2.77
+; Versions: 1.0
+"AoC-Cost-Information is used only in the Credit Control Answer."
+    absent
 
 
 ;; Clause 8.1.2: the ACA's record type the ACR's.
@@ -182,8 +244,10 @@
 
 ;; Clause 8.5.8, RFC 4006 section 8.41's words, which say where the AVP
 ;; is sent and not that it is sent nowhere else, and which RFC 4006's and
-;; RFC 8506's files leave unread; their section 8.3's MUST, the AVP in
-;; every EVENT_REQUEST, this document does not state.
+;; RFC 8506's files leave unread, as clause 6.2.40's "when Request Type is
+;; set to EVENT_REQUEST" of the data element; their section 8.3's MUST, the
+;; AVP in every EVENT_REQUEST, this document does not state, and their
+;; blocks on their own CCR do not reach this one's.
 ; Type: Interpreted Constraints
 ; Id: ccr-requested-action-event-request
 ; AVP: Requested-Action
@@ -194,14 +258,18 @@
     text-only
 
 
-;; Clause 8.5.9: no codec reads the identifier's form, nor a text's
-;; suffix; which enabler names a "service-context" derives from, and the
-;; values clause 6.2.45 lists, are the enablers'.
+;; Clause 8.5.9: no codec reads the identifier's form, its "extensions"
+;; and "Release" optional ("MAY"), nor a text's suffix; which enabler names
+;; a "service-context" derives from, and the values clause 6.2.45 lists,
+;; are the enablers'. The domain is OMA's: another body's or operator's
+;; identifier names its own.
 ; Type: Interpreted Constraints
 ; Id: service-context-id-oma-domain
 ; AVP: Service-Context-Id
 ; Section: 8.5.9
 ; Versions: 1.0
+"The format of the Service-Context-Id is: “extensions”.”Release”.”service-context” “@” “domain”"
+    text-only
 "The OMA specific value for “domain” is “openmobilealliance.org”. The OMA specific values for the “service-context” SHALL be derived from the service enabler names."
     text-only
 "For valid values see section 6.2.45."
