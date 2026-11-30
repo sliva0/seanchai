@@ -199,8 +199,10 @@ and in its raw mirror alike, each describing its own file's lines. Every
   ([constraints.md](constraints.md#the-interpretations-file));
   its scope and `Versions` in `fields`; and `readings`, each `quotes` (`line`,
   the first of the `> ` lines a quote is wrapped over, and `text`, its lines
-  joined) and `rules`, each at its `line`, the first of a rule
-  wrapped over several, with `kind` and the fields of the dictionary's rule
+  joined), `partial`, true where the quotes state more than the rules
+  check and omitted otherwise, and `rules`, each at its `line`, the first
+  of a rule wrapped over several, with `kind` and the fields of the
+  dictionary's rule
   ([consumers.md](consumers.md#the-dictionary)), an `encoding element`
   rule's `element_entry` being omitted where the element registry has no
   entry for the element ([constraints.md](constraints.md#elements)), and an

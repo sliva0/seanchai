@@ -1094,6 +1094,48 @@ def test_a_wrapped_rule_is_at_the_line_its_kind_opens_on(tmp_path):
     assert lines[after["line"]] == "    length 1..* octets"
 
 
+def test_a_reading_ending_in_partial_says_so(tmp_path):
+    """`partial` is the reading's, true where it ends in one and omitted
+    where it does not, in the export and the dictionary alike, and is no
+    rule."""
+    corpus = tmp_path / "dad"
+    corpus.mkdir()
+    source = _CORPUS_DIR / "rfc" / "rfc6733.dad"
+    (corpus / source.name).write_bytes(source.read_bytes())
+    text = (
+        "; Specification: Private ACME-HSS\n; Vendor-ID: 99999\n"
+        "; Bases: RFC6733\n\n\n; Type: AVP Table\n; Section: 2\n"
+        "; Columns: Name Code Type\nACME-Kind 3 Unsigned32\n\n\n"
+        "; Type: Interpreted Constraints\n; AVP: ACME-Kind\n; Section: 2\n"
+        "> It is one to three, and the node chooses which.\n"
+        "    range 1..3\n    partial\n"
+        "> It is never two.\n    exclude 2\n"
+    )
+    (corpus / "acme.dad").write_text(text, "utf-8")
+
+    export_corpus(Corpus.load([corpus]), tmp_path / "out")
+    doc = json.loads((tmp_path / "out/documents/acme.json").read_text("utf-8"))
+    (block,) = [each for each in doc["blocks"] if each.get("interpreted")]
+    first, second = block["readings"]
+    assert first["partial"] is True
+    assert "partial" not in second
+    assert [rule["kind"] for rule in first["rules"]] == ["range"]
+
+    result = CliRunner().invoke(
+        main,
+        [
+            "dictionary",
+            *("--corpus", str(corpus), "--document", "Private-ACME-HSS"),
+            *("-o", str(tmp_path / "dictionary.json")),
+        ],
+    )
+    assert result.exit_code == 0, result.output
+    written = json.loads((tmp_path / "dictionary.json").read_text("utf-8"))
+    (constraint,) = written["constraints"]
+    assert [reading["partial"] for reading in constraint["readings"]] == [True, False]
+    assert [len(reading["rules"]) for reading in constraint["readings"]] == [1, 1]
+
+
 def test_a_self_hosted_export_copies_each_pdf_from_where_the_download_puts_it(
     tmp_path,
 ):

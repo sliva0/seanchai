@@ -537,6 +537,36 @@ def test_a_block_may_hold_in_every_answer():
             _block("> Q.", "    range 1", "> R."), 6, "followed by", id="break-last"
         ),
         pytest.param(
+            _block("> Q.", "    partial"),
+            6,
+            "a reading with none is text-only",
+            id="partial-alone",
+        ),
+        pytest.param(
+            _block("> Q.", "    text-only", "    partial"),
+            6,
+            "text-only checks nothing",
+            id="partial-text-only",
+        ),
+        pytest.param(
+            _block("> Q.", "    range 1", "    partial", "    range 2"),
+            6,
+            "partial is a reading's last rule line",
+            id="partial-not-last",
+        ),
+        pytest.param(
+            _block("> Q.", "    range 1", "    partial", "    partial"),
+            6,
+            "partial is written once in a reading",
+            id="partial-twice",
+        ),
+        pytest.param(
+            _block("> Q.", "    range 1", "    partial now"),
+            12,
+            "malformed rule",
+            id="partial-and-more",
+        ),
+        pytest.param(
             _block("> Q.", "        1, 2", "    range 1"),
             11,
             "a continued line follows no rule",
@@ -608,6 +638,26 @@ def test_a_quote_reads_the_same_however_it_is_wrapped():
         spec, comments = parser.parse_with_comments(text)
         assert spec == parser.parse(_WRAPPED)
         assert formatter.format_spec(spec, comments) == _WRAPPED
+
+
+def test_partial_ends_a_reading_whose_quote_states_more_than_its_rules():
+    text = _block(
+        "> It is one to three, and the node chooses which.",
+        "    range 1..3",
+        "    partial ;; the choice is the node's",
+        "> It is never four.",
+        "    exclude 4",
+    )
+    spec, comments = parser.parse_with_comments(text)
+
+    (block,) = spec.sections
+    assert isinstance(block, ast.InterpretedConstraints)
+    first, second = block.readings
+    assert (first.partial, second.partial) == (True, False)
+    assert first.rules == (ast.RangeRule(low=1, high=3),)
+    assert block.rules == (ast.RangeRule(low=1, high=3), ast.ExcludeRule(values=(4,)))
+    assert isinstance(block.body[2], ast.Partial)
+    assert formatter.format_spec(spec, comments) == text
 
 
 def test_a_quote_is_at_its_first_line_and_a_break_is_the_quote_before_it():

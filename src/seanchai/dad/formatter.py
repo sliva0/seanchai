@@ -25,7 +25,8 @@ canonical rules:
 - interpreted constraints: a quote's words after `> `, wrapped greedily at
   spaces to 80 columns, a longer word alone on its line, a bare `>` between
   two quotes of one reading; each rule on a line indented four spaces, an
-  `in` list wrapped after a comma past 80 columns.
+  `in` list wrapped after a comma past 80 columns, and a reading's
+  `partial` after its rules.
 """
 
 import re
@@ -841,6 +842,8 @@ def _format_interpreted_constraints(
             if index and isinstance(block.body[index - 1], ast.Quote):
                 lines.append(_QUOTE_BREAK)
             text = "\n".join(quote_lines(item.text))
+        elif isinstance(item, ast.Partial):
+            text = _RULE_INDENT + item.kind
         else:
             text = "\n".join(rule_lines(item))
         lines.extend(notes.line(text, (*path, "body", index)))

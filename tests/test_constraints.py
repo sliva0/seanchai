@@ -27,8 +27,7 @@ def _rule(text: str) -> ast.ConstraintRule:
     )
     block = spec.sections[0]
     assert isinstance(block, ast.InterpretedConstraints)
-    rule = block.body[1]
-    assert not isinstance(rule, ast.Quote)
+    (rule,) = block.rules
     return rule
 
 
@@ -720,8 +719,7 @@ def _answer_rule(text: str) -> ast.ConstraintRule:
     )
     block = spec.sections[0]
     assert isinstance(block, ast.InterpretedConstraints)
-    rule = block.body[1]
-    assert not isinstance(rule, ast.Quote)
+    (rule,) = block.rules
     return rule
 
 

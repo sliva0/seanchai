@@ -290,3 +290,20 @@ def test_an_element_set_off_under_a_grouped_avp_is_matched_there(tmp_path):
             "breaking",
         )
     ]
+
+
+def test_a_reading_marked_partial_is_an_editorial_change(tmp_path):
+    block = (
+        "\n\n; Type: Interpreted Constraints\n; AVP: ACME-Mode\n; Section: 2.2\n"
+        "; Versions: 4.2\n> It is fast or slow, as the node chooses.\n"
+        "    exclude 2\n"
+    )
+    base = Corpus.installed()
+    old = _write(tmp_path, _OLD + block, "old/acme.dad")
+    new = _write(tmp_path, _OLD + block + "    partial\n", "new/acme.dad")
+    changes = diff.diff(
+        _built(base, old), _built(base, new), documents=["Private-ACME-HSS"]
+    )
+    assert [(c.kind, c.field, c.impact) for c in changes.changes] == [
+        ("constraint-changed", "partial", "editorial")
+    ]

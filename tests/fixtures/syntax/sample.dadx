@@ -24,6 +24,7 @@
 ; Versions: 1.0.0..1.2.0 ;; widened by --expand-ranges
 > It shall be present only if the Withdraw Data bit is set.
     present-if ACME-Flags bit "Withdraw Data"
+    partial ;; the clause says more of the bit
 
 
 ; Type: Interpreted Constraints

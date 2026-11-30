@@ -235,7 +235,8 @@ value_tables[]     kind (result-codes, bits, features, values), avp, avp_ids,
 constraints[]      interpreted, avp, avp_ids, command, application_id,
                    command_section, request_section, within, reference,
                    version, section, table, page, versions,
-                   quoted_from_pdf, messages, readings[]: quotes, rules[]
+                   quoted_from_pdf, messages,
+                   readings[]: quotes, rules[], partial
 conflicts[]        vendor_id, code, defining, fields, obsolete,
                    readings[]: avp, obsoleted_by, paths[]
 ```
@@ -311,7 +312,9 @@ conflicts[]        vendor_id, code, defining, fields, obsolete,
   `interpreted` is always true: a person read them in the clause's prose
   ([below](#interpreted-constraints)); `quoted_from_pdf` is true for a hand
   transcription's, its quotes held to the text of the PDF the document was
-  copied from, there being no extracted source. A rule has `kind` and the
+  copied from, there being no extracted source. A reading's `partial` is
+  true where its quotes state more than its rules check, a reader's note
+  that checks nothing. A rule has `kind` and the
   fields its kind uses, the others null or empty: a length's `unit`, `low`
   and `high`,
   a range's `low` and `high`, exclude's `values`, an encoding's `codec` and
@@ -414,7 +417,7 @@ they map to. A changed name is a rename. Each change has an impact:
 |---|---|
 | `breaking` | a command, required member, AVP, value or row removed; a required member added; presence, occurrence or the order of fixed members changed; the M or V bit's rule, the basic type, the command flags changed; a value voided; an information element's category to or from M; an interpreted rule replaced by another; a hole reached |
 | `compatible` | a command, optional member, AVP, value or row added; a derived type over the same basic type; another flag's rule; a category changed between any two but M; an interpreted rule read or dropped; a hole closed |
-| `editorial` | a rename; the Encrypt cell; an element added or removed beside the ABNF; a result code a table lists added or removed; a text-only rule or a quote |
+| `editorial` | a rename; the Encrypt cell; an element added or removed beside the ABNF; a result code a table lists added or removed; a text-only rule, a quote or a reading's `partial` |
 
 Every change names the command paths it affects, down from the command
 (`S6a/ULR > Subscription-Data > AMBR`), and where each side states it. Where
@@ -1324,7 +1327,8 @@ for message in s6a.messages:
   the range of versions the quotes were checked against (None for an RFC, which
   has one edition and no version), `quoted_from_pdf`, True for a hand
   transcription's, whose quotes are held to the PDF it was copied from, and
-  `readings`, each an `ast.Reading` of `quotes` and `rules` (`ast.LengthRule`,
+  `readings`, each an `ast.Reading` of `quotes`, `partial`, True where the
+  quotes state more than the rules check, and `rules` (`ast.LengthRule`,
   `RangeRule`, `ExcludeRule`, `EncodingRule`, `PredicateRule`, `DefaultRule`,
   `BitsRule`, `MembersRule`, `UniqueRule`, `ValuesRule`, `EqualsRule`,
   `AbsentRule`, `TextOnly`). A condition is an `ast.Condition`, an

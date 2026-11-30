@@ -708,7 +708,7 @@ interpreted-constraints = "; Type: Interpreted Constraints" NL
                           1*reading
 versions      = version-bound [".." version-bound]
 version-bound = version / "*"
-reading       = quote *(">" NL quote) 1*(rule-line NL)
+reading       = quote *(">" NL quote) 1*(rule-line NL) [4SP "partial" NL]
 quote         = 1*(quote-line NL)   ; the lines read as one, joined by SP
 quote-line    = "> " word *(SP word)              ; literal, no escapes
 word          = 1*(%x21-10FFFF)     ; no whitespace, Unicode's included
@@ -936,6 +936,10 @@ them (TS 29.272 clauses 7.3.35 and 5.2.2.2.1):
 - `text-only` is a rule the quote states that no kind expresses: one
   depending on an earlier message, a feature, the node or the subscriber,
   or on more than the kinds can say. It is a reading's only rule.
+- `partial`, the last rule line of a reading with another, says its quotes
+  state more than its rules check: the rest is the reader's, as a
+  `text-only` reading's whole quote is. It checks nothing, and is written
+  once, never alone (that is `text-only`) and never with `text-only`.
 
 ### Interpretations files
 

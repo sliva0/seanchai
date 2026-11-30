@@ -89,6 +89,7 @@ __all__ = [
     "Node",
     "OccursRule",
     "PageNumber",
+    "Partial",
     "PredicateKind",
     "PredicateRule",
     "Presence",
@@ -2010,6 +2011,14 @@ class TextOnly(Node):
     kind: Literal["text-only"] = "text-only"
 
 
+class Partial(Node):
+    """`partial`: written after a reading's rules, its last line, it says the
+    quote states more than those rules check. It is no rule and checks
+    nothing; `Reading.partial` carries it."""
+
+    kind: Literal["partial"] = "partial"
+
+
 ConstraintRule = Annotated[
     LengthRule
     | RangeRule
@@ -2088,10 +2097,12 @@ class Quote(Node):
 class Reading(Node):
     """Quotes and the rules read from them. Not a node of the tree: an
     `InterpretedConstraints` body is a flat sequence of lines, and
-    `readings` groups it."""
+    `readings` groups it. `partial` is True where the reading ends in
+    `partial`: the quotes state more than its rules check."""
 
     quotes: Annotated[tuple[str, ...], Field(min_length=1)]
     rules: Annotated[tuple[ConstraintRule, ...], Field(min_length=1)]
+    partial: bool = False
 
 
 # `; Versions:` — the versions a block was read against, as a declaration's
@@ -2145,8 +2156,9 @@ class InterpretedConstraints(Node):
     source: SourceRef
     versions: VersionsText | None = None
     # Quotes and rules, in reading order: each run of quotes is followed by
-    # the rules read from it.
-    body: Annotated[tuple[Quote | ConstraintRule, ...], Field(min_length=2)]
+    # the rules read from it, and a `partial` after them where the quotes
+    # state more than they check.
+    body: Annotated[tuple[Quote | ConstraintRule | Partial, ...], Field(min_length=2)]
 
     @pydantic.model_validator(mode="after")
     def _shape(self) -> InterpretedConstraints:
@@ -2173,9 +2185,7 @@ class InterpretedConstraints(Node):
             )
         if self.command_section is not None and self.command is None:
             raise ValueError("Command-Section chooses among a command's prints")
-        reading = any(
-            reads_request(rule) for rule in self.body if not isinstance(rule, Quote)
-        )
+        reading = any(reads_request(rule) for rule in self.rules)
         if self.request_section is not None and not reading:
             raise ValueError("Request-Section names the request no rule reads")
         if reading and self.command is None and self.messages is not Messages.ANSWERS:
@@ -2184,7 +2194,28 @@ class InterpretedConstraints(Node):
             raise ValueError("the body opens with the quote its rules are read from")
         if isinstance(self.body[-1], Quote):
             raise ValueError("a quote is followed by the rules read from it")
+        for before, item, after in zip(
+            self.body, self.body[1:], (*self.body[2:], None), strict=False
+        ):
+            if not isinstance(item, Partial):
+                continue
+            if isinstance(before, Quote):
+                raise ValueError(
+                    "partial follows a reading's rules; a reading with none is"
+                    " text-only"
+                )
+            if isinstance(after, Partial):
+                raise ValueError("partial is written once in a reading")
+            if after is not None and not isinstance(after, Quote):
+                raise ValueError("partial is a reading's last rule line")
         for reading in self.readings:
+            if reading.partial and any(
+                isinstance(rule, TextOnly) for rule in reading.rules
+            ):
+                raise ValueError(
+                    "partial says the quotes state more than the rules check,"
+                    " and text-only checks nothing"
+                )
             if len(reading.rules) > 1 and any(
                 isinstance(rule, TextOnly) for rule in reading.rules
             ):
@@ -2210,17 +2241,33 @@ class InterpretedConstraints(Node):
         readings: list[Reading] = []
         quotes: list[str] = []
         rules: list[Any] = []
+        partial = False
         for item in self.body:
             if isinstance(item, Quote):
                 if rules:
-                    readings.append(Reading(quotes=tuple(quotes), rules=tuple(rules)))
-                    quotes, rules = [], []
+                    readings.append(
+                        Reading(
+                            quotes=tuple(quotes), rules=tuple(rules), partial=partial
+                        )
+                    )
+                    quotes, rules, partial = [], [], False
                 quotes.append(item.text)
+            elif isinstance(item, Partial):
+                partial = True
             else:
                 rules.append(item)
         if quotes and rules:
-            readings.append(Reading(quotes=tuple(quotes), rules=tuple(rules)))
+            readings.append(
+                Reading(quotes=tuple(quotes), rules=tuple(rules), partial=partial)
+            )
         return tuple(readings)
+
+    @property
+    def rules(self) -> tuple[ConstraintRule, ...]:
+        """Every reading's rules, in order, without its quotes or `partial`."""
+        return tuple(
+            item for item in self.body if not isinstance(item, Quote | Partial)
+        )
 
 
 _ID_PATTERN = r"^[a-z0-9]+(-[a-z0-9]+)*$"
@@ -2360,9 +2407,7 @@ def request_section(
     if block.messages is not None:
         # Every answer's own request: each command's (`model.Message`).
         return None
-    if not any(
-        reads_request(rule) for rule in block.body if not isinstance(rule, Quote)
-    ):
+    if not any(reads_request(rule) for rule in block.rules):
         return None
     _, requests = request_prints(sections, block)
     return requests[0].source.section if len(requests) == 1 else None

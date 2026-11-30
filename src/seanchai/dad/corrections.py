@@ -1379,8 +1379,7 @@ def _check_interpreted(spec: ast.Specification, interpret: Interpretation) -> No
     # as another document prints it, which the linter reads with the corpus.
     names.extend(
         reference.path[0]
-        for rule in node.body
-        if not isinstance(rule, ast.Quote)
+        for rule in node.rules
         for reference in ast.references_of(rule)
     )
     # A members rule's member may be another document's grouped AVP's,

@@ -260,10 +260,13 @@ class Rule(_Model):
 
 
 class Reading(_Model):
-    """Sentences of the clause, verbatim, and the rules read from them."""
+    """Sentences of the clause, verbatim, and the rules read from them.
+    `partial` is true where the quotes state more than the rules check, a
+    reader's note that checks nothing."""
 
     quotes: tuple[str, ...]
     rules: tuple[Rule, ...]
+    partial: bool = False
 
 
 class Constraint(_Model):
@@ -1075,6 +1078,7 @@ def _constraint(constraint: model.Constraint, ids: Iterable[str]) -> Constraint:
             Reading(
                 quotes=reading.quotes,
                 rules=tuple(_rule(rule) for rule in reading.rules),
+                partial=reading.partial,
             )
             for reading in constraint.readings
         ),

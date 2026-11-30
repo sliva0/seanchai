@@ -1153,6 +1153,9 @@ _CONTINUED = " " * 8
 _QUOTE_PREFIX = "> "
 _QUOTE_BREAK = ">"
 _BREAK_ALONE = "a bare '>' stands between two quotes of a reading"
+# A reading's last rule line where its quotes state more than its rules
+# check.
+_PARTIAL = "partial"
 
 
 def _continued(
@@ -1478,11 +1481,13 @@ def _parse_interpreted_constraints(
                 messages.lineno,
                 f"Messages is answers or requests, not {messages.value!r}",
             ) from None
-    items: list[ast.Quote | ast.ConstraintRule] = []
+    items: list[ast.Quote | ast.ConstraintRule | ast.Partial] = []
     for item_lineno, line in body:
         if line.startswith(_QUOTE_PREFIX):
             with _validated(item_lineno):
                 items.append(ast.Quote(text=line.removeprefix(_QUOTE_PREFIX)))
+        elif line.startswith(" ") and line.strip() == _PARTIAL:
+            items.append(ast.Partial())
         elif line.startswith(" ") and line.strip():
             items.append(_constraint_rule(line.strip(), item_lineno))
         elif line.startswith('"'):

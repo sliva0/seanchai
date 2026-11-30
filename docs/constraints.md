@@ -38,6 +38,10 @@ from the printed facts, so a consumer can weigh it:
   ([wireshark-plugin.md](wireshark-plugin.md#findings)).
 - What no kind below expresses is recorded as `text-only`: the quote, and no
   rule a checker could run. A checker reports it unknown, never a guess.
+- A reading whose quote states more than its rules check ends in `partial`,
+  after those rules: the rest of the quote is the reader's, as a `text-only`
+  quote is. It checks nothing; the dictionary's and the export's readings
+  carry it as `partial`, and the plugin and the vectors ignore it.
 
 Trust a rule as far as you trust its quote. Where the quote says "should", or
 is a NOTE, the rule is the reader's; read the quote before rejecting traffic
@@ -752,7 +756,8 @@ file may hold them, with no source to hold their quotes to.
    on an earlier message, a feature, the node, the interface or the
    subscriber is `text-only`; so is a NOTE outside a table, which states no
    requirement. A clause pointing at another document for a layout is an
-   `element`, named by its clause and name in that document.
+   `element`, named by its clause and name in that document. A reading
+   whose quote states more than its rules check ends in `partial`.
 4. Run `uv run seanchai format edits/interpretations/<SpecRef>.dadx` and
    `uv run seanchai lint edits/interpretations/<SpecRef>.dadx`, then
    `uv run seanchai corpus regenerate --spec <SpecRef>`. A quote the clause

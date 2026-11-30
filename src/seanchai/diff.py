@@ -1081,6 +1081,21 @@ class _Comparison:
                     field="quotes",
                     where=where,
                 )
+            if (
+                was is not None
+                and now is not None
+                and rules_before == rules_after
+                and [r.partial for r in was.readings]
+                != [r.partial for r in now.readings]
+            ):
+                self.add(
+                    "constraint-changed",
+                    "editorial",
+                    subject,
+                    ("constraint", *key),
+                    field="partial",
+                    where=where,
+                )
 
     def holes(self) -> None:
         def keyed(

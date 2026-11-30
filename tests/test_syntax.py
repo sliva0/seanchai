@@ -282,6 +282,7 @@ _SCOPED = [
     ("    encoding ip-filter", "port", "keyword.other.ip-filter", "any "),
     ("    encoding ip-filter", "port-or-range", "keyword.other.ip-filter"),
     ("    text-only", "text-only", "keyword.control.constraint"),
+    ("    partial", "partial", "keyword.control.constraint"),
     ("    bits at-most-one", "at-most-one", "keyword.operator.condition"),
     ("    bits only", "only", "keyword.operator.condition"),
     ("    values", "if", "keyword.operator.condition"),
@@ -331,6 +332,8 @@ _SCOPED_DADX = [
     ("> on past", "on past the end of its line.", "string.unquoted.quote"),
     ("> on past", "one quote", "comment.line.double-semicolon"),
     ("> A second", "A second quote", "string.unquoted.quote"),
+    ("    partial", "partial", "keyword.control.constraint"),
+    ("    partial", "the clause", "comment.line.double-semicolon"),
 ]
 
 

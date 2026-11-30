@@ -493,10 +493,13 @@ class ConstraintRule(_Model):
 
 
 class ConstraintReading(_Model):
-    """Quotes and the rules read from them."""
+    """Quotes and the rules read from them. `partial` is true where the
+    reading ends in `partial`, the quotes stating more than the rules check,
+    and omitted otherwise."""
 
     quotes: tuple[ConstraintQuote, ...]
     rules: tuple[ConstraintRule, ...]
+    partial: bool = False
 
 
 class Block(_Model):

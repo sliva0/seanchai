@@ -576,7 +576,7 @@ def _constraints(
         )
 
     for block in blocks:
-        for rule in block.body:
+        for rule in block.rules:
             if (
                 isinstance(rule, ast.EncodingRule)
                 and rule.codec is ast.Codec.ELEMENT
@@ -613,7 +613,7 @@ def _constraints(
         held = own_held if home is None else own_held | _held(home)
         if home is not None:
             homes.append((block, scoped, home))
-        rules = [rule for rule in block.body if not isinstance(rule, ast.Quote)]
+        rules = list(block.rules)
         conditions = [
             condition for rule in rules for condition in ast.conditions_of(rule)
         ]
@@ -622,7 +622,7 @@ def _constraints(
         ]
         listed = [
             name
-            for rule in block.body
+            for rule in block.rules
             if isinstance(rule, ast.MembersRule)
             for name in rule.members
         ]
@@ -755,8 +755,8 @@ def _constraints(
                     )
         own = fact(block.avp) if block.avp in held else _Facts()
         data_type = own.data_type
-        for rule in block.body:
-            if data_type is not None and not isinstance(rule, ast.Quote):
+        for rule in block.rules:
+            if data_type is not None:
                 for problem in _type_problems(rule, data_type):
                     found("constraint-type-mismatch", block, problem)
             if (
@@ -966,26 +966,19 @@ def _constraints(
             [],
         ).append(block)
     for (avp, command, application, _, within, _messages), here in places.items():
-        rules = [
-            rule
-            for block in here
-            for rule in block.body
-            if not isinstance(rule, ast.Quote)
-        ]
+        rules = [rule for block in here for rule in block.rules]
         if command is not None or within is not None:
             rules += [
                 rule
                 for block in places.get((avp, None, None, None, None, None), ())
-                for rule in block.body
-                if not isinstance(rule, ast.Quote)
+                for rule in block.rules
             ]
         if within is not None and application is not None:
             # Those holding in every application's commands hold in this one's.
             rules += [
                 rule
                 for block in places.get((avp, None, None, None, within, None), ())
-                for rule in block.body
-                if not isinstance(rule, ast.Quote)
+                for rule in block.rules
             ]
         for problem in dict.fromkeys(_contradictions(rules)):
             found("constraint-contradiction", here[0], problem)
@@ -1011,13 +1004,11 @@ def _constraints(
                 )
             )
         ]
-        mine = [rule for rule in block.body if not isinstance(rule, ast.Quote)]
+        mine = list(block.rules)
         said = sorted(map(formatter.constraint_rule, mine))
         for other in theirs:
             if other.command is not None and said == sorted(
-                formatter.constraint_rule(rule)
-                for rule in other.body
-                if not isinstance(rule, ast.Quote)
+                formatter.constraint_rule(rule) for rule in other.rules
             ):
                 findings.append(
                     Finding(
@@ -1030,12 +1021,7 @@ def _constraints(
                         paths=(index.path(block),),
                     )
                 )
-        rules = mine + [
-            rule
-            for other in theirs
-            for rule in other.body
-            if not isinstance(rule, ast.Quote)
-        ]
+        rules = mine + [rule for other in theirs for rule in other.rules]
         for problem in dict.fromkeys(_contradictions(rules)):
             found("constraint-contradiction", block, problem)
     return findings

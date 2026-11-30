@@ -726,15 +726,21 @@ def _constraint_readings(
     readings: list[ConstraintReading] = []
     quotes: list[ConstraintQuote] = []
     rules: list[ConstraintRule] = []
+    partial = False
     for item, node in enumerate(section.body):
         line = placed.items[index, "body", item]
         if isinstance(node, ast.Quote):
             if rules:
                 readings.append(
-                    ConstraintReading(quotes=tuple(quotes), rules=tuple(rules))
+                    ConstraintReading(
+                        quotes=tuple(quotes), rules=tuple(rules), partial=partial
+                    )
                 )
-                quotes, rules = [], []
+                quotes, rules, partial = [], [], False
             quotes.append(ConstraintQuote(line=line, text=node.text))
+            continue
+        if isinstance(node, ast.Partial):
+            partial = True
             continue
         fields: dict[str, Any] = {"line": line, "kind": str(node.kind)}
         match node:
@@ -787,7 +793,9 @@ def _constraint_readings(
             ):
                 pass
         rules.append(ConstraintRule(**fields))
-    readings.append(ConstraintReading(quotes=tuple(quotes), rules=tuple(rules)))
+    readings.append(
+        ConstraintReading(quotes=tuple(quotes), rules=tuple(rules), partial=partial)
+    )
     return tuple(readings)
 
 

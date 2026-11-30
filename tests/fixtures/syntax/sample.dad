@@ -177,6 +177,7 @@ DIAMETER_ERROR_ACME_UNKNOWN ;; corrected: (Private-ACME-HSS.py#code)
     encoding element 3GPP2-A.S0022 A "Mobile Identity (MEID)"
     encoding e164-tbcd
     encoding ip-filter in from any port to assigned port-or-range
+    partial
 > Its use depends on the subscriber.
     text-only
 
