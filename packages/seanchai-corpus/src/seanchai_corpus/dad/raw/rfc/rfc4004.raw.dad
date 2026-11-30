@@ -177,6 +177,22 @@ DIAMETER_ERROR_NO_FOREIGN_HA_SERVICE         = 5024 ; 6.2
 DIAMETER_ERROR_END_TO_END_MIP_KEY_ENCRYPTION = 5025 ; 6.2
 
 
+; Type: Value Table
+; AVP: MIP-Feature-Vector
+; Kind: bits
+; Section: 7.5
+; Page: 30
+Mobile-Node-Home-Address-Requested          = 0
+Home-Address-Allocatable-Only-in-Home-Realm = 1
+Home-Agent-Requested                        = 2
+Foreign-Home-Agent-Available                = 3
+MN-HA-Key-Request                           = 4
+MN-FA-Key-Request                           = 5
+FA-HA-Key-Request                           = 6
+Home-Agent-In-Foreign-Network               = 7
+Co-Located-Mobile-Node                      = 8
+
+
 ; Type: Grouped AVP
 ; Name: MIP-MN-AAA-Auth
 ; Section: 7.6

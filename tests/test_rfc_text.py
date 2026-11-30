@@ -408,6 +408,43 @@ def test_a_bit_masks_named_bits_are_a_bits_table_numbered_from_zero(tmp_path):
         _read(tmp_path, _table(_ROW) + _BITS.replace("0x0000000000000010", "0x3"))
 
 
+_FLAG_VALUES = (
+    "\n7.5.  MIP-Feature-Vector AVP\n\n"
+    "   The MIP-Feature-Vector AVP (AVP Code 337) is of type Unsigned32.\n\n"
+    "      Flag values currently defined include the following:\n\n"
+    "            1   Mobile-Node-Home-Address-Requested\n"
+    "            4   Home-Agent-Requested\n"
+    "            256 Co-Located-Mobile-Node\n\n"
+    "   The flags are set according to the following rules.\n\n"
+    "   10  Not-A-Flag-Line\n"
+)
+
+
+def test_flags_listed_by_value_mask_first_are_a_bits_table_under_a_quirk(tmp_path):
+    """RFC 4004 clause 7.5 lists MIP-Feature-Vector's flags by value, each
+    decimal mask before its hyphenated name: under `mask-first-flag-values`
+    they are its bits, a line of other text ending the list; without the
+    quirk no table is read, and a mask of two bits fails."""
+    spec = _read(tmp_path, _table(_ROW) + _FLAG_VALUES, "mask-first-flag-values")
+
+    (table,) = [s for s in spec.sections if isinstance(s, ast.ValueTable)]
+    assert table.avp == "MIP-Feature-Vector"
+    assert table.kind is ast.ValueKind.BITS
+    assert [(row.name, row.value) for row in table.rows] == [
+        ("Mobile-Node-Home-Address-Requested", 0),
+        ("Home-Agent-Requested", 2),
+        ("Co-Located-Mobile-Node", 8),
+    ]
+    plain = _read(tmp_path, _table(_ROW) + _FLAG_VALUES)
+    assert not [s for s in plain.sections if isinstance(s, ast.ValueTable)]
+    with pytest.raises(ExtractionError, match="sets no single bit"):
+        _read(
+            tmp_path,
+            _table(_ROW) + _FLAG_VALUES.replace("4   Home", "3   Home"),
+            "mask-first-flag-values",
+        )
+
+
 def test_a_declaration_without_a_reason_or_for_an_exclusion_is_refused(tmp_path):
     path = tmp_path / "rfc9999.txt"
     path.write_text(_rfc(_table(_ROW)), encoding="utf-8")

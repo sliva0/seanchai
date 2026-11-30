@@ -243,6 +243,7 @@ quotes such a name.
 | `parenthesized-enum-values` | `Name (n)` lines | RFC 6734 |
 | `parenthesized-value-first` | `(0): QoS-Desired` | RFC 5777 |
 | `bulleted-enum-values` | `o  NAME (n)` | RFC 4740 |
+| `mask-first-flag-values` | flags listed by value after "Flag values currently defined", `256 Co-Located-Mobile-Node`, as a `bits` table | RFC 4004 |
 | `worded-enum-values` | value names of several words | RFC 4005 |
 | `external-enum-values` | a clause saying where its values are listed, as `; Values:` | RFC 6733 |
 | `cause-mapping-table` | values from a RADIUS-to-Diameter mapping table | RFC 4005 |
@@ -670,7 +671,10 @@ It reads the same definitions as the docx extractor. Every file states
   alone on a line, `OLR_DEFAULT_ALGO (0x0000000000000001)` (RFC 7683; RFC
   5447, 5779, 8581, 8582); a flag and its decimal mask after "This field is a
   bit mask, and the following bits have been defined:", `RE_AUTH 1` (RFC 6733
-  clause 8.17); or a `Bit | Name` table (RFC 5777 clauses 4.2.4 and 4.2.6). A
+  clause 8.17); a `Bit | Name` table (RFC 5777 clauses 4.2.4 and 4.2.6); or,
+  under `mask-first-flag-values`, a decimal mask and a hyphenated name after
+  "Flag values currently defined", `256 Co-Located-Mobile-Node` (RFC 4004
+  clause 7.5), a line of other text ending the list. A
   mask is read as the bit it sets, numbered from 0 as a 3GPP bit table is, and
   one setting no single bit fails.
 - RFC 6733 section 7.2's `<answer-message>` becomes an `AnswerMessage`.

@@ -12,3 +12,10 @@ reason = """
     a handful of wrapped names print their continuation fragment without the
     otherwise-empty flag cells, outside the table box
     """
+
+[[quirk]]
+name = "mask-first-flag-values"
+reason = """
+    clause 7.5 lists MIP-Feature-Vector's flags by value, each mask before its
+    name, "256 Co-Located-Mobile-Node": a bits table, each mask the bit it sets
+    """

@@ -4,6 +4,51 @@
 ; Link: https://www.rfc-editor.org/rfc/rfc4004.txt
 
 
+; Type: Interpreted Constraints ;; interpreted: (RFC4004.dadx#haa-success-mip-reg-reply)
+; AVP: MIP-Reg-Reply
+; Command: Home-Agent-MIP-Answer
+; Section: 3.1
+; Page: 8
+"The home agent processes the MIP-Reg-Request AVP and creates the Registration Reply, encapsulating it within the MIP-Reg-Reply AVP."
+    present-if Result-Code = DIAMETER_SUCCESS
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4004.dadx#haa-success-addresses)
+; AVP: MIP-Home-Agent-Address
+; Command: Home-Agent-MIP-Answer
+; Section: 3.2
+; Page: 13
+"If the Result-Code indicates success, the HAA and AMA MUST include the MIP-Home-Agent-Address and the MIP-Mobile-Node-Address AVPs."
+    text-only
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4004.dadx#amr-mip-candidate-home-agent-host)
+; AVP: MIP-Candidate-Home-Agent-Host
+; Command: AA-Mobile-Node-Request
+; Section: 3.2
+; Page: 13
+"When doing so, the AAAF MUST include the MIP-Candidate-Home-Agent-Host AVP and the MIP-Originating-Foreign-AAA-AVP."
+    present-if MIP-Feature-Vector bit Foreign-Home-Agent-Available
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4004.dadx#amr-mip-originating-foreign-aaa)
+; AVP: MIP-Originating-Foreign-AAA
+; Command: AA-Mobile-Node-Request
+; Section: 3.2
+; Page: 13
+"When doing so, the AAAF MUST include the MIP-Candidate-Home-Agent-Host AVP and the MIP-Originating-Foreign-AAA-AVP."
+    present-if MIP-Feature-Vector bit Foreign-Home-Agent-Available
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4004.dadx#amr-co-located-acct-multi-session-id)
+; AVP: Acct-Multi-Session-Id
+; Command: AA-Mobile-Node-Request
+; Section: 3.3
+; Page: 16
+"The Home Agent also includes the Acct-Multi-Session-Id AVP (see sections 4.1.1 and 4.1.2) in the AMR sent to the AAAH, as the AAAH may find this piece of session-state or log entry information useful."
+    present-if MIP-Feature-Vector bit Co-Located-Mobile-Node
+
+
 ; Type: Application Scope ;; inserted: (RFC4004.py#application-id)
 ; Name: Diameter Mobile IPv4
 ; Section: 4
@@ -54,6 +99,8 @@
 ; Page: 20
 "The value of two (2) MUST be used as the Application-Id in all ACR/ACA commands, as this application defines new, mandatory AVPs for accounting. The value of zero (0) SHOULD be used as the Application-Id in all STR/STA and ASR/ASA commands, as these are defined in the Diameter base protocol and no additional mandatory AVPs for those commands are defined in this document."
     text-only
+"RAR/RAA commands MUST NOT be sent for Diameter Mobile IPv4 sessions."
+    text-only
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4004.dadx#har-session-id)
@@ -80,6 +127,8 @@
 ; Section: 4.1.2
 ; Page: 21
 "Therefore, the home agent MUST send the same Acct-Multi-Session-Id AVP value in all HAAs for the mobile's session."
+    text-only
+"Both the foreign and home agents MUST include the Acct-Multi-Session-Id in the accounting messages, as depicted in Figure 10."
     text-only
 
 
@@ -209,8 +258,8 @@
 ; Section: 5.2
 ; Page: 25
 "An AMA message with the Result-Code AVP set to DIAMETER_SUCCESS MUST include the MIP-Home-Agent-Address AVP, MUST include the MIP-Mobile-Node-Address AVP, and includes the MIP-Reg-Reply AVP if and only if the Co-Located-Mobile-Node bit was not set in the MIP-Feature-Vector AVP."
-    present-if Result-Code = DIAMETER_SUCCESS and not request/MIP-Feature-Vector bit 8
-    absent-if Result-Code = DIAMETER_SUCCESS and request/MIP-Feature-Vector bit 8
+    present-if Result-Code = DIAMETER_SUCCESS and not request/MIP-Feature-Vector bit Co-Located-Mobile-Node
+    absent-if Result-Code = DIAMETER_SUCCESS and request/MIP-Feature-Vector bit Co-Located-Mobile-Node
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4004.dadx#ama-fa-msas)
@@ -228,7 +277,7 @@
 ; Section: 5.2
 ; Page: 25
 "The MIP-MN-to-HA-MSA and MIP-HA-to-MN-MSA AVPs MUST be present if the session keys were requested in the AMR and the Co-Located-Mobile-Node bit was set in the MIP-Feature-Vector AVP."
-    present-if Result-Code = DIAMETER_SUCCESS and request/MIP-Feature-Vector bit 4 and request/MIP-Feature-Vector bit 8
+    present-if Result-Code = DIAMETER_SUCCESS and request/MIP-Feature-Vector bit MN-HA-Key-Request and request/MIP-Feature-Vector bit Co-Located-Mobile-Node
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4004.dadx#ama-co-located-mip-ha-to-mn-msa)
@@ -237,7 +286,7 @@
 ; Section: 5.2
 ; Page: 25
 "The MIP-MN-to-HA-MSA and MIP-HA-to-MN-MSA AVPs MUST be present if the session keys were requested in the AMR and the Co-Located-Mobile-Node bit was set in the MIP-Feature-Vector AVP."
-    present-if Result-Code = DIAMETER_SUCCESS and request/MIP-Feature-Vector bit 4 and request/MIP-Feature-Vector bit 8
+    present-if Result-Code = DIAMETER_SUCCESS and request/MIP-Feature-Vector bit MN-HA-Key-Request and request/MIP-Feature-Vector bit Co-Located-Mobile-Node
 
 
 ; Type: Message
@@ -445,15 +494,31 @@ DIAMETER_ERROR_END_TO_END_MIP_KEY_ENCRYPTION = 5025 ; 6.2
     encoding ip-address
 
 
+; Type: Value Table
+; AVP: MIP-Feature-Vector
+; Kind: bits
+; Section: 7.5
+; Page: 30
+Mobile-Node-Home-Address-Requested          = 0
+Home-Address-Allocatable-Only-in-Home-Realm = 1
+Home-Agent-Requested                        = 2
+Foreign-Home-Agent-Available                = 3
+MN-HA-Key-Request                           = 4
+MN-FA-Key-Request                           = 5
+FA-HA-Key-Request                           = 6
+Home-Agent-In-Foreign-Network               = 7
+Co-Located-Mobile-Node                      = 8
+
+
 ; Type: Interpreted Constraints ;; interpreted: (RFC4004.dadx#amr-mip-feature-vector)
 ; AVP: MIP-Feature-Vector
 ; Command: AA-Mobile-Node-Request
 ; Section: 7.5
 ; Page: 30
 "The foreign agent SHOULD include MIP-Feature-Vector AVP within the AMR message it sends to the AAAF."
-    present
+    text-only
 "Whenever the foreign agent sets either the Mobile-Node-Home-Address-Requested flag or the Home-Agent-Requested flag to one, it MUST set the MN-HA-Key-Request flag to one."
-    absent-if MIP-Feature-Vector bit 0 and not MIP-Feature-Vector bit 4 and not MIP-Feature-Vector bit 8 or MIP-Feature-Vector bit 2 and not MIP-Feature-Vector bit 4 and not MIP-Feature-Vector bit 8
+    absent-if MIP-Feature-Vector bit Mobile-Node-Home-Address-Requested and not MIP-Feature-Vector bit MN-HA-Key-Request and not MIP-Feature-Vector bit Co-Located-Mobile-Node or MIP-Feature-Vector bit Home-Agent-Requested and not MIP-Feature-Vector bit MN-HA-Key-Request and not MIP-Feature-Vector bit Co-Located-Mobile-Node
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4004.dadx#mip-feature-vector-flags)
@@ -461,6 +526,9 @@ DIAMETER_ERROR_END_TO_END_MIP_KEY_ENCRYPTION = 5025 ; 6.2
 ; Section: 7.5
 ; Page: 30
 "If the mobile node includes a valid home address (i.e., one not equal to 0.0.0.0 or 255.255.255.255) in its Registration Request, the foreign agent sets the Mobile-Node-Home-Address-Requested flag in the MIP-Feature-Vector AVP to zero."
+    text-only
+"If the mobile node sets the home agent field equal to 255.255.255.255 in its Registration Request, the foreign agent sets both the Home-Agent-Requested flag and the Home-Address-Allocatable-Only-in-Home-Realm flag to one in the MIP-Feature-Vector AVP."
+"If the mobile node sets the home agent field equal to 0.0.0.0 in its Registration Request, the foreign agent sets the Home-Agent-Requested flag to one and zeroes the Home-Address-Allocatable-Only-in-Home-Realm flag in the MIP-Feature-Vector AVP."
     text-only
 "If the mobile node requests a home agent in the foreign network either by setting the home address field to all ones, or by specifying a home agent in the foreign network, and the AAAF authorizes the request, the AAAF MUST set the Home-Agent-In-Foreign-Network bit to one."
     text-only
@@ -533,6 +601,8 @@ MIP-Home-Agent-Host ::= < AVP header: 348 >
 ; Page: 34
 "If not zero, the value of the MIP-MSA-Lifetime AVP MUST be at least equal to the value in the Authorization Lifetime AVP."
     text-only
+"The content of the Authorization-Lifetime AVP corresponds to the Lifetime field in the MIP header [MOBILEIP]."
+    text-only
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4004.dadx#mip-nonce-random)
@@ -540,7 +610,7 @@ MIP-Home-Agent-Host ::= < AVP header: 348 >
 ; Section: 8.2
 ; Page: 35
 "To provide the nonces, the AAAH must generate a random [RANDOM] value of at least 128 bits [MIPKEYS]."
-    text-only
+    length 16..* octets
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4004.dadx#fa-to-ha-msa-session-key)
@@ -567,7 +637,7 @@ MIP-Home-Agent-Host ::= < AVP header: 348 >
 ; Section: 8.5
 ; Page: 37
 "If the foreign agent requests an FA-HA session key, it also includes a MIP-HA-to-FA-SPI AVP in the AMR to convey the SPI to be used by the home agent for this purpose."
-    present-if MIP-Feature-Vector bit 6
+    present-if MIP-Feature-Vector bit FA-HA-Key-Request
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4004.dadx#haa-mip-fa-to-ha-spi)
@@ -575,8 +645,9 @@ MIP-Home-Agent-Host ::= < AVP header: 348 >
 ; Command: Home-Agent-MIP-Answer
 ; Section: 8.5
 ; Page: 37
+"The AAAH generates the FA-HA session key, which is identical to the HA-FA session key, and distributes that to both the HA and the FA over respective security associations by using the MIP-HA-to-FA-MSA and MIP-FA-to-HA-MSA AVPs."
 "The HA conveys the SPI that the FA MUST use in the HAA; this is similar to the way in which the FA conveys that the SPI that the HA MUST use in the AMR."
-    text-only
+    present-if Result-Code = DIAMETER_SUCCESS and request/MIP-HA-to-FA-MSA
 
 
 ; Type: Grouped AVP
@@ -1365,6 +1436,47 @@ MIP-Replay-Mode ::= < Enumerated AVP header: 346 >
 "0 The AVP MUST NOT be present in the message."
 "Route-Record | 0+ | 0 | 0+ | 0 |"
     absent
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4004.dadx#har-mip-candidate-home-agent-host-table-occurs)
+; AVP: MIP-Candidate-Home-Agent-Host
+; Command: Home-Agent-MIP-Request
+; Section: 11.1
+; Page: 44
+"0 - 1 Zero or one instance of the AVP MAY be present in the message."
+"MIP-Candidate-Home-Agent-Host | 0-1 | 0 | 0-1 | 0 |"
+    occurs 0..1
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4004.dadx#har-mip-home-agent-host-table-occurs)
+; AVP: MIP-Home-Agent-Host
+; Command: Home-Agent-MIP-Request
+; Section: 11.1
+; Page: 44
+"0 - 1 Zero or one instance of the AVP MAY be present in the message."
+"MIP-Home-Agent-Host | 0-1 | 0 | 0-1 | 0 |"
+    occurs 0..1
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4004.dadx#haa-mip-ha-to-fa-spi-table-occurs)
+; AVP: MIP-HA-to-FA-SPI
+; Command: Home-Agent-MIP-Answer
+; Section: 11.1
+; Page: 44
+"0 - 1 Zero or one instance of the AVP MAY be present in the message."
+"MIP-HA-to-FA-SPI | 0 | 0 | 0 | 0-1 |"
+    occurs 0..1
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4004.dadx#accounting-table)
+; AVP: MIP-Feature-Vector
+; Section: 11.2
+; Page: 46
+"The table in this section is used to represent which AVPs defined in this document are to be present in the Accounting messages, as defined in [DIAMBASE]."
+"MIP-Feature-Vector | 1 | 0-1 |"
+"MIP-Home-Agent-Address | 1 | 0-1 |"
+"MIP-Mobile-Node-Address | 1 | 0-1 |"
+    text-only
 
 
 ; Type: Undefined AVP ;; inserted: (RFC4004.py#undefined-mip-ha-to-mn-spi)

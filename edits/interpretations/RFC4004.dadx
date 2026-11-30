@@ -8,12 +8,65 @@
 ;; within one of its grouped AVPs, holds wherever a document reading the
 ;; AVP reads it, RFC 5447's MIP6-Agent-Info and RFC 5778's MIPv6
 ;; bootstrapping among them, and so says only what holds of the AVP there
-;; too. MIP-Feature-Vector's flags (section 7.5), which the corpus reads as
-;; no bit table, are named by bit in the conditions: 0
-;; Mobile-Node-Home-Address-Requested, 2 Home-Agent-Requested, 4
-;; MN-HA-Key-Request, 6 FA-HA-Key-Request, 8 Co-Located-Mobile-Node. What a
+;; too. MIP-Feature-Vector's flags (section 7.5), listed by value, are the
+;; bits table the extractor reads under the `mask-first-flag-values` quirk
+;; (edits/sources/RFC4004.toml), the value 1 bit 0 to 256 bit 8. What a
 ;; Mobile IPv4 message inside MIP-Reg-Request holds, an earlier exchange
 ;; (the AMR an HAR follows) and what a node knows are `text-only`.
+
+
+;; The HA processes every HAR's MIP-Reg-Request, which each requires, into
+;; a Registration Reply; a failure's HAA is not read. Which HAAs carry the
+;; addresses, those of an HA in the visited realm (section 3.2), the HAA
+;; does not show, an HA in the home realm including a home address only
+;; where one is needed (section 3.1).
+; Type: Interpreted Constraints
+; Id: haa-success-mip-reg-reply
+; AVP: MIP-Reg-Reply
+; Command: Home-Agent-MIP-Answer
+; Section: 3.1
+"The home agent processes the MIP-Reg-Request AVP and creates the Registration Reply, encapsulating it within the MIP-Reg-Reply AVP."
+    present-if Result-Code = DIAMETER_SUCCESS
+
+
+; Type: Interpreted Constraints
+; Id: haa-success-addresses
+; AVP: MIP-Home-Agent-Address
+; Command: Home-Agent-MIP-Answer
+; Section: 3.2
+"If the Result-Code indicates success, the HAA and AMA MUST include the MIP-Home-Agent-Address and the MIP-Mobile-Node-Address AVPs."
+    text-only
+
+
+;; Only the AAAF sets Foreign-Home-Agent-Available (section 7.5), so an AMR
+;; with the flag is one it offers a home agent in.
+; Type: Interpreted Constraints
+; Id: amr-mip-candidate-home-agent-host
+; AVP: MIP-Candidate-Home-Agent-Host
+; Command: AA-Mobile-Node-Request
+; Section: 3.2
+"When doing so, the AAAF MUST include the MIP-Candidate-Home-Agent-Host AVP and the MIP-Originating-Foreign-AAA-AVP."
+    present-if MIP-Feature-Vector bit Foreign-Home-Agent-Available
+
+
+; Type: Interpreted Constraints
+; Id: amr-mip-originating-foreign-aaa
+; AVP: MIP-Originating-Foreign-AAA
+; Command: AA-Mobile-Node-Request
+; Section: 3.2
+"When doing so, the AAAF MUST include the MIP-Candidate-Home-Agent-Host AVP and the MIP-Originating-Foreign-AAA-AVP."
+    present-if MIP-Feature-Vector bit Foreign-Home-Agent-Available
+
+
+;; The AMR a home agent sends for a co-located mobile node, with the flag
+;; it sets (section 7.5).
+; Type: Interpreted Constraints
+; Id: amr-co-located-acct-multi-session-id
+; AVP: Acct-Multi-Session-Id
+; Command: AA-Mobile-Node-Request
+; Section: 3.3
+"The Home Agent also includes the Acct-Multi-Session-Id AVP (see sections 4.1.1 and 4.1.2) in the AMR sent to the AAAH, as the AAAH may find this piece of session-state or log entry information useful."
+    present-if MIP-Feature-Vector bit Co-Located-Mobile-Node
 
 
 ;; Section 4's "Application-Id" read as the Auth-Application-Id each of
@@ -55,12 +108,15 @@
 
 
 ;; RFC 6733's ACR, ACA, STR, STA, ASR and ASA, which the document does not
-;; print and no block here reaches.
+;; print and no block here reaches; a RAR of a Mobile IPv4 session, which
+;; one message does not tell from another's.
 ; Type: Interpreted Constraints
 ; Id: base-commands-application-id
 ; AVP: Auth-Application-Id
 ; Section: 4
 "The value of two (2) MUST be used as the Application-Id in all ACR/ACA commands, as this application defines new, mandatory AVPs for accounting. The value of zero (0) SHOULD be used as the Application-Id in all STR/STA and ASR/ASA commands, as these are defined in the Diameter base protocol and no additional mandatory AVPs for those commands are defined in this document."
+    text-only
+"RAR/RAA commands MUST NOT be sent for Diameter Mobile IPv4 sessions."
     text-only
 
 
@@ -75,7 +131,8 @@
 
 
 ;; Whether the HA was first allocated, and its earlier HAAs, the answer
-;; does not show.
+;; does not show; the accounting messages are RFC 6733's ACR, which no
+;; block here reaches.
 ; Type: Interpreted Constraints
 ; Id: haa-acct-multi-session-id-first
 ; AVP: Acct-Multi-Session-Id
@@ -91,6 +148,8 @@
 ; Command: Home-Agent-MIP-Answer
 ; Section: 4.1.2
 "Therefore, the home agent MUST send the same Acct-Multi-Session-Id AVP value in all HAAs for the mobile's session."
+    text-only
+"Both the foreign and home agents MUST include the Acct-Multi-Session-Id in the accounting messages, as depicted in Figure 10."
     text-only
 
 
@@ -163,11 +222,13 @@
 ; Command: AA-Mobile-Node-Answer
 ; Section: 5.2
 "An AMA message with the Result-Code AVP set to DIAMETER_SUCCESS MUST include the MIP-Home-Agent-Address AVP, MUST include the MIP-Mobile-Node-Address AVP, and includes the MIP-Reg-Reply AVP if and only if the Co-Located-Mobile-Node bit was not set in the MIP-Feature-Vector AVP."
-    present-if Result-Code = DIAMETER_SUCCESS and not request/MIP-Feature-Vector bit 8
-    absent-if Result-Code = DIAMETER_SUCCESS and request/MIP-Feature-Vector bit 8
+    present-if Result-Code = DIAMETER_SUCCESS and not request/MIP-Feature-Vector bit Co-Located-Mobile-Node
+    absent-if Result-Code = DIAMETER_SUCCESS and request/MIP-Feature-Vector bit Co-Located-Mobile-Node
 
 
-;; Whether the HAR, another exchange, held them the AMA does not show.
+;; Whether the HAR, another exchange, held them the AMA does not show: its
+;; body and table 11.1 give the HAR neither, the HA's MIP-HA-to-FA-MSA and
+;; the MN's MIP-MN-to-FA-MSA standing there instead (docs/constraints.md).
 ; Type: Interpreted Constraints
 ; Id: ama-fa-msas
 ; AVP: MIP-FA-to-HA-MSA
@@ -186,7 +247,7 @@
 ; Command: AA-Mobile-Node-Answer
 ; Section: 5.2
 "The MIP-MN-to-HA-MSA and MIP-HA-to-MN-MSA AVPs MUST be present if the session keys were requested in the AMR and the Co-Located-Mobile-Node bit was set in the MIP-Feature-Vector AVP."
-    present-if Result-Code = DIAMETER_SUCCESS and request/MIP-Feature-Vector bit 4 and request/MIP-Feature-Vector bit 8
+    present-if Result-Code = DIAMETER_SUCCESS and request/MIP-Feature-Vector bit MN-HA-Key-Request and request/MIP-Feature-Vector bit Co-Located-Mobile-Node
 
 
 ; Type: Interpreted Constraints
@@ -195,7 +256,7 @@
 ; Command: AA-Mobile-Node-Answer
 ; Section: 5.2
 "The MIP-MN-to-HA-MSA and MIP-HA-to-MN-MSA AVPs MUST be present if the session keys were requested in the AMR and the Co-Located-Mobile-Node bit was set in the MIP-Feature-Vector AVP."
-    present-if Result-Code = DIAMETER_SUCCESS and request/MIP-Feature-Vector bit 4 and request/MIP-Feature-Vector bit 8
+    present-if Result-Code = DIAMETER_SUCCESS and request/MIP-Feature-Vector bit MN-HA-Key-Request and request/MIP-Feature-Vector bit Co-Located-Mobile-Node
 
 
 ;; The Registration Request's 0.0.0.0, the HA's allocation, and the keys
@@ -305,17 +366,19 @@
     encoding ip-address
 
 
-;; The FA's SHOULD, read as the AMR's MIP-Feature-Vector, which the AAAF
-;; forwards "with the possibly modified MIP-Feature-Vector AVP".
+;; The FA's SHOULD leaves an AMR without one legitimate: not read as a
+;; presence. The AAAF forwards the AMR "with the possibly modified
+;; MIP-Feature-Vector AVP", and a co-located node's home agent sets its own
+;; flag.
 ; Type: Interpreted Constraints
 ; Id: amr-mip-feature-vector
 ; AVP: MIP-Feature-Vector
 ; Command: AA-Mobile-Node-Request
 ; Section: 7.5
 "The foreign agent SHOULD include MIP-Feature-Vector AVP within the AMR message it sends to the AAAF."
-    present
+    text-only
 "Whenever the foreign agent sets either the Mobile-Node-Home-Address-Requested flag or the Home-Agent-Requested flag to one, it MUST set the MN-HA-Key-Request flag to one."
-    absent-if MIP-Feature-Vector bit 0 and not MIP-Feature-Vector bit 4 and not MIP-Feature-Vector bit 8 or MIP-Feature-Vector bit 2 and not MIP-Feature-Vector bit 4 and not MIP-Feature-Vector bit 8
+    absent-if MIP-Feature-Vector bit Mobile-Node-Home-Address-Requested and not MIP-Feature-Vector bit MN-HA-Key-Request and not MIP-Feature-Vector bit Co-Located-Mobile-Node or MIP-Feature-Vector bit Home-Agent-Requested and not MIP-Feature-Vector bit MN-HA-Key-Request and not MIP-Feature-Vector bit Co-Located-Mobile-Node
 
 
 ;; Which flags the FA sets and which the AAAF, and what the Registration
@@ -326,6 +389,9 @@
 ; AVP: MIP-Feature-Vector
 ; Section: 7.5
 "If the mobile node includes a valid home address (i.e., one not equal to 0.0.0.0 or 255.255.255.255) in its Registration Request, the foreign agent sets the Mobile-Node-Home-Address-Requested flag in the MIP-Feature-Vector AVP to zero."
+    text-only
+"If the mobile node sets the home agent field equal to 255.255.255.255 in its Registration Request, the foreign agent sets both the Home-Agent-Requested flag and the Home-Address-Allocatable-Only-in-Home-Realm flag to one in the MIP-Feature-Vector AVP."
+"If the mobile node sets the home agent field equal to 0.0.0.0 in its Registration Request, the foreign agent sets the Home-Agent-Requested flag to one and zeroes the Home-Address-Allocatable-Only-in-Home-Realm flag in the MIP-Feature-Vector AVP."
     text-only
 "If the mobile node requests a home agent in the foreign network either by setting the home address field to all ones, or by specifying a home agent in the foreign network, and the AAAF authorizes the request, the AAAF MUST set the Home-Agent-In-Foreign-Network bit to one."
     text-only
@@ -362,23 +428,29 @@
     text-only
 
 
-;; Two values compared, which no kind reads.
+;; Two values compared, which no kind reads, and an AVP's value against a
+;; field of MIP-Reg-Request's Registration Request, which no rule reads
+;; into.
 ; Type: Interpreted Constraints
 ; Id: mip-msa-lifetime-authorization-lifetime
 ; AVP: MIP-MSA-Lifetime
 ; Section: 8.1
 "If not zero, the value of the MIP-MSA-Lifetime AVP MUST be at least equal to the value in the Authorization Lifetime AVP."
     text-only
+"The content of the Authorization-Lifetime AVP corresponds to the Lifetime field in the MIP header [MOBILEIP]."
+    text-only
 
 
-;; The nonce's 128 bits are "strongly recommended" in section 13, here a
-;; lower-case "must" of [MIPKEYS]'s: not read as a length.
+;; The nonce's 128 bits at least, as the FA-HA key's below, its sentence's
+;; lower-case "must" [MIPKEYS]'s, which section 13 calls "strongly
+;; recommended"; that it is random no message shows. Only the two MSAs to
+;; the mobile node hold MIP-Nonce.
 ; Type: Interpreted Constraints
 ; Id: mip-nonce-random
 ; AVP: MIP-Nonce
 ; Section: 8.2
 "To provide the nonces, the AAAH must generate a random [RANDOM] value of at least 128 bits [MIPKEYS]."
-    text-only
+    length 16..* octets
 
 
 ;; The FA-HA key, the one session key the section sizes, within the two
@@ -401,15 +473,17 @@
     length 16..* octets
 
 
-;; The FA requests an FA-HA session key by its FA-HA-Key-Request flag (bit
-;; 6, section 7.5); the HAA's SPI answers an HAR, which shows no request.
+;; The FA requests an FA-HA session key by its FA-HA-Key-Request flag
+;; (section 7.5). The AAAH distributes the key to the HA in the HAR's
+;; MIP-HA-to-FA-MSA, so that an HAR holding one is one the HA conveys the
+;; FA's SPI after; a failure's HAA is not read.
 ; Type: Interpreted Constraints
 ; Id: amr-mip-ha-to-fa-spi
 ; AVP: MIP-HA-to-FA-SPI
 ; Command: AA-Mobile-Node-Request
 ; Section: 8.5
 "If the foreign agent requests an FA-HA session key, it also includes a MIP-HA-to-FA-SPI AVP in the AMR to convey the SPI to be used by the home agent for this purpose."
-    present-if MIP-Feature-Vector bit 6
+    present-if MIP-Feature-Vector bit FA-HA-Key-Request
 
 
 ; Type: Interpreted Constraints
@@ -417,8 +491,9 @@
 ; AVP: MIP-FA-to-HA-SPI
 ; Command: Home-Agent-MIP-Answer
 ; Section: 8.5
+"The AAAH generates the FA-HA session key, which is identical to the HA-FA session key, and distributes that to both the HA and the FA over respective security associations by using the MIP-HA-to-FA-MSA and MIP-FA-to-HA-MSA AVPs."
 "The HA conveys the SPI that the FA MUST use in the HAA; this is similar to the way in which the FA conveys that the SPI that the HA MUST use in the AMR."
-    text-only
+    present-if Result-Code = DIAMETER_SUCCESS and request/MIP-HA-to-FA-MSA
 
 
 ; Type: Interpreted Constraints
@@ -1130,3 +1205,51 @@
 "0 The AVP MUST NOT be present in the message."
 "Route-Record | 0+ | 0 | 0+ | 0 |"
     absent
+
+
+;; Table 11.1's "0-1" cells of an AVP a command's body admits only through
+;; * [ AVP ]: one instance at most. The AMA's and HAA's Redirect-Host-Usage
+;; and Redirect-Max-Cache-Time are a redirect's, an answer with the E bit
+;; set, which takes RFC 6733's <answer-message> and no block on the command.
+; Type: Interpreted Constraints
+; Id: har-mip-candidate-home-agent-host-table-occurs
+; AVP: MIP-Candidate-Home-Agent-Host
+; Command: Home-Agent-MIP-Request
+; Section: 11.1
+"0 - 1 Zero or one instance of the AVP MAY be present in the message."
+"MIP-Candidate-Home-Agent-Host | 0-1 | 0 | 0-1 | 0 |"
+    occurs 0..1
+
+
+; Type: Interpreted Constraints
+; Id: har-mip-home-agent-host-table-occurs
+; AVP: MIP-Home-Agent-Host
+; Command: Home-Agent-MIP-Request
+; Section: 11.1
+"0 - 1 Zero or one instance of the AVP MAY be present in the message."
+"MIP-Home-Agent-Host | 0-1 | 0 | 0-1 | 0 |"
+    occurs 0..1
+
+
+; Type: Interpreted Constraints
+; Id: haa-mip-ha-to-fa-spi-table-occurs
+; AVP: MIP-HA-to-FA-SPI
+; Command: Home-Agent-MIP-Answer
+; Section: 11.1
+"0 - 1 Zero or one instance of the AVP MAY be present in the message."
+"MIP-HA-to-FA-SPI | 0 | 0 | 0 | 0-1 |"
+    occurs 0..1
+
+
+;; RFC 6733's ACR and ACA, which the document does not print and no block
+;; here reaches; section 10's AVPs, which its tables do not hold, are read
+;; by no block.
+; Type: Interpreted Constraints
+; Id: accounting-table
+; AVP: MIP-Feature-Vector
+; Section: 11.2
+"The table in this section is used to represent which AVPs defined in this document are to be present in the Accounting messages, as defined in [DIAMBASE]."
+"MIP-Feature-Vector | 1 | 0-1 |"
+"MIP-Home-Agent-Address | 1 | 0-1 |"
+"MIP-Mobile-Node-Address | 1 | 0-1 |"
+    text-only

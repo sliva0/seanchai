@@ -347,6 +347,11 @@ QUIRKS: dict[str, str] = {
         " their origin from the note's 'are defined in [RFC...]' (RFC 6738"
         " clause 8)"
     ),
+    "mask-first-flag-values": (
+        "read an integer AVP's flags listed by value after 'Flag values"
+        " currently defined', each mask before its hyphenated name, '256"
+        " Co-Located-Mobile-Node', as a bits table (RFC 4004 clause 7.5)"
+    ),
     "bulleted-enum-values": (
         "read 'o  NAME (n)' list items as enum values, with what follows on the"
         " line as description (RFC 4740 clauses 9.4-9.13)"
@@ -2282,7 +2287,10 @@ def _result_tables(sections: list[_DocSection]) -> list[ast.ValueTable]:
 # - after "This field is a bit mask, and the following bits have been
 #   defined:", a flag and its decimal mask, "RE_AUTH 1" (RFC 6733 clause 8.17);
 # - under a "Bit | Name" header, the bit and its name, "0 | SUNDAY" (RFC 5777
-#   clauses 4.2.4 and 4.2.6).
+#   clauses 4.2.4 and 4.2.6);
+# - under `mask-first-flag-values`, after "Flag values currently defined", a
+#   decimal mask and a hyphenated name, "256 Co-Located-Mobile-Node" (RFC 4004
+#   clause 7.5), a line of other text ending the list.
 #
 # A mask is read as the bit it sets, least significant 0, as a 3GPP bit table
 # numbers its bits; a mask setting no single bit fails.
@@ -2293,6 +2301,10 @@ _DECIMAL_FLAG_RE = re.compile(rf"\s*(?P<name>{_FLAG_NAME}) +(?P<mask>\d+)")
 _BIT_HEADER_RE = re.compile(r"\s*Bit\s*\|\s*Name\s*")
 _BIT_RULE_RE = re.compile(r"\s*-+\+-+\s*")
 _BIT_ROW_RE = re.compile(rf"\s*(?P<bit>\d+)\s*\|\s*(?P<name>{_FLAG_NAME})\s*")
+_FLAG_VALUES_RE = re.compile(r"\bFlag values currently defined\b")
+_MASK_FIRST_RE = re.compile(
+    r"\s*(?P<mask>\d+) +(?P<name>[A-Z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)+)\s*"
+)
 
 
 def _bit(mask: int, name: str, section: str) -> int:
@@ -2304,7 +2316,9 @@ def _bit(mask: int, name: str, section: str) -> int:
     return mask.bit_length() - 1
 
 
-def _bit_tables(sections: list[_DocSection]) -> list[ast.ValueTable]:
+def _bit_tables(
+    sections: list[_DocSection], quirks: sources.Quirks
+) -> list[ast.ValueTable]:
     """A `bits` value table per clause headed with an AVP's name that names
     its bits in one of the shapes above."""
     tables = []
@@ -2313,9 +2327,20 @@ def _bit_tables(sections: list[_DocSection]) -> list[ast.ValueTable]:
         if title is None:
             continue
         rows: list[ast.ValueRow] = []
-        masked = in_table = False
+        masked = in_table = listed = False
         for text in section.texts:
-            if match := _HEX_FLAG_RE.fullmatch(text):
+            if listed and (match := _MASK_FIRST_RE.fullmatch(text)):
+                bit = _bit(int(match["mask"]), match["name"], section.number)
+                rows.append(ast.ValueRow(name=match["name"], value=bit))
+                quirks.fire("mask-first-flag-values")
+                continue
+            if listed and text.strip():
+                listed = False
+            if quirks.enabled("mask-first-flag-values") and _FLAG_VALUES_RE.search(
+                text
+            ):
+                listed = True
+            elif match := _HEX_FLAG_RE.fullmatch(text):
                 bit = _bit(int(match["mask"], 16), match["name"], section.number)
                 rows.append(ast.ValueRow(name=match["name"], value=bit))
             elif _MASK_SENTENCE_RE.search(text):
@@ -2498,7 +2523,7 @@ def extract_with_comments(
         messages, definitions = _extract_definitions(
             document_sections, tables, warnings, quirks, commented, listed
         )
-        bit_tables = _bit_tables(document_sections)
+        bit_tables = _bit_tables(document_sections, quirks)
         # A clause naming its bits is read as their table, not a value list.
         bitmasks = {(table.avp, table.source.section) for table in bit_tables}
         reused = (
