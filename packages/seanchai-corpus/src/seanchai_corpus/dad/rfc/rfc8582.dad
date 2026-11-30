@@ -57,3 +57,12 @@ OC-OLR ::= < AVP header: 623 >
         [ SourceID ]
         [ OC-Maximum-Rate ]
       * [ AVP ]
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC8582.dadx#oc-maximum-rate-once)
+; AVP: OC-Maximum-Rate
+; Within: OC-OLR
+; Section: 7.2
+; Page: 10
+"This extension defines the OC-Maximum-Rate AVP to be an optional part of the OC-OLR AVP."
+    occurs 0..1

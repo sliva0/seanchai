@@ -3595,6 +3595,7 @@ class _Negatives:
             nodes[:] = [n for n in nodes if n.avp.name != name]
         else:
             return "the body's occurrences leave no count it forbids"
+        self.drop_excluded(nodes, scope, name, message.asked if top else None)
         broken = self.builder.broken(scope, nodes, message.asked if top else None)
         if [(n, k) for n, k, _ in broken] != [(name, rule.kind)]:
             return "breaking it breaks another predicate too"
@@ -3612,6 +3613,29 @@ class _Negatives:
         ):
             return "making its conditions hold breaks a grouped AVP's own rule"
         return None
+
+    def drop_excluded(
+        self,
+        nodes: list[_Avp],
+        scope: _Scope,
+        name: str,
+        request: Sequence[_Avp] | None,
+    ) -> None:
+        """Drop from `nodes` each optional AVP but `name` that an `excludes`
+        of `name` names, where the instances an `occurs` negative added
+        break it beside one the valid message held: RFC 8582's
+        OC-Maximum-Rate excludes the OC-Reduction-Percentage a maximal
+        OC-OLR holds without it (section 6.5)."""
+        optional = {m.name for m in scope.members if m.min_occurs == 0} - {name}
+        for other, kind, _, rule in self.builder.broken_rules(scope, nodes, request):
+            if other != name or kind != "excludes":
+                continue
+            named = {
+                c.path[0]
+                for c in _terms(rule)
+                if c.root is None and not c.negated and c.path[0] in optional
+            }
+            nodes[:] = [n for n in nodes if n.avp.name not in named]
 
     def drop_kept_out(
         self,

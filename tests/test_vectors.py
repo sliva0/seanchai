@@ -2032,6 +2032,26 @@ def test_a_member_only_the_wildcard_admits_is_broken_within_its_grouped_avp(s6a)
     assert {"OC-Maximum-Rate", "OC-Reduction-Percentage"} <= names
 
 
+def test_a_count_broken_leaves_out_what_the_avp_counted_excludes(s6a):
+    """RFC 8582's OC-Maximum-Rate occurs once at most in an OC-OLR (section
+    7.2) and excludes an OC-Reduction-Percentage (section 6.5), which a
+    maximal OC-OLR holds without it: the negative of S6a's answers holds two
+    OC-Maximum-Rate and no OC-Reduction-Percentage, breaking the count
+    alone."""
+    negative = next(
+        v
+        for v in s6a.vectors
+        if v.id.endswith("/negative/constraint-occurs/OC-Maximum-Rate/7.2")
+    )
+    assert negative.expected == (
+        vectors.Expected(rule="constraint-occurs", severity="note"),
+    )
+    olr = next(node for node in negative.tree if node.name == "OC-OLR")
+    names = [child.name for child in olr.children or ()]
+    assert names.count("OC-Maximum-Rate") == 2
+    assert "OC-Reduction-Percentage" not in names
+
+
 def test_an_occurs_rule_naming_two_values_of_its_avp_is_broken_by_two_instances(
     built,
 ):

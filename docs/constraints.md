@@ -3208,14 +3208,19 @@ RFC has one edition, so no block names `; Versions:`.
 | | |
 |---|---|
 | sections read | 4 to 8 |
-| blocks | 3: 2 within OC-OLR, 1 on an AVP wherever read |
-| readings | 3: 1 rule, 2 `text-only` |
+| blocks | 4: 3 within OC-OLR, 1 on an AVP wherever read |
+| readings | 4: 2 rules, 2 `text-only` |
 
 An OC-OLR holding an OC-Maximum-Rate is a rate report, the AVP the rate
 algorithm's alone (section 7.2.1), so that section 6.5's "the
 OC-Reduction-Percentage AVP MUST NOT be included" is read as `excludes
 OC-Reduction-Percentage` on it; that a rate report includes one is not, no
-member of the OC-OLR telling a rate report without it. The algorithm a
+member of the OC-OLR telling a rate report without it. Section 7.2's
+OC-OLR prints `[ OC-Maximum-Rate ]`, which RFC 7683's print admits only
+through its `* [ AVP ]`, so that the AVP's one instance at most is read as
+`occurs 0..1` within OC-OLR, carried to that print as the `excludes` is. A
+zero OC-Maximum-Rate, "no traffic is to be sent" (section 7.2.1), is a
+value's meaning, which no rule reads. The algorithm a
 reporting node selected is its answer's OC-Supported-Features' or, for a
 peer report, OC-Peer-Algo's, beside the OC-OLR, which a block within it
 does not see: its OC-Maximum-Rate (section 6.1) is `text-only`, and so is
@@ -3225,7 +3230,10 @@ algorithm in OC-Feature-Vector, and a reporting node selecting one, read no
 block: the file holds neither OC-Supported-Features nor OC-Feature-Vector,
 only the bit, and a vector's scope would tell no request's from an
 answer's, an answer's rate bit alone being its selection (RFC 7683 section
-5.1.2). Section 6.3 names OC-Supported-Features "OC-Supporting-Features".
+5.1.2); a single algorithm in a reporting node's OC-Peer-Algo would be read
+within OC-Supported-Features, which the file does not hold either, and RFC
+8581's OC-Peer-Algo, which the document's sentence names, is RFC 8581's
+reading. Section 6.3 names OC-Supported-Features "OC-Supporting-Features".
 Left unread: the OCS entries and their maintenance (sections 6.1 to 6.4),
 the reacting node's throttling (section 6.6) and section 8's algorithm, what
 a node does; section 4's report types, RFC 7683's and RFC 8581's; and

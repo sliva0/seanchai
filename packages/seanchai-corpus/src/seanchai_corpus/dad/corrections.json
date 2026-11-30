@@ -32332,6 +32332,10 @@
      "kind": "interpret",
      "reason": "interpreted from clause 6.5: 'When sending an Overload report for the rate algorithm, the OC-Maximum-Rate AVP MUST be included in the OC-OLR AVP and the OC-Reduction-Percentage AVP MUST NOT be included.'"
     },
+    "RFC8582.dadx#oc-maximum-rate-once": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.2: 'This extension defines the OC-Maximum-Rate AVP to be an optional part of the OC-OLR AVP.'"
+    },
     "RFC8582.dadx#oc-maximum-rate-selected": {
      "kind": "interpret",
      "reason": "interpreted from clause 6.1: 'A reporting node that has selected the rate abatement algorithm MUST indicate the rate requested to be applied by DOIC reacting nodes in the OC-Maximum-Rate AVP included in the OC-OLR AVP.'"
