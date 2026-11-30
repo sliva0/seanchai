@@ -15020,6 +15020,10 @@
      "kind": "insert",
      "reason": "clause 4.2.1: 'The SWa reference point shall use the same Diameter application as the STa reference point'; clause 5.2.1 defines '\"STa\" with value 16777250'. The DER/DEA headers of 4.2.2.1.1 and 4.2.2.1.2 print no id"
     },
+    "TS29.273.py#bases-s6b-mip6": {
+     "kind": "correction",
+     "reason": "clauses 9.2.2.1.1 and 9.2.2.1.2: 'The Command Code value and the ABNF are re-used from the IETF RFC 5778 [11]' for S6b's DER and DEA, and clause 9.1.2.1.1's Result-Code 'DIAMETER_SUCCESS_RELOCATE_HA as defined in IETF RFC 5778 [11]', a code no table of the document numbers"
+    },
     "TS29.273.py#elements-application-7-1-2-2-1-1": {
      "kind": "correction",
      "reason": "clause 7.1.2.2.1 is an SWm procedure, and clause 7.2.1 says 'The Diameter application for the SWm reference point shall use the Diameter Application Id with value 16777264'; the document prints AA-Request/Answer for STa, SWm and S6b"
@@ -17295,6 +17299,10 @@
     "TS29.273.py#application-id-swa": {
      "kind": "insert",
      "reason": "clause 4.2.1: 'The SWa reference point shall use the same Diameter application as the STa reference point'; clause 5.2.1 defines '\"STa\" with value 16777250'. The DER/DEA headers of 4.2.2.1.1 and 4.2.2.1.2 print no id"
+    },
+    "TS29.273.py#bases-s6b-mip6": {
+     "kind": "correction",
+     "reason": "clauses 9.2.2.1.1 and 9.2.2.1.2: 'The Command Code value and the ABNF are re-used from the IETF RFC 5778 [11]' for S6b's DER and DEA, and clause 9.1.2.1.1's Result-Code 'DIAMETER_SUCCESS_RELOCATE_HA as defined in IETF RFC 5778 [11]', a code no table of the document numbers"
     },
     "TS29.273.py#elements-application-7-1-2-2-1-1": {
      "kind": "correction",

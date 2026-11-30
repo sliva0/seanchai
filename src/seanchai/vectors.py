@@ -163,9 +163,10 @@ _FAILED_AVP = 279
 # name.
 _RESULT_CODES = frozenset({"Result-Code", "Experimental-Result-Code"})
 # Why no negative is built whose conditions give the Result-Code a number
-# the application's own tables do not name: the plugin of that application
-# alone warns of it, the corpus's does not (TS 29.273's S6b DEA, its
-# DIAMETER_SUCCESS_RELOCATE_HA, RFC 5778's 2009, clause 9.1.2.1.3).
+# the application's tables, its documents' and their bases', do not name:
+# the plugin of that application alone warns of it, the corpus's does not.
+# None of the corpus's does since TS 29.273, built on RFC 5778, names its
+# DIAMETER_SUCCESS_RELOCATE_HA (2009) for S6b's DEA (clause 9.1.2.1.3).
 _UNNAMED_CODE = (
     "its conditions give the Result-Code a code the application's tables do not name"
 )

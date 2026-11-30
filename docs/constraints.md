@@ -1116,7 +1116,13 @@ of one message, the session-handling clauses, clause 10's result codes,
 the features tables and Annex D.2's DRMP. Release 18's copy, V18.6.0,
 prints every sentence read and holds all 363 blocks: it prints a reference
 to another 3GPP document as "3GPP TS" where Release 19 prints "TS", so a
-quote ends before such a reference.
+quote ends before such a reference. Its `; Bases:` name RFC 5778 beside RFC
+6733, a correction (`TS29.273.py#bases-s6b-mip6`): S6b's DER and DEA "are
+re-used from the IETF RFC 5778" (clauses 9.2.2.1.1, 9.2.2.1.2), so that
+its answers name RFC 5778's DIAMETER_SUCCESS_RELOCATE_HA, which clause
+9.1.2.1.3's rule on MIP6-Agent-Info reads; the document's other
+applications name RFC 5778's two codes with it, the bases being the
+document's, not an application's.
 
 The document prints Diameter-EAP-Request and -Answer for SWa with no
 application and for STa and SWd under 16777250, the Re-Auth-Request and

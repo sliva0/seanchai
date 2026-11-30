@@ -1130,8 +1130,9 @@ class Model(_Resolver):
         conflict (`Reached.conflicts`).
 
         Each entry's `value_tables` are those its readings carry where met,
-        those the document of what is walked prints for its names and the
-        defining reading's result codes, which a reading's own set aside,
+        those the document of what is walked prints for its names, the
+        result codes of the documents its `; Bases:` name and the defining
+        reading's, which a reading's own set aside,
         without another application's feature lists: `Feature-List` numbers
         other features on each interface. Holes, placeholders and the
         wildcard reach no identity; `walk` yields them.
@@ -1191,6 +1192,18 @@ class Model(_Resolver):
         for view in views.values():
             for table in self._tables(view):
                 printed.setdefault(table.avp, []).append(table)
+            # The result codes of the documents its `; Bases:` name, which
+            # its answers may carry: TS 29.273's S6b DEA, RFC 5778's
+            # DIAMETER_SUCCESS_RELOCATE_HA (clause 9.1.2.1.1). Not theirs in
+            # turn: RFC 5778's bases name RFC 4004 for the AVPs it re-uses,
+            # and TS 29.273 names none of RFC 4004's Mobile IPv4 codes.
+            for base in view.entry.spec.bases:
+                cited, _ = self._cited(view, base)
+                if cited is None:
+                    continue
+                for table in self._tables(cited):
+                    if table.kind is ast.ValueKind.RESULT_CODES:
+                        printed.setdefault(table.avp, []).append(table)
         found = []
         for identity in sorted(met):
             readings = met[identity]

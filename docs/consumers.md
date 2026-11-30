@@ -16,6 +16,9 @@ commands or error answers reach, at any depth, whichever document defines
 it. Cx's commands reach RFC 6733's `Destination-Host`, which no table of TS
 29.229 lists. An entry holds the defining document's reading, every distinct
 reading met with the member paths it is met at, the value tables met with it,
+the result codes of the documents the walked document's `; Bases:` name, but
+not of theirs in turn (TS 29.273's S6b answers carry RFC 5778's
+DIAMETER_SUCCESS_RELOCATE_HA, and TS 29.215's S9 answers TS 29.212's codes),
 the defining reading's result codes, which a reading listing codes of its own
 sets aside (TS 29.212's Result-Code carries its clause 5.5 in place of RFC
 6733's 7.1, which Gx's answers carry too), and `conflicts`, the fields in
@@ -274,13 +277,14 @@ conflicts[]        vendor_id, code, defining, fields, obsolete,
 - `value_tables[]` holds the tables of every reading the selection reaches and
   those the application's document prints for the names it reaches, as
   `Model.reached` gives them: S6a holds RFC 6733's result codes and TS 29.273's
-  `Emergency-Services` bits, and Gx RFC 6733's codes beside TS 29.212's
-  own. A features table is kept only for the applications whose feature
-  list it numbers, since `Feature-List` means other features on each
-  interface; `applications` names them, and `avp_ids`
-  the readings carrying the table. Without `--application`, the documents'
-  own tables are all kept. A row has `name`, `value`, a result code's own
-  `section`, and a feature's `mark` (the M/O column).
+  `Emergency-Services` bits, Gx RFC 6733's codes beside TS 29.212's own, and an
+  application those of the documents its document's `; Bases:` name, S6b RFC
+  5778's. A features table is kept only for the applications whose feature list
+  it numbers, since `Feature-List` means other features on each interface;
+  `applications` names them, and `avp_ids` the readings carrying the table.
+  Without `--application`, the documents' own tables are all kept. A row has
+  `name`, `value`, a result code's own `section`, and a feature's `mark` (the
+  M/O column).
 - `conflicts[]` lists each identity the output reads two ways that disagree
   in a field a codec stores (`fields`: `flag_rules`, `may_encrypt`,
   `data_type`, `members`, `values`, `name`), each reading with the paths it
@@ -602,10 +606,11 @@ nothing new breaks, but never by giving a result code another number than
 one named: TS 29.228's LIA, its PSI Direct Routing bit without a
 Server-Name a success's, and each Cx answer's Supported-Features beside
 DIAMETER_ERROR_FEATURE_UNSUPPORTED (TS 29.229 clause 7.2.1). No negative is
-built whose conditions give the Result-Code a number the application's own
-tables do not name, which the plugin of that application alone would warn
-of and the corpus's not: S6b's DEA, its MIP6-Agent-Info with
-DIAMETER_SUCCESS_RELOCATE_HA, RFC 5778's 2009 (TS 29.273 clause
+built whose conditions give the Result-Code a number the application's
+tables, its documents' and their bases', do not name, which the plugin of
+that application alone would warn of and the corpus's not; none of the
+corpus's does since S6b names RFC 5778's codes, its DEA's MIP6-Agent-Info
+with DIAMETER_SUCCESS_RELOCATE_HA, 2009, broken (TS 29.273 clause
 9.1.2.1.3).
 
 Values are valid for their type and for every constraint read of the AVP: a

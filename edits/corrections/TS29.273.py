@@ -377,6 +377,28 @@ CORRECTIONS += [
     )
 ]
 
+# Clauses 9.2.2.1.1 and 9.2.2.1.2 re-use S6b's DER and DEA from RFC 5778,
+# whose result codes its answers carry: the DEA's
+# DIAMETER_SUCCESS_RELOCATE_HA "as defined in IETF RFC 5778 [11]" (clause
+# 9.1.2.1.1's information elements).
+CORRECTIONS += [
+    Correction(
+        id="bases-s6b-mip6",
+        target=header(),
+        field="bases",
+        expect=("RFC6733",),
+        replace=("RFC6733", "RFC5778"),
+        reason=(
+            "clauses 9.2.2.1.1 and 9.2.2.1.2: 'The Command Code value and the"
+            " ABNF are re-used from the IETF RFC 5778 [11]' for S6b's DER and"
+            " DEA, and clause 9.1.2.1.1's Result-Code 'DIAMETER_SUCCESS_RELOCATE_HA"
+            " as defined in IETF RFC 5778 [11]', a code no table of the document"
+            " numbers"
+        ),
+        versions="18.6.0..19.2.0",
+    )
+]
+
 # Clause 4.2.1: "The SWa reference point shall use the same Diameter
 # application as the STa reference point", which clause 5.2.1 numbers
 # 16777250. SWa's DER/DEA headers (4.2.2.1.1, 4.2.2.1.2) print no id; its

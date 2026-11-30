@@ -83,7 +83,9 @@ Wireshark's own dictionary and decoding play no part. Section numbers are RFC
 - Values: an Enumerated value the reading defines or leaves to vendors, and not
   one it reserves or voids, where the corpus holds its values (RFC 5777's
   `Treatment-Action` is typed Enumerated by a table, its values unread); a
-  Result-Code some document defines; bits some document names; an Unsigned32
+  Result-Code some document defines, a plugin of one application those of the
+  documents its reading reaches, of its document's `; Bases:` among them (S6b's
+  RFC 5778 2009); bits some document names; an Unsigned32
   value some document's `values` table names, a note, since no clause says its
   table holds every value (TS 29.272 leaves Group-Service-Id above 1000 to the
   home operator); the E bit set on a protocol error (3xxx), clear on a transient

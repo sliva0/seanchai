@@ -1998,20 +1998,49 @@ def test_a_negative_mends_the_other_rules_its_breaking_breaks(cx):
         )
 
 
-def test_a_negative_whose_result_code_its_application_names_not_is_skipped(built):
+@pytest.mark.parametrize("lua", LUAS or [None])
+def test_a_result_code_of_a_document_its_application_is_built_on_is_named(
+    built, lua, tmp_path
+):
     """S6b's DEA carries MIP6-Agent-Info with DIAMETER_SUCCESS_RELOCATE_HA
-    (TS 29.273 clause 9.1.2.1.3), RFC 5778's 2009, which no table S6b's
-    documents print names: the plugin of the application alone would warn
-    of the code, the corpus's not, so no negative is built."""
-    s6b = _vectors(built, 16777272)
-    skipped = [
-        s
-        for s in s6b.skipped
-        if s.command == "16777272/DEA"
-        and s.what == "constraint-present-if/MIP6-Agent-Info/9.1.2.1.3"
-    ]
-    assert skipped
-    assert skipped[0].reason == vectors._UNNAMED_CODE
+    (TS 29.273 clause 9.1.2.1.3), RFC 5778's 2009, which TS 29.273, built on
+    RFC 5778 (`; Bases:`), names through it: the negative is built, and the
+    plugin of S6b alone draws from it the rule it breaks and no warning of
+    an unnamed code."""
+    books, model = built
+    part = dictionary.build(
+        model, application_ids=(16777272,), corpus_version=books.version
+    )
+    s6b = vectors.build(part, vectors.pages_of(books))
+    assert not [s for s in s6b.skipped if s.reason == vectors._UNNAMED_CODE]
+    negative = next(
+        v
+        for v in s6b.vectors
+        if v.id
+        == "16777272/DEA/negative/constraint-present-if/MIP6-Agent-Info/9.1.2.1.3"
+    )
+    assert negative.expected == (
+        vectors.Expected(rule="constraint-present-if", severity="note"),
+    )
+    if lua is None:
+        return
+    rules = tmp_path / "r.lua"
+    rules.write_text(
+        generator.rules_chunk(part, model, generator.Places(books)), "utf-8"
+    )
+    lines = tmp_path / "lines.txt"
+    lines.write_text(f"{negative.document}\t{negative.octets}\t\n")
+    runner = tmp_path / "runner.lua"
+    runner.write_text(_RUNNER, "utf-8")
+    done = subprocess.run(
+        [lua, str(runner), str(CORE), str(rules), str(lines)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    _, *found = done.stdout.splitlines()[0].split("\t")
+    assert "note constraint-present-if" in found
+    assert not [each for each in found if each.split(" ")[-1] == "result-code"]
 
 
 def test_a_member_only_the_wildcard_admits_is_broken_within_its_grouped_avp(s6a):

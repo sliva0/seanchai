@@ -1,7 +1,7 @@
 ; Specification: 3GPP TS 29.273
 ; Version: 19.2.0
 ; Vendor-ID: 10415
-; Bases: RFC6733
+; Bases: RFC6733, RFC5778 ;; corrected: (TS29.273.py#bases-s6b-mip6)
 ; Link: https://www.etsi.org/deliver/etsi_ts/129200_129299/129273/19.02.00_60/ts_129273v190200p.pdf
 
 

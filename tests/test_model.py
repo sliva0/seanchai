@@ -1285,6 +1285,45 @@ def test_an_answer_carries_the_result_codes_its_tables_list(built):
     assert (unknown.value, unknown.vendor_id) == (5001, 10415)
 
 
+def test_an_application_names_the_result_codes_of_its_documents_bases(built):
+    """Result-Code reaches the result codes of the documents a document's
+    `; Bases:` name, and not theirs in turn: TS 29.273's S6b, built on RFC
+    5778, names its DIAMETER_SUCCESS_RELOCATE_HA (2009), and none of RFC
+    4004's, on which RFC 5778 is built; TS 29.215's S9, built on TS 29.212,
+    names Gx's codes; Cx names no S9 code."""
+
+    def codes(reference: str, application_id: int) -> set[tuple[str, int]]:
+        application = next(
+            each
+            for each in built.applications(reference)
+            if each.application_id == application_id
+        )
+        (result,) = [
+            each
+            for each in built.reached(application)
+            if (each.vendor_id, each.code) == (0, 268)
+        ]
+        return {
+            (table.reference, row.value)
+            for table in result.value_tables
+            if table.kind is ast.ValueKind.RESULT_CODES
+            for row in table.rows
+        }
+
+    s6b = codes("TS29.273", 16777272)
+    assert ("RFC5778", 2009) in s6b
+    assert not {reference for reference, _ in s6b} & {"RFC4004"}
+    s9 = codes("TS29.215", 16777267)
+    assert {reference for reference, _ in s9} >= {"TS29.212", "RFC6733"}
+    (cx,) = built.applications("TS29.229")
+    assert "TS29.212" not in {
+        table.reference
+        for each in built.reached(cx)
+        if (each.vendor_id, each.code) == (0, 268)
+        for table in each.value_tables
+    }
+
+
 def test_an_answers_rules_on_every_answer_read_the_request_of_its_clause(built):
     """RFC 6733's rules holding in every answer that read the request it
     answers name the request's print: where the document prints the
