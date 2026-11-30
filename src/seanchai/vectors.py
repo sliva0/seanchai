@@ -3841,16 +3841,29 @@ class _Negatives:
             return None
         return message.request.nodes, self.scope.request
 
-    def holds_but(self, message: _Message, broken: list[tuple[str, str]]) -> bool:
+    def holds_but(
+        self,
+        message: _Message,
+        broken: list[tuple[str, str]],
+        forced: frozenset[str] = frozenset(),
+    ) -> bool:
         """Whether `message` and its request break no rule but `broken`, the
-        answer's predicates' names and kinds."""
+        answer's predicates' names and kinds, and the request's rules on
+        `forced`, the request's AVPs the answer's rule wants absent: an
+        answer to a request lacking what its own rules ask for, ES 283 034's
+        UDA answering a UDR holding neither User-Name nor
+        Globally-Unique-Address (clause 5.2.2.3). What the request breaks is
+        the request's to report, not the answer's."""
         request = message.request
         if request is None or self.scope.request is None:
             return False
         found = self.builder.broken(self.scope, message.nodes, request.nodes)
         return (
             [(n, k) for n, k, _ in found] == broken
-            and not self.builder.broken(self.scope.request, request.nodes)
+            and all(
+                n in forced
+                for n, _, _ in self.builder.broken(self.scope.request, request.nodes)
+            )
             and self.counts_hold(message.nodes)
             and self.counts_hold(request.nodes, self.scope.request)
         )
@@ -3993,8 +4006,20 @@ class _Negatives:
         if any(self.unnamed_code(n) for n in negative.nodes):
             return _UNNAMED_CODE
         twins = 0 if self.printed_again() else self.twins(negative, name, rule)
-        if not self.holds_but(valid, []) or not self.holds_but(
-            negative, [(name, rule.kind)] * (1 + twins)
+        # The request's AVPs the rule's conditions want absent, which the
+        # request's own rules may ask for.
+        forced = frozenset(
+            condition.path[0]
+            for condition in (rule.conditions[0] if rule.conditions else ())
+            if condition.root == "request"
+            and condition.negated
+            and condition.value is None
+            and condition.bit is None
+            and not condition.values
+            and len(condition.path) == 1
+        )
+        if not self.holds_but(valid, [], forced) or not self.holds_but(
+            negative, [(name, rule.kind)] * (1 + twins), forced
         ):
             return unmet
         return valid, negative, twins

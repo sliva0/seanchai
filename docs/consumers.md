@@ -531,7 +531,11 @@ another in the negative, an answer's `values` rule on the request (TS
 Where none can be built `skipped` says why: the request it reads cannot be
 built (that ECA's ECR), its conditions cannot be made to fail (RFC 5778's
 MIA, whose User-Name needs the MIR's, which the MIR requires), the AVP is
-required, so never absent.
+required, so never absent. A rule wanting absent from the request an AVP
+the request's own rules ask for is sent with a request breaking them, which
+is the request's to report, not the answer's: ES 283 034's UDA answering a
+UDR holding neither User-Name nor Globally-Unique-Address (clause 5.2.2.3),
+and its PNA a push holding no Logical-Access-ID (clause 5.2.1.3).
 Rules sharing their condition are broken one at a time, the other AVPs they
 keep out left out (RFC 5778's Diameter-EAP-Answer, six AVPs kept out of a
 DIAMETER_MULTI_ROUND_AUTH answer); an AVP of no length is built empty (RFC

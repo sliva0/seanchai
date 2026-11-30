@@ -18,7 +18,29 @@
 ;; connectivity release indication, which sets IP-Connectivity-Status to
 ;; IP-CONNECTIVITY-LOST: a push is a PNR holding no such status. A rule
 ;; depending on the node, its configuration or an earlier message is
-;; `text-only`.
+;; `text-only`. The plugin cannot tell e4 from e2 or a2, which print their
+;; commands under 16777231 too: a message reading this document's print and
+;; one of theirs alike is held to this one's and its rules, the other shown
+;; beside it (docs/constraints.md).
+
+
+;; Clause 5.1.1, in every answer of e4: an answer reporting a missing
+;; information element carries it in a Failed-AVP, where RFC 6733 says
+;; "SHOULD" of DIAMETER_MISSING_AVP's and reads none; read beside RFC
+;; 6733's every-answer rule, which a block on a command's Failed-AVP would
+;; set aside. Which elements are missing is the request's against the
+;; tables, which no rule compares with the Failed-AVP's members.
+; Type: Interpreted Constraints
+; Id: answer-failed-avp-missing
+; AVP: Failed-AVP
+; Messages: answers
+; Section: 5.1.1
+; Versions: 2.2.0
+"If this information element is absent, an application error occurs at the receiver and an answer message shall be sent back to the originator of the request with the Result-Code set to DIAMETER_MISSING_AVP."
+"This message shall also include a Failed-AVP AVP containing the missing information element i.e. the corresponding Diameter AVP defined by the AVP Code and the other fields set as expected for this information element."
+    present-if Result-Code = DIAMETER_MISSING_AVP
+"If multiple information elements are missing, all corresponding AVP codes shall be included in the Failed-AVP AVP."
+    text-only
 
 
 ;; Clause 5.2.1.1's table 4, Result: which codes are the base protocol's
@@ -95,6 +117,23 @@
     present
 
 
+;; Clause 5.2.1.3: a push holding no Logical-Access-ID is answered with a
+;; Result-Code, DIAMETER_INVALID_AVP_VALUE, and so no Experimental-Result;
+;; the value is not read, a block on the PNA's Result-Code setting aside
+;; RFC 6733's reading of it in every answer. Clause 5.1.1 has a missing M
+;; element answered with DIAMETER_MISSING_AVP, a Result-Code too
+;; (docs/constraints.md). Whether a Logical-Access-ID is valid the message
+;; does not show.
+; Type: Interpreted Constraints
+; Id: pna-push-without-logical-access-id
+; AVP: Experimental-Result
+; Command: Push-Notification-Answer
+; Section: 5.2.1.3
+; Versions: 2.2.0
+"If the Logical Access ID is not included or is invalid, the A-RACF shall return an Access Profile Push response with a Result-Code AVP value set to DIAMETER_INVALID_AVP_VALUE."
+    absent-if not request/IP-Connectivity-Status = IP-CONNECTIVITY-LOST and not request/Logical-Access-ID
+
+
 ;; Clause 5.2.2.1's table 6, Logical Access ID M: a success's, clause
 ;; 5.2.2.3 returning the session data with DIAMETER_SUCCESS alone.
 ; Type: Interpreted Constraints
@@ -139,6 +178,21 @@
 ; Versions: 2.2.0
 "The AF-Application-Identifier AVP shall be present and set to the A-RACF Identity."
     present
+
+
+;; Clause 5.2.2.3's third step, of steps taken "in the following order": a
+;; UDR holding neither key is answered with a Result-Code,
+;; DIAMETER_MISSING_AVP, and so no Experimental-Result; the value is not
+;; read, a block on the UDA's Result-Code setting aside RFC 6733's reading
+;; of it in every answer.
+; Type: Interpreted Constraints
+; Id: uda-without-keys
+; AVP: Experimental-Result
+; Command: User-Data-Answer
+; Section: 5.2.2.3
+; Versions: 2.2.0
+"If both the Globally-Unique-Address AVP and the User-Name AVP are absent, return an Access Pull Profile response with Result-Code set to DIAMETER_MISSING_AVP."
+    absent-if not request/Globally-Unique-Address and not request/User-Name
 
 
 ;; Clause 5.2.3.1's table 7, the IP connectivity release indication, a
@@ -311,19 +365,23 @@
     present
 
 
-;; Clause 7.2, in each answer: the code it defines, DIAMETER_SYSTEM_UNAVAILABLE
-;; (4001) under the ETSI Vendor-Id (clause 7.2.3), stands in an
-;; Experimental-Result and no Result-Code. Read on Experimental-Result, so
-;; that RFC 6733's reading of Result-Code in every answer still holds;
+;; Clauses 7.2 and 7.2.3, in each answer: the code the document defines,
+;; DIAMETER_SYSTEM_UNAVAILABLE (4001) under the ETSI Vendor-Id, stands in
+;; an Experimental-Result and no Result-Code. Read on Experimental-Result,
+;; so that RFC 6733's reading of Result-Code in every answer still holds;
 ;; 4001 is RFC 6733's DIAMETER_AUTHENTICATION_REJECTED too, so no
-;; Result-Code value is excluded.
+;; Result-Code value is excluded. The vendor each code of clauses 7.2.2
+;; and 7.2.3 takes, ETSI's 4001 and 3GPP's 5001 and 4100, is what makes the
+;; code the one named, which another vendor's code of the number is not: a
+;; mismatched vendor no number tells.
 ; Type: Interpreted Constraints
 ; Id: uda-result-code-absent-with-experimental-result
 ; AVP: Experimental-Result
 ; Command: User-Data-Answer
-; Section: 7.2
+; Section: 7.2.3
 ; Versions: 2.2.0
 "When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and Result-Code AVP shall be absent."
+"When this result code is used, the ETSI Vendor ID shall be included in the Vendor-Id AVP of the Experimental-Result AVP."
     excludes Result-Code and Experimental-Result/Vendor-Id = 13019 and Experimental-Result/Experimental-Result-Code = 4001
 
 
@@ -331,14 +389,16 @@
 ; Id: pna-result-code-absent-with-experimental-result
 ; AVP: Experimental-Result
 ; Command: Push-Notification-Answer
-; Section: 7.2
+; Section: 7.2.3
 ; Versions: 2.2.0
 "When one of the result codes defined here is included in a response, it shall be inside an Experimental-Result AVP and Result-Code AVP shall be absent."
+"When this result code is used, the ETSI Vendor ID shall be included in the Vendor-Id AVP of the Experimental-Result AVP."
     excludes Result-Code and Experimental-Result/Vendor-Id = 13019 and Experimental-Result/Experimental-Result-Code = 4001
 
 
 ;; Clause 7.3.2, wherever a document reads the AVP from this one: a domain
-;; name's labels.
+;; name's labels, non-empty and separated by dots. Which characters a label
+;; holds, and its length, no codec reads of an FQDN (a language change).
 ; Type: Interpreted Constraints
 ; Id: address-realm-fqdn
 ; AVP: Address-Realm
@@ -351,13 +411,14 @@
 ;; Clause 7.3.16: a filter for multicast traffic is one whose destination
 ;; is a multicast group, which no codec reads of an address; the action,
 ;; direction and protocol would be a codec's restriction under that
-;; condition.
+;; condition, the source's 0.0.0.0/0 one under another, whether
+;; source-specific multicast is in use, which the filter does not show.
 ; Type: Interpreted Constraints
 ; Id: nas-filter-rule-multicast
 ; AVP: NAS-Filter-Rule
 ; Section: 7.3.16
 ; Versions: 2.2.0
-"When used to convey filters for multicast traffic towards the NASS user the AVP value shall be set as follows: • action: \"permit\" or \"deny\" • direction: \"out\" • protocol: \"ip\""
+"When used to convey filters for multicast traffic towards the NASS user the AVP value shall be set as follows: • action: \"permit\" or \"deny\" • direction: \"out\" • protocol: \"ip\" • src: IP address of the multicast source (possibly masked) and optionally ports (lists or ranges) or 0.0.0.0/0 when source-specific multicast is not in use • dst: IP address of the multicast group (possibly masked) and optionally ports (lists or ranges)"
     text-only
 
 

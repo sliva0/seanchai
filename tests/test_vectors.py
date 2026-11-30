@@ -2137,3 +2137,27 @@ def test_a_character_length_is_broken_by_octets_no_utf8_text_holds(built):
     assert name.data is not None
     with pytest.raises(UnicodeDecodeError):
         bytes.fromhex(name.data).decode("utf-8")
+
+
+def test_an_answer_to_a_request_lacking_what_its_rules_ask_for_is_paired(built):
+    """ES 283 034's UDA answering a UDR holding neither User-Name nor
+    Globally-Unique-Address carries a Result-Code and no Experimental-Result
+    (clause 5.2.2.3), and its PNA answering a push holding no
+    Logical-Access-ID likewise (clause 5.2.1.3): the pairs are sent with a
+    request breaking its own rule on the AVP the answer's rule wants absent
+    from it, which is the request's to report, and the answer's negative
+    holds an Experimental-Result."""
+    e4 = {v.id: v for v in _vectors(built, 16777231).vectors}
+    for command, clause, lacking in (
+        ("UDA", "5.2.2.3", {"User-Name", "Globally-Unique-Address"}),
+        ("PNA", "5.2.1.3", {"Logical-Access-ID"}),
+    ):
+        what = f"absent-if/Experimental-Result/{clause}"
+        valid = e4[f"16777231/{command}/maximal/request/{what}"]
+        negative = e4[f"16777231/{command}/negative/constraint-{what}"]
+        for vector in (valid, negative):
+            assert vector.request is not None
+            assert not lacking & {node.name for node in vector.request.tree}
+        assert "Experimental-Result" not in {node.name for node in valid.tree}
+        assert "Experimental-Result" in {node.name for node in negative.tree}
+        assert [e.rule for e in negative.expected] == ["constraint-absent-if"]
