@@ -3109,16 +3109,15 @@ REGISTRY: tuple[Element, ...] = (
                 "(August 2009)",
                 "4.5",
                 "the Ruleset Reference, 'a URI that indicates where the richer"
-                " ruleset can be found'; Length '>= 3', the attribute's Type"
-                " and Length octets among them, where the String 'is at least"
-                " two octets in length'",
+                " ruleset can be found', a scheme and its colon at least; the"
+                " String 'is at least two octets in length', where the Length's"
+                " '>= 3', the attribute's Type and Length octets among them,"
+                " leaves it one",
             ),
         ),
-        (Octets(1, None),),
+        (Octets(2, None),),
         Depth.LENGTH,
-        "the URI is not checked: no shape reads a URI; the String's 'at least"
-        " two octets' is not held against the Length's one octet, the section"
-        " saying both",
+        "the URI is not checked: no shape reads a URI",
         example=b"https://example.com/rules",
     ),
     Element(

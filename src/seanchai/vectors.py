@@ -295,10 +295,11 @@ def _holds(
         if rule.unit is ast.LengthUnit.OCTETS:
             count: int | None = len(payload)
         elif rule.unit is ast.LengthUnit.CHARACTERS:
+            # Octets no UTF-8 text holds break it, having no characters.
             try:
                 count = len(payload.decode("utf-8"))
             except UnicodeDecodeError:
-                count = None
+                return False
         else:
             count = None if codec is None else constraints.digit_count(codec, payload)
         return count is None or (
@@ -3142,6 +3143,11 @@ class _Negatives:
                     candidates.append((good * (count + 1))[:count] or b"")
                 else:
                     candidates.append((good + b"\x01" * count)[:count])
+            if rule.unit is ast.LengthUnit.CHARACTERS:
+                # Octets no UTF-8 text holds, of the good value's length
+                # and more, where a count of characters keeps an octet bound
+                # (RFC 5580 section 4.1's Operator-Name).
+                candidates.append(good + b"\xff")
         elif rule.kind == "range":
             bounds = constraints.integer_bounds(data_type)
             if bounds is not None:

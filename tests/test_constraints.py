@@ -467,6 +467,14 @@ def _u32(value: int) -> bytes:
             id="characters",
         ),
         pytest.param(
+            _rule("length 2..* characters"),
+            b"1example\xff",
+            DataType.OCTET_STRING,
+            None,
+            False,
+            id="characters-not-utf8",
+        ),
+        pytest.param(
             _rule("length 14..15 digits"),
             b"35209900176148",
             DataType.UTF8_STRING,

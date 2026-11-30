@@ -1357,7 +1357,12 @@ local function check_constraints(ctx, avp, reading, path, scoped)
           if rule.u == "octets" then
             count = #data
           elseif rule.u == "characters" then
+            -- Octets no UTF-8 text holds have no characters to count: the
+            -- rule is broken, as `seanchai.constraints` reads it.
             count = character_count(data)
+            if count == nil then
+              problem = "not UTF-8 text"
+            end
           elseif codec then
             count = digit_count(codec, data)
           end

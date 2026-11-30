@@ -2066,3 +2066,25 @@ def test_a_member_a_body_prints_twice_holds_the_two_prints_occurrences(built):
     pair = found["CH-2/CCA/maximal/request/equals/CC-Request-Type/8.2.2"]
     assert pair.request is not None
     assert [node.name for node in pair.request.tree].count("AoC-Request-Type") == 2
+
+
+def test_a_character_length_is_broken_by_octets_no_utf8_text_holds(built):
+    """RFC 5580's Operator-Name is RADIUS Text of two characters at least
+    (section 4.1), beside its element's 2 to 253 octets: no shorter text
+    breaks the one and keeps the other, so TS 29.234's ACR, printing no
+    application id, is sent one of non-UTF-8 octets."""
+    books, model = built
+    whole = dictionary.build(model, corpus_version=books.version)
+    part = whole.model_copy(
+        update={
+            "applications": [
+                each for each in whole.applications if each.application_id is None
+            ]
+        }
+    )
+    found = {v.id: v for v in vectors.build(part, vectors.pages_of(books)).vectors}
+    broken = found["TS29.234/ACR/negative/constraint-length/Operator-Name/4.1"]
+    (name,) = [node for node in broken.tree if node.name == "Operator-Name"]
+    assert name.data is not None
+    with pytest.raises(UnicodeDecodeError):
+        bytes.fromhex(name.data).decode("utf-8")

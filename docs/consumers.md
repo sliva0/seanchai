@@ -531,7 +531,10 @@ required, so never absent.
 Rules sharing their condition are broken one at a time, the other AVPs they
 keep out left out (RFC 5778's Diameter-EAP-Answer, six AVPs kept out of a
 DIAMETER_MULTI_ROUND_AUTH answer); an AVP of no length is built empty (RFC
-4072's Diameter-EAP-Request, its EAP-Key-Name). Two blocks' rules word for
+4072's Diameter-EAP-Request, its EAP-Key-Name). A character length is
+broken by octets no UTF-8 text holds where too few characters would break
+the AVP's octet bounds as well: TS 29.234's ACR, its Operator-Name (RFC
+5580 section 4.1). Two blocks' rules word for
 word on one AVP, which no message breaks apart, are broken together, the
 negative expecting a finding of each: RFC 8581's SourceID within OC-OLR,
 present-if a PEER_REPORT in sections 6.2.4 and 7.2, and TS 32.299's CCA, its

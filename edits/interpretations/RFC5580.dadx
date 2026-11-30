@@ -25,11 +25,34 @@
     text-only
 
 
+;; The CoA-Request is RFC 4005's Re-Auth-Request (section 6), and what the
+;; NAS echoes an earlier Access-Accept's, in a later Access-Request.
+; Type: Interpreted Constraints
+; Id: location-policy-rules-mid-session-echo
+; AVP: Basic-Location-Policy-Rules
+; Section: 3.3
+"Upon receipt of a CoA-Request message containing a Service-Type Attribute with value \"Authorize Only\" for the same session, the NAS MUST include location information and echo the previously received Basic-Location-Policy-Rules and Extended-Location-Policy-Rules Attributes in the subsequent Access-Request message."
+    text-only
+
+
+;; What the Access-Accept indicated is an earlier message's.
+; Type: Interpreted Constraints
+; Id: location-policy-rules-accounting-echo
+; AVP: Basic-Location-Policy-Rules
+; Section: 3.4
+"The Basic-Location-Policy-Rules and the Extended-Location-Policy-Rules Attributes are to be echoed in the Accounting-Request if indicated in the Access-Accept."
+    text-only
+
+
 ;; The Namespace ID is one ASCII character, the name after it; the
 ;; registry names further identifiers (section 8.1), and each namespace's
 ;; form is text no shape reads by the identifier. Access-Request and
 ;; Accounting-Request are other documents' AA-Request, Diameter-EAP-Request
-;; and Accounting-Request (section 6), which no block here reaches.
+;; and Accounting-Request (section 6), which no block here reaches. The
+;; field is RADIUS's Text, UTF-8 (RFC 2865 section 5): the Namespace ID's
+;; character and a name of at least one, the Length's 4 octets at least
+;; leaving the name one; a NUL terminating it is UTF-8 too, which no rule
+;; tells from a name's character.
 ; Type: Interpreted Constraints
 ; Id: operator-name-layout
 ; AVP: Operator-Name
@@ -37,6 +60,8 @@
 "The value of the Operator-Name is a non-NULL terminated text whose length MUST NOT exceed 253 bytes."
 "The Namespace ID value is encoded in ASCII."
     encoding element RFC5580 4.1 "Operator-Name"
+"The data type of this field is a text."
+    length 2..* characters
 "The Operator-Name Attribute SHOULD be sent in Access-Request and Accounting-Request messages where the Acc-Status-Type is set to Start, Interim, or Stop."
     text-only
 "The E212 value consists of three ASCII digits containing the MCC, followed by two or three ASCII digits containing the MNC."
@@ -52,6 +77,8 @@
 ; Section: 4.2
 "The length of the Location-Information Attribute MUST NOT exceed 253 octets."
     encoding element RFC5580 4.2 "Location-Information"
+"The 16-bit unsigned integer value allows this attribute to provide information relating to the information included in the Location-Data Attribute to which it refers (via the Index)."
+    text-only
 "Describes the way that the location information was determined. This field MUST contain the value of exactly one IANA-registered 'method' token [RFC4119]."
     text-only
 
@@ -100,7 +127,9 @@
 
 
 ;; The Ruleset Reference is a URI no codec reads; the attribute's Length
-;; of 3 leaves it one octet, the String's sentence two (docs/constraints.md).
+;; of 3 leaves it one octet, the String's sentence two, which the entry
+;; reads, a URI's scheme and its colon being two characters at least
+;; (docs/constraints.md).
 ; Type: Interpreted Constraints
 ; Id: extended-location-policy-rules-layout
 ; AVP: Extended-Location-Policy-Rules
@@ -125,7 +154,13 @@
 
 
 ;; As Location-Capable's (section 8.6's registry); what the server asked
-;; for before, and what the client sends after, are other messages.
+;; for before, and what the client sends after, are other messages. The
+;; "Required-Info Attribute" no section defines is read as the
+;; Requested-Location-Info section 3.4 has the Access-Accept carry for the
+;; same case. A client sends location unasked under an out-of-band
+;; agreement (sections 3.1 and 7.2.1), which no message shows. Both of a
+;; pair of bits set ask for two attributes, which one message's bits allow:
+;; no `bits` rule reads it.
 ; Type: Interpreted Constraints
 ; Id: requested-location-info-layout
 ; AVP: Requested-Location-Info
@@ -144,18 +179,24 @@
     text-only
 "The numerical value representing FUTURE_REQUESTS indicates that the RADIUS client MUST provide future Access-Requests for the same session with the same type of information as returned in the initial Access-Request message."
     text-only
+"If both the NAS_LOCATION and the USERS_LOCATION bits are set, then the returned location information has to be put into separate attributes."
+"If both the CIVIC_LOCATION and the GEO_LOCATION bits are set, then the location information has to be put into separate attributes."
+    text-only
 
 
 ;; Figure 7's "0" cells, which section 6 maps to RFC 4005's AA-Answer and
 ;; Re-Auth-Request, RFC 4072's Diameter-EAP-Answer and RFC 6733's
 ;; Accounting-Request: other documents' commands, which no block here
 ;; reaches (a scope on another document's command would need a language
-;; change). Each AVP's cells are read in its own block.
+;; change). Each AVP's cells are read in its own block, and its "0-1"
+;; cells, one instance at most in such a command, likewise.
 ; Type: Interpreted Constraints
 ; Id: operator-name-messages
 ; AVP: Operator-Name
 ; Section: 5
 "The attributes defined in this document are not used in any messages other than the ones listed in Figure 7."
+    text-only
+"Zero or one instance of this attribute MAY be present."
     text-only
 
 
@@ -181,6 +222,8 @@
 ; Section: 5
 "The attributes defined in this document are not used in any messages other than the ones listed in Figure 7."
     text-only
+"Zero or one instance of this attribute MAY be present."
+    text-only
 
 
 ; Type: Interpreted Constraints
@@ -188,6 +231,8 @@
 ; AVP: Extended-Location-Policy-Rules
 ; Section: 5
 "The attributes defined in this document are not used in any messages other than the ones listed in Figure 7."
+    text-only
+"Zero or one instance of this attribute MAY be present."
     text-only
 
 
@@ -197,6 +242,8 @@
 ; Section: 5
 "The attributes defined in this document are not used in any messages other than the ones listed in Figure 7."
     text-only
+"Zero or one instance of this attribute MAY be present."
+    text-only
 
 
 ; Type: Interpreted Constraints
@@ -204,6 +251,8 @@
 ; AVP: Requested-Location-Info
 ; Section: 5
 "The attributes defined in this document are not used in any messages other than the ones listed in Figure 7."
+    text-only
+"Zero or one instance of this attribute MAY be present."
     text-only
 
 
@@ -215,4 +264,16 @@
 "A RADIUS client MUST include Basic-Location-Policy-Rules and Extended-Location-Policy-Rules Attributes that are configured within an Access-Request packet."
     text-only
 "NAS implementations supporting this specification, which are configured to provide location information, MUST echo Basic-Location-Policy-Rules and Extended-Location-Policy-Rules Attributes unmodified within a subsequent Access-Request packet."
+    text-only
+"In addition, an Access-Request packet sent with a Service-Type value of \"Authorize Only\" MUST include the Basic-Location-Policy-Rules or Extended-Location-Policy-Rules Attributes that were received in a previous Access-Accept if the FUTURE_REQUESTS flag was set in the Requested-Location-Info Attribute."
+    text-only
+
+
+;; The rules available to the server, and whether the client is to provide
+;; location, are the server's.
+; Type: Interpreted Constraints
+; Id: location-policy-rules-server
+; AVP: Basic-Location-Policy-Rules
+; Section: 7.2.2
+"The RADIUS server MUST attach available rules to the Access-Accept, Access-Reject, or Access-Challenge message when the RADIUS client is supposed to provide location information."
     text-only
