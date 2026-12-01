@@ -1458,6 +1458,11 @@ end
 -- `subject` (nil where absent), named `name` with identity `identity`, of
 -- the run whose AVPs by identity are `held`: the problem's words, or nil.
 local function predicate_problem(ctx, rule, held, subject, name, identity)
+  if rule.k == "equals" and rule.c and subject
+    and alternatives_hold(ctx, held, rule.c) ~= true then
+    -- After `if`: where no condition holds, or one cannot be read.
+    return nil
+  end
   if rule.k == "equals" then
     -- Every AVP the path names: each Monitoring-Event-Configuration's
     -- SCEF-ID is the CIR's Origin-Host (TS 29.336 clause 8.4.5). One the
@@ -1606,26 +1611,88 @@ local function members_total_problem(ctx, avp, rule)
   return said
 end
 
+-- The value rules that take conditions after `if`, and the codecs a
+-- `digits` length counts with.
+local VALUE_KINDS = { length = true, range = true, exclude = true,
+  encoding = true, element = true, bits = true }
+local DIGIT_CODECS = { ["e164-tbcd"] = true, digits = true }
+
 -- Checks one AVP's data against its reading's constraints and `scoped`,
--- those its command or grouped AVP holds for it. `path` names the AVP.
-local function check_constraints(ctx, avp, reading, path, scoped)
+-- those its command or grouped AVP holds for it. `path` names the AVP, and
+-- `run` is the run holding it, its siblings, which a scope's conditions read.
+local function check_constraints(ctx, avp, reading, path, scoped, run)
   local lists = { reading.cons or {}, scoped or {} }
   local data = data_text(ctx.pdu, avp)
-  local codec
+  local identity = avp.vendor .. ":" .. avp.code
+  -- What a value rule's conditions after `if` read: with no scope paths
+  -- from the AVP itself; a scope's, the AVP's siblings in `run`, a path from
+  -- the AVP reading this instance alone.
+  local siblings
+  local function bound_of(list)
+    if list == lists[1] then
+      return { [identity] = { avp } }
+    end
+    if not siblings then
+      siblings = {}
+      for _, each in ipairs(run or {}) do
+        local key = each.vendor .. ":" .. each.code
+        siblings[key] = siblings[key] or {}
+        siblings[key][#siblings[key] + 1] = each
+      end
+    end
+    local bound = {}
+    for key, avps_of in pairs(siblings) do
+      bound[key] = avps_of
+    end
+    bound[identity] = { avp }
+    return bound
+  end
+  -- Whether a value rule applies here: true with no conditions or where one
+  -- holds; false where none does; nil where that cannot be read, or where
+  -- it reads the request and none is at hand.
+  local function applies(rule, list)
+    if not rule.c then
+      return true
+    end
+    if rule.q and not ctx.request then
+      return nil
+    end
+    return alternatives_hold(ctx, bound_of(list), rule.c)
+  end
+  -- The codec a `digits` length counts with: the one digit-carrying codec
+  -- among the encodings that apply here, none where two different ones do
+  -- or one's conditions cannot be read.
+  local codec, unsure = nil, false
   for _, list in ipairs(lists) do
     for _, cons in ipairs(list) do
       for _, rule in ipairs(cons.rules) do
-        if rule.k == "encoding" and codec == nil then
-          codec = rule.codec
+        if rule.k == "encoding" and DIGIT_CODECS[rule.codec] then
+          local held = applies(rule, list)
+          if held == nil or (held and codec and codec ~= rule.codec) then
+            unsure = true
+          elseif held then
+            codec = rule.codec
+          end
         end
       end
     end
+  end
+  if unsure then
+    codec = nil
   end
   for _, list in ipairs(lists) do
     for _, cons in ipairs(list) do
       for _, rule in ipairs(cons.rules) do
         local problem, detail, element
-        if rule.k == "length" then
+        local skip = false
+        if rule.c and VALUE_KINDS[rule.k] then
+          -- One reading the request with none at hand is unchecked, which
+          -- `check_predicates` counts, as of a scope's every rule.
+          skip = applies(rule, list) ~= true
+        end
+        if skip then
+          -- Its conditions do not hold, or cannot be read: not checked.
+        elseif rule.k == "length" then
           local count
           if rule.u == "octets" then
             count = #data
@@ -2287,7 +2354,7 @@ validate_body = function(ctx, body, avps, path, depth, owner, anchor, framed)
     if reading then
       check_flags(ctx, avp, reading, place)
       check_data(ctx, avp, reading, place, depth)
-      check_constraints(ctx, avp, reading, place, scoped and scoped[name])
+      check_constraints(ctx, avp, reading, place, scoped and scoped[name], avps)
       if reading.member_cons then
         grouped[#grouped + 1] = { avp = avp, reading = reading, path = place }
       end

@@ -698,16 +698,25 @@ def _constraint(
     for reading in constraint.readings:
         for rule in reading.rules:
             kind = rule.kind
+            # A value rule's conditions after `if`; one whose conditions do
+            # not resolve is left out.
+            guard = (
+                _guard(rule, constraint, terms)
+                if kind in ("length", "range", "exclude", "encoding", "bits")
+                else ""
+            )
+            if guard is None:
+                continue
             if kind == "length":
                 assert rule.unit is not None
                 rules.append(
                     f"{{k='length',u={lua_string(rule.unit.value)}"
-                    f"{_bound('lo', rule.low)}{_bound('hi', rule.high)}}}"
+                    f"{_bound('lo', rule.low)}{_bound('hi', rule.high)}{guard}}}"
                 )
             elif kind == "range":
                 rules.append(
                     f"{{k='range'{_key_bound('lo', rule.low)}"
-                    f"{_key_bound('hi', rule.high)}}}"
+                    f"{_key_bound('hi', rule.high)}{guard}}}"
                 )
             elif kind == "exclude":
                 listed = _items(
@@ -717,13 +726,13 @@ def _constraint(
                     names,
                 )
                 if listed is not None:
-                    rules.append(f"{{k='exclude'{listed}}}")
+                    rules.append(f"{{k='exclude'{listed}{guard}}}")
             elif kind == "encoding":
                 assert rule.codec is not None
                 if rule.codec is not ast.Codec.ELEMENT:
                     rules.append(
                         f"{{k='encoding',codec={lua_string(rule.codec.value)}"
-                        f"{_ip_filter(rule.filter)}}}"
+                        f"{_ip_filter(rule.filter)}{guard}}}"
                     )
                 elif (
                     rule.document is not None
@@ -735,12 +744,13 @@ def _constraint(
                     is not None
                     and entry.checks
                 ):
-                    rules.append(f"{{k='element',e={names.element(entry)}}}")
+                    rules.append(f"{{k='element',e={names.element(entry)}{guard}}}")
             elif kind == "bits":
                 assert rule.relation is not None
                 numbers = ",".join(str(each) for each in rule.bits)
                 rules.append(
-                    f"{{k='bits',r={lua_string(rule.relation.value)},b={{{numbers}}}}}"
+                    f"{{k='bits',r={lua_string(rule.relation.value)},b={{{numbers}}}"
+                    f"{guard}}}"
                 )
             elif kind == "default":
                 # What an absent AVP is read as: nothing on the wire breaks it.
@@ -790,13 +800,16 @@ def _constraint(
             elif kind == "equals":
                 assert rule.reference is not None
                 term = _term(rule.reference, terms)
-                if term is not None:
+                conditions = _alternatives(rule, constraint, terms)
+                if term is not None and conditions is not None:
                     said = lua_string(
                         formatter.reference(_ast_reference(rule.reference))
                     )
-                    reads = rule.reference.root == ast.Root.REQUEST
+                    reads = rule.reference.root == ast.Root.REQUEST or _reads(rule)
+                    tested = f",c={{{','.join(conditions)}}}" if conditions else ""
                     rules.append(
-                        f"{{k='equals',r={term},t={said}{',q=true' if reads else ''}}}"
+                        f"{{k='equals',r={term},t={said}{tested}"
+                        f"{',q=true' if reads else ''}}}"
                     )
             elif kind == "flag":
                 conditions = _alternatives(rule, constraint, terms)
@@ -991,6 +1004,33 @@ def _admitted(constraint: dictionary.Constraint, names: _Names) -> list[str]:
     if not named:
         return []
     return [f"s={lua_string(f'{named[0].vendor_id}:{named[0].code}')}"]
+
+
+def _reads(rule: dictionary.Rule) -> bool:
+    """Whether a rule's conditions read the request."""
+    return any(
+        each.root == ast.Root.REQUEST
+        or (
+            isinstance(each.value, dictionary.Reference)
+            and each.value.root == ast.Root.REQUEST
+        )
+        for conjunction in rule.conditions
+        for each in conjunction
+    )
+
+
+def _guard(
+    rule: dictionary.Rule, constraint: dictionary.Constraint, terms: _Terms
+) -> str | None:
+    """A value rule's conditions after `if` as `,c={...}`, with `,q=true`
+    where they read the request; nothing for none, None where one does not
+    resolve."""
+    if not rule.conditions:
+        return ""
+    conditions = _alternatives(rule, constraint, terms)
+    if conditions is None:
+        return None
+    return f",c={{{','.join(conditions)}}}{',q=true' if _reads(rule) else ''}"
 
 
 def _alternatives(

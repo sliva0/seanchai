@@ -820,6 +820,19 @@ def _constraint_readings(
                 ast.UniqueRule() | ast.AbsentRule() | ast.PresentRule() | ast.TextOnly()
             ):
                 pass
+        if isinstance(
+            node,
+            ast.LengthRule
+            | ast.RangeRule
+            | ast.ExcludeRule
+            | ast.EncodingRule
+            | ast.BitsRule
+            | ast.EqualsRule,
+        ):
+            # A value rule's conditions, after its `if`.
+            fields["conditions"] = tuple(
+                tuple(map(_condition, each)) for each in node.conditions
+            )
         rules.append(ConstraintRule(**fields))
     readings.append(
         ConstraintReading(quotes=tuple(quotes), rules=tuple(rules), partial=partial)

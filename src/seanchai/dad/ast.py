@@ -1631,12 +1631,15 @@ def _bounds_ordered(low: int | None, high: int | None, what: str) -> None:
 
 class LengthRule(Node):
     """`length 3 octets`, `length 14..15 digits`, `length 1..* characters`:
-    inclusive bounds on what `unit` counts, None for an open one."""
+    inclusive bounds on what `unit` counts, None for an open one.
+    With `conditions`, a predicate's after `if`, it holds only where one
+    of them does."""
 
     kind: Literal["length"] = "length"
     unit: LengthUnit
     low: Annotated[int, Field(ge=0)] | None = None
     high: Annotated[int, Field(ge=0)] | None = None
+    conditions: tuple[Conjunction, ...] = ()
 
     @pydantic.model_validator(mode="after")
     def _ordered(self) -> LengthRule:
@@ -1646,11 +1649,14 @@ class LengthRule(Node):
 
 class RangeRule(Node):
     """`range 0..255`, `range -1..*`: inclusive bounds on an integer
-    value."""
+    value.
+    With `conditions`, a predicate's after `if`, it holds only where one
+    of them does."""
 
     kind: Literal["range"] = "range"
     low: int | None = None
     high: int | None = None
+    conditions: tuple[Conjunction, ...] = ()
 
     @pydantic.model_validator(mode="after")
     def _ordered(self) -> RangeRule:
@@ -1662,10 +1668,13 @@ class ExcludeRule(Node):
     """`exclude 0`, `exclude 5000..*`, `exclude starts text "urn:service:"`:
     the values the clause forbids ("it shall not have a value of zero", TS
     29.272 clause 7.3.35), `values` its items (`Item`): integers, names and
-    ranges of an integer value, or octet literals of an octet one."""
+    ranges of an integer value, or octet literals of an octet one.
+    With `conditions`, a predicate's after `if`, it holds only where one
+    of them does."""
 
     kind: Literal["exclude"] = "exclude"
     values: Annotated[tuple[Item, ...], Field(min_length=1)]
+    conditions: tuple[Conjunction, ...] = ()
 
     @pydantic.model_validator(mode="after")
     def _distinct(self) -> ExcludeRule:
@@ -1748,7 +1757,9 @@ class EncodingRule(Node):
     payload's layout, one of `Codec`. Only `element` takes the document
     defining the element, and its clause and name where the clause states
     them; only `ip-filter` takes a `filter`, its further restrictions, None
-    where it has none."""
+    where it has none.
+    With `conditions`, a predicate's after `if`, it holds only where one
+    of them does."""
 
     kind: Literal["encoding"] = "encoding"
     codec: Codec
@@ -1756,6 +1767,7 @@ class EncodingRule(Node):
     clause: SectionNumber | None = None
     element: Mark | None = None
     filter: IpFilter | None = None
+    conditions: tuple[Conjunction, ...] = ()
 
     @pydantic.model_validator(mode="after")
     def _parameters(self) -> EncodingRule:
@@ -2016,11 +2028,14 @@ class BitsRule(Node):
     significant; an OctetString's are those of its octets read as one
     big-endian number ("Bits 3 and 6 are excluding alternatives and shall not
     both be set", TS 29.272 table 7.3.25/1). `at-most-one` and
-    `at-least-one` name two bits or more."""
+    `at-least-one` name two bits or more.
+    With `conditions`, a predicate's after `if`, it holds only where one
+    of them does."""
 
     kind: Literal["bits"] = "bits"
     relation: BitsRelation
     bits: Annotated[tuple[Annotated[int, Field(ge=0, le=63)], ...], Field(min_length=1)]
+    conditions: tuple[Conjunction, ...] = ()
 
     @pydantic.model_validator(mode="after")
     def _distinct(self) -> BitsRule:
@@ -2155,10 +2170,13 @@ class ValuesRule(Node):
 class EqualsRule(Node):
     """`equals request/User-Name`: when the AVP and the one `reference` names
     are both present, they hold the same value, octet for octet ("the same
-    as in the request")."""
+    as in the request").
+    With `conditions`, a predicate's after `if`, it holds only where one
+    of them does."""
 
     kind: Literal["equals"] = "equals"
     reference: Reference
+    conditions: tuple[Conjunction, ...] = ()
 
     @pydantic.model_validator(mode="after")
     def _an_avp(self) -> EqualsRule:
@@ -2242,27 +2260,29 @@ ConstraintRule = Annotated[
 
 
 def conditions_of(rule: ConstraintRule) -> tuple[Condition, ...]:
-    """Every condition a rule tests, of each of its alternatives: a
-    predicate's, a `values`, `occurs`, `members`, `members total` or `flag`
-    rule's, none for another kind."""
+    """Every condition a rule tests, of each of its alternatives: of every
+    kind taking conditions, a predicate's or one after `if`; none of
+    `default`, `unique`, `absent`, `present` and `text-only`."""
     if isinstance(
         rule,
-        PredicateRule
-        | ValuesRule
-        | OccursRule
-        | MembersRule
-        | MembersTotalRule
-        | FlagRule,
+        DefaultRule | UniqueRule | AbsentRule | PresentRule | TextOnly,
     ):
-        return tuple(each for conjunction in rule.conditions for each in conjunction)
-    return ()
+        return ()
+    return tuple(each for conjunction in rule.conditions for each in conjunction)
 
 
 def references_of(rule: ConstraintRule) -> tuple[Reference, ...]:
     """Every AVP a rule reads beside its own: each condition's, the AVP a
     condition's value is read from, and an `equals` rule's."""
     if isinstance(rule, EqualsRule):
-        return (rule.reference,)
+        return (
+            rule.reference,
+            *(
+                reference
+                for condition in conditions_of(rule)
+                for reference in condition.references
+            ),
+        )
     return tuple(
         reference
         for condition in conditions_of(rule)

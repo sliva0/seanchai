@@ -472,7 +472,9 @@ class ConstraintRule(_Model):
     none where it always holds; `members-total` its `low`, `high` (omitted
     for no bound) and `conditions`, as `occurs`; `flag` its `avp_flag`,
     `relation`, `deep` and `conditions`; `unique`, `absent`, `present` and
-    `text-only` nothing."""
+    `text-only` nothing. A `length`, `range`, `exclude`, `encoding`, `bits`
+    or `equals` rule has `conditions` too, those after its `if`, omitted
+    where it always holds."""
 
     line: int
     kind: Literal[

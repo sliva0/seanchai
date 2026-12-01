@@ -188,6 +188,21 @@ reads the answer alone reports it unchecked, never broken. A rule across
 more than one exchange (an earlier answer, a session's state) has no form:
 it is `text-only`.
 
+A value rule (`length`, `range`, `exclude`, `encoding`, `bits`,
+`equals`) may hold under conditions after `if`, read as a predicate's in the
+same block: an instance's siblings in a scope, a path from the AVP itself
+with none, `request/` in an answer's block, `@header/` and `@message/`. It
+applies to an instance where they hold, holds where they do not, and is not
+checked where they cannot be read. A `digits` length counts with the one
+digit-carrying codec (`e164-tbcd`, `digits`) among the encodings that apply
+to the instance, those with no `if` and those whose conditions hold; with
+none, two different ones, or one whose conditions cannot be read, it is not
+checked. The linter refuses two encodings of different codecs at one place
+unless each is under a single test, not negated, of the same sibling the
+body holds at most once, against values no one value meets both of:
+`encoding e164-tbcd if Subscription-Id-Type = END_USER_E164` beside
+`encoding digits if Subscription-Id-Type = END_USER_IMSI`.
+
 A `flag` rule reads the M flag in each AVP's header beside what its AVP
 table says, which the plugin checks on its own: TS 29.229's Supported-Features
 "shall never have the 'M' bit set" in an answer, where the table leaves M to

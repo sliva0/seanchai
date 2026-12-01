@@ -466,8 +466,154 @@ _IMPLIED = {
 }
 
 
-def _contradictions(rules: Sequence[ast.ConstraintRule]) -> Iterable[str]:
-    """Why `rules`, all holding of one AVP in one place, cannot all hold."""
+# The value rules that take conditions after `if`.
+_GUARDED = (
+    ast.LengthRule,
+    ast.RangeRule,
+    ast.ExcludeRule,
+    ast.EncodingRule,
+    ast.BitsRule,
+    ast.EqualsRule,
+)
+
+
+def _guarded(rule: ast.ConstraintRule) -> bool:
+    """Whether `rule` is a value rule after `if`, holding only where one of
+    its conditions does."""
+    return isinstance(rule, _GUARDED) and bool(rule.conditions)
+
+
+def _contradictions(
+    rules: Sequence[ast.ConstraintRule],
+    exclusive: Callable[[ast.EncodingRule, ast.EncodingRule], bool] | None = None,
+) -> Iterable[str]:
+    """Why `rules`, all holding of one AVP in one place, cannot all hold: the
+    rules holding always; each value rule after `if` beside them, whose
+    conditions could then never hold; and two encodings after `if` of
+    different codecs, unless `exclusive` shows their conditions never hold
+    together."""
+    plain = [rule for rule in rules if not _guarded(rule)]
+    guarded = [rule for rule in rules if _guarded(rule)]
+    # A digit length counts with a digit-carrying codec that applies, which
+    # one after `if` may be.
+    carrying = {
+        rule.codec
+        for rule in guarded
+        if isinstance(rule, ast.EncodingRule) and checks.codec_digits(rule.codec)
+    }
+    yield from _plain_contradictions(plain, bool(carrying))
+    for rule in guarded:
+        yield from _plain_contradictions([*plain, rule], bool(carrying))
+    encodings = [
+        rule
+        for rule in guarded
+        if isinstance(rule, ast.EncodingRule) and rule.codec is not ast.Codec.ELEMENT
+    ]
+    for at, one in enumerate(encodings):
+        for other in encodings[at + 1 :]:
+            if (
+                one.codec == other.codec
+                or one.codec in _IMPLIED.get(other.codec, ())
+                or other.codec in _IMPLIED.get(one.codec, ())
+                or (exclusive is not None and exclusive(one, other))
+            ):
+                continue
+            yield (
+                f"encodings {', '.join(sorted((one.codec, other.codec)))} cannot"
+                " both hold: their conditions are not shown exclusive"
+            )
+
+
+def _tested(rule: ast.EncodingRule) -> ast.Condition | None:
+    """The one condition an encoding after `if` holds under where it is a
+    single test, not negated, of a sibling's value against `=` or `in`;
+    None otherwise."""
+    if len(rule.conditions) != 1 or len(rule.conditions[0]) != 1:
+        return None
+    (condition,) = rule.conditions[0]
+    if (
+        condition.negated
+        or condition.root is not None
+        or condition.bit is not None
+        or isinstance(condition.value, ast.Reference)
+        or (condition.value is None and not condition.values)
+    ):
+        return None
+    return condition
+
+
+def _meets(one: ast.Item, other: ast.Item) -> bool:
+    """Whether a value may meet both items, as far as their words show:
+    one number, a number in a range, overlapping ranges, one name, octets
+    one literal's and the other's; a name beside a number, or items of two
+    kinds, may."""
+    if isinstance(one, ast.OctetLiteral) and isinstance(other, ast.OctetLiteral):
+        a, b = one.octets, other.octets
+        if one.starts and other.starts:
+            return a.startswith(b) or b.startswith(a)
+        if one.starts:
+            return b.startswith(a)
+        if other.starts:
+            return a.startswith(b)
+        return a == b
+    if isinstance(one, ast.ValueRange) and isinstance(other, ast.ValueRange):
+        return (other.high is None or one.low <= other.high) and (
+            one.high is None or other.low <= one.high
+        )
+    if isinstance(one, ast.ValueRange) and type(other) is int:
+        return one.holds(other)
+    if isinstance(other, ast.ValueRange) and type(one) is int:
+        return other.holds(one)
+    if type(one) is int and type(other) is int:
+        return one == other
+    if isinstance(one, str) and isinstance(other, str):
+        return one == other
+    return True
+
+
+def _exclusive(
+    spec: ast.Specification,
+    block: ast.InterpretedConstraints,
+    cited: _Cited | None,
+    one: ast.EncodingRule,
+    other: ast.EncodingRule,
+) -> bool:
+    """Whether two encodings after `if` of one block never hold together:
+    each a single test of the same sibling path, which the scope's body
+    holds at most once, against values no one value meets both of."""
+    first, second = _tested(one), _tested(other)
+    if first is None or second is None or first.path != second.path:
+        return False
+    if block.messages is not None:
+        return False
+    if block.command is None and block.within is None:
+        # No scope: a path from the AVP itself, to one of its members.
+        if len(first.path) != 2 or first.path[0] != block.avp:
+            return False
+        grouped = _grouped(_documents(spec, block.avp, cited), block.avp)
+        body = None if grouped is None else grouped.avps
+    else:
+        if len(first.path) != 1:
+            return False
+        body, _ = _body(spec, block, cited)
+    lines = [line for line in body or () if line.name == first.path[-1]]
+    if len(lines) != 1 or lines[0].max_occurs != 1:
+        return False
+    items = (first.value,) if first.value is not None else first.values
+    others = (second.value,) if second.value is not None else second.values
+    return not any(
+        _meets(a, b)
+        for a in items
+        for b in others
+        if not isinstance(a, ast.Reference) and not isinstance(b, ast.Reference)
+    )
+
+
+def _plain_contradictions(
+    rules: Sequence[ast.ConstraintRule], carried: bool = False
+) -> Iterable[str]:
+    """`_contradictions` of rules that all hold together; `carried`, where a
+    digit-carrying encoding after `if` stands beside them."""
     named = {
         rule.codec
         for rule in rules
@@ -504,7 +650,7 @@ def _contradictions(rules: Sequence[ast.ConstraintRule]) -> Iterable[str]:
             carrying = [
                 found for codec in codecs if (found := checks.codec_digits(codec))
             ]
-            if bounds and not carrying:
+            if bounds and not carrying and not carried:
                 yield "a digit length with no encoding carrying digits"
             bounds += carrying
         if _empty(_intersection(bounds)):
@@ -1279,7 +1425,21 @@ def _constraints(
                 for block in places.get((avp, None, None, None, within, None, ()), ())
                 for rule in block.rules
             ]
-        for problem in dict.fromkeys(_contradictions(rules)):
+        owner = {id(rule): block for block in here for rule in block.rules}
+
+        def exclusive(
+            one: ast.EncodingRule,
+            other: ast.EncodingRule,
+            owner: dict[int, ast.InterpretedConstraints] = owner,
+        ) -> bool:
+            block = owner.get(id(one))
+            return (
+                block is not None
+                and owner.get(id(other)) is block
+                and _exclusive(spec, block, cited, one, other)
+            )
+
+        for problem in dict.fromkeys(_contradictions(rules, exclusive)):
             found("constraint-contradiction", here[0], problem)
     # A block on another document's command holds there beside that
     # document's own on the AVP in the command, and those holding wherever it

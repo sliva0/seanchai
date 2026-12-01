@@ -225,7 +225,8 @@ and in its raw mirror alike, each describing its own file's lines. Every
   reader must not read one above 2^53 as a `Number`, and the explorer shows a
   rule from its line's text.
   A flag rule has `avp_flag`, `M`, and `deep`, true where deep and omitted
-  otherwise.
+  otherwise. A length, range, exclude, encoding, bits or equals rule may
+  have `conditions`, those after its `if`, omitted where it has none.
   A block on a path within its command has `within_path`, the grouped AVPs
   from the command's top level down to `; Within:`'s last, omitted
   otherwise: a reader seeing both `Command` and `Within` in `fields` reads

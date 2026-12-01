@@ -251,7 +251,9 @@ class Rule(_Model):
     present in every instance of the constraint's scope. `flag`: the AVP's
     `avp_flag` (`M`), `relation` `set` or `clear`, with `deep` of every AVP
     framed inside it too, and `conditions`, empty or alternatives as a
-    predicate's. `text-only`: no field; a checker reports it unknown."""
+    predicate's. `text-only`: no field; a checker reports it unknown. A
+    `length`, `range`, `exclude`, `encoding`, `bits` or `equals` rule has
+    `conditions` too, those after its `if`, empty where it always holds."""
 
     kind: Literal[
         "length",
@@ -1138,6 +1140,19 @@ def _rule(rule: ast.ConstraintRule) -> Rule:
             )
         case ast.UniqueRule() | ast.AbsentRule() | ast.PresentRule() | ast.TextOnly():
             pass
+    if isinstance(
+        rule,
+        ast.LengthRule
+        | ast.RangeRule
+        | ast.ExcludeRule
+        | ast.EncodingRule
+        | ast.BitsRule
+        | ast.EqualsRule,
+    ):
+        # A value rule's conditions, after its `if`.
+        fields["conditions"] = tuple(
+            tuple(map(_condition, each)) for each in rule.conditions
+        )
     return Rule.model_validate(fields)
 
 

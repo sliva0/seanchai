@@ -720,16 +720,18 @@ rule          = length / range / exclude / encoding / predicate / default
               / bits / members / members-total / "unique" / values
               / equals / "absent" / "present" / occurs / flag / "text-only"
 length        = "length " bounds SP ("octets" / "digits" / "characters")
-range         = "range " bounds
-exclude       = "exclude " item *(", " item)
+                [if-clause]
+range         = "range " bounds [if-clause]
+exclude       = "exclude " item *(", " item) [if-clause]
+if-clause     = " if " conditions      ; a rule's last clause
 bounds        = bound [".." bound]               ; one bound: exactly it
 bound         = integer / "*"                    ; "*": open
 integer       = ["-"] 1*DIGIT
-encoding      = "encoding " codec
+encoding      = "encoding " codec [if-clause]
               / "encoding element " spec-ref [SP section-number]
-                [SP DQUOTE name-text DQUOTE]
+                [SP DQUOTE name-text DQUOTE] [if-clause]
               / "encoding ip-filter" [SP ("in" / "out")]
-                [" from" filter-end] [" to" filter-end]
+                [" from" filter-end] [" to" filter-end] [if-clause]
 codec         = "e164-tbcd" / "plmn-id" / "plmn-id-prefix" / "digits"
               / "labels" / "apn" / "apn-ni" / "plmn-domain" / "epc-plmn-domain"
               / "ip-address" / "time-zone" / "mac-address"
@@ -761,14 +763,15 @@ header-number = "@header/" ("Application-ID" / "Command-Code")
 value-ref     = integer / enum-name
 default       = "default " value-ref
 bits          = "bits " ("at-most-one" / "at-least-one") 2*(SP 1*DIGIT)
-              / "bits " ("set" / "clear" / "only") 1*(SP 1*DIGIT)
+                [if-clause]
+              / "bits " ("set" / "clear" / "only") 1*(SP 1*DIGIT) [if-clause]
 members       = "members " ("at-least-one" / "only" / "at-most-one"
                 / "exactly-one") 1*(SP avp-name) [" if " conditions]
 occurs        = "occurs " 1*DIGIT [".." (1*DIGIT / "*")] [" if " conditions]
 members-total = "members total " 1*DIGIT [".." (1*DIGIT / "*")]
                 [" if " conditions]
 values        = "values " item *(", " item) [" if " conditions]
-equals        = "equals " path
+equals        = "equals " path [if-clause]
 flag          = "flag M " ("set" / "clear") [" deep"] [" if " conditions]
 ```
 
@@ -971,6 +974,14 @@ them (TS 29.272 clauses 7.3.35 and 5.2.2.2.1):
   predicate's, reading no request, one of which holds where the rule does:
   `members only Final-Unit-Action if
   Final-Unit-Indication/Final-Unit-Action = TERMINATE`.
+- `length`, `range`, `exclude`, `encoding` in each form, `bits` and
+  `equals` may end in `if` and conditions, a predicate's: the rule holds
+  where one of them does, holds where none does, and is not checked where
+  that cannot be read: `range 0..32 if IP-Address in starts hex "0001"`,
+  `bits set 0 if @header/R`, `encoding e164-tbcd if Subscription-Id-Type =
+  END_USER_E164`, `equals request/User-Name if Result-Code =
+  DIAMETER_SUCCESS`. `if` is the rule's last clause: after an element's
+  name, after an `ip-filter`'s ends.
 - `members total` bounds how many member AVPs each instance of a grouped
   AVP holds, every occurrence of every name counted, whether its body names
   it, admits it by `* [ AVP ]` or not, none of their payloads read:

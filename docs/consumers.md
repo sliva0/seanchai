@@ -343,7 +343,8 @@ conflicts[]        vendor_id, code, defining, fields, obsolete,
   `high` (null for no bound) and `conditions`, as an occurs rule's, a flag
   rule's `avp_flag` (`M`),
   `relation` (`set`, `clear`), `deep` and `conditions`, and an equals rule's
-  `reference`;
+  `reference`; a length, range, exclude, encoding, bits or equals rule has
+  `conditions` too, those after its `if`, empty where it always holds;
   `unique`, `absent` and `present` have none. A condition names its AVP by
   `root` and `path`: `path` the names from the constraint's scope down to it,
   through the grouped AVPs it names, `root` null for a sibling or `request` for
@@ -1423,6 +1424,13 @@ octet by octet (`ikey_less`), never by `<` on strings, which reads the
 locale, nor as a float, which holds no integer above 2^53 exactly; it prints
 one in decimal by long division over its octets. So every Lua from 5.1 reads
 an Unsigned64 or Integer64 exactly, as Python does.
+
+A length, range, exclude, encoding, element or bits rule after `if` carries
+its conditions as `c`, and `q=true` where they read the request, as a
+predicate's; the core checks it on an instance where they hold, its
+siblings read with that instance alone, and counts a `digits` length with
+the one digit-carrying codec among the encodings holding there. An equals
+rule after `if` carries `c` alike.
 
 A members total rule is `{k='members-total', lo=n, hi=n where bounded,
 c=...}`; the core counts the AVPs `parse_avps` frames in the grouped AVP's

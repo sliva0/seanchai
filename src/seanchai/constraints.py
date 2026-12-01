@@ -21,7 +21,7 @@ from __future__ import annotations
 import dataclasses
 import ipaddress
 import re
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from typing import NamedTuple, Protocol
 
 from . import elements
@@ -803,6 +803,7 @@ def holds(
     scope: Sequence[Avp],
     request: Sequence[Avp] | None = None,
     message: Message | None = None,
+    codec: ast.Codec | None = None,
 ) -> Check:
     """Whether a predicate, an `absent`, `present` or `occurs`, a `values`,
     an `equals`, a `flag` or a `members total` rule on the AVP named `avp`
@@ -815,7 +816,9 @@ def holds(
     reads it.
     The rule holds of each AVP of the name, a path starting at the name
     reading that one alone, and an `equals` rule holds it to every AVP its
-    path names."""
+    path names. A value rule after `if` holds of the instance's payload
+    where a condition holds, a `digits` length counting with `codec`
+    (`digit_codec`)."""
     if ast.reads_request(rule) and request is None:
         return _NEEDS_REQUEST
     if (ast.reads_header(rule) or ast.reads_message(rule)) and message is None:
@@ -842,14 +845,14 @@ def holds(
             said += f", with {formatter.conditions(rule.conditions)}"
         return Check(False, said)
     if not instances:
-        return _holds_of(rule, avp, scope, request, None, message)
+        return _holds_of(rule, avp, scope, request, None, message, codec)
     # Each instance in turn, a path starting at the AVP's name reading that
     # one alone: every Multiple-Services-Credit-Control of an initial
     # request holds a Requested-Service-Unit (RFC 4006 section 5.2).
     unknown = None
     for instance in instances:
         bound = [each for each in scope if each.name != avp or each is instance]
-        found = _holds_of(rule, avp, bound, request, instance, message)
+        found = _holds_of(rule, avp, bound, request, instance, message, codec)
         if found.holds is False:
             return found
         if found.holds is None:
@@ -864,9 +867,26 @@ def _holds_of(
     request: Sequence[Avp] | None,
     subject: Avp | None,
     message: Message | None = None,
+    codec: ast.Codec | None = None,
 ) -> Check:
     """`holds` of one instance of the AVP, `subject`, the only one of its
     name `scope` holds, or of none."""
+    if isinstance(rule, _GUARDED) and rule.conditions:
+        # A value rule after `if`: where a condition holds, of the
+        # instance's payload; where none does, it holds.
+        if subject is None:
+            return Check(True)
+        met = _any_holds(rule.conditions, scope, request, message)
+        if met is False:
+            return Check(True)
+        if met is None:
+            return Check(None)
+        bare = rule.model_copy(update={"conditions": ()})
+        if isinstance(bare, ast.EqualsRule):
+            return _holds_of(bare, avp, scope, request, subject, message)
+        if subject.data_type is None:
+            return Check(None)
+        return check(bare, subject.payload, subject.data_type, codec)
     match rule:
         case ast.EqualsRule():
             others, unknown = _reached(rule.reference, scope, request, message)
@@ -947,6 +967,51 @@ def _holds_of(
 
 _M = 0x40
 
+# The value rules that take conditions after `if`.
+_GUARDED = (
+    ast.LengthRule,
+    ast.RangeRule,
+    ast.ExcludeRule,
+    ast.EncodingRule,
+    ast.BitsRule,
+    ast.EqualsRule,
+)
+
+# The codecs a `digits` length counts with.
+DIGIT_CODECS = frozenset({ast.Codec.E164_TBCD, ast.Codec.DIGITS})
+
+
+class _Encoding(Protocol):
+    """An encoding rule as the AST or the dictionary writes it."""
+
+    @property
+    def kind(self) -> str: ...
+    @property
+    def codec(self) -> ast.Codec | None: ...
+    @property
+    def conditions(self) -> Sequence[object]: ...
+
+
+def digit_codec[R: _Encoding](
+    rules: Iterable[R], met: Callable[[R], bool | None]
+) -> ast.Codec | None:
+    """The codec a `digits` length counts with at a place, among `rules`,
+    every rule holding there: the one digit-carrying codec (`DIGIT_CODECS`)
+    of its encodings that apply, unconditional ones and those whose
+    conditions `met` says hold. None where none applies, two different ones
+    do, or one's conditions cannot be read."""
+    found: set[ast.Codec] = set()
+    for rule in rules:
+        codec = rule.codec
+        if rule.kind != "encoding" or codec is None or codec not in DIGIT_CODECS:
+            continue
+        held = met(rule) if rule.conditions else True
+        if held is None:
+            return None
+        if held:
+            found.add(codec)
+    return next(iter(found)) if len(found) == 1 else None
+
 
 def _flag_problem(rule: ast.FlagRule, avp: Avp, path: str) -> str | None:
     """Why `avp`, at `path`, breaks a flag rule: its M flag, and with `deep`
@@ -1010,7 +1075,10 @@ def check(
             return _NEEDS_REQUEST
         if all(each.root is ast.Root.REQUEST for each in ast.references_of(rule)):
             own = Avp("", data_type, payload)
-            return holds(rule, "", (own,), request)
+            return holds(rule, "", (own,), request, codec=codec)
+        return Check(None)
+    if isinstance(rule, _GUARDED) and rule.conditions:
+        # Its conditions read other AVPs, which `holds` is given.
         return Check(None)
     match rule:
         case ast.LengthRule(unit=ast.LengthUnit.OCTETS):

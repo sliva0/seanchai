@@ -755,6 +755,25 @@ def conditions(
 def constraint_rule(rule: ast.ConstraintRule, separator: str = ", ") -> str:
     """A rule as an interpreted-constraints body prints it, without its
     indentation, a list's items joined by `separator`."""
+    text = _rule_text(rule, separator)
+    if (
+        isinstance(
+            rule,
+            ast.LengthRule
+            | ast.RangeRule
+            | ast.ExcludeRule
+            | ast.EncodingRule
+            | ast.BitsRule
+            | ast.EqualsRule,
+        )
+        and rule.conditions
+    ):
+        # `if` last, after the rule's own operands.
+        text += f" if {conditions(rule.conditions, separator)}"
+    return text
+
+
+def _rule_text(rule: ast.ConstraintRule, separator: str) -> str:
     match rule:
         case ast.LengthRule():
             return f"length {_bounds(rule.low, rule.high)} {rule.unit}"

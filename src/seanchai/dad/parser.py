@@ -1204,7 +1204,11 @@ def _ip_filter_end(match: re.Match[str], end: str) -> ast.IpFilterEnd:
     )
 
 
-def _ip_filter_rule(match: re.Match[str], lineno: int) -> ast.EncodingRule:
+def _ip_filter_rule(
+    match: re.Match[str],
+    lineno: int,
+    guards: tuple[tuple[ast.Condition, ...], ...] = (),
+) -> ast.EncodingRule:
     """`encoding ip-filter out from any to assigned`: the codec and the
     restrictions `match` read."""
     with _validated(lineno):
@@ -1215,7 +1219,9 @@ def _ip_filter_rule(match: re.Match[str], lineno: int) -> ast.EncodingRule:
             source=_ip_filter_end(match, "source"),
             destination=_ip_filter_end(match, "destination"),
         )
-    return ast.EncodingRule(codec=ast.Codec.IP_FILTER, filter=restrictions)
+    return ast.EncodingRule(
+        codec=ast.Codec.IP_FILTER, filter=restrictions, conditions=guards
+    )
 
 
 def _bounds(match: re.Match[str]) -> tuple[int | None, int | None]:
@@ -1500,6 +1506,27 @@ def _check_integers(rule: ast.ConstraintRule, lineno: int) -> None:
     walk(rule)
 
 
+def _guarded(
+    text: str, lineno: int
+) -> tuple[str, tuple[tuple[ast.Condition, ...], ...]]:
+    """A value rule's own text and the conditions after its ` if `, the
+    first outside a quoted name (an element's), none where it has no `if`."""
+    quoted = False
+    at = 0
+    while at < len(text):
+        if quoted:
+            if text[at] == "\\":
+                at += 1
+            elif text[at] == '"':
+                quoted = False
+        elif text[at] == '"':
+            quoted = True
+        elif text.startswith(" if ", at):
+            return text[:at], _conditions(text[at + len(" if ") :], lineno)
+        at += 1
+    return text, ()
+
+
 def _constraint_rule(text: str, lineno: int) -> ast.ConstraintRule:
     """One rule line of an interpreted-constraints body, without its
     indentation."""
@@ -1517,6 +1544,11 @@ def _rule_of(text: str, lineno: int) -> ast.ConstraintRule:
         return ast.AbsentRule()
     if text == "present":
         return ast.PresentRule()
+    whole = text
+    guards: tuple[tuple[ast.Condition, ...], ...] = ()
+    if text.startswith(("length ", "range ", "encoding ", "bits ")):
+        # `if` is the rule's last clause, after its own operands.
+        text, guards = _guarded(text, lineno)
     with _validated(lineno):
         if match := _LENGTH_RE.match(text):
             if match["unit"] not in ast.LengthUnit:
@@ -1526,20 +1558,26 @@ def _rule_of(text: str, lineno: int) -> ast.ConstraintRule:
                 )
             low, high = _bounds(match)
             return ast.LengthRule(
-                unit=ast.LengthUnit(match["unit"]), low=low, high=high
+                unit=ast.LengthUnit(match["unit"]),
+                low=low,
+                high=high,
+                conditions=guards,
             )
         if match := _RANGE_RE.match(text):
             low, high = _bounds(match)
-            return ast.RangeRule(low=low, high=high)
+            return ast.RangeRule(low=low, high=high, conditions=guards)
         if text.startswith("exclude "):
             reader = _Reader(text.removeprefix("exclude "), lineno)
             listed = reader.items()
-            if not reader.done():
+            excluded: tuple[tuple[ast.Condition, ...], ...] = ()
+            if reader.take(" if "):
+                excluded = _conditions(reader.text[reader.at :], lineno)
+            elif not reader.done():
                 raise reader.fail(f"malformed rule {text!r}")
-            return ast.ExcludeRule(values=listed)
+            return ast.ExcludeRule(values=listed, conditions=excluded)
         if text.startswith("encoding ip-filter "):
             if match := _IP_FILTER_RE.match(text):
-                return _ip_filter_rule(match, lineno)
+                return _ip_filter_rule(match, lineno, guards)
             raise DadParseError(
                 lineno,
                 "an ip-filter's restrictions are a direction, 'in' or 'out',"
@@ -1561,6 +1599,7 @@ def _rule_of(text: str, lineno: int) -> ast.ConstraintRule:
                 element=None
                 if element is None
                 else _ESCAPE_RE.sub(r"\1", element[1:-1]),
+                conditions=guards,
             )
         if match := _DEFAULT_RE.match(text):
             value = _name_or_number(match["value"])
@@ -1582,6 +1621,7 @@ def _rule_of(text: str, lineno: int) -> ast.ConstraintRule:
             return ast.BitsRule(
                 relation=ast.BitsRelation(match["relation"]),
                 bits=tuple(int(each) for each in match["bits"].split()),
+                conditions=guards,
             )
         if text.startswith("members total "):
             # `total` is no relation: the second word tells the two apart.
@@ -1657,9 +1697,12 @@ def _rule_of(text: str, lineno: int) -> ast.ConstraintRule:
             if reader.ahead(_HEADER_ROOT):
                 raise reader.fail("equals of a header field is not yet supported")
             target = reader.path()
-            if not reader.done():
+            compared: tuple[tuple[ast.Condition, ...], ...] = ()
+            if reader.take(" if "):
+                compared = _conditions(reader.text[reader.at :], lineno)
+            elif not reader.done():
                 raise reader.fail(f"malformed rule {text!r}")
-            return ast.EqualsRule(reference=target)
+            return ast.EqualsRule(reference=target, conditions=compared)
         if text.startswith("values "):
             reader = _Reader(text.removeprefix("values "), lineno)
             listed = reader.items()
@@ -1674,7 +1717,7 @@ def _rule_of(text: str, lineno: int) -> ast.ConstraintRule:
                 kind=ast.PredicateKind(match["kind"]),
                 conditions=_conditions(match["conditions"], lineno),
             )
-    raise DadParseError(lineno, f"malformed rule {text!r}")
+    raise DadParseError(lineno, f"malformed rule {whole!r}")
 
 
 def _parse_interpreted_constraints(
