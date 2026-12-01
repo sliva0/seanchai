@@ -823,7 +823,12 @@ def _total_against(
         if rule.low == rule.high
         else f"{rule.low}..{'*' if rule.high is None else rule.high}"
     )
-    required = sum(each.min_occurs for each in grouped.avps)
+    # An optional line (`[ X ]`) keeps its occurrence's low bound, 1.
+    required = sum(
+        each.min_occurs
+        for each in grouped.avps
+        if each.presence is not ast.Presence.OPTIONAL
+    )
     if rule.high is not None and rule.high < required:
         yield (
             f"members total {said}, but the body of {name} requires"
@@ -1017,8 +1022,12 @@ def _constraints(
         # before it, by name or through `* [ AVP ]`; the rules are on the
         # last one's members, its body the scope.
         where = block.command or block.within
+        # Whether a step's body is printed by no document read, so that what
+        # follows it is not read, nor known to be absent.
+        unread = False
         for step, name in enumerate(block.within_path):
             if body is None:
+                unread = True
                 break
             if not {name, "AVP"} & {rule.name for rule in body}:
                 found(
@@ -1031,7 +1040,15 @@ def _constraints(
                 break
             grouped = _grouped(_documents(doc, name, cited), name)
             body = None if grouped is None else grouped.avps
+            unread = unread or grouped is None
             where = name
+        # A top-level AVP `@message/` names, which a base document may
+        # define (RFC 6733's Origin-Host beside RFC 8583's Load).
+        topmost = {
+            reference.path[0]
+            for reference in references
+            if reference.root is ast.Root.MESSAGE
+        }
         for name in names:
             # The AVP a command's `* [ AVP ]` admits may be one only a base
             # document defines: RFC 6733's Authorization-Lifetime in TS
@@ -1054,7 +1071,32 @@ def _constraints(
                     else cited is None and block.within in _reused(doc)
                 )
             )
-            if name not in held and not admitted and not member:
+            # A step of a path within the command, a member of the body
+            # before it, and the AVP a member of the last's, whichever
+            # document defines them: RFC 5777's Filter-Rule within TS
+            # 29.273's QoS-Resources.
+            pathed = (
+                bool(block.within_path)
+                and (name in block.within_path or name == block.avp)
+                and (
+                    unread
+                    or (
+                        body is not None
+                        and (
+                            name in block.within_path
+                            or bool({name, "AVP"} & {rule.name for rule in body})
+                        )
+                    )
+                )
+            )
+            based = name in topmost and (cited is None or _based(doc, name, cited))
+            if (
+                name not in held
+                and not admitted
+                and not member
+                and not pathed
+                and not based
+            ):
                 found("constraint-avp-unknown", block, f"the file holds no AVP {name}")
         if unknown is not None:
             found("constraint-command-unknown", block, unknown)
@@ -1241,7 +1283,8 @@ def _constraints(
                             f"{block.avp}'s bit table names no bit {each}",
                         )
         for condition in conditions:
-            if condition.avp not in held:
+            # A count is a number of AVPs, not their values.
+            if condition.avp not in held or condition.count:
                 continue
             known = fact(condition.avp)
             literals = [

@@ -131,6 +131,25 @@ def test_the_linter_holds_a_members_total_rule_to_its_avp_and_body():
     ), found
 
 
+def test_the_linter_counts_the_members_a_body_requires_not_its_optional_ones():
+    text = (
+        "; Specification: 3GPP TS 29.999\n; Version: 19.0.0\n; Vendor-ID: 10415\n\n\n"
+        "; Type: Grouped AVP\n; Name: Mt-Any\n; Section: 7.3.1\n"
+        "Mt-Any ::= < AVP header: 1 10415 >\n        [ Mt-Leaf ]\n"
+        "        [ Mt-Other ]\n        *[ AVP ]\n\n\n"
+        "; Type: Interpreted Constraints\n; AVP: Mt-Any\n; Section: 7.3.1\n"
+        "; Versions: 19.0.0\n> Read.\n    members total 1\n"
+        "    members total 0 if Mt-Any/Mt-Leaf\n\n\n"
+        "; Type: AVP Table\n; Section: 7.3\n"
+        "; Columns: Name   Code   Section   Type         Must   May\n"
+        "Mt-Any     1   7.3.1   Grouped      V      M\n"
+        "Mt-Leaf    2   7.3.2   Unsigned32   V      M\n"
+        "Mt-Other   3   7.3.3   Unsigned32   V      M\n"
+    )
+    found = [f"{f.rule}: {f.message}" for f in lint(parser.parse(text))]
+    assert not any("constraint-contradiction" in f for f in found), found
+
+
 # A command holding any number of Mt-Group, of which each holds one member,
 # whatever it is; Mt-Other, empty where the command's Mt-Mode is 1; and
 # Mt-Req, whose body requires Mt-A, holding one member or more.

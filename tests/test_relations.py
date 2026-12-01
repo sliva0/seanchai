@@ -186,6 +186,11 @@ def test_the_linter_refuses_what_a_relation_cannot_compare():
     assert not any("cannot compare" in f for f in _linted("equals Lr-G"))
     found = _linted("at-most Lr-O")
     assert any("at-most cannot compare Float32 with OctetString" in f for f in found)
+    # A count is a number of AVPs, whatever their type.
+    assert not any(
+        f.startswith("constraint-type-mismatch")
+        for f in _linted("absent-if count(Lr-O) in 2..*")
+    )
     found = _linted("equals Lr-G\ndiffers Lr-G")
     assert any(
         f.startswith("constraint-contradiction") and "equals Lr-G and differs Lr-G" in f
