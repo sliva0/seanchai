@@ -224,6 +224,9 @@ and in its raw mirror alike, each describing its own file's lines. Every
   number is a JSON integer written exactly, up to 2^64 - 1: a JavaScript
   reader must not read one above 2^53 as a `Number`, and the explorer shows a
   rule from its line's text.
+  An octet literal is `{"text"}` or `{"hex"}`, with `"starts": true` where a
+  prefix, omitted otherwise, and an open range has no `high`, in `values`,
+  a condition's `value` and a rule's `values` alike.
   A clause nothing printed stands in, as a simple-typed AVP's, reads
   "Interpreted Constraints IMEI" in `sections`.
 

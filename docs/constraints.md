@@ -98,7 +98,7 @@ TS 29.272's file prints it:
 |---|---|---|
 | `length` | `length 3 octets`, `length 14..15 digits`, `length 1..* characters` | the payload's octets, the digits its encoding carries, or its UTF-8 characters are within the bounds, octets no UTF-8 text holds breaking a character length |
 | `range` | `range 0..255`, `range -1..*` | the integer value is within the bounds |
-| `exclude` | `exclude 0` | the integer value is none of these |
+| `exclude` | `exclude 0`, `exclude 5000..*`, `exclude starts text "urn:service:"` | the value meets none of these items |
 | `encoding` | `encoding plmn-id`, `encoding element TS29.002 17.7.8 "E-UTRAN-CGI"` | the payload is laid out as the codec, or the element registry's entry, says |
 | `present-if` | `present-if Result-Code = DIAMETER_SUCCESS` | the AVP is present when a condition holds |
 | `absent-if` | `absent-if Emergency-Services bit Emergency-Indication` | the AVP is absent when a condition holds |
@@ -109,7 +109,7 @@ TS 29.272's file prints it:
 | `members` | `members at-least-one SCEF-Reference-ID SCEF-Reference-ID-Ext`, `members only IMEI Software-Version`, `members at-most-one Redirect-Address-IPAddress Redirect-Address-URL`, `members exactly-one Auth-Application-Id Acct-Application-Id`, `members only Final-Unit-Action if QoS-Final-Unit-Indication/Final-Unit-Action = TERMINATE` | of the grouped AVP's members, at least one of these is present (one name: it is), none but these, one instance of these at most, or exactly one, every instance counted; after `if`, where one of the conditions holds |
 | `occurs` | `occurs 0..2`, `occurs 1 if Content-Version` | the block's scope, which it needs, holds the AVP so many times, where one of its conditions holds or with none always |
 | `unique` | `unique` | no two of the `; Within:` grouped AVPs beside each other hold the AVP with the same value |
-| `values` | `values 1 if Monitoring-Type = 1` | the integer value is one of these when a condition holds |
+| `values` | `values 1 if Monitoring-Type = 1`, `values text "EAP-AKA", text "EAP-AKA'"` | the value meets one of these items, always, or after `if` where a condition holds |
 | `equals` | `equals request/User-Name` | the AVP holds, octet for octet, the value of each one named, where both are present |
 | `absent` | `absent` | the AVP is not present in the block's scope |
 | `present` | `present` | the AVP is present in the block's scope, which it needs, though the body prints it optional |
@@ -221,6 +221,20 @@ the values clause 6.3.3 keeps apart stand, which two make, so never.
 differs from one APN-Configuration of an APN-Configuration-Profile to the next.
 There is no kind for "should": a rule read from "should" is a rule like any
 other, its quote saying how far to trust it.
+
+An item of `exclude`, `values` or an `in` list is an integer, a name its
+values give, a range, `5000..*` open above, or an octet literal, a list
+holding numbers and names or literals, not both. A literal is compared with
+the payload octet for octet: `text "EAP-AKA'"` stands for the UTF-8 octets of
+its characters as written, unnormalized and with no case folding, so a
+payload that is not UTF-8 simply meets no text literal, and `hex "ffffffff"`
+for its octets (RFC 4005's Framed-IP-Netmask of all ones, `= hex "ffffffff"`).
+`starts` before a literal in a list is met by a payload beginning with its
+octets, the whole of them included: TS 29.214's FLUS-Identifier, `values
+starts text "flus"`. Literals are held to an OctetString or a type derived
+from it (UTF8String, DiameterIdentity, DiameterURI, IPFilterRule,
+QoSFilterRule, Address), numbers, names and ranges to an integer type; any
+other pairing the linter refuses and no checker checks.
 
 Numbers are compared exactly, in Python and in the plugin under every Lua: a
 `range` bound, an `exclude` or `values` number, a condition's number or range

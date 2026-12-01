@@ -172,23 +172,46 @@ class Reference(_Model):
 
 
 class ValueRange(_Model):
-    """A range in a condition's `values`, `low` and `high` included."""
+    """A range in a list of items, `low` and `high` included, `high` null
+    for no bound."""
 
     low: int
-    high: int
+    high: int | None
+
+
+class OctetLiteral(_Model):
+    """An octet string a rule compares a payload with, octet for octet:
+    `text`, the UTF-8 octets of its characters, or `hex`, its octets in
+    lower-case hexadecimal, the other null; `starts`, true where a payload
+    beginning with those octets meets it."""
+
+    text: str | None
+    hex: str | None
+    starts: bool
+
+    @property
+    def octets(self) -> bytes:
+        if self.text is not None:
+            return self.text.encode("utf-8")
+        return bytes.fromhex(self.hex or "")
+
+
+# One item of a list: a number, a name its values give it, a range, or an
+# octet literal.
+Item = int | str | ValueRange | OctetLiteral
 
 
 class Condition(Reference):
     """A predicate's condition on the AVP `root` and `path` name: present
     (`value` and `bit` null, `values` empty), holding `value` (a number, the
-    name its values give it, or the value of the AVP a `Reference` names),
-    holding one of `values` (each a number, a name, or a `ValueRange`), or
-    with `bit` set (a number, or its bit table's name); with `negated`, not
-    so."""
+    name its values give it, an `OctetLiteral`, or the value of the AVP a
+    `Reference` names), holding one of `values` (items: numbers, names and
+    `ValueRange`s, or octet literals), or with `bit` set (a number, or its
+    bit table's name); with `negated`, not so."""
 
-    value: int | str | Reference | None
+    value: int | str | Reference | OctetLiteral | None
     bit: int | str | None
-    values: tuple[int | str | ValueRange, ...]
+    values: tuple[Item, ...]
     negated: bool
 
 
@@ -248,7 +271,7 @@ class Rule(_Model):
     unit: ast.LengthUnit | None
     low: int | None
     high: int | None
-    values: tuple[int, ...]
+    values: tuple[Item, ...]
     codec: ast.Codec | None
     document: str | None
     clause: str | None
@@ -978,20 +1001,28 @@ def _reference(each: ast.Reference) -> Reference:
     )
 
 
+def _item(listed: ast.Item | ast.OctetLiteral) -> Item:
+    """A list's item as the dictionary carries it."""
+    if isinstance(listed, ast.ValueRange):
+        return ValueRange(low=listed.low, high=listed.high)
+    if isinstance(listed, ast.OctetLiteral):
+        return OctetLiteral(text=listed.text, hex=listed.hex, starts=listed.starts)
+    return listed
+
+
 def _condition(each: ast.Condition) -> Condition:
     """`each` as the dictionary carries it."""
     value = each.value
     return Condition(
         root=None if each.root is None else each.root.value,
         path=each.path,
-        value=_reference(value) if isinstance(value, ast.Reference) else value,
+        value=_reference(value)
+        if isinstance(value, ast.Reference)
+        else OctetLiteral(text=value.text, hex=value.hex, starts=value.starts)
+        if isinstance(value, ast.OctetLiteral)
+        else value,
         bit=each.bit,
-        values=tuple(
-            ValueRange(low=listed.low, high=listed.high)
-            if isinstance(listed, ast.ValueRange)
-            else listed
-            for listed in each.values
-        ),
+        values=tuple(map(_item, each.values)),
         negated=each.negated,
     )
 
@@ -1022,7 +1053,7 @@ def _rule(rule: ast.ConstraintRule) -> Rule:
         case ast.RangeRule():
             fields |= {"low": rule.low, "high": rule.high}
         case ast.ExcludeRule():
-            fields["values"] = rule.values
+            fields["values"] = tuple(map(_item, rule.values))
         case ast.EncodingRule():
             fields |= {
                 "codec": rule.codec,
@@ -1051,7 +1082,7 @@ def _rule(rule: ast.ConstraintRule) -> Rule:
                 tuple(map(_condition, conjunction)) for conjunction in rule.conditions
             )
         case ast.ValuesRule():
-            fields["values"] = rule.values
+            fields["values"] = tuple(map(_item, rule.values))
             fields["conditions"] = tuple(
                 tuple(map(_condition, conjunction)) for conjunction in rule.conditions
             )

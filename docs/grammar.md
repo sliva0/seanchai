@@ -719,7 +719,7 @@ rule          = length / range / exclude / encoding / predicate / default
               / "present" / occurs / "text-only"
 length        = "length " bounds SP ("octets" / "digits" / "characters")
 range         = "range " bounds
-exclude       = "exclude " integer *(", " integer)
+exclude       = "exclude " item *(", " item)
 bounds        = bound [".." bound]               ; one bound: exactly it
 bound         = integer / "*"                    ; "*": open
 integer       = ["-"] 1*DIGIT
@@ -738,13 +738,19 @@ predicate     = predicate-kind SP conditions
 predicate-kind = "present-if" / "absent-if" / "requires" / "excludes"
 conditions    = conjunction *(" or " conjunction)
 conjunction   = condition *(" and " condition)
-condition     = ["not "] path [" = " (value-ref / rooted) / " bit " value-ref
-                / " in " listed *(", " listed)]
+condition     = ["not "] path [" = " (value-ref / literal / rooted)
+                / " bit " value-ref / " in " item *(", " item)]
               / ["not "] header-flag
               / ["not "] header-number number-test
-listed        = integer ".." integer / value-ref
+item          = range-item / value-ref / literal-item
+range-item    = integer ".." (integer / "*")
+literal-item  = ["starts "] literal
+literal       = "text " DQUOTE 1*text-char DQUOTE
+              / "hex " DQUOTE 1*(2hex-lower) DQUOTE
+hex-lower     = DIGIT / %x61-66
+text-char     = %x20-21 / %x23-7E / %xA0-2027 / %x202A-10FFFF   ; no "
 number-test   = " = " integer / " in " number-item *(", " number-item)
-number-item   = integer ".." integer / integer
+number-item   = range-item / integer
 path          = [root "/"] avp-name *("/" avp-name)
 rooted        = root "/" avp-name *("/" avp-name)
 root          = "request" / "@message"
@@ -757,7 +763,7 @@ bits          = "bits " ("at-most-one" / "at-least-one") 2*(SP 1*DIGIT)
 members       = "members " ("at-least-one" / "only" / "at-most-one"
                 / "exactly-one") 1*(SP avp-name) [" if " conditions]
 occurs        = "occurs " 1*DIGIT [".." (1*DIGIT / "*")] [" if " conditions]
-values        = "values " integer *(", " integer) " if " conditions
+values        = "values " item *(", " item) [" if " conditions]
 equals        = "equals " path
 ```
 
@@ -858,6 +864,22 @@ them (TS 29.272 clauses 7.3.35 and 5.2.2.2.1):
   either, and `message/X` and `header/R` stay paths through AVPs of those
   names. `request/@header/R`, `@message/request/X` and a path below a
   header field do not parse.
+- A literal is octets a payload is compared with, octet for octet: `text
+  "EAP-AKA"`, the UTF-8 octets of its characters as written, with no
+  normalization (`é` as U+00E9 and as `e` and U+0301 are two literals), no
+  escapes and no `"`, control character, U+2028 or U+2029, nor `;;`, which
+  starts a comment; or `hex "ffffffff"`, whole octets in lower-case
+  hexadecimal, upper case refused. Neither is empty. A literal stands for
+  an OctetString's value or one derived from it; `starts` before one in a
+  list says a payload beginning with its octets meets it: `values starts
+  text "flus"`, `exclude starts text "urn:service:"`. `text` and `hex` begin
+  a literal only before ` "`, and `starts` only before one, so a value named
+  `text`, `hex` or `starts` is read as before.
+- A list, of `exclude`, of `values` or after `in`, holds integers, names
+  its values give and ranges, an open one `5000..*` running to the type's
+  last value, or literals, never both; an item is listed once, ranges are
+  ordered and overlap neither each other nor a number listed. Only an
+  `in` list is wrapped past 80 columns.
 - A quote is one or more sentences of the clause, or an information
   element's description where `; Table:` names its table, as printed once
   whitespace is collapsed: words, one space between two. `; Versions:` is
@@ -882,7 +904,7 @@ them (TS 29.272 clauses 7.3.35 and 5.2.2.2.1):
   comment, so no quote holds it; a comment beside a bare `>` is the quote's
   before it.
 - `length` counts the payload's octets, the digits an encoding carries, or a
-  text's characters. `range` and `exclude` bound an integer value.
+  text's characters. `range` bounds an integer value.
 - `encoding` names the layout, one of a closed set of codecs
   ([consumers.md](consumers.md#interpreted-constraints) gives each one's
   clause). `element` is another document's information element carried
@@ -942,8 +964,10 @@ them (TS 29.272 clauses 7.3.35 and 5.2.2.2.1):
   scope, and its low bound is a number; `occurs 0` is `absent`.
 - `unique` says no two of the grouped AVPs `; Within:` names, in one body,
   hold the AVP with the same value; it needs `; Within:`.
-- `values` restricts the AVP's integer value to those listed when one of
-  the conditions holds, conditions as a predicate's.
+- `values` restricts the AVP's value to its items, always, or after `if`
+  where one of the conditions holds, conditions as a predicate's: `values
+  text "EAP-AKA", text "EAP-AKA'"`, `values 1 if Monitoring-Type = 1`.
+  `exclude` forbids its items: `exclude 0`, `exclude 5000..*`.
 - `equals` says the AVP holds the value, octet for octet, of each one the
   path names wherever both are present: `equals request/User-Name`, an
   answer echoing the request's.

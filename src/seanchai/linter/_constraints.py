@@ -60,6 +60,8 @@ class _Facts:
     data_type: ast.DataType | None = None
     values: set[str] | None = None
     bits: dict[str, int] | None = None
+    # An Enumerated's reserved and void ranges, which no value may take.
+    withheld: tuple[tuple[int, int], ...] = ()
 
 
 def _documents(spec: ast.Specification, name: str, cited: _Cited | None) -> list:
@@ -101,6 +103,11 @@ def _facts(spec: ast.Specification, name: str, cited: _Cited | None) -> _Facts:
                         for value in section.values
                         if isinstance(value, ast.EnumValue)
                     }
+                    facts.withheld = tuple(
+                        (value.first, value.last)
+                        for value in section.values
+                        if isinstance(value, ast.ReservedValues | ast.VoidValues)
+                    )
             elif ast.defines(section) and getattr(section, "name", None) == name:
                 facts.data_type = facts.data_type or ast.DataType.GROUPED
             elif isinstance(section, ast.AvpTable):
@@ -358,17 +365,14 @@ _TEXTUAL = frozenset(
 def _type_problems(rule: ast.ConstraintRule, data_type: ast.DataType) -> Iterable[str]:
     """Why `rule` cannot hold of an AVP of `data_type`."""
     match rule:
-        case ast.RangeRule() | ast.ExcludeRule():
+        case ast.ExcludeRule() | ast.ValuesRule():
+            yield from _items_problems(rule.kind, rule.values, data_type)
+        case ast.RangeRule():
             bounds = checks.integer_bounds(data_type)
             if bounds is None:
                 yield f"a {rule.kind} needs an integer, not {data_type}"
                 return
-            numbers = (
-                (rule.low, rule.high)
-                if isinstance(rule, ast.RangeRule)
-                else rule.values
-            )
-            for number in numbers:
+            for number in (rule.low, rule.high):
                 if number is not None and not bounds[0] <= number <= bounds[1]:
                     yield f"{number} is beyond what {data_type} holds"
         case ast.LengthRule(unit=ast.LengthUnit.OCTETS):
@@ -401,19 +405,33 @@ def _type_problems(rule: ast.ConstraintRule, data_type: ast.DataType) -> Iterabl
                 )
             elif width is not None and any(each >= width for each in rule.bits):
                 yield f"{data_type} has no bit {max(rule.bits)}"
-        case ast.ValuesRule():
-            bounds = checks.integer_bounds(data_type)
-            if bounds is None:
-                yield f"a values rule needs an integer, not {data_type}"
-                return
-            for number in rule.values:
-                if not bounds[0] <= number <= bounds[1]:
-                    yield f"{number} is beyond what {data_type} holds"
         case ast.MembersRule():
             if data_type is not ast.DataType.GROUPED:
                 yield f"a members rule needs a grouped AVP, not {data_type}"
         case _:
             pass
+
+
+def _items_problems(
+    what: str, items: Sequence[ast.Item], data_type: ast.DataType
+) -> Iterable[str]:
+    """Why a list's items cannot be met by an AVP of `data_type`: octet
+    literals on an octet type (`constraints.OCTET_TYPES`), numbers, names
+    and ranges on an integer one, each number within the type."""
+    if items and isinstance(items[0], ast.OctetLiteral):
+        if data_type not in checks.OCTET_TYPES:
+            yield f"{what} lists octets, which no {data_type} holds"
+        return
+    bounds = checks.integer_bounds(data_type)
+    if bounds is None:
+        rule = "a values rule" if what == "values" else f"a {what}"
+        yield f"{rule} needs an integer, not {data_type}"
+        return
+    for each in items:
+        numbers = (each.low, each.high) if isinstance(each, ast.ValueRange) else (each,)
+        for number in numbers:
+            if isinstance(number, int) and not bounds[0] <= number <= bounds[1]:
+                yield f"{number} is beyond what {data_type} holds"
 
 
 def _intersection(
@@ -508,10 +526,60 @@ def _contradictions(rules: Sequence[ast.ConstraintRule]) -> Iterable[str]:
             for rule in rules
             if isinstance(rule, ast.ExcludeRule)
             for value in rule.values
+            if type(value) is int
         }
         # Counted before it is listed: a range may span 2**32 values.
         if high - low < len(excluded) and excluded >= set(range(low, high + 1)):
             yield "exclude leaves no value of the range"
+    # A values rule holding always leaves its own items: none of them may
+    # be one a range or an exclude forbids.
+    for rule in rules:
+        if not isinstance(rule, ast.ValuesRule) or rule.conditions:
+            continue
+        numbers = [each for each in rule.values if type(each) is int]
+        literals = [each for each in rule.values if isinstance(each, ast.OctetLiteral)]
+        if (
+            numbers
+            and len(numbers) == len(rule.values)
+            and not any(
+                (low is None or number >= low) and (high is None or number <= high)
+                for number in numbers
+            )
+        ):
+            yield "the range leaves none of the values"
+        excluded_items = [
+            each
+            for other in rules
+            if isinstance(other, ast.ExcludeRule)
+            for each in other.values
+        ]
+        if (
+            numbers
+            and len(numbers) == len(rule.values)
+            and all(
+                any(
+                    each == number
+                    or (isinstance(each, ast.ValueRange) and each.holds(number))
+                    for each in excluded_items
+                )
+                for number in numbers
+            )
+        ):
+            yield "exclude excludes every value the values rule lists"
+        if literals and all(
+            any(_excludes(each, literal) for each in excluded_items)
+            for literal in literals
+        ):
+            yield "exclude excludes every value the values rule lists"
+
+
+def _excludes(item: ast.Item, literal: ast.OctetLiteral) -> bool:
+    """Whether an exclude's `item` excludes every payload `literal` meets."""
+    if not isinstance(item, ast.OctetLiteral):
+        return False
+    if item.starts:
+        return literal.octets.startswith(item.octets)
+    return not literal.starts and item.octets == literal.octets
 
 
 def _constraints(
@@ -798,6 +866,34 @@ def _constraints(
                     block,
                     f"{block.avp} names no value {rule.value!r}",
                 )
+            if isinstance(rule, ast.ValuesRule):
+                for each in rule.values:
+                    if type(each) is int and any(
+                        first <= each <= last for first, last in own.withheld
+                    ):
+                        found(
+                            "constraint-contradiction",
+                            block,
+                            f"values names {each}, which {block.avp} reserves or voids",
+                        )
+                    elif (
+                        isinstance(each, str)
+                        and own.values is not None
+                        and each not in own.values
+                    ):
+                        found(
+                            "constraint-value-unknown",
+                            block,
+                            f"{block.avp} names no value {each!r}",
+                        )
+            if isinstance(rule, ast.ExcludeRule) and own.values is not None:
+                for each in rule.values:
+                    if isinstance(each, str) and each not in own.values:
+                        found(
+                            "constraint-value-unknown",
+                            block,
+                            f"{block.avp} names no value {each!r}",
+                        )
             if isinstance(rule, ast.BitsRule) and own.bits is not None:
                 numbered = set(own.bits.values())
                 for each in rule.bits:
@@ -811,6 +907,23 @@ def _constraints(
             if condition.avp not in held:
                 continue
             known = fact(condition.avp)
+            literals = [
+                each
+                for each in (condition.value, *condition.values)
+                if isinstance(each, ast.OctetLiteral)
+            ]
+            if literals:
+                if (
+                    known.data_type is not None
+                    and known.data_type not in checks.OCTET_TYPES
+                ):
+                    found(
+                        "constraint-type-mismatch",
+                        block,
+                        f"a condition tests the octets of {condition.avp}, of"
+                        f" type {known.data_type}",
+                    )
+                continue
             if condition.values:
                 # Each listed value, as `=` would test it.
                 if known.data_type is not None and known.data_type not in _INTEGERS:

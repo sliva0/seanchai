@@ -317,7 +317,8 @@ conflicts[]        vendor_id, code, defining, fields, obsolete,
   that checks nothing. A rule has `kind` and the
   fields its kind uses, the others null or empty: a length's `unit`, `low`
   and `high`,
-  a range's `low` and `high`, exclude's `values`, an encoding's `codec` and
+  a range's `low` and `high`, exclude's `values`, its items, an encoding's
+  `codec` and
   an `element`'s `document`, `clause` and `element`, with `element_entry`,
   the element registry's entry for it or null where it has none (`title`,
   `check` in words, `depth`, `unchecked`, what it leaves and why, and
@@ -331,19 +332,24 @@ conflicts[]        vendor_id, code, defining, fields, obsolete,
   `conditions`, alternatives each a list of conditions that must all hold,
   a default's `value`, a bits rule's `relation` and `bits`, a members rule's
   `relation` (`at-least-one`, `only`, `at-most-one`, `exactly-one`), `members`
-  and `conditions`, empty where it always holds, a values rule's `values` and
-  `conditions`, an occurs rule's `low`, `high` (null for no bound) and
+  and `conditions`, empty where it always holds, a values rule's `values`, its
+  items, and `conditions`, empty where it always holds, an occurs rule's
+  `low`, `high` (null for no bound) and
   `conditions`, empty where it always holds, and an equals rule's `reference`;
   `unique`, `absent` and `present` have none. A condition names its AVP by
   `root` and `path`: `path` the names from the constraint's scope down to it,
   through the grouped AVPs it names, `root` null for a sibling or `request` for
   a member of the request the answer answers, printed at the constraint's
-  `request_section`; it has `value` (a number, a name, or a reference,
-  `root` and `path`, to the AVP whose value it tests against), `values`
-  (an `in` list, one of whose values it holds: each a number, a name, or a
-  range `{"low": 5000, "high": 5999}` of the numbers from `low` to `high`,
-  empty for any other test) or `bit`, or none of them for presence, and
-  `negated`, true where it must not hold. A reference is the same `root`
+  `request_section`; it has `value` (a number, a name, an octet literal,
+  or a reference, `root` and `path`, to the AVP whose value it tests
+  against), `values` (an `in` list, one of whose items it holds, empty for
+  any other test) or `bit`, or none of them for presence, and `negated`,
+  true where it must not hold. An item is a number, a name, a range
+  `{"low": 5000, "high": 5999}` of the numbers from `low` to `high`, `high`
+  null for no bound, or an octet literal `{"text": "EAP-AKA", "hex": null,
+  "starts": false}`, `text` the UTF-8 octets of its characters or `hex` its
+  octets in lower-case hexadecimal, the other null, `starts` true where a
+  payload beginning with those octets meets it. A reference is the same `root`
   and `path`. `root` `@message` starts the path at the top level of the
   message holding the AVP, whatever the scope, and `@header` names one
   field of that message's header in `path`: `R`, `P`, `E` or `T`, a flag,
@@ -1409,6 +1415,13 @@ octet by octet (`ikey_less`), never by `<` on strings, which reads the
 locale, nor as a float, which holds no integer above 2^53 exactly; it prints
 one in decimal by long division over its octets. So every Lua from 5.1 reads
 an Unsigned64 or Integer64 exactly, as Python does.
+
+A list's items are `v`, the numbers' keys (a condition's `vs`), `rs`, ranges
+`{low, high}` of keys, `high` nil for no bound, or `x`, octet literals, each
+`{o=octets, s=true where a prefix, t=words}`, octets outside printable ASCII
+and `"` and `\` written as three-digit decimal escapes; a values rule carries
+its items in words as `lt`, and no `c` where it holds always. A condition's
+`= text "..."` is an `x` of one.
 
 A condition on a header field is `{h=field, t=words}` for a flag (`h` one of
 `R`, `P`, `E`, `T`), or with `h` `app` or `code`, the application id or

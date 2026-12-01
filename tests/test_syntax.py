@@ -312,6 +312,16 @@ _SCOPED = [
     ("    present-if @header/E", "not", "keyword.operator.condition"),
     ("    requires @message", "@message", "keyword.other.root"),
     ("    requires @message", "ACME-Flags", "variable.other.avp"),
+    # Octet literals, `starts` before one; a backslash is itself.
+    ("    exclude starts", "starts", "keyword.operator.condition"),
+    ("    exclude starts", 'text "urn:a, b"', "string.quoted.double.literal"),
+    ("    exclude starts", 'hex "00ff"', "string.quoted.double.literal"),
+    ("    excludes ACME-Kind in 1, 5000", "*", "keyword.operator"),
+    (
+        "    excludes ACME-Kind in 1, 5000",
+        'text "x\\y"',
+        "string.quoted.double.literal",
+    ),
     (";; deleted:", "deleted", "keyword.other.note"),
 ]
 
@@ -348,6 +358,9 @@ _SCOPED_DADX = [
     ("    present-if @header/R", "16777999", "constant.numeric"),
     ("    requires @message", "@message", "keyword.other.root"),
     ("    requires @message", "ACME-Trace", "variable.other.avp"),
+    ("    values text", 'text "EAP-AKA"', "string.quoted.double.literal"),
+    ("    values text", "starts", "keyword.operator.condition"),
+    ("    values text", 'text "EAP-AKA\'"', "string.quoted.double.literal"),
 ]
 
 

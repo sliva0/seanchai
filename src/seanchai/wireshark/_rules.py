@@ -89,6 +89,66 @@ def integer_key(value: int) -> str:
     return '"' + "".join(f"\\{octet:03d}" for octet in octets) + '"'
 
 
+def _octets(data: bytes) -> str:
+    """Octets as a Lua string literal every Lua reads alike: printable
+    ASCII as itself, every other octet, `"` and `\\` a three-digit decimal
+    escape."""
+    return (
+        '"'
+        + "".join(
+            chr(octet)
+            if 32 <= octet <= 126 and octet not in (34, 92)
+            else f"\\{octet:03d}"
+            for octet in data
+        )
+        + '"'
+    )
+
+
+def _range_key(listed: dictionary.ValueRange) -> str:
+    """A range as `{low, high}`, keys, `nil` for no high bound."""
+    high = "nil" if listed.high is None else integer_key(listed.high)
+    return f"{{{integer_key(listed.low)},{high}}}"
+
+
+def _ast_item(listed: dictionary.Item) -> ast.Item:
+    """A dictionary's list item as the file writes it, for its words."""
+    if isinstance(listed, dictionary.ValueRange):
+        return ast.ValueRange(low=listed.low, high=listed.high)
+    if isinstance(listed, dictionary.OctetLiteral):
+        return ast.OctetLiteral(text=listed.text, hex=listed.hex, starts=listed.starts)
+    return listed
+
+
+def _items(
+    items: Iterable[dictionary.Item], reading: str | None, avp: str, names: _Names
+) -> str | None:
+    """A list's items as a rule or condition carries them, after a comma:
+    `v`, the numbers' keys, names read in `reading`'s values, and `rs`, the
+    ranges (`_range_key`); or `x`, the octet literals, each `{o=octets,
+    s=true where a prefix, t=words}`. None where a name stands for no
+    number."""
+    items = list(items)
+    literals = [each for each in items if isinstance(each, dictionary.OctetLiteral)]
+    if literals:
+        entries = ",".join(
+            f"{{o={_octets(each.octets)}{',s=true' if each.starts else ''},"
+            f"t={lua_string(formatter.listed(_ast_item(each)))}}}"
+            for each in literals
+        )
+        return f",x={{{entries}}}"
+    numbers = [
+        names.value(reading, avp, each) for each in items if isinstance(each, int | str)
+    ]
+    if None in numbers:
+        return None
+    keys = ",".join(integer_key(number) for number in numbers if number is not None)
+    ranges = ",".join(
+        _range_key(each) for each in items if isinstance(each, dictionary.ValueRange)
+    )
+    return f",v={{{keys}}}" + (f",rs={{{ranges}}}" if ranges else "")
+
+
 def _link_kind(entry: corpus.Entry, link: str) -> str:
     """How a place in `entry`'s source is linked to: `rfc` by its section's
     anchor in rfc-editor.org's HTML rendering, `pdf` by `#page=N`, `printed`
@@ -649,8 +709,14 @@ def _constraint(
                     f"{_key_bound('hi', rule.high)}}}"
                 )
             elif kind == "exclude":
-                values = ",".join(integer_key(value) for value in rule.values)
-                rules.append(f"{{k='exclude',v={{{values}}}}}")
+                listed = _items(
+                    rule.values,
+                    None if subject is None else subject.id,
+                    constraint.avp,
+                    names,
+                )
+                if listed is not None:
+                    rules.append(f"{{k='exclude'{listed}}}")
             elif kind == "encoding":
                 assert rule.codec is not None
                 if rule.codec is not ast.Codec.ELEMENT:
@@ -724,11 +790,22 @@ def _constraint(
                     )
             elif kind != "text-only":
                 conditions = _alternatives(rule, constraint, terms)
-                if conditions is not None:
+                listed = (
+                    _items(
+                        rule.values,
+                        None if subject is None else subject.id,
+                        constraint.avp,
+                        names,
+                    )
+                    if kind == "values"
+                    else ""
+                )
+                if conditions is not None and listed is not None:
+                    said = ", ".join(
+                        formatter.listed(_ast_item(each)) for each in rule.values
+                    )
                     values = (
-                        ",v={"
-                        + ",".join(integer_key(each) for each in rule.values)
-                        + "}"
+                        f"{listed},lt={lua_string(said)}"
                         if kind == "values"
                         else f"{_bound('lo', rule.low)}{_bound('hi', rule.high)}"
                         if kind == "occurs"
@@ -743,12 +820,9 @@ def _constraint(
                         for conjunction in rule.conditions
                         for each in conjunction
                     )
-                    # An occurs rule with no condition holds always: no `c`.
-                    tested = (
-                        f",c={{{','.join(conditions)}}}"
-                        if conditions or kind != "occurs"
-                        else ""
-                    )
+                    # An occurs or values rule with no condition holds
+                    # always: no `c`.
+                    tested = f",c={{{','.join(conditions)}}}" if conditions else ""
                     rules.append(
                         f"{{k={lua_string(kind)}{values}{tested}"
                         f"{',q=true' if reads else ''}}}"
@@ -957,7 +1031,7 @@ def _header_condition(condition: dictionary.Condition) -> str:
             if isinstance(listed, int)
         )
         ranges = ",".join(
-            f"{{{integer_key(listed.low)},{integer_key(listed.high)}}}"
+            _range_key(listed)
             for listed in condition.values
             if isinstance(listed, dictionary.ValueRange)
         )
@@ -997,24 +1071,17 @@ def _condition(
         if other is None:
             return None
         test = f"r={other}"
+    elif isinstance(condition.value, dictionary.OctetLiteral):
+        test = (_items((condition.value,), reading, condition.avp, names) or "")[1:]
     elif condition.values:
-        numbers = [
-            names.value(reading, condition.avp, listed)
-            for listed in condition.values
-            if not isinstance(listed, dictionary.ValueRange)
-        ]
-        ranges = [
-            f"{{{integer_key(listed.low)},{integer_key(listed.high)}}}"
-            for listed in condition.values
-            if isinstance(listed, dictionary.ValueRange)
-        ]
+        found = _items(condition.values, reading, condition.avp, names)
+        # A condition's numbers are `vs`, a values rule's `v`.
         test = (
             None
-            if None in numbers
-            else "vs={"
-            + ",".join(integer_key(number) for number in numbers if number is not None)
-            + "}"
-            + (f",rs={{{','.join(ranges)}}}" if ranges else "")
+            if found is None
+            else found[1:].replace("v={", "vs={", 1)
+            if found.startswith(",v=")
+            else found[1:]
         )
     elif condition.value is not None:
         number = names.value(reading, condition.avp, condition.value)
@@ -1050,14 +1117,11 @@ def _ast_condition(condition: dictionary.Condition) -> ast.Condition:
         path=condition.path,
         value=_ast_reference(value)
         if isinstance(value, dictionary.Reference)
+        else ast.OctetLiteral(text=value.text, hex=value.hex, starts=value.starts)
+        if isinstance(value, dictionary.OctetLiteral)
         else value,
         bit=condition.bit,
-        values=tuple(
-            ast.ValueRange(low=listed.low, high=listed.high)
-            if isinstance(listed, dictionary.ValueRange)
-            else listed
-            for listed in condition.values
-        ),
+        values=tuple(map(_ast_item, condition.values)),
         negated=condition.negated,
     )
 

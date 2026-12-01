@@ -397,22 +397,38 @@ class ConstraintReference(_Model):
 
 
 class ConstraintValueRange(_Model):
-    """A range in a condition's `values`, `low` and `high` included."""
+    """A range in a list of items, `low` and `high` included, `high`
+    omitted for no bound."""
 
     low: int
-    high: int
+    high: int | None = None
+
+
+class ConstraintLiteral(_Model):
+    """An octet string a rule compares a payload with: `text`, the UTF-8
+    octets of its characters, or `hex`, its octets in lower-case
+    hexadecimal; `starts`, true where a payload beginning with those octets
+    meets it, omitted otherwise."""
+
+    text: str | None = None
+    hex: str | None = None
+    starts: bool = False
+
+
+# One item of a list: a number, a name, a range, or an octet literal.
+ConstraintItem = int | str | ConstraintValueRange | ConstraintLiteral
 
 
 class ConstraintCondition(ConstraintReference):
     """A predicate's condition: the AVP `root` and `path` name present,
-    holding `value` (a number, a name, or the value of the AVP a
-    `ConstraintReference` names), holding one of `values` (each a number, a
-    name or a `ConstraintValueRange`), or with `bit` set, a number or a name;
-    with `negated`, not so."""
+    holding `value` (a number, a name, a `ConstraintLiteral`, or the value
+    of the AVP a `ConstraintReference` names), holding one of `values`
+    (numbers, names and `ConstraintValueRange`s, or literals), or with `bit`
+    set, a number or a name; with `negated`, not so."""
 
-    value: int | str | ConstraintReference | None = None
+    value: int | str | ConstraintReference | ConstraintLiteral | None = None
     bit: int | str | None = None
-    values: tuple[int | str | ConstraintValueRange, ...] = ()
+    values: tuple[ConstraintItem, ...] = ()
     negated: bool = False
 
 
@@ -480,7 +496,7 @@ class ConstraintRule(_Model):
     unit: ast.LengthUnit | None = None
     low: int | None = None
     high: int | None = None
-    values: tuple[int, ...] = ()
+    values: tuple[ConstraintItem, ...] = ()
     codec: ast.Codec | None = None
     document: str | None = None
     clause: str | None = None

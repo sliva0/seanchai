@@ -278,6 +278,18 @@
     "constraint-terms": {
       "patterns": [
         {
+          "comment": "An octet literal, `text \"...\"` or `hex \"...\"`, its characters to the next quote with no escapes, `starts` before one in a list.",
+          "match": "(?<=\\s)(?:(starts)\\s)?((?:text|hex) \"[^\"]*\")",
+          "captures": {
+            "1": {
+              "name": "keyword.operator.condition.dad"
+            },
+            "2": {
+              "name": "string.quoted.double.literal.dad"
+            }
+          }
+        },
+        {
           "match": "\"(?:[^\"\\\\]|\\\\[\"\\\\])*\"",
           "name": "string.quoted.double.mark.dad"
         },

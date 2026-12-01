@@ -703,9 +703,19 @@ def reference(reference: ast.Reference) -> str:
 _LIST_BREAK = "\x00"
 
 
-def _listed(value: int | str | ast.ValueRange) -> str:
+def literal(value: ast.OctetLiteral) -> str:
+    """An octet literal as a rule prints it: `text "..."` as written, `hex
+    "..."`, `starts` before it where it is a prefix."""
+    form = f'text "{value.text}"' if value.text is not None else f'hex "{value.hex}"'
+    return f"starts {form}" if value.starts else form
+
+
+def listed(value: int | str | ast.ValueRange | ast.OctetLiteral) -> str:
+    """One item of a list as a rule prints it."""
     if isinstance(value, ast.ValueRange):
-        return f"{value.low}..{value.high}"
+        return value.text()
+    if isinstance(value, ast.OctetLiteral):
+        return literal(value)
     return _value_ref(value)
 
 
@@ -714,8 +724,10 @@ def condition(each: ast.Condition, separator: str = ", ") -> str:
     `Foo in 1, 2`, its list's values joined by `separator`."""
     if isinstance(each.value, ast.Reference):
         test = f"{reference(each)} = {reference(each.value)}"
+    elif isinstance(each.value, ast.OctetLiteral):
+        test = f"{reference(each)} = {literal(each.value)}"
     elif each.values:
-        test = f"{reference(each)} in {separator.join(map(_listed, each.values))}"
+        test = f"{reference(each)} in {separator.join(map(listed, each.values))}"
     elif each.value is not None:
         test = f"{reference(each)} = {_value_ref(each.value)}"
     elif each.bit is not None:
@@ -737,14 +749,15 @@ def conditions(
 
 def constraint_rule(rule: ast.ConstraintRule, separator: str = ", ") -> str:
     """A rule as an interpreted-constraints body prints it, without its
-    indentation, an `in` list's values joined by `separator`."""
+    indentation, a list's items joined by `separator`."""
     match rule:
         case ast.LengthRule():
             return f"length {_bounds(rule.low, rule.high)} {rule.unit}"
         case ast.RangeRule():
             return f"range {_bounds(rule.low, rule.high)}"
         case ast.ExcludeRule():
-            return f"exclude {', '.join(str(value) for value in rule.values)}"
+            # Unwrapped, as before lists of these held more than integers.
+            return f"exclude {', '.join(map(listed, rule.values))}"
         case ast.EncodingRule():
             parts = [f"encoding {rule.codec}"]
             parts.extend(part for part in (rule.document, rule.clause) if part)
@@ -776,8 +789,10 @@ def constraint_rule(rule: ast.ConstraintRule, separator: str = ", ") -> str:
         case ast.PresentRule():
             return "present"
         case ast.ValuesRule():
-            values = ", ".join(str(value) for value in rule.values)
-            return f"values {values} if {conditions(rule.conditions, separator)}"
+            text = f"values {', '.join(map(listed, rule.values))}"
+            if rule.conditions:
+                text += f" if {conditions(rule.conditions, separator)}"
+            return text
         case ast.EqualsRule():
             return f"equals {reference(rule.reference)}"
         case ast.TextOnly():
@@ -795,8 +810,9 @@ _RULE_WIDTH = 80
 def rule_lines(rule: ast.ConstraintRule) -> list[str]:
     """A rule as an interpreted-constraints body prints it, indented: one
     line, or where an `in` list carries it past 80 columns, as many as its
-    values fill, each but the last ending in a comma and each after the
-    first indented past the rule (`_CONTINUED`)."""
+    items fill, each but the last ending in a comma and each after the
+    first indented past the rule (`_CONTINUED`); a literal, never broken,
+    longer than a line stays whole on its line."""
     pieces = (_RULE_INDENT + constraint_rule(rule, _LIST_BREAK)).split(_LIST_BREAK)
     lines: list[str] = []
     current = pieces[0]

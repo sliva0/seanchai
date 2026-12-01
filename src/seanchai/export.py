@@ -702,19 +702,33 @@ def _reference(each: ast.Reference) -> ConstraintReference:
     )
 
 
+def _item(
+    listed: ast.Item | ast.OctetLiteral,
+) -> int | str | ConstraintValueRange | export_schema.ConstraintLiteral:
+    """A list's item as the export carries it."""
+    if isinstance(listed, ast.ValueRange):
+        return ConstraintValueRange(low=listed.low, high=listed.high)
+    if isinstance(listed, ast.OctetLiteral):
+        return export_schema.ConstraintLiteral(
+            text=listed.text, hex=listed.hex, starts=listed.starts
+        )
+    return listed
+
+
 def _condition(each: ast.Condition) -> ConstraintCondition:
     value = each.value
     return ConstraintCondition(
         root=None if each.root is None else each.root.value,
         path=each.path,
-        value=_reference(value) if isinstance(value, ast.Reference) else value,
+        value=_reference(value)
+        if isinstance(value, ast.Reference)
+        else export_schema.ConstraintLiteral(
+            text=value.text, hex=value.hex, starts=value.starts
+        )
+        if isinstance(value, ast.OctetLiteral)
+        else value,
         bit=each.bit,
-        values=tuple(
-            ConstraintValueRange(low=listed.low, high=listed.high)
-            if isinstance(listed, ast.ValueRange)
-            else listed
-            for listed in each.values
-        ),
+        values=tuple(map(_item, each.values)),
         negated=each.negated,
     )
 
@@ -749,7 +763,7 @@ def _constraint_readings(
             case ast.RangeRule():
                 fields |= {"low": node.low, "high": node.high}
             case ast.ExcludeRule():
-                fields["values"] = node.values
+                fields["values"] = tuple(map(_item, node.values))
             case ast.EncodingRule():
                 fields |= {
                     "codec": node.codec,
@@ -782,7 +796,7 @@ def _constraint_readings(
                     tuple(map(_condition, each)) for each in node.conditions
                 )
             case ast.ValuesRule():
-                fields["values"] = node.values
+                fields["values"] = tuple(map(_item, node.values))
                 fields["conditions"] = tuple(
                     tuple(map(_condition, each)) for each in node.conditions
                 )

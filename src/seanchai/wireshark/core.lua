@@ -1002,6 +1002,48 @@ local function integer_value(kind, s)
   return nil
 end
 
+-- The types an octet literal is held to: OctetString and those derived from
+-- it (RFC 6733 sections 4.2 and 4.3).
+local OCTET_TYPES = {
+  OctetString = true, UTF8String = true, DiameterIdentity = true,
+  DiameterURI = true, IPFilterRule = true, QoSFilterRule = true, Address = true,
+}
+
+-- Whether data of `kind` meets one of a list's items (`rule.x`, `rule.v` or
+-- `rule.vs`, `rule.rs`): octet literals, each `o` the octets and `s` true for
+-- a prefix, compared octet for octet on an octet type; or integers' keys and
+-- ranges of keys, `rs[i][2]` nil for no high bound, on an integer type. true
+-- and the literal or key met, false and the key read, or nil where it cannot
+-- tell: a value not read, a type the items are not held to.
+local function items_hold(kind, data, rule)
+  if rule.x then
+    if not OCTET_TYPES[kind] then
+      return nil
+    end
+    for _, item in ipairs(rule.x) do
+      if data == item.o or (item.s and data:sub(1, #item.o) == item.o) then
+        return true, item
+      end
+    end
+    return false
+  end
+  local value = integer_value(kind, data)
+  if value == nil then
+    return nil
+  end
+  for _, each in ipairs(rule.v or rule.vs or {}) do
+    if value == each then
+      return true, value
+    end
+  end
+  for _, range in ipairs(rule.rs or {}) do
+    if ikey_within(value, range[1], range[2]) then
+      return true, value
+    end
+  end
+  return false, value
+end
+
 -- A count's or a length's decimal digits: plain numbers, all below 2^31.
 local function number(value)
   return string.format("%.0f", value)
@@ -1319,24 +1361,33 @@ local function condition_holds(ctx, held, condition)
     end
     return false
   end
-  if condition.v == nil and condition.b == nil and condition.vs == nil then
+  if condition.v == nil and condition.b == nil and condition.vs == nil
+    and condition.x == nil then
     return true
   end
   local reading = ctx.rules.avps[condition.l or condition.avp]
+  if condition.x then
+    -- Octet literals: any data meeting one meets the condition.
+    for _, data in ipairs(list) do
+      local met = reading and items_hold(reading.type, data, condition)
+      if met then
+        return true
+      elseif met == nil then
+        unknown = true
+      end
+    end
+    if unknown then
+      return nil
+    end
+    return false
+  end
   for _, data in ipairs(list) do
     local value = reading and integer_value(reading.type, data)
     if value == nil then
       unknown = true
     elseif condition.vs ~= nil then
-      for _, each in ipairs(condition.vs) do
-        if value == each then
-          return true
-        end
-      end
-      for _, range in ipairs(condition.rs or {}) do
-        if ikey_within(value, range[1], range[2]) then
-          return true
-        end
+      if items_hold(reading.type, data, condition) then
+        return true
       end
     elseif condition.v ~= nil then
       if value == condition.v then
@@ -1423,12 +1474,16 @@ local function predicate_problem(ctx, rule, held, subject, name, identity)
     end
     return nil
   end
-  if not rule.c then
+  if not rule.c and rule.k ~= "values" then
     return nil
   end
-  local holds = alternatives_hold(ctx, held, rule.c)
+  -- A values rule with no conditions holds always.
+  local holds = true
+  if rule.c then
+    holds = alternatives_hold(ctx, held, rule.c)
+  end
   local any, unknown = holds == true, holds == nil
-  local said = conditions_text(rule.c)
+  local said = rule.c and conditions_text(rule.c) or ""
   if rule.k == "present-if" and any and not subject then
     return string.format("missing %s, required with %s", name, said)
   elseif rule.k == "absent-if" and any and subject then
@@ -1438,18 +1493,18 @@ local function predicate_problem(ctx, rule, held, subject, name, identity)
   elseif rule.k == "excludes" and subject and any then
     return "not allowed with " .. said
   elseif rule.k == "values" and subject and any then
+    -- Its items, `lt` in words: an integer one of them, or octets meeting
+    -- one of its literals.
     local reading = ctx.rules.avps[identity]
-    local value = reading
-      and integer_value(reading.type, data_text(ctx.pdu, subject))
-    if value then
-      local allowed, listed = false, {}
-      for _, each in ipairs(rule.v) do
-        allowed = allowed or value == each
-        listed[#listed + 1] = ikey_decimal(each)
-      end
-      if not allowed then
-        return string.format("%s, but only %s with %s", ikey_decimal(value),
-          table.concat(listed, ", "), said)
+    if reading then
+      local met, value = items_hold(reading.type, data_text(ctx.pdu, subject), rule)
+      if met == false then
+        local text = rule.x and ("not " .. rule.lt)
+          or string.format("%s, but only %s", ikey_decimal(value), rule.lt)
+        if rule.c then
+          text = text .. " with " .. said
+        end
+        return text
       end
     end
   end
@@ -1537,11 +1592,12 @@ local function check_constraints(ctx, avp, reading, path, scoped)
             and not ikey_within(value, rule.lo, rule.hi) then
             problem = string.format("%s, not %s", ikey_decimal(value),
               bounds(rule.lo, rule.hi, ikey_decimal))
-          elseif value and rule.k == "exclude" then
-            for _, excluded in ipairs(rule.v) do
-              if value == excluded then
-                problem = string.format("%s is excluded", ikey_decimal(value))
-              end
+          elseif rule.k == "exclude" then
+            local met, item = items_hold(reading.type, data, rule)
+            if met and rule.x then
+              problem = item.t .. " is excluded"
+            elseif met then
+              problem = string.format("%s is excluded", ikey_decimal(item))
             end
           end
         elseif rule.k == "encoding" then
@@ -1568,7 +1624,8 @@ local function check_constraints(ctx, avp, reading, path, scoped)
           if holds then
             problem, detail = members_problem(ctx, avp, reading, rule, path)
           end
-        elseif (rule.c or rule.k == "equals") and list == lists[1] then
+        elseif (rule.c or rule.k == "equals" or rule.k == "values")
+          and list == lists[1] then
           -- A block with no scope: its paths start at the AVP itself.
           local identity = avp.vendor .. ":" .. avp.code
           problem = predicate_problem(ctx, rule, { [identity] = { avp } }, avp,

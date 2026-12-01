@@ -1510,6 +1510,117 @@ class Codec(enum.StrEnum):
     ELEMENT = "element"
 
 
+class ValueRange(Node):
+    """`5000..5999`, `5000..*` in a list: the integers from `low` to `high`,
+    both included, `high` None for no bound."""
+
+    low: int
+    high: int | None
+
+    @pydantic.model_validator(mode="after")
+    def _ordered(self) -> ValueRange:
+        if self.high is not None and self.high < self.low:
+            raise ValueError(f"range {self.low}..{self.high} is reversed")
+        return self
+
+    def holds(self, value: int) -> bool:
+        """Whether `value` is in the range."""
+        return self.low <= value and (self.high is None or value <= self.high)
+
+    def text(self) -> str:
+        return f"{self.low}..{'*' if self.high is None else self.high}"
+
+
+# The characters a `text` literal holds: no C0 control, none of U+007F to
+# U+009F, no `"`, which ends it, and no U+2028 or U+2029, which a line breaks
+# at; so none a line or the literal could end at.
+_TEXT_CHARACTER = re.compile('[^\x00-\x1f\x7f-\x9f"\u2028\u2029]+')
+_HEX_OCTETS = re.compile("(?:[0-9a-f]{2})+")
+
+
+class OctetLiteral(Node):
+    """An octet string a rule compares a payload with: `text "EAP-AKA"`, the
+    UTF-8 octets of its characters as written, unnormalized, or `hex
+    "ffffffff"`, its octets in lower-case hexadecimal; exactly one of `text`
+    and `hex`, at least one octet. With `starts`, in a list only, a payload
+    beginning with those octets meets it (`starts text "flus"`)."""
+
+    text: str | None = None
+    hex: str | None = None
+    starts: bool = False
+
+    @pydantic.model_validator(mode="after")
+    def _one_form(self) -> OctetLiteral:
+        if (self.text is None) == (self.hex is None):
+            raise ValueError("a literal is a text or a hex literal")
+        if self.text is not None:
+            if not _TEXT_CHARACTER.fullmatch(self.text):
+                raise ValueError(
+                    f"text {self.text!r}: a text literal holds a character, and no"
+                    ' control character, `"`, U+2028 or U+2029; write such octets'
+                    " in hex"
+                )
+            if ";;" in self.text:
+                raise ValueError(
+                    f"text {self.text!r}: `;;` starts a comment; write it in hex"
+                )
+        if self.hex is not None and not _HEX_OCTETS.fullmatch(self.hex):
+            raise ValueError(
+                f"hex {self.hex!r}: a hex literal is whole octets of lower-case"
+                " hexadecimal digits, at least one"
+            )
+        return self
+
+    @property
+    def octets(self) -> bytes:
+        """The octets the literal stands for."""
+        if self.text is not None:
+            return self.text.encode("utf-8")
+        assert self.hex is not None
+        return bytes.fromhex(self.hex)
+
+    def meets(self, payload: bytes) -> bool:
+        """Whether `payload` is the literal's octets, or with `starts` begins
+        with them."""
+        if self.starts:
+            return payload.startswith(self.octets)
+        return payload == self.octets
+
+
+# One item of a list (`exclude`, `values`, `in`): a number, a name its values
+# give, a range of numbers, or an octet literal; a list holds integers, names
+# and ranges, or literals, not both.
+Item = Annotated[
+    int | ValueRange | OctetLiteral | EnumValueName, Field(union_mode="smart")
+]
+
+
+# `items_problem`'s word for an item listed twice, which each list words its
+# own way.
+_TWICE = "twice"
+
+
+def items_problem(items: Sequence[Any]) -> str | None:
+    """Why a list's items are no list: one named twice, literals beside
+    numbers or names, ranges overlapping each other or a number listed."""
+    if len(set(items)) != len(items):
+        return _TWICE
+    literal = [isinstance(each, OctetLiteral) for each in items]
+    if any(literal) and not all(literal):
+        return "a list holds octet literals or numbers and names, not both"
+    ranges = [each for each in items if isinstance(each, ValueRange)]
+    for index, each in enumerate(ranges):
+        for other in ranges[index + 1 :]:
+            if (other.high is None or each.low <= other.high) and (
+                each.high is None or other.low <= each.high
+            ):
+                return f"ranges {each.text()} and {other.text()} overlap"
+        for number in items:
+            if type(number) is int and each.holds(number):
+                return f"{number} is in range {each.text()}"
+    return None
+
+
 def _bounds_ordered(low: int | None, high: int | None, what: str) -> None:
     if low is None and high is None:
         raise ValueError(f"a {what} states at least one bound")
@@ -1547,16 +1658,21 @@ class RangeRule(Node):
 
 
 class ExcludeRule(Node):
-    """`exclude 0`: integer values the clause forbids ("it shall not have a
-    value of zero", TS 29.272 clause 7.3.35)."""
+    """`exclude 0`, `exclude 5000..*`, `exclude starts text "urn:service:"`:
+    the values the clause forbids ("it shall not have a value of zero", TS
+    29.272 clause 7.3.35), `values` its items (`Item`): integers, names and
+    ranges of an integer value, or octet literals of an octet one."""
 
     kind: Literal["exclude"] = "exclude"
-    values: Annotated[tuple[int, ...], Field(min_length=1)]
+    values: Annotated[tuple[Item, ...], Field(min_length=1)]
 
     @pydantic.model_validator(mode="after")
     def _distinct(self) -> ExcludeRule:
-        if len(set(self.values)) != len(self.values):
+        problem = items_problem(self.values)
+        if problem == _TWICE:
             raise ValueError(f"exclude {list(self.values)} names a value twice")
+        if problem is not None:
+            raise ValueError(f"exclude: {problem}")
         return self
 
 
@@ -1733,20 +1849,6 @@ class Reference(Node):
         return self.path[-1]
 
 
-class ValueRange(Node):
-    """`5000..5999` in an `in` condition's list: the integers from `low` to
-    `high`, both included."""
-
-    low: int
-    high: int
-
-    @pydantic.model_validator(mode="after")
-    def _ordered(self) -> ValueRange:
-        if self.high < self.low:
-            raise ValueError(f"range {self.low}..{self.high} is reversed")
-        return self
-
-
 class Condition(Reference):
     """What a predicate tests of an AVP the block's command or grouped AVP
     holds, or with `root` of one the request holds: that it is present
@@ -1757,9 +1859,9 @@ class Condition(Reference):
     bit "Trace Data Withdrawal"`); `negated`, that it does not (`not Foo`,
     `not Foo in 1, 2`)."""
 
-    value: ValueRef | Reference | None = None
+    value: ValueRef | Reference | OctetLiteral | None = None
     bit: ValueRef | None = None
-    values: tuple[ValueRef | ValueRange, ...] = ()
+    values: tuple[Item, ...] = ()
     negated: bool = False
 
     @pydantic.model_validator(mode="after")
@@ -1769,21 +1871,20 @@ class Condition(Reference):
             raise ValueError(
                 f"{self.avp}: a condition tests a value, one of several or a bit"
             )
-        if len(set(self.values)) != len(self.values):
+        problem = items_problem(self.values)
+        if problem == _TWICE:
             raise ValueError(f"{self.avp}: a condition lists a value once")
-        ranges = [each for each in self.values if isinstance(each, ValueRange)]
-        for index, each in enumerate(ranges):
-            for other in ranges[index + 1 :]:
-                if each.low <= other.high and other.low <= each.high:
-                    raise ValueError(
-                        f"{self.avp}: ranges {each.low}..{each.high} and"
-                        f" {other.low}..{other.high} overlap"
-                    )
-            for number in self.values:
-                if isinstance(number, int) and each.low <= number <= each.high:
-                    raise ValueError(
-                        f"{self.avp}: {number} is in range {each.low}..{each.high}"
-                    )
+        if problem is not None:
+            raise ValueError(f"{self.avp}: {problem}")
+        if isinstance(self.value, OctetLiteral) and self.value.starts:
+            raise ValueError(
+                f"{self.avp}: starts stands in a list, `in starts text ...`"
+            )
+        if self.root is Root.HEADER and (
+            isinstance(self.value, OctetLiteral)
+            or any(isinstance(each, OctetLiteral) for each in self.values)
+        ):
+            raise ValueError(f"{self.avp}: a header field holds no octets")
         if isinstance(self.bit, int) and self.bit < 0:
             raise ValueError(f"{self.avp}: bit {self.bit} is negative")
         if isinstance(self.value, Reference) and self.value.root is None:
@@ -2005,21 +2106,25 @@ class UniqueRule(Node):
 
 
 class ValuesRule(Node):
-    """`values 1 if Monitoring-Type = UE_REACHABILITY`: when a condition
-    holds, the AVP's integer value is one of `values` ("when the
+    """`values 1 if Monitoring-Type = UE_REACHABILITY`, `values text
+    "EAP-AKA", text "EAP-AKA'"`: the AVP's value is one of `values`, its
+    items (`Item`), always, or with `conditions` where one holds ("when the
     Monitoring-Type AVP takes the value UE_REACHABILITY (1), the
     Reachability-Information AVP shall take the value REACHABLE_FOR_DATA
     (1)", TS 29.272 clause 7.3.196). The conditions are a predicate's, on the
     AVP's siblings, `or` joining alternatives of conditions `and` joins."""
 
     kind: Literal["values"] = "values"
-    values: Annotated[tuple[int, ...], Field(min_length=1)]
-    conditions: Annotated[tuple[Conjunction, ...], Field(min_length=1)]
+    values: Annotated[tuple[Item, ...], Field(min_length=1)]
+    conditions: tuple[Conjunction, ...] = ()
 
     @pydantic.model_validator(mode="after")
     def _distinct(self) -> ValuesRule:
-        if len(set(self.values)) != len(self.values):
+        problem = items_problem(self.values)
+        if problem == _TWICE:
             raise ValueError(f"values {list(self.values)} names a value twice")
+        if problem is not None:
+            raise ValueError(f"values: {problem}")
         return self
 
 

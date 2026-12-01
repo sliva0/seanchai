@@ -227,6 +227,9 @@ DIAMETER_ERROR_ACME_UNKNOWN ;; corrected: (Private-ACME-HSS.py#code)
 > It is sent in an error answer, beside the message's ACME-Flags.
     present-if @header/E and not @header/Command-Code in 257, 280
     requires @message/ACME-Flags
+> Its kind is one of two texts, never a URN, and above 5000 or 1.
+    exclude starts text "urn:a, b", hex "00ff"
+    excludes ACME-Kind in 1, 5000..* and ACME-Id = text "x\y"
 
 ; Type: Interpreted Constraints
 ; AVP: ACME-Flags

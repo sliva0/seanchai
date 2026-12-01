@@ -256,8 +256,6 @@ def test_a_legacy_line_keeps_its_tree(line, tree):
         ("equals @header/Application-ID", "", "not yet supported"),
         ("requires X = 18446744073709551616", "", "beyond every integer type"),
         ("range -9223372036854775809..0", "", "beyond every integer type"),
-        ("requires X in 5000..*", "", "not yet supported"),
-        ('requires X = text "a"', "", "not yet supported"),
         ("requires count(X) = 1", "", "not yet supported"),
         ("requires X[Y]", "", "not yet supported"),
         ("members only A if request/B", "", "read no request"),

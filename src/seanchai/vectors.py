@@ -307,12 +307,17 @@ def _holds(
             (rule.low is None or count >= rule.low)
             and (rule.high is None or count <= rule.high)
         )
-    if rule.kind in ("range", "exclude"):
+    if rule.kind == "exclude":
+        # Names are read where the AVP is known (`_items_hold`); here, the
+        # numbers, ranges and literals.
+        return not constraints.items_hold(_ast_items(rule.values), data_type, payload)
+    if _always(rule):
+        held = constraints.items_hold(_ast_items(rule.values), data_type, payload)
+        return held is not False
+    if rule.kind == "range":
         value = constraints.integer_value(data_type, payload)
         if value is None:
             return True
-        if rule.kind == "exclude":
-            return value not in rule.values
         return (rule.low is None or value >= rule.low) and (
             rule.high is None or value <= rule.high
         )
@@ -341,11 +346,20 @@ def _set_bits(rules: Sequence[dictionary.Rule]) -> int:
     )
 
 
+def _always(rule: dictionary.Rule) -> bool:
+    """Whether `rule` is a values rule with no conditions, which holds of
+    the payload alone, as a value rule does."""
+    return rule.kind == "values" and not rule.conditions
+
+
 def _value_rules(rules: Sequence[dictionary.Rule]) -> list[dictionary.Rule]:
     return [
         rule
         for rule in rules
-        if rule.kind in ("length", "range", "exclude", "encoding", "bits")
+        if (
+            rule.kind in ("length", "range", "exclude", "encoding", "bits")
+            or _always(rule)
+        )
         and not (
             rule.kind == "encoding"
             and rule.codec is ast.Codec.ELEMENT
@@ -394,9 +408,13 @@ class _Values:
                     self.codes.setdefault(row.name, row.value)
                     self.vendor_codes.setdefault(table.vendor_id, []).append(row.value)
 
-    def number(self, avp: dictionary.Avp, value: int | str) -> int | None:
+    def number(self, avp: dictionary.Avp, value: object) -> int | None:
+        """The number `value`, a number or a name `avp`'s values or the result
+        codes give, stands for; None for one none gives, or another item."""
         if isinstance(value, int):
             return value
+        if not isinstance(value, str):
+            return None
         for each in avp.values:
             if each.kind == "value" and each.name == value:
                 return each.value
@@ -537,6 +555,10 @@ def _payload(
             if required < 1 << 8 * size:
                 candidates.insert(0, required.to_bytes(size, "big"))
         candidates[:0] = laid_out
+    # A values rule's items first, where it lists any the type holds.
+    for rule in rules:
+        if _always(rule):
+            candidates[:0] = _item_payloads(rule.values, avp, values)
     for payload in candidates:
         if all(_holds(rule, payload, data_type, codec) for rule in rules):
             return payload
@@ -652,11 +674,106 @@ def _listed_holds(
 ) -> bool:
     """Whether `value` is one of an `in` condition's values or ranges."""
     return any(
-        listed.low <= value <= listed.high
+        listed.low <= value and (listed.high is None or value <= listed.high)
         if isinstance(listed, dictionary.ValueRange)
+        else False
+        if isinstance(listed, dictionary.OctetLiteral)
         else value == values.number(avp, listed)
         for listed in condition.values
     )
+
+
+def _ast_items(items: Sequence[dictionary.Item]) -> tuple[ast.Item, ...]:
+    """A dictionary's list items as the AST's, which the checkers read."""
+    return tuple(
+        ast.ValueRange(low=each.low, high=each.high)
+        if isinstance(each, dictionary.ValueRange)
+        else ast.OctetLiteral(text=each.text, hex=each.hex, starts=each.starts)
+        if isinstance(each, dictionary.OctetLiteral)
+        else each
+        for each in items
+    )
+
+
+def _items_hold(
+    items: Sequence[dictionary.Item],
+    avp: dictionary.Avp,
+    payload: bytes,
+    values: _Values | None = None,
+) -> bool | None:
+    """Whether `payload` of `avp` meets one of a list's items, as the
+    checkers read it (`constraints.items_hold`), names read in `avp`'s
+    values; None where that cannot be told."""
+    names = {
+        each: number
+        for each in items
+        if isinstance(each, str)
+        and values is not None
+        and (number := values.number(avp, each)) is not None
+    }
+    return constraints.items_hold(_ast_items(items), avp.data_type, payload, names)
+
+
+def _item_payloads(
+    items: Sequence[dictionary.Item], avp: dictionary.Avp, values: _Values
+) -> list[bytes]:
+    """A payload of `avp` meeting each item it can, in order: a number, a
+    name's number, a range's low bound, a literal's octets."""
+    found = []
+    for each in items:
+        if isinstance(each, dictionary.OctetLiteral):
+            if avp.data_type in constraints.OCTET_TYPES:
+                found.append(each.octets)
+            continue
+        if avp.data_type not in _FIXED:
+            continue
+        number = (
+            each.low
+            if isinstance(each, dictionary.ValueRange)
+            else values.number(avp, each)
+        )
+        bounds = constraints.integer_bounds(avp.data_type)
+        if (
+            number is not None
+            and bounds is not None
+            and bounds[0] <= number <= bounds[1]
+        ):
+            found.append(_integer(avp.data_type, number))
+    return found
+
+
+def _other_octets(
+    literal: dictionary.OctetLiteral, avp: dictionary.Avp
+) -> Iterator[bytes]:
+    """Payloads near a literal's octets meeting no literal like it: its last
+    octet replaced, by the next of `a` to `z` for a text one, by the next
+    octet for a hex one, kept valid UTF-8 for a UTF8String."""
+    octets = literal.octets
+    if literal.text is not None:
+        last = octets[-1:]
+        letters = b"abcdefghijklmnopqrstuvwxyz"
+        start = letters.find(last) + 1 if last in letters else 0
+        for step in range(26):
+            yield octets[:-1] + letters[(start + step) % 26 : (start + step) % 26 + 1]
+        return
+    for step in range(1, 256):
+        candidate = octets[:-1] + bytes([(octets[-1] + step) % 256])
+        if avp.data_type is ast.DataType.UTF8_STRING:
+            try:
+                candidate.decode("utf-8")
+            except UnicodeDecodeError:
+                continue
+        yield candidate
+
+
+def _item_text(each: dictionary.Item) -> str:
+    """A list's item as a vector's rule says it."""
+    if isinstance(each, dictionary.ValueRange):
+        return f"{each.low}..{'*' if each.high is None else each.high}"
+    if isinstance(each, dictionary.OctetLiteral):
+        form = f'text "{each.text}"' if each.text is not None else f'hex "{each.hex}"'
+        return f"starts {form}" if each.starts else form
+    return str(each)
 
 
 def _positive(condition: dictionary.Condition) -> dictionary.Condition:
@@ -703,7 +820,7 @@ def _header_holds(
     number = application if field == "Application-ID" else code
     if condition.values:
         return any(
-            listed.low <= number <= listed.high
+            listed.low <= number and (listed.high is None or number <= listed.high)
             if isinstance(listed, dictionary.ValueRange)
             else number == listed
             for listed in condition.values
@@ -1138,6 +1255,9 @@ class _Builder:
             for each in held:
                 for reading in each.readings:
                     for rule in reading.rules:
+                        if _always(rule):
+                            # A value rule (`_value_rules`).
+                            continue
                         if rule.kind in ("absent", "present"):
                             yield name, each, rule
                             continue
@@ -1160,6 +1280,7 @@ class _Builder:
                                 (avp := resolves(c)) is not None
                                 and (
                                     c.value is None
+                                    or isinstance(c.value, dictionary.OctetLiteral)
                                     or (
                                         resolves(c.value) is not None
                                         if isinstance(c.value, dictionary.Reference)
@@ -1172,12 +1293,24 @@ class _Builder:
                                     or self.values.bit(avp, c.bit) is not None
                                 )
                                 and all(
-                                    isinstance(listed, dictionary.ValueRange)
+                                    isinstance(
+                                        listed,
+                                        dictionary.ValueRange | dictionary.OctetLiteral,
+                                    )
                                     or self.values.number(avp, listed) is not None
                                     for listed in c.values
                                 )
                             )
                             for c in _terms(rule)
+                        ) and (
+                            rule.kind != "values"
+                            or name not in siblings
+                            or all(
+                                not isinstance(listed, str)
+                                or self.values.number(siblings[name], listed)
+                                is not None
+                                for listed in rule.values
+                            )
                         ):
                             yield name, each, rule
 
@@ -1219,6 +1352,15 @@ class _Builder:
             return any(n.payload in others for n in found)
         if condition.value is None and condition.bit is None and not condition.values:
             return True
+        literals = condition.values or (
+            (condition.value,)
+            if isinstance(condition.value, dictionary.OctetLiteral)
+            else ()
+        )
+        if literals and isinstance(literals[0], dictionary.OctetLiteral):
+            return any(
+                _items_hold(literals, held.avp, held.payload or b"") for held in found
+            )
         for held in found:
             value = constraints.integer_value(held.avp.data_type, held.payload or b"")
             if value is None:
@@ -1353,7 +1495,10 @@ class _Builder:
             return subject and not self.equal(nodes, name, rule.reference, request)
         if rule.kind in ("absent", "present"):
             return subject == (rule.kind == "absent")
-        holds = self.alternatives(nodes, rule.conditions, request)
+        # A values rule with no conditions holds always.
+        holds = (rule.kind == "values" and not rule.conditions) or self.alternatives(
+            nodes, rule.conditions, request
+        )
         return (
             (rule.kind == "present-if" and holds and not subject)
             or (rule.kind == "absent-if" and holds and subject)
@@ -1384,8 +1529,8 @@ class _Builder:
         """Whether the AVP `name` of `nodes` holds one of a values rule's
         values, or a value the plugin cannot read."""
         held = next(n for n in nodes if n.avp.name == name)
-        value = constraints.integer_value(held.avp.data_type, held.payload or b"")
-        return value is None or value in rule.values
+        met = _items_hold(rule.values, held.avp, held.payload or b"", self.values)
+        return met is not False
 
     def satisfy(
         self,
@@ -1419,8 +1564,9 @@ class _Builder:
                         held.payload = other[0].payload
                 elif kind == "values":
                     for held in [n for n in nodes if n.avp.name == name]:
-                        if held.avp.data_type not in _FIXED:
-                            raise _Unbuildable(f"{name} holds no integer to set")
+                        payloads = _item_payloads(rule.values, held.avp, self.values)
+                        if not payloads:
+                            raise _Unbuildable(f"{name} takes none of its values")
                         # The first value its own value rules keep: TS 29.328's
                         # PUR, its Data-Reference one an External Identifier's
                         # key admits (table 7.1.1) and Sh-Update allows (7.6.1).
@@ -1432,23 +1578,17 @@ class _Builder:
                             )
                         )
                         codec = _codec_of(own)
-                        chosen = next(
+                        held.payload = next(
                             (
-                                value
-                                for value in rule.values
+                                payload
+                                for payload in payloads
                                 if all(
-                                    _holds(
-                                        each,
-                                        _integer(held.avp.data_type, value),
-                                        held.avp.data_type,
-                                        codec,
-                                    )
+                                    _holds(each, payload, held.avp.data_type, codec)
                                     for each in own
                                 )
                             ),
-                            rule.values[0],
+                            payloads[0],
                         )
-                        held.payload = _integer(held.avp.data_type, chosen)
                 elif kind == "occurs":
                     self.recount(scope, nodes, name, each, rule)
                 elif kind in ("present-if", "present"):
@@ -2952,7 +3092,11 @@ class _Negatives:
                     for reading in each.readings:
                         for rule in reading.rules:
                             key = (each.section, member, rule.kind)
-                            if rule.kind not in ("unique", "values") or key in done:
+                            if (
+                                rule.kind not in ("unique", "values")
+                                or _always(rule)
+                                or key in done
+                            ):
                                 continue
                             trial = message.copy()
                             target, _, run = list(self.each_grouped(trial))[index]
@@ -3144,7 +3288,10 @@ class _Negatives:
         if not all(self.make_hold(children, c, inner) for c in rule.conditions[0]):
             return False
         subject = self.sibling(children, member, inner)
-        if subject is None or subject.avp.data_type not in _FIXED:
+        literal = isinstance(rule.values[0], dictionary.OctetLiteral)
+        if subject is None or subject.avp.data_type not in (
+            constraints.OCTET_TYPES if literal else _FIXED
+        ):
             return False
         if any(n.avp.name == member and n is not subject for n in children):
             # One instance to break, so that the checker reports one: another
@@ -3175,10 +3322,18 @@ class _Negatives:
         optional = {m.name for m in inner.members if m.min_occurs == 0} - named
         held = list(children)
         payload_held = subject.payload
-        for value in candidates or [0, 1, 2]:
-            if value in rule.values:
+        first = rule.values[0]
+        payloads = (
+            list(_other_octets(first, subject.avp))
+            if isinstance(first, dictionary.OctetLiteral)
+            else [
+                _integer(subject.avp.data_type, value)
+                for value in candidates or [0, 1, 2]
+            ]
+        )
+        for payload in payloads:
+            if _items_hold(rule.values, subject.avp, payload, self.builder.values):
                 continue
-            payload = _integer(subject.avp.data_type, value)
             if not self.keeps_rules(subject, inner, payload):
                 continue
             children[:] = held
@@ -3269,11 +3424,19 @@ class _Negatives:
                 elif 0 <= value < 1 << 8 * _FIXED[data_type]:
                     candidates.append(value.to_bytes(_FIXED[data_type], "big"))
         elif rule.kind == "exclude":
-            candidates += [
-                _integer(data_type, value)
-                for value in rule.values
-                if data_type in _FIXED
-            ]
+            # The first excluded item's octets, or number.
+            candidates += _item_payloads(rule.values, node.avp, self.builder.values)
+        elif _always(rule):
+            first = rule.values[0]
+            if isinstance(first, dictionary.OctetLiteral):
+                candidates += list(_other_octets(first, node.avp))
+            elif data_type in _FIXED:
+                bounds = constraints.integer_bounds(data_type) or (0, 2**32 - 1)
+                candidates += [
+                    _integer(data_type, number)
+                    for number in (0, 1, 2, 3, bounds[1])
+                    if bounds[0] <= number <= bounds[1]
+                ]
         elif rule.kind == "encoding" and (entry := _element_of(rule)) is not None:
             candidates += elements.breaking(entry, good, data_type)
         elif (
@@ -4242,9 +4405,12 @@ class _Negatives:
         values or, for a Result-Code, a document numbers, which no warning
         of an unnamed value goes with. None where neither keeps its rules."""
         subject = self.sibling(valid.nodes, name)
-        if subject is None or subject.avp.data_type not in _FIXED:
+        if subject is None:
             return None
-        allowed = _integer(subject.avp.data_type, rule.values[0])
+        payloads = _item_payloads(rule.values, subject.avp, self.builder.values)
+        if not payloads:
+            return None
+        allowed = payloads[0]
         if not self.keeps_rules(subject, self.scope, allowed):
             return None
         subject.payload = allowed
@@ -4271,11 +4437,16 @@ class _Negatives:
         ]
         if target.avp.name == "Result-Code":
             named += sorted(self.builder.values.vendor_codes.get(0, ()))
-        for value in named or [0, 1, 2]:
-            payload = _integer(target.avp.data_type, value)
-            if value not in rule.values and self.keeps_rules(
-                target, self.scope, payload
-            ):
+        first = rule.values[0]
+        others = (
+            list(_other_octets(first, target.avp))
+            if isinstance(first, dictionary.OctetLiteral)
+            else [_integer(target.avp.data_type, value) for value in named or [0, 1, 2]]
+        )
+        for payload in others:
+            if not _items_hold(
+                rule.values, target.avp, payload, self.builder.values
+            ) and self.keeps_rules(target, self.scope, payload):
                 target.payload = payload
                 return negative
         return None
@@ -4369,6 +4540,25 @@ class _Negatives:
             node.payload = held[0]
             return True
         if condition.value is None and condition.bit is None and not condition.values:
+            return True
+        literal = (
+            condition.value
+            if isinstance(condition.value, dictionary.OctetLiteral)
+            else condition.values[self._turn % len(condition.values)]
+            if condition.values
+            and isinstance(condition.values[0], dictionary.OctetLiteral)
+            else None
+        )
+        if isinstance(literal, dictionary.OctetLiteral):
+            # The literal's octets, which a prefix's meet too.
+            if condition.values:
+                self._turn += 1
+            if (
+                node.avp.data_type not in constraints.OCTET_TYPES
+                or not self.keeps_rules(node, scope or self.scope, literal.octets)
+            ):
+                return False
+            node.payload = literal.octets
             return True
         if condition.values:
             # One of the list's values, a later one each time a list is met,
@@ -4485,6 +4675,26 @@ class _Negatives:
         if not held_by:
             return True
         node = held_by[0]
+        literals = condition.values or (
+            (condition.value,)
+            if isinstance(condition.value, dictionary.OctetLiteral)
+            else ()
+        )
+        if literals and isinstance(literals[0], dictionary.OctetLiteral):
+            # Octets near the first literal's meeting none of them.
+            if len(held_by) > 1:
+                if member.min_occurs > 1:
+                    return False
+                nodes[:] = [
+                    n for n in nodes if n.avp.name != condition.avp or n is node
+                ]
+            for payload in _other_octets(literals[0], node.avp):
+                if not _items_hold(literals, node.avp, payload) and self.keeps_rules(
+                    node, scope, payload
+                ):
+                    node.payload = payload
+                    return True
+            return False
         if node.avp.data_type not in _FIXED:
             return False
         if len(held_by) > 1:
@@ -4598,7 +4808,7 @@ def _rule_text(rule: dictionary.Rule) -> str:
     if rule.kind == "range":
         return f"range {_span(rule.low, rule.high)}"
     if rule.kind == "exclude":
-        return "exclude " + ", ".join(map(str, rule.values))
+        return "exclude " + ", ".join(map(_item_text, rule.values))
     if rule.kind == "encoding" and rule.codec is ast.Codec.ELEMENT:
         named = [rule.document, rule.clause, rule.element and f'"{rule.element}"']
         return "encoding element " + " ".join(each for each in named if each)
@@ -4627,28 +4837,19 @@ def _rule_text(rule: dictionary.Rule) -> str:
             + (
                 f" = {_path(c.value)}"
                 if isinstance(c.value, dictionary.Reference)
-                else f" = {c.value}"
+                else f" = {_item_text(c.value)}"
                 if c.value is not None
                 else ""
             )
             + (f" bit {c.bit}" if c.bit is not None else "")
-            + (
-                " in "
-                + ", ".join(
-                    f"{v.low}..{v.high}"
-                    if isinstance(v, dictionary.ValueRange)
-                    else str(v)
-                    for v in c.values
-                )
-                if c.values
-                else ""
-            )
+            + (" in " + ", ".join(map(_item_text, c.values)) if c.values else "")
             for c in conjunction
         )
         for conjunction in rule.conditions
     )
     if rule.kind == "values":
-        return f"values {', '.join(map(str, rule.values))} if {conditions}"
+        listed = ", ".join(map(_item_text, rule.values))
+        return f"values {listed} if {conditions}" if conditions else f"values {listed}"
     return f"{rule.kind} {conditions}"
 
 

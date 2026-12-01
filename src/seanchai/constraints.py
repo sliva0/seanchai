@@ -29,6 +29,7 @@ from .dad import ast, formatter
 
 __all__ = [
     "CODEC_TYPES",
+    "OCTET_TYPES",
     "Avp",
     "Check",
     "Message",
@@ -46,6 +47,8 @@ __all__ = [
     "holds",
     "integer_bounds",
     "integer_value",
+    "items_hold",
+    "items_text",
     "ordered",
     "time_value",
 ]
@@ -637,6 +640,62 @@ def _number(value: int | str, names: Mapping[str, int]) -> int | None:
     return value if isinstance(value, int) else names.get(value)
 
 
+# The types an octet literal is held to: OctetString and those derived from
+# it (RFC 6733 sections 4.2 and 4.3).
+OCTET_TYPES = frozenset(
+    {
+        ast.DataType.OCTET_STRING,
+        ast.DataType.UTF8_STRING,
+        ast.DataType.DIAMETER_IDENTITY,
+        ast.DataType.DIAMETER_URI,
+        ast.DataType.IP_FILTER_RULE,
+        ast.DataType.QOS_FILTER_RULE,
+        ast.DataType.ADDRESS,
+    }
+)
+
+
+def items_hold(
+    items: Sequence[ast.Item],
+    data_type: ast.DataType | None,
+    payload: bytes,
+    names: Mapping[str, int] | None = None,
+) -> bool | None:
+    """Whether a payload of `data_type` meets one of a list's items: octet
+    literals on an octet type (`OCTET_TYPES`), compared octet for octet;
+    integers, names (`names`, its values' numbers) and ranges on an integer
+    type. None where it cannot tell: a value not read, a name no number
+    stands for, or a type the items are not held to."""
+    if not items:
+        return False
+    if isinstance(items[0], ast.OctetLiteral):
+        if data_type not in OCTET_TYPES:
+            return None
+        return any(
+            isinstance(each, ast.OctetLiteral) and each.meets(payload) for each in items
+        )
+    value = None if data_type is None else integer_value(data_type, payload)
+    if value is None:
+        return None
+    unknown = False
+    for each in items:
+        if isinstance(each, ast.ValueRange):
+            if each.holds(value):
+                return True
+        elif isinstance(each, int | str):
+            wanted = _number(each, names or {})
+            if wanted is None:
+                unknown = True
+            elif wanted == value:
+                return True
+    return None if unknown else False
+
+
+def items_text(items: Sequence[ast.Item]) -> str:
+    """A list's items as a rule writes them."""
+    return ", ".join(formatter.listed(each) for each in items)
+
+
 def _header_holds(condition: ast.Condition, message: Message) -> bool:
     """Whether a condition on a header field holds: a flag set, or a number
     meeting its test."""
@@ -646,7 +705,7 @@ def _header_holds(condition: ast.Condition, message: Message) -> bool:
     number = message.application if field == "Application-ID" else message.code
     if condition.values:
         return any(
-            listed.low <= number <= listed.high
+            listed.holds(number)
             if isinstance(listed, ast.ValueRange)
             else number == listed
             for listed in condition.values
@@ -680,25 +739,20 @@ def _condition_holds(
         value = (
             None if avp.data_type is None else integer_value(avp.data_type, avp.payload)
         )
-        if condition.values:
+        listed = condition.values or (
+            (condition.value,) if isinstance(condition.value, ast.OctetLiteral) else ()
+        )
+        if listed:
             # As `Foo = A or Foo = B` would hold: any listed value met is
             # enough, and one not read leaves the rest unknown.
-            for listed in condition.values:
-                if isinstance(listed, ast.ValueRange):
-                    if value is None:
-                        unknown = True
-                    elif listed.low <= value <= listed.high:
-                        return True
-                    continue
-                wanted = _number(listed, avp.values)
-                if value is None or wanted is None:
-                    unknown = True
-                elif value == wanted:
-                    return True
+            met = items_hold(listed, avp.data_type, avp.payload, avp.values)
+            if met:
+                return True
+            unknown = unknown or met is None
             continue
         wanted = (
             _number(condition.value, avp.values)
-            if condition.value is not None
+            if isinstance(condition.value, int | str)
             else None
             if condition.bit is None
             else _number(condition.bit, avp.bits)
@@ -819,6 +873,8 @@ def _holds_of(
                 text = formatter.reference(rule.reference)
                 return Check(False, f"not the value of {text}")
             return Check(None) if unknown else Check(True)
+        case ast.ValuesRule() if not rule.conditions:
+            met = True
         case ast.PredicateRule() | ast.ValuesRule():
             met = _any_holds(rule.conditions, scope, request, message)
         case _:
@@ -838,19 +894,30 @@ def _holds_of(
         ):
             return Check(False, f"not allowed without {said}")
         case ast.ValuesRule() if met and subject is not None:
-            value = (
-                None
-                if subject.data_type is None
-                else integer_value(subject.data_type, subject.payload)
+            allowed = items_hold(
+                rule.values, subject.data_type, subject.payload, subject.values
             )
-            if value is None:
+            if allowed is None:
                 return Check(None)
-            if value not in rule.values:
-                listed = ", ".join(map(str, rule.values))
-                return Check(False, f"{value}, but only {listed} with {said}")
+            if not allowed:
+                return Check(False, _values_reason(rule, subject, said))
     if met is None:
         return Check(None)
     return Check(True)
+
+
+def _values_reason(rule: ast.ValuesRule, subject: Avp, said: str) -> str:
+    """Why a values rule's AVP breaks it, as the plugin says it: its integer
+    and the listed ones, or the octet literals it is none of."""
+    listed = items_text(rule.values)
+    if isinstance(rule.values[0], ast.OctetLiteral):
+        reason = f"not {listed}"
+    else:
+        assert subject.data_type is not None
+        reason = (
+            f"{integer_value(subject.data_type, subject.payload)}, but only {listed}"
+        )
+    return f"{reason} with {said}" if rule.conditions else reason
 
 
 def _within(count: int, low: int | None, high: int | None) -> bool:
@@ -899,14 +966,28 @@ def check(
             if found is None:
                 return Check(None)
             count = found
-        case ast.RangeRule() | ast.ExcludeRule():
+        case ast.ExcludeRule():
+            for each in rule.values:
+                if items_hold((each,), data_type, payload):
+                    if isinstance(each, ast.OctetLiteral):
+                        return Check(False, f"{formatter.listed(each)} is excluded")
+                    return Check(
+                        False, f"{integer_value(data_type, payload)} is excluded"
+                    )
+            if items_hold(rule.values, data_type, payload) is None:
+                return Check(None)
+            return Check(True)
+        case ast.ValuesRule() if not rule.conditions:
+            allowed = items_hold(rule.values, data_type, payload)
+            if allowed is None:
+                return Check(None)
+            if allowed:
+                return Check(True)
+            return Check(False, _values_reason(rule, Avp("", data_type, payload), ""))
+        case ast.RangeRule():
             value = integer_value(data_type, payload)
             if value is None:
                 return Check(None)
-            if isinstance(rule, ast.ExcludeRule):
-                if value in rule.values:
-                    return Check(False, f"{value} is excluded")
-                return Check(True)
             if _within(value, rule.low, rule.high):
                 return Check(True)
             return Check(False, f"{value}, not {_bounds(rule.low, rule.high)}")

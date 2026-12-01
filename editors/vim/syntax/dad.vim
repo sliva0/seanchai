@@ -107,18 +107,22 @@ syn match dadQuoteMark #^># contained
 syn match dadQuote #\%(^> \)\@3<=.\{-}\ze\s*\%(;;.*\)\=$# contained
 " The names in a constraint's rule, of a member, a sibling or a value (see
 " `dadConstraintRule`).
-syn match dadConstraintRule "^    \%(length\|range\|exclude\|encoding\|present-if\|absent-if\|requires\|excludes\|default\|bits\|members\|unique\|values\|equals\|absent\|present\|occurs\|text-only\|partial\)\>.*$" contains=dadConstraintName,dadConstraintRoot,dadConstraintField,dadConstraintPath,dadConstraintKw,dadConstraintWord,dadConstraintOp,dadListComma,dadCodec,dadUnit,dadSpecRef,dadSection,dadElementClause,dadIpFilterWord,dadConstraintNumber,dadQuotedCell,dadComment
+syn match dadConstraintRule "^    \%(length\|range\|exclude\|encoding\|present-if\|absent-if\|requires\|excludes\|default\|bits\|members\|unique\|values\|equals\|absent\|present\|occurs\|text-only\|partial\)\>.*$" contains=dadConstraintName,dadConstraintRoot,dadConstraintField,dadConstraintLiteral,dadConstraintPath,dadConstraintKw,dadConstraintWord,dadConstraintOp,dadListComma,dadCodec,dadUnit,dadSpecRef,dadSection,dadElementClause,dadIpFilterWord,dadConstraintNumber,dadQuotedCell,dadComment
 syn match dadConstraintKw "^    \zs\%(length\|range\|exclude\|encoding\|present-if\|absent-if\|requires\|excludes\|default\|bits\|members\|unique\|values\|equals\|absent\|present\|occurs\|text-only\|partial\)\>" contained
 " A rule line the formatter wraps goes on in lines indented eight spaces,
 " after a comma of an `in` list: no AVP rule (a bracket), no enum value
 " (`NAME = n`) and no comment.
-syn match dadConstraintContinued #^        \%([0-9*]*\s*[[{<;]\)\@!\%(\%("\%([^"\\]\|\\["\\]\)*"\|[A-Za-z0-9][A-Za-z0-9_-]*\)\s*=\s\)\@!\S.*$# contains=dadConstraintName,dadConstraintRoot,dadConstraintField,dadConstraintPath,dadConstraintWord,dadConstraintOp,dadListComma,dadConstraintNumber,dadQuotedCell,dadComment
+syn match dadConstraintContinued #^        \%([0-9*]*\s*[[{<;]\)\@!\%(\%("\%([^"\\]\|\\["\\]\)*"\|[A-Za-z0-9][A-Za-z0-9_-]*\)\s*=\s\)\@!\S.*$# contains=dadConstraintName,dadConstraintRoot,dadConstraintField,dadConstraintLiteral,dadConstraintPath,dadConstraintWord,dadConstraintOp,dadListComma,dadConstraintNumber,dadQuotedCell,dadComment
 " A path's root, the request an answer answers or the checked message's header
 " or top level, a header field after `@header/`, and the `/` between its
 " names.
 syn match dadConstraintRoot "\s\@1<=\%(request\|@header\|@message\)\ze/" contained
 syn match dadConstraintField "\%(@header/\)\@8<=\%(Application-ID\|Command-Code\|R\|P\|E\|T\)\ze\%(\s\|,\|$\)" contained
 syn match dadConstraintPath "/" contained
+" An octet literal, `text "..."` or `hex "..."`, its characters to the next
+" quote with no escapes, and `starts` before one in a list.
+syn match dadConstraintLiteral #\s\@1<=\%(starts \)\=\%(text\|hex\) "[^"]*"# contained contains=dadConstraintStarts
+syn match dadConstraintStarts #\%(^\|\s\)\@1<=starts\ze \%(text\|hex\) "# contained
 syn match dadConstraintWord "\s\zs\%(or\|and\|not\|if\|bit\|in\|at-most-one\|at-least-one\|exactly-one\|set\|clear\|only\)\ze\s" contained
 syn match dadConstraintOp "\.\.\|\%(\s\|\.\.\)\@2<=\*\|\s\@1<==\ze\s" contained
 " A codec after `encoding`, a length's unit after its bounds.
@@ -252,6 +256,8 @@ hi def link dadConstraintNumber Number
 hi def link dadConstraintName Identifier
 hi def link dadConstraintRoot Keyword
 hi def link dadConstraintField Constant
+hi def link dadConstraintLiteral String
+hi def link dadConstraintStarts Operator
 hi def link dadConstraintPath Delimiter
 hi def link dadElementClause  Constant
 hi def link dadConstraintOp   Operator

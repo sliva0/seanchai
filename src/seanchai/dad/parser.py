@@ -1099,7 +1099,6 @@ _NAME_OR_NUMBER = rf"-?[0-9]+(?![A-Za-z0-9_-])|[A-Za-z0-9][A-Za-z0-9_-]*|{_QUOTE
 _LENGTH_RE = re.compile(rf"^length {_BOUNDS} (?P<unit>[a-z]+)$")
 _RANGE_RE = re.compile(rf"^range {_BOUNDS}$")
 _OCCURS_RE = re.compile(rf"^occurs {_BOUNDS}(?: if (?P<conditions>.+))?$")
-_EXCLUDE_RE = re.compile(r"^exclude (?P<values>-?[0-9]+(?:, -?[0-9]+)*)$")
 _ENCODING_RE = re.compile(
     r"^encoding (?P<codec>[a-z0-9-]+)"
     r"(?: (?P<document>[^\s\"]+)(?: (?P<clause>[^\s\"]+))?)?"
@@ -1122,9 +1121,6 @@ _MEMBERS_RE = re.compile(
     r"^members (?P<relation>[a-z-]+)"
     r" (?P<members>[A-Za-z0-9][A-Za-z0-9_-]*(?: (?!if )[A-Za-z0-9][A-Za-z0-9_-]*)*)"
     r"(?: if (?P<conditions>.+))?$"
-)
-_VALUES_RE = re.compile(
-    r"^values (?P<values>-?[0-9]+(?:, -?[0-9]+)*) if (?P<conditions>.+)$"
 )
 
 
@@ -1323,14 +1319,31 @@ class _Reader:
         """Refuses what a later version of the format reads here."""
         for start, what in (
             ("count(", "count(…)"),
-            ('text "', "a text literal"),
-            ('hex "', "a hex literal"),
-            ('starts text "', "starts"),
-            ('starts hex "', "starts"),
             ("[", "an instance selector"),
         ):
             if self.ahead(start):
                 raise self.fail(f"{what} is not yet supported")
+
+    def literal(self) -> ast.OctetLiteral | None:
+        """`text "..."` or `hex "..."`, its characters up to the next `"`,
+        no escapes, with `starts` before it where a payload's first octets
+        meet it; None where no literal begins here."""
+        starts = False
+        if self.ahead('starts text "') or self.ahead('starts hex "'):
+            self.at += len("starts ")
+            starts = True
+        for form in ("text", "hex"):
+            if self.take(f'{form} "'):
+                end = self.text.find('"', self.at)
+                if end < 0:
+                    raise self.fail(f"a {form} literal ends with '\"'")
+                content = self.text[self.at : end]
+                self.at = end + 1
+                with _validated(self.lineno):
+                    if form == "text":
+                        return ast.OctetLiteral(text=content, starts=starts)
+                    return ast.OctetLiteral(hex=content, starts=starts)
+        return None
 
     def path(self) -> ast.Reference:
         """A path, from the block's scope or a root: `request/A/B`,
@@ -1364,28 +1377,34 @@ class _Reader:
         self.later()
         return ast.Reference(root=root, path=tuple(names))
 
-    def items(self) -> tuple[int | str | ast.ValueRange, ...]:
-        """An `in` list: numbers, names and ranges `5000..5999`, `, ` between
-        two."""
-        found: list[int | str | ast.ValueRange] = []
+    def items(self) -> tuple[int | str | ast.ValueRange | ast.OctetLiteral, ...]:
+        """A list: numbers, names, ranges `5000..5999` and `5000..*`, or
+        octet literals, `starts` before one where a payload's first octets
+        meet it; `, ` between two."""
+        found: list[int | str | ast.ValueRange | ast.OctetLiteral] = []
         while True:
             self.later()
             start = self.at
-            word = None if self.ahead('"') else _WORD_RE.match(self.text, self.at)
-            if word is not None and self.text.startswith("..", word.end()):
+            literal = self.literal()
+            word = (
+                None
+                if literal is not None or self.ahead('"')
+                else _WORD_RE.match(self.text, self.at)
+            )
+            if literal is not None:
+                found.append(literal)
+            elif word is not None and self.text.startswith("..", word.end()):
                 self.at = word.end() + 2
-                if self.ahead("*"):
-                    raise self.fail("an open range is not yet supported")
-                high = self.word()
-                if not _INTEGER_RE.fullmatch(word[0]) or not _INTEGER_RE.fullmatch(
-                    high
+                high = None if self.take("*") else self.word()
+                if not _INTEGER_RE.fullmatch(word[0]) or not (
+                    high is None or _INTEGER_RE.fullmatch(high)
                 ):
                     raise self.fail(f"range {word[0]}..{high}: its ends are integers")
                 with _validated(self.lineno):
                     found.append(
                         ast.ValueRange(
                             low=_integer(word[0], self.lineno),
-                            high=_integer(high, self.lineno),
+                            high=None if high is None else _integer(high, self.lineno),
                         )
                     )
             else:
@@ -1401,11 +1420,13 @@ class _Reader:
         if self.ahead("not ") and _OPERAND_START_RE.match(self.text, self.at + 4):
             negated = self.take("not ")
         reference = self.path()
-        value: int | str | ast.Reference | None = None
+        value: int | str | ast.Reference | ast.OctetLiteral | None = None
         bit = None
-        values: tuple[int | str | ast.ValueRange, ...] = ()
+        values: tuple[int | str | ast.ValueRange | ast.OctetLiteral, ...] = ()
         if self.take(" = "):
             self.later()
+            if self.ahead('starts text "') or self.ahead('starts hex "'):
+                raise self.fail("starts stands in a list: `in starts text ...`")
             if self.ahead(_MESSAGE_ROOT) or (
                 self.ahead(_REQUEST_ROOT)
                 and _WORD_RE.match(self.text, self.at + len(_REQUEST_ROOT))
@@ -1414,7 +1435,7 @@ class _Reader:
             elif self.ahead("@"):
                 raise self.fail("a value is read from request/ or @message/")
             else:
-                value = self.value_ref()
+                value = self.literal() or self.value_ref()
         elif self.take(" bit "):
             bit = self.value_ref()
         elif self.take(" in "):
@@ -1509,10 +1530,12 @@ def _rule_of(text: str, lineno: int) -> ast.ConstraintRule:
         if match := _RANGE_RE.match(text):
             low, high = _bounds(match)
             return ast.RangeRule(low=low, high=high)
-        if match := _EXCLUDE_RE.match(text):
-            return ast.ExcludeRule(
-                values=tuple(int(value) for value in match["values"].split(", "))
-            )
+        if text.startswith("exclude "):
+            reader = _Reader(text.removeprefix("exclude "), lineno)
+            listed = reader.items()
+            if not reader.done():
+                raise reader.fail(f"malformed rule {text!r}")
+            return ast.ExcludeRule(values=listed)
         if text.startswith("encoding ip-filter "):
             if match := _IP_FILTER_RE.match(text):
                 return _ip_filter_rule(match, lineno)
@@ -1598,11 +1621,15 @@ def _rule_of(text: str, lineno: int) -> ast.ConstraintRule:
             if not reader.done():
                 raise reader.fail(f"malformed rule {text!r}")
             return ast.EqualsRule(reference=target)
-        if match := _VALUES_RE.match(text):
-            return ast.ValuesRule(
-                values=tuple(int(value) for value in match["values"].split(", ")),
-                conditions=_conditions(match["conditions"], lineno),
-            )
+        if text.startswith("values "):
+            reader = _Reader(text.removeprefix("values "), lineno)
+            listed = reader.items()
+            conditions: tuple[tuple[ast.Condition, ...], ...] = ()
+            if reader.take(" if "):
+                conditions = _conditions(reader.text[reader.at :], lineno)
+            elif not reader.done():
+                raise reader.fail(f"malformed rule {text!r}")
+            return ast.ValuesRule(values=listed, conditions=conditions)
         if (match := _PREDICATE_RE.match(text)) and match["kind"] in ast.PredicateKind:
             return ast.PredicateRule(
                 kind=ast.PredicateKind(match["kind"]),
