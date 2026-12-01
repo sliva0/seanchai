@@ -788,6 +788,26 @@ def _constraint(
                     rules.append(
                         f"{{k='equals',r={term},t={said}{',q=true' if reads else ''}}}"
                     )
+            elif kind == "flag":
+                conditions = _alternatives(rule, constraint, terms)
+                if conditions is not None:
+                    reads = any(
+                        each.root == ast.Root.REQUEST
+                        or (
+                            isinstance(each.value, dictionary.Reference)
+                            and each.value.root == ast.Root.REQUEST
+                        )
+                        for conjunction in rule.conditions
+                        for each in conjunction
+                    )
+                    tested = f",c={{{','.join(conditions)}}}" if conditions else ""
+                    setting = (
+                        "true" if rule.relation is ast.BitsRelation.SET else "false"
+                    )
+                    rules.append(
+                        f"{{k='flag',set={setting}{',deep=true' if rule.deep else ''}"
+                        f"{tested}{',q=true' if reads else ''}}}"
+                    )
             elif kind != "text-only":
                 conditions = _alternatives(rule, constraint, terms)
                 listed = (

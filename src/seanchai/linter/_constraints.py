@@ -62,6 +62,8 @@ class _Facts:
     bits: dict[str, int] | None = None
     # An Enumerated's reserved and void ranges, which no value may take.
     withheld: tuple[tuple[int, int], ...] = ()
+    # Its AVP table's flag rules, None where no table read states them.
+    flag_rules: ast.AvpFlagRules | None = None
 
 
 def _documents(spec: ast.Specification, name: str, cited: _Cited | None) -> list:
@@ -114,6 +116,8 @@ def _facts(spec: ast.Specification, name: str, cited: _Cited | None) -> _Facts:
                 for row in section.rows:
                     if row.name == name and row.data_type is not None:
                         facts.data_type = facts.data_type or row.data_type
+                    if row.name == name and facts.flag_rules is None:
+                        facts.flag_rules = row.flag_rules
             elif isinstance(section, ast.ValueTable) and section.avp == name:
                 if section.kind is ast.ValueKind.BITS and facts.bits is None:
                     facts.bits = {row.name: row.value for row in section.rows}
@@ -573,6 +577,50 @@ def _contradictions(rules: Sequence[ast.ConstraintRule]) -> Iterable[str]:
             yield "exclude excludes every value the values rule lists"
 
 
+def _flagged(
+    spec: ast.Specification,
+    name: str,
+    deep: bool,
+    cited: _Cited | None,
+    fact: Callable[[str], _Facts],
+) -> Iterable[tuple[str, ast.AvpFlagRules]]:
+    """The AVP table's flag rules of `name` and, `deep`, of every member of
+    its grouped body down through the grouped AVPs the documents read
+    define, each name once; a name no table read places is left out."""
+    seen: set[str] = set()
+    queue = [name]
+    while queue:
+        current = queue.pop(0)
+        if current in seen or current == "AVP":
+            continue
+        seen.add(current)
+        rules = fact(current).flag_rules
+        if rules is not None:
+            yield current, rules
+        if deep and len(seen) < 64:
+            grouped = _grouped(_documents(spec, current, cited), current)
+            if grouped is not None:
+                queue.extend(rule.name for rule in grouped.avps)
+
+
+def _flag_against(
+    rule: ast.FlagRule, name: str, rules: ast.AvpFlagRules
+) -> tuple[str | None, str | None]:
+    """A flag rule against `name`'s AVP table: the contradiction where the
+    table says the other, the duplicate where it says the same."""
+    mandatory = ast.AvpFlag.MANDATORY
+    said = "set" if rule.set else "clear"
+    if rule.set and mandatory in rules.must_not:
+        return f"flag M set, but the AVP table says M must not for {name}", None
+    if not rule.set and mandatory in rules.must:
+        return f"flag M clear, but the AVP table says M must for {name}", None
+    if (rule.set and mandatory in rules.must) or (
+        not rule.set and mandatory in rules.must_not
+    ):
+        return None, f"flag M {said}: the AVP table says so of {name} already"
+    return None, None
+
+
 def _excludes(item: ast.Item, literal: ast.OctetLiteral) -> bool:
     """Whether an exclude's `item` excludes every payload `literal` meets."""
     if not isinstance(item, ast.OctetLiteral):
@@ -909,6 +957,27 @@ def _constraints(
                             "constraint-value-unknown",
                             block,
                             f"{block.avp} names no value {each!r}",
+                        )
+            if isinstance(rule, ast.FlagRule):
+                if rule.deep and data_type not in (None, ast.DataType.GROUPED):
+                    found(
+                        "constraint-type-mismatch",
+                        block,
+                        f"flag {rule.flag} deep needs a grouped AVP, not {data_type}",
+                    )
+                for name, rules in _flagged(doc, block.avp, rule.deep, cited, fact):
+                    problem, duplicate = _flag_against(rule, name, rules)
+                    if problem is not None:
+                        found("constraint-contradiction", block, problem)
+                    if duplicate is not None:
+                        findings.append(
+                            Finding(
+                                Severity.NOTE,
+                                "constraint-duplicate",
+                                f"{_scope(block)}: {duplicate}",
+                                block.source.section,
+                                paths=(index.path(block),),
+                            )
                         )
             if isinstance(rule, ast.ExcludeRule) and own.values is not None:
                 for each in rule.values:

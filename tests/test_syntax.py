@@ -322,6 +322,10 @@ _SCOPED = [
         'text "x\\y"',
         "string.quoted.double.literal",
     ),
+    ("    flag M clear deep", "flag", "keyword.control.constraint"),
+    ("    flag M clear deep", "M", "constant.language.avp-flag"),
+    ("    flag M clear deep", "clear", "keyword.operator.condition"),
+    ("    flag M clear deep", "deep", "keyword.operator.condition"),
     (";; deleted:", "deleted", "keyword.other.note"),
 ]
 
@@ -358,6 +362,7 @@ _SCOPED_DADX = [
     ("    present-if @header/R", "16777999", "constant.numeric"),
     ("    requires @message", "@message", "keyword.other.root"),
     ("    requires @message", "ACME-Trace", "variable.other.avp"),
+    ("    flag M set", "set", "keyword.operator.condition"),
     ("; Within: ACME-Data/", "/", "punctuation.separator.path"),
     ("; Within: ACME-Data/", "ACME-Inner", "string.unquoted.directive-value"),
     ("; Within: ACME-Data/", "Within", "keyword.other.directive"),

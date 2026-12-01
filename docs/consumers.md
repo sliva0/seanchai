@@ -339,7 +339,9 @@ conflicts[]        vendor_id, code, defining, fields, obsolete,
   and `conditions`, empty where it always holds, a values rule's `values`, its
   items, and `conditions`, empty where it always holds, an occurs rule's
   `low`, `high` (null for no bound) and
-  `conditions`, empty where it always holds, and an equals rule's `reference`;
+  `conditions`, empty where it always holds, a flag rule's `avp_flag` (`M`),
+  `relation` (`set`, `clear`), `deep` and `conditions`, and an equals rule's
+  `reference`;
   `unique`, `absent` and `present` have none. A condition names its AVP by
   `root` and `path`: `path` the names from the constraint's scope down to it,
   through the grouped AVPs it names, `root` null for a sibling or `request` for
@@ -1419,6 +1421,11 @@ octet by octet (`ikey_less`), never by `<` on strings, which reads the
 locale, nor as a float, which holds no integer above 2^53 exactly; it prints
 one in decimal by long division over its octets. So every Lua from 5.1 reads
 an Unsigned64 or Integer64 exactly, as Python does.
+
+A flag rule is `{k='flag', set=true or false, deep=true where deep, c=...,
+q=true where it reads the request}`; the core reads each AVP's flags octet,
+and with `deep` the headers framed inside it, typing members by the rules'
+readings, as deep as `MAX_DEPTH`.
 
 A command candidate's rules on a path within it are `wcons`, an array in
 block order, each `{ids={identity, ...}, n=name, c=constraint}`: the

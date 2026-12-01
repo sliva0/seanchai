@@ -491,6 +491,7 @@ class ConstraintRule(_Model):
         "absent",
         "present",
         "occurs",
+        "flag",
         "text-only",
     ]
     unit: ast.LengthUnit | None = None
@@ -509,6 +510,8 @@ class ConstraintRule(_Model):
     bits: tuple[int, ...] = ()
     members: tuple[str, ...] = ()
     reference: ConstraintReference | None = None
+    avp_flag: Literal["M"] | None = None
+    deep: bool = False
 
 
 class ConstraintReading(_Model):

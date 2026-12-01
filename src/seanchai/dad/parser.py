@@ -1613,6 +1613,27 @@ def _rule_of(text: str, lineno: int) -> ast.ConstraintRule:
                 if match["conditions"] is None
                 else _conditions(match["conditions"], lineno),
             )
+        if text.startswith("flag "):
+            reader = _Reader(text.removeprefix("flag "), lineno)
+            if not reader.take("M "):
+                raise reader.fail(
+                    "flag reads the M flag alone: `flag M set` or `clear`"
+                )
+            if reader.take("set"):
+                setting = True
+            elif reader.take("clear"):
+                setting = False
+            else:
+                raise reader.fail("flag M is `set` or `clear`")
+            deep = reader.take(" deep")
+            guards = (
+                _conditions(reader.text[reader.at :], lineno)
+                if reader.take(" if ")
+                else ()
+            )
+            if not guards and not reader.done():
+                raise reader.fail(f"malformed rule {text!r}")
+            return ast.FlagRule(set=setting, deep=deep, conditions=guards)
         if text.startswith("equals "):
             reader = _Reader(text.removeprefix("equals "), lineno)
             if reader.ahead(_HEADER_ROOT):

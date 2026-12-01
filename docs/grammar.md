@@ -718,7 +718,7 @@ rule-line     = 4SP rule        ; wrapped after an in-list's commas:
                                 ; NL 8SP and the rest, read as one line
 rule          = length / range / exclude / encoding / predicate / default
               / bits / members / "unique" / values / equals / "absent"
-              / "present" / occurs / "text-only"
+              / "present" / occurs / flag / "text-only"
 length        = "length " bounds SP ("octets" / "digits" / "characters")
 range         = "range " bounds
 exclude       = "exclude " item *(", " item)
@@ -767,6 +767,7 @@ members       = "members " ("at-least-one" / "only" / "at-most-one"
 occurs        = "occurs " 1*DIGIT [".." (1*DIGIT / "*")] [" if " conditions]
 values        = "values " item *(", " item) [" if " conditions]
 equals        = "equals " path
+flag          = "flag M " ("set" / "clear") [" deep"] [" if " conditions]
 ```
 
 Every quoted string of these productions is case-sensitive (RFC 7405's
@@ -983,6 +984,14 @@ them (TS 29.272 clauses 7.3.35 and 5.2.2.2.1):
 - `equals` says the AVP holds the value, octet for octet, of each one the
   path names wherever both are present: `equals request/User-Name`, an
   answer echoing the request's.
+- `flag M set` and `flag M clear` say each instance of the AVP holds its
+  header's M flag so, `deep` that every AVP framed inside it does too, down
+  through each member the documents type Grouped with a body; after `if`,
+  conditions as a predicate's, one of which holds where the rule does:
+  `flag M clear if CC-Request-Type = INITIAL_REQUEST and
+  request/Supported-Features`. It stands wherever `absent` may, `deep`
+  only on a grouped AVP. No other flag is offered: V changes the AVP's
+  identity, and no reading needs P.
 - `absent` says the AVP is never present in the scope: a member of the
   command, or of the grouped AVP, or with no scope anywhere the document
   reads it. A grouped AVP's members are in its scope, not its command's:

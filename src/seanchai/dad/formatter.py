@@ -800,6 +800,13 @@ def constraint_rule(rule: ast.ConstraintRule, separator: str = ", ") -> str:
             return text
         case ast.EqualsRule():
             return f"equals {reference(rule.reference)}"
+        case ast.FlagRule():
+            text = f"flag {rule.flag} {'set' if rule.set else 'clear'}"
+            if rule.deep:
+                text += " deep"
+            if rule.conditions:
+                text += f" if {conditions(rule.conditions, separator)}"
+            return text
         case ast.TextOnly():
             return "text-only"
 

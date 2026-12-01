@@ -805,6 +805,17 @@ def _constraint_readings(
                 )
             case ast.EqualsRule():
                 fields["reference"] = _reference(node.reference)
+            case ast.FlagRule():
+                fields |= {
+                    "relation": ast.BitsRelation.SET
+                    if node.set
+                    else ast.BitsRelation.CLEAR,
+                    "avp_flag": node.flag,
+                    "deep": node.deep,
+                }
+                fields["conditions"] = tuple(
+                    tuple(map(_condition, each)) for each in node.conditions
+                )
             case (
                 ast.UniqueRule() | ast.AbsentRule() | ast.PresentRule() | ast.TextOnly()
             ):

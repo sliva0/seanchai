@@ -2143,6 +2143,21 @@ class EqualsRule(Node):
         return self
 
 
+class FlagRule(Node):
+    """`flag M clear`, `flag M set deep if Result-Code = 2001`: the AVP's M
+    flag, its header's 0x40, set or clear on each instance ("the AVP shall
+    never have the 'M' bit set"), with `deep` of every AVP framed inside a
+    grouped one too, down through each member the corpus types Grouped; with
+    `conditions`, a predicate's, only where one holds. It stands wherever
+    `absent` may."""
+
+    kind: Literal["flag"] = "flag"
+    flag: Literal["M"] = "M"
+    set: bool
+    deep: bool = False
+    conditions: tuple[Conjunction, ...] = ()
+
+
 class AbsentRule(Node):
     """`absent`: the AVP is never present in the block's scope, a member of
     its command or grouped AVP, or with none wherever the document reads it
@@ -2195,6 +2210,7 @@ ConstraintRule = Annotated[
     | AbsentRule
     | PresentRule
     | OccursRule
+    | FlagRule
     | TextOnly,
     Field(discriminator="kind"),
 ]
@@ -2204,7 +2220,9 @@ def conditions_of(rule: ConstraintRule) -> tuple[Condition, ...]:
     """Every condition a rule tests, of each of its alternatives: a
     predicate's, a `values`, `occurs` or `members` rule's, none for another
     kind."""
-    if isinstance(rule, PredicateRule | ValuesRule | OccursRule | MembersRule):
+    if isinstance(
+        rule, PredicateRule | ValuesRule | OccursRule | MembersRule | FlagRule
+    ):
         return tuple(each for conjunction in rule.conditions for each in conjunction)
     return ()
 

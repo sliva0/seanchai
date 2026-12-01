@@ -224,6 +224,8 @@ and in its raw mirror alike, each describing its own file's lines. Every
   number is a JSON integer written exactly, up to 2^64 - 1: a JavaScript
   reader must not read one above 2^53 as a `Number`, and the explorer shows a
   rule from its line's text.
+  A flag rule has `avp_flag`, `M`, and `deep`, true where deep and omitted
+  otherwise.
   A block on a path within its command has `within_path`, the grouped AVPs
   from the command's top level down to `; Within:`'s last, omitted
   otherwise: a reader seeing both `Command` and `Within` in `fields` reads

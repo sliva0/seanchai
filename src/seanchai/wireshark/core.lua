@@ -1511,6 +1511,45 @@ local function predicate_problem(ctx, rule, held, subject, name, identity)
   return nil
 end
 
+local function avp_label(rules, avp)
+  local reading = rules.avps[avp.vendor .. ":" .. avp.code]
+  if reading then
+    return reading.name
+  end
+  return string.format("AVP %d (vendor %d)", avp.code, avp.vendor)
+end
+
+-- Notes where a flag rule's M flag (`set`) is broken: on `avp`, and with
+-- `deep` on every AVP framed inside it, down through each member the rules
+-- type Grouped with a body, never into Failed-AVP nor a run that does not
+-- frame as AVPs, each note on the AVP breaking it.
+local function check_flag_rule(ctx, cons, rule, avp, path, name, depth)
+  if has(avp.flags, AVP_M) ~= rule.set then
+    interpreted(ctx, cons, "flag", rule.set and "M flag clear, must be set"
+      or "M flag set, must be clear", avp.offset, avp.span, path, name)
+  end
+  if not rule.deep or depth >= MAX_DEPTH
+    or (avp.vendor == BASE_VENDOR and avp.code == FAILED_AVP) then
+    return
+  end
+  local reading = ctx.rules.avps[avp.vendor .. ":" .. avp.code]
+  if depth > 0 and not (reading and reading.type == "Grouped" and reading.members) then
+    return
+  end
+  local framing = {}
+  local members = parse_avps(ctx.pdu, avp.data, avp.data + avp.size, framing)
+  if unframed(framing) then
+    return
+  end
+  local totals, indexes = instances(members)
+  for _, member in ipairs(members) do
+    local label = avp_label(ctx.rules, member)
+    check_flag_rule(ctx, cons, rule, member, join(path, instance(label,
+      indexes[member], totals[member.vendor .. ":" .. member.code])), label,
+      depth + 1)
+  end
+end
+
 -- What breaks a members rule on grouped `avp` of `reading`: the problem's
 -- words and the detail naming every member, or nil. `at-most-one` and
 -- `exactly-one` count the instances of the members named.
@@ -1613,6 +1652,14 @@ local function check_constraints(ctx, avp, reading, path, scoped)
         elseif rule.k == "absent" and list == lists[1] then
           -- Wherever the document reads it; a scope's own, the predicates'.
           problem = "not allowed"
+        elseif rule.k == "flag" and list == lists[1] then
+          -- A block with no scope: its conditions on paths from the AVP.
+          local identity = avp.vendor .. ":" .. avp.code
+          local holds = not rule.c
+            or alternatives_hold(ctx, { [identity] = { avp } }, rule.c)
+          if holds then
+            check_flag_rule(ctx, cons, rule, avp, path, reading.name, 0)
+          end
         elseif rule.k == "members" and reading.type == "Grouped" then
           -- Under conditions, a block with no scope's on paths from the AVP
           -- itself; a scope's, on its siblings, the predicates'.
@@ -1741,6 +1788,23 @@ local function check_predicates(ctx, scoped, identities, avps, path, here, ancho
           -- Reads the request, which is not at hand: unchecked, said once
           -- for the answer (`result.request_unchecked`).
           ctx.request_unchecked = ctx.request_unchecked + 1
+        elseif rule.k == "flag" then
+          -- Each instance, its conditions on its siblings, a path from it
+          -- reading that one alone.
+          for index, subject in ipairs(subjects) do
+            local bound = held
+            if rule.c then
+              bound = {}
+              for key, avps_of in pairs(held) do
+                bound[key] = avps_of
+              end
+              bound[identity] = { subject }
+            end
+            if not rule.c or alternatives_hold(ctx, bound, rule.c) then
+              check_flag_rule(ctx, cons, rule, subject,
+                join(path, instance(name, index, #subjects)), name, 0)
+            end
+          end
         else
           -- Each instance in turn, a path starting at the AVP's name reading
           -- that one alone (every Multiple-Services-Credit-Control of an
@@ -1825,14 +1889,6 @@ local function check_unique(ctx, grouped)
       end
     end
   end
-end
-
-local function avp_label(rules, avp)
-  local reading = rules.avps[avp.vendor .. ":" .. avp.code]
-  if reading then
-    return reading.name
-  end
-  return string.format("AVP %d (vendor %d)", avp.code, avp.vendor)
 end
 
 -- What one value table says of a number: its name, or nil.

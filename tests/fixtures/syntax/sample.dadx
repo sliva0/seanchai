@@ -83,3 +83,5 @@
 ; Versions: 1.2.0
 > Within the request's inner data, it is the first kind.
     values 0
+> Its M bit is set.
+    flag M set

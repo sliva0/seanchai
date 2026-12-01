@@ -111,6 +111,7 @@ TS 29.272's file prints it:
 | `unique` | `unique` | no two of the `; Within:` grouped AVPs beside each other hold the AVP with the same value |
 | `values` | `values 1 if Monitoring-Type = 1`, `values text "EAP-AKA", text "EAP-AKA'"` | the value meets one of these items, always, or after `if` where a condition holds |
 | `equals` | `equals request/User-Name` | the AVP holds, octet for octet, the value of each one named, where both are present |
+| `flag` | `flag M clear`, `flag M clear deep`, `flag M set if Result-Code = DIAMETER_SUCCESS` | each instance's M flag is set or clear, with `deep` each AVP framed inside it too, where a condition holds or with none always |
 | `absent` | `absent` | the AVP is not present in the block's scope |
 | `present` | `present` | the AVP is present in the block's scope, which it needs, though the body prints it optional |
 | `text-only` | `text-only` | (a reader decides) |
@@ -185,6 +186,20 @@ reading the request is checked only where the request is at hand: what
 reads the answer alone reports it unchecked, never broken. A rule across
 more than one exchange (an earlier answer, a session's state) has no form:
 it is `text-only`.
+
+A `flag` rule reads the M flag in each AVP's header beside what its AVP
+table says, which the plugin checks on its own: TS 29.229's Supported-Features
+"shall never have the 'M' bit set" in an answer, where the table leaves M to
+the sender. With `deep`, it reads the M flag of every AVP framed inside the
+AVP, its direct members by their headers whatever their types, and on into
+each member the corpus types Grouped with a body, as the plugin validates
+it; a member typed otherwise is not read into, nor Failed-AVP, nor a
+grouped AVP whose payload does not frame as AVPs. So `deep` checks the
+headers it can see, and a reading using it keeps `partial` unless its quote
+names only direct members. Each AVP breaking it is a note of its own. The
+linter refuses a `flag` rule the AVP table contradicts (M `must` against
+`clear`, `must not` against `set`) and notes one restating it, so the
+table's check and the rule never report the same bit.
 
 A condition may read the message holding the AVP checked, whatever the
 block's scope: `@header/R`, `@header/P`, `@header/E` and `@header/T` hold where

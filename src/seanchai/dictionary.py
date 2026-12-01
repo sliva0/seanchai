@@ -245,8 +245,10 @@ class Rule(_Model):
     the value is one of `values`. `equals`: `reference`, the AVP whose value
     the AVP's equals where both are present. `absent`: no field; the AVP is
     never present in the constraint's scope. `present`: no field; the AVP is
-    present in every instance of the constraint's scope. `text-only`: no
-    field; a checker reports it unknown."""
+    present in every instance of the constraint's scope. `flag`: the AVP's
+    `avp_flag` (`M`), `relation` `set` or `clear`, with `deep` of every AVP
+    framed inside it too, and `conditions`, empty or alternatives as a
+    predicate's. `text-only`: no field; a checker reports it unknown."""
 
     kind: Literal[
         "length",
@@ -266,6 +268,7 @@ class Rule(_Model):
         "absent",
         "present",
         "occurs",
+        "flag",
         "text-only",
     ]
     unit: ast.LengthUnit | None
@@ -284,6 +287,8 @@ class Rule(_Model):
     bits: tuple[int, ...]
     members: tuple[str, ...]
     reference: Reference | None
+    avp_flag: Literal["M"] | None = None
+    deep: bool = False
 
 
 class Reading(_Model):
@@ -1072,6 +1077,8 @@ def _rule(rule: ast.ConstraintRule) -> Rule:
         "bits": (),
         "members": (),
         "reference": None,
+        "avp_flag": None,
+        "deep": False,
     }
     match rule:
         case ast.LengthRule():
@@ -1114,6 +1121,17 @@ def _rule(rule: ast.ConstraintRule) -> Rule:
             )
         case ast.EqualsRule():
             fields["reference"] = _reference(rule.reference)
+        case ast.FlagRule():
+            fields |= {
+                "relation": ast.BitsRelation.SET
+                if rule.set
+                else ast.BitsRelation.CLEAR,
+                "avp_flag": rule.flag,
+                "deep": rule.deep,
+            }
+            fields["conditions"] = tuple(
+                tuple(map(_condition, conjunction)) for conjunction in rule.conditions
+            )
         case ast.UniqueRule() | ast.AbsentRule() | ast.PresentRule() | ast.TextOnly():
             pass
     return Rule.model_validate(fields)

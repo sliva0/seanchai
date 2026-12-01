@@ -346,6 +346,40 @@ def _set_bits(rules: Sequence[dictionary.Rule]) -> int:
     )
 
 
+def _m_free(avp: dictionary.Avp) -> bool:
+    """Whether `avp`'s AVP table leaves its M flag to the sender: neither
+    must, must not nor should not."""
+    rules = avp.flag_rules
+    fixed = {*rules.must, *rules.must_not, *rules.should_not}
+    return ast.AvpFlag.MANDATORY not in fixed
+
+
+def _flag_broken(node: _Avp, rule: dictionary.Rule) -> bool:
+    """Whether `node`, and with `deep` an AVP framed inside it, holds its M
+    flag against a flag rule."""
+    wanted = rule.relation is ast.BitsRelation.SET
+    if bool(node.flags & _M) != wanted:
+        return True
+    return rule.deep and any(_flag_broken(child, rule) for child in node.children)
+
+
+def _set_flag(node: _Avp, rule: dictionary.Rule) -> bool:
+    """Give `node`, and with `deep` each AVP inside it, the M flag a flag
+    rule wants, where its AVP table leaves the flag free; whether all could
+    take it."""
+    wanted = rule.relation is ast.BitsRelation.SET
+    done = True
+    if bool(node.flags & _M) != wanted:
+        if not _m_free(node.avp):
+            done = False
+        else:
+            node.flags = node.flags | _M if wanted else node.flags & ~_M
+    if rule.deep:
+        for child in node.children:
+            done = _set_flag(child, rule) and done
+    return done
+
+
 def _always(rule: dictionary.Rule) -> bool:
     """Whether `rule` is a values rule with no conditions, which holds of
     the payload alone, as a value rule does."""
@@ -933,6 +967,13 @@ class _Builder:
         path: tuple[str, ...],
     ) -> _Avp:
         node = _Avp(avp, _flags(avp), member=member)
+        flagged = [
+            rule
+            for each in self.own.get(avp.id, ())
+            for reading in each.readings
+            for rule in reading.rules
+            if rule.kind == "flag" and not rule.conditions
+        ]
         if avp.kind == "grouped":
             if avp.id in path or len(path) > 24:
                 raise _Unbuildable(f"{avp.name} holds itself")
@@ -943,6 +984,10 @@ class _Builder:
             self.hold_members(
                 inner, node.children, rules, (*path, avp.id), node, maximal
             )
+            # The M flag its blocks with no scope want, where its table
+            # leaves the flag free.
+            for rule in flagged:
+                _set_flag(node, rule)
             return node
         payload = _payload(
             avp,
@@ -953,6 +998,8 @@ class _Builder:
         if payload is None:
             raise _Unbuildable(f"no value of {avp.name} meets its rules")
         node.payload = payload
+        for rule in flagged:
+            _set_flag(node, rule)
         return node
 
     def hold_members(
@@ -1279,6 +1326,7 @@ class _Builder:
                             "excludes",
                             "values",
                             "occurs",
+                            "flag",
                         ):
                             continue
                         if all(
@@ -1502,6 +1550,12 @@ class _Builder:
             return subject and not self.equal(nodes, name, rule.reference, request)
         if rule.kind in ("absent", "present"):
             return subject == (rule.kind == "absent")
+        if rule.kind == "flag":
+            held = next((n for n in nodes if n.avp.name == name), None)
+            met = not rule.conditions or self.alternatives(
+                nodes, rule.conditions, request
+            )
+            return held is not None and met and _flag_broken(held, rule)
         # A values rule with no conditions holds always.
         holds = (rule.kind == "values" and not rule.conditions) or self.alternatives(
             nodes, rule.conditions, request
@@ -1596,6 +1650,10 @@ class _Builder:
                             ),
                             payloads[0],
                         )
+                elif kind == "flag":
+                    for held in [n for n in nodes if n.avp.name == name]:
+                        if not _set_flag(held, rule):
+                            raise _Unbuildable(f"{name}: M bit fixed by the AVP table")
                 elif kind == "occurs":
                     self.recount(scope, nodes, name, each, rule)
                 elif kind in ("present-if", "present"):
@@ -3035,9 +3093,47 @@ class _Negatives:
                 self.skip(
                     what, "no value of the AVP breaks it and keeps its other rules"
                 )
+        self.flag_vectors()
         self.predicate_vectors()
         self.request_vectors()
         self.grouped_vectors()
+
+    def flag_vectors(self) -> None:
+        """One vector per flag rule of a block with no scope with no
+        conditions, on an AVP the full message holds: its M flag the other
+        way, where its AVP table leaves the flag free."""
+        done: set[tuple[str, str]] = set()
+        message = self.full()
+        nodes = [node for node, _ in self.each_node(message)] + [
+            node for node, _, _ in self.each_grouped(message)
+        ]
+        for index, node in enumerate(nodes):
+            for each in self.builder.own.get(node.avp.id, ()):
+                for reading in each.readings:
+                    for rule in reading.rules:
+                        key = (each.section, node.avp.name)
+                        if rule.kind != "flag" or rule.conditions or key in done:
+                            continue
+                        what = f"constraint-flag/{node.avp.name}/{each.section}"
+                        if not _m_free(node.avp):
+                            self.skip(what, "M bit fixed by the AVP table")
+                            continue
+                        done.add(key)
+                        trial = message.copy()
+                        copies = [n for n, _ in self.each_node(trial)] + [
+                            n for n, _, _ in self.each_grouped(trial)
+                        ]
+                        target = copies[index]
+                        target.flags ^= _M
+                        self.emit(
+                            trial,
+                            what,
+                            self.at_constraint(
+                                each, f"{node.avp.name}: {_rule_text(rule)}"
+                            ),
+                            "constraint-flag",
+                            "note",
+                        )
 
     def value_twins(
         self,
@@ -3637,6 +3733,23 @@ class _Negatives:
                 self.scope, message.nodes, message.asked
             ):
                 return "breaking it breaks a predicate on a path into it"
+        elif rule.kind == "flag":
+            subject = self.sibling(nodes, name, scope)
+            if subject is None:
+                return "the corpus cannot complete the AVP"
+            if rule.conditions and not all(
+                self.make_hold(nodes, c, scope) for c in rule.conditions[0]
+            ):
+                return "its conditions cannot be made to hold"
+            # Its own M flag the other way, where its table leaves it free.
+            if not _m_free(subject.avp) or not _set_flag(subject, rule):
+                return "M bit fixed by the AVP table"
+            subject.flags ^= _M
+            broken = self.builder.broken_rules(
+                scope, nodes, message.asked if top else None
+            )
+            if [(n, k) for n, k, _, _ in broken] != [(name, "flag")]:
+                return "breaking it breaks another predicate too"
         else:
             member = next((m for m in scope.members if m.name == name), None)
             # A `present-if` is broken by the AVP's absence, which needs no
@@ -4881,6 +4994,12 @@ def _rule_text(rule: dictionary.Rule) -> str:
         return rule.kind
     if rule.kind == "equals" and rule.reference is not None:
         return f"equals {_path(rule.reference)}"
+    if rule.kind == "flag":
+        text = f"flag M {rule.relation}" + (" deep" if rule.deep else "")
+        if not rule.conditions:
+            return text
+        rule = rule.model_copy(update={"kind": "present-if"})
+        return f"{text} if {_rule_text(rule).removeprefix('present-if ')}"
     conditions = " or ".join(
         " and ".join(
             ("not " if c.negated else "")

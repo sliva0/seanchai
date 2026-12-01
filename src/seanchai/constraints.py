@@ -513,7 +513,8 @@ class Avp:
     payload, or a grouped AVP's `members`, and the numbers its values,
     result codes and bits are named by, which a condition may name.
     `framed` is False for a grouped AVP whose payload does not frame as
-    AVPs: what `members` holds of it is not all it may hold."""
+    AVPs: what `members` holds of it is not all it may hold. `flags` is its
+    header's flags octet, which a `flag` rule reads."""
 
     name: str
     data_type: ast.DataType | None = None
@@ -522,6 +523,7 @@ class Avp:
     values: Mapping[str, int] = dataclasses.field(default_factory=dict)
     bits: Mapping[str, int] = dataclasses.field(default_factory=dict)
     framed: bool = True
+    flags: int = 0
 
 
 @dataclasses.dataclass(frozen=True)
@@ -873,6 +875,20 @@ def _holds_of(
                 text = formatter.reference(rule.reference)
                 return Check(False, f"not the value of {text}")
             return Check(None) if unknown else Check(True)
+        case ast.FlagRule():
+            if subject is None:
+                return Check(True)
+            met = (
+                _any_holds(rule.conditions, scope, request, message)
+                if rule.conditions
+                else True
+            )
+            if met is False:
+                return Check(True)
+            if met is None:
+                return Check(None)
+            problem = _flag_problem(rule, subject, subject.name)
+            return Check(problem is None, problem)
         case ast.ValuesRule() if not rule.conditions:
             met = True
         case ast.PredicateRule() | ast.ValuesRule():
@@ -904,6 +920,26 @@ def _holds_of(
     if met is None:
         return Check(None)
     return Check(True)
+
+
+_M = 0x40
+
+
+def _flag_problem(rule: ast.FlagRule, avp: Avp, path: str) -> str | None:
+    """Why `avp`, at `path`, breaks a flag rule: its M flag, and with `deep`
+    those of the AVPs framed inside it, down through each grouped member a
+    caller typed (`members`), not into Failed-AVP nor a grouped AVP that
+    does not frame; None where none does."""
+    if bool(avp.flags & _M) != rule.set:
+        said = "clear, must be set" if rule.set else "set, must be clear"
+        return f"{path}: M flag {said}"
+    if not rule.deep or not avp.framed or avp.name == _FAILED_AVP:
+        return None
+    for member in avp.members:
+        problem = _flag_problem(rule, member, f"{path} > {member.name}")
+        if problem is not None:
+            return problem
+    return None
 
 
 def _values_reason(rule: ast.ValuesRule, subject: Avp, said: str) -> str:
