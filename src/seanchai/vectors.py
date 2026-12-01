@@ -324,7 +324,8 @@ def _holds(
         value = constraints.bits_value(data_type, payload)
         if value is None:
             return True
-        return constraints.bits_problem(rule.relation, rule.bits, value) is None
+        width = 8 * len(payload)
+        return constraints.bits_problem(rule.relation, rule.bits, value, width) is None
     return True
 
 
@@ -3178,12 +3179,13 @@ class _Negatives:
                     ][:8]
                 case _:
                     values = [0]
+            # Bits are the payload's octets read unsigned, whatever its type.
             for value in values:
                 if data_type is ast.DataType.OCTET_STRING:
                     if good and value < 1 << 8 * len(good):
                         candidates.append(value.to_bytes(len(good), "big"))
-                elif value < 1 << 8 * _FIXED[data_type]:
-                    candidates.append(_integer(data_type, value))
+                elif 0 <= value < 1 << 8 * _FIXED[data_type]:
+                    candidates.append(value.to_bytes(_FIXED[data_type], "big"))
         elif rule.kind == "exclude":
             candidates += [
                 _integer(data_type, value)
@@ -3231,7 +3233,7 @@ class _Negatives:
             if data_type is ast.DataType.ADDRESS and not _address(payload):
                 continue
             if _identity(node.avp) in self.builder.values.bits:
-                value = constraints.integer_value(data_type, payload) or 0
+                value = constraints.bits_value(data_type, payload) or 0
                 named = self.builder.values.bits[_identity(node.avp)]
                 if any(value >> b & 1 and b not in named for b in range(64)):
                     continue

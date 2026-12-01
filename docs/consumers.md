@@ -344,7 +344,10 @@ conflicts[]        vendor_id, code, defining, fields, obsolete,
   range `{"low": 5000, "high": 5999}` of the numbers from `low` to `high`,
   empty for any other test) or `bit`, or none of them for presence, and
   `negated`, true where it must not hold. A reference is the same `root`
-  and `path`.
+  and `path`. Every number is a JSON integer written exactly, and one may
+  reach 2^64 - 1 (an Unsigned64's bound) or -2^63: a JavaScript reader must
+  not read an integer above 2^53 as a `Number`, which rounds it, and the
+  explorer shows a rule from its line's text.
 - `resolved` lists each document copy an AVP, hole, table, application or
   error answer of the output comes from, cited copies included: the copy of
   the document printing an error answer that its base resolved to.
@@ -1380,6 +1383,22 @@ each finding's rule is written at. It needs no checkout or downloads. From
 Python, `seanchai.wireshark.generate(corpus)` returns the same text. What it
 checks, its fields and preferences, and the two lines of the file a tool may
 read or rewrite are in [wireshark-plugin.md](wireshark-plugin.md).
+
+### Integer keys
+
+The rules hold every integer a rule compares with a payload's value as its
+key, a Lua string of 9 octets: 0x80 and the integer's 8 octets big-endian for
+one not negative, 0x7f and those of the integer plus 2^64 for a negative,
+which are the big-endian octets of the integer plus 2^71, each written as a
+three-digit decimal escape (`"\128\000\000\000\000\000\000\000\005"` is
+5). A range's `lo` and `hi`, exclude's and a values rule's `v`, a condition's
+`v`, `vs` and `rs`, and an element's `integer` bounds are keys; a length's,
+an occurs rule's and a bits rule's numbers, all below 2^31, are plain Lua
+numbers. The core reads a payload's integer as its key and compares keys
+octet by octet (`ikey_less`), never by `<` on strings, which reads the
+locale, nor as a float, which holds no integer above 2^53 exactly; it prints
+one in decimal by long division over its octets. So every Lua from 5.1 reads
+an Unsigned64 or Integer64 exactly, as Python does.
 
 ## The integrations
 

@@ -206,6 +206,22 @@ differs from one APN-Configuration of an APN-Configuration-Profile to the next.
 There is no kind for "should": a rule read from "should" is a rule like any
 other, its quote saying how far to trust it.
 
+Numbers are compared exactly, in Python and in the plugin under every Lua: a
+`range` bound, an `exclude` or `values` number, a condition's number or range
+is held to the payload's integer as its type reads it, Integer32 and
+Enumerated signed in 4 octets, Unsigned32 in 4, Integer64 signed and Unsigned64
+in 8, so 2^53 + 1 is told from 2^53 and 2^64 - 1 is itself. An integer payload
+of another length is not read, and a rule on its value is not checked there.
+A `bits` rule and a `bit` test read the payload's octets as one unsigned
+number, whatever the type, its width 8 bits an octet: an Integer32 of -1 has
+bits 0 to 31 set, and a bit beyond the payload's octets is clear. A Time is
+the seconds since 1900 its 4 octets count (RFC 6733 clause 4.3.1), read with
+RFC 4330 clause 3's era rule, which that clause makes mandatory: a value with
+its top bit set falls in 1968-01-20 03:14:08 to 2036-02-07 06:28:15, one with
+it clear 2^32 seconds later, from 2036-02-07 06:28:16 to 2104-02-26 09:42:23.
+A Time takes no integer bound, list or test, and a Float is compared by
+nothing: the linter refuses such rules.
+
 ## Codecs
 
 The set is closed, and holds the layouts the interpreted documents' clauses

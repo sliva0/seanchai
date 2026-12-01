@@ -526,7 +526,10 @@ end
 -- identity where the body admits it only through `* [ AVP ]`, and a grouped
 -- reading's `app` the application whose messages it holds in, where it
 -- holds in one only. Every finding is a note marked `interpreted`, citing
--- its clause.
+-- its clause. Every integer a rule compares a value with (a range's `lo` and
+-- `hi`, exclude's and a values rule's `v`, a condition's `v`, `vs` and `rs`,
+-- an element's `integer` bounds) is its key (`ikey_less`); a length's, an
+-- occurs rule's and a bits rule's numbers are plain numbers.
 
 -- A TBCD-string's decimal digits (TS 29.002 clause 17.7.8: the first digit in
 -- bits 1-4, "1111" filling the last octet's bits 5-8 after an odd count), or
@@ -891,23 +894,115 @@ local function character_count(s)
   return #s - continuations
 end
 
--- An integer-typed payload's value, an Enumerated being an Integer32; a
--- 64-bit one as a float beyond 2^53.
+-- Integers, exact in every Lua (docs/consumers.md#integer-keys): an integer v
+-- from -2^63 to 2^64-1 is compared as its key, a 9-octet string, "\128" and
+-- v's 8 octets big-endian for v >= 0, "\127" and those of v + 2^64 below: the
+-- big-endian octets of v + 2^71, so the keys' octet order is the numbers'.
+-- Keys are equal by `==` and ordered by `ikey_less` alone, never by `<` on
+-- strings, which reads the locale; no float holds one.
+
+local function ikey_less(a, b)
+  for i = 1, 9 do
+    local x, y = string.byte(a, i), string.byte(b, i)
+    if x ~= y then
+      return x < y
+    end
+  end
+  return false
+end
+
+-- Whether key `v` lies within the keys `lo` and `hi`, either nil for no bound.
+local function ikey_within(v, lo, hi)
+  return (lo == nil or not ikey_less(v, lo)) and (hi == nil or not ikey_less(hi, v))
+end
+
+-- A key's decimal digits: a negative's magnitude from the two's complement of
+-- its octets 2 to 9, then long division by 10 over 8 octets, each step below
+-- 2560, with `math.floor` alone.
+local function ikey_decimal(key)
+  local negative = string.byte(key, 1) == 127
+  local octets = { string.byte(key, 2, 9) }
+  if negative then
+    for i = 1, 8 do
+      octets[i] = 255 - octets[i]
+    end
+    local i = 8
+    while i >= 1 do
+      if octets[i] == 255 then
+        octets[i] = 0
+        i = i - 1
+      else
+        octets[i] = octets[i] + 1
+        break
+      end
+    end
+  end
+  local digits = {}
+  while true do
+    local zero = true
+    for i = 1, 8 do
+      if octets[i] ~= 0 then
+        zero = false
+        break
+      end
+    end
+    if zero then
+      break
+    end
+    local rem = 0
+    for i = 1, 8 do
+      local cur = rem * 256 + octets[i]
+      local q = math.floor(cur / 10)
+      rem = cur - q * 10
+      octets[i] = q
+    end
+    digits[#digits + 1] = string.char(48 + rem)
+  end
+  if #digits == 0 then
+    return "0"
+  end
+  local text = {}
+  for i = #digits, 1, -1 do
+    text[#text + 1] = digits[i]
+  end
+  return (negative and "-" or "") .. table.concat(text)
+end
+
+-- A Time payload's key, its seconds since 1900 read with RFC 4330 clause 3's
+-- era rule, which RFC 6733 clause 4.3.1 makes mandatory: a top bit clear is
+-- era 1, from 2036-02-07 06:28:16, 2^32 seconds on. nil for another length.
+local function time_key(s)
+  if #s ~= 4 then
+    return nil
+  end
+  if string.byte(s, 1) >= 128 then
+    return "\128\000\000\000\000" .. s
+  end
+  return "\128\000\000\000\001" .. s
+end
+
+-- An integer-typed payload's key, an Enumerated being an Integer32; nil for
+-- another type or a wrong length.
 local function integer_value(kind, s)
   if #s == 4 and (kind == "Integer32" or kind == "Enumerated") then
-    return int32(u32(s, 1))
-  elseif #s == 4 and kind == "Unsigned32" then
-    return u32(s, 1)
-  elseif #s == 8 and (kind == "Unsigned64" or kind == "Integer64") then
-    local high = u32(s, 1)
-    if kind == "Integer64" and high >= 2147483648 then
-      high = high - 4294967296
+    if string.byte(s, 1) < 128 then
+      return "\128\000\000\000\000" .. s
     end
-    return high * 4294967296 + u32(s, 5)
+    return "\127\255\255\255\255" .. s
+  elseif #s == 4 and kind == "Unsigned32" then
+    return "\128\000\000\000\000" .. s
+  elseif #s == 8 and kind == "Unsigned64" then
+    return "\128" .. s
+  elseif #s == 8 and kind == "Integer64" then
+    if string.byte(s, 1) < 128 then
+      return "\128" .. s
+    end
+    return "\127" .. s
   end
   return nil
 end
 
+-- A count's or a length's decimal digits: plain numbers, all below 2^31.
 local function number(value)
   return string.format("%.0f", value)
 end
@@ -916,33 +1011,39 @@ local function within(count, low, high)
   return (low == nil or count >= low) and (high == nil or count <= high)
 end
 
-local function bounds(low, high)
+-- Bounds in words, of numbers (`number`) or, with `text`, of keys
+-- (`ikey_decimal`).
+local function bounds(low, high, text)
+  text = text or number
   if low == high then
-    return number(low)
+    return text(low)
   elseif high == nil then
-    return "at least " .. number(low)
+    return "at least " .. text(low)
   elseif low == nil then
-    return "at most " .. number(high)
+    return "at most " .. text(high)
   end
-  return number(low) .. " to " .. number(high)
+  return text(low) .. " to " .. text(high)
 end
 
--- Whether bit `bit` of a bits rule's number is set: an integer payload's
--- value, or an OctetString's octets read as one big-endian number, bit 0 the
--- last octet's least significant. nil where the payload has no such number.
+-- Whether bit `bit` of the octets `s` is set, read as one unsigned big-endian
+-- number, bit 0 the last octet's least significant; a bit beyond them is
+-- clear.
+local function octet_bit(s, bit)
+  local octet = #s - math.floor(bit / 8)
+  return octet >= 1 and has(string.byte(s, octet), 2 ^ (bit % 8))
+end
+
+-- Whether bit `bit` of a bits rule's number is set: the payload's octets read
+-- as one unsigned big-endian number (`octet_bit`), an OctetString's of any
+-- length, an integer type's of its own, so an Integer32 of -1 has bits 0 to
+-- 31 set; and the width, 8 bits an octet. nil where the payload has no such
+-- number.
 local function bit_reader(kind, s)
-  if kind == "OctetString" then
-    return function(bit)
-      local octet = #s - math.floor(bit / 8)
-      return octet >= 1 and has(string.byte(s, octet), 2 ^ (bit % 8))
-    end, #s * 8
-  end
-  local value = integer_value(kind, s)
-  if value == nil then
+  if kind ~= "OctetString" and integer_value(kind, s) == nil then
     return nil
   end
   return function(bit)
-    return has(value, 2 ^ bit)
+    return octet_bit(s, bit)
   end, #s * 8
 end
 
@@ -1057,8 +1158,8 @@ local function element_problem(entry, s, kind)
       end
     elseif shape == "integer" then
       local value = integer_value(kind, s)
-      if value and not within(value, check.lo, check.hi) then
-        return string.format("%s, not %s", number(value), check.t)
+      if value and not ikey_within(value, check.lo, check.hi) then
+        return string.format("%s, not %s", ikey_decimal(value), check.t)
       end
     elseif shape == "tbcd" then
       for i = check.o, #s do
@@ -1175,7 +1276,7 @@ local function condition_holds(ctx, held, condition)
         end
       end
       for _, range in ipairs(condition.rs or {}) do
-        if value >= range[1] and value <= range[2] then
+        if ikey_within(value, range[1], range[2]) then
           return true
         end
       end
@@ -1183,7 +1284,7 @@ local function condition_holds(ctx, held, condition)
       if value == condition.v then
         return true
       end
-    elseif has(value, 2 ^ condition.b) then
+    elseif octet_bit(data, condition.b) then
       return true
     end
   end
@@ -1284,10 +1385,10 @@ local function predicate_problem(ctx, rule, held, subject, name, identity)
       local allowed, listed = false, {}
       for _, each in ipairs(rule.v) do
         allowed = allowed or value == each
-        listed[#listed + 1] = number(each)
+        listed[#listed + 1] = ikey_decimal(each)
       end
       if not allowed then
-        return string.format("%s, but only %s with %s", number(value),
+        return string.format("%s, but only %s with %s", ikey_decimal(value),
           table.concat(listed, ", "), said)
       end
     end
@@ -1372,13 +1473,14 @@ local function check_constraints(ctx, avp, reading, path, scoped)
           end
         elseif rule.k == "range" or rule.k == "exclude" then
           local value = integer_value(reading.type, data)
-          if value and rule.k == "range" and not within(value, rule.lo, rule.hi) then
-            problem = string.format("%s, not %s", number(value),
-              bounds(rule.lo, rule.hi))
+          if value and rule.k == "range"
+            and not ikey_within(value, rule.lo, rule.hi) then
+            problem = string.format("%s, not %s", ikey_decimal(value),
+              bounds(rule.lo, rule.hi, ikey_decimal))
           elseif value and rule.k == "exclude" then
             for _, excluded in ipairs(rule.v) do
               if value == excluded then
-                problem = string.format("%s is excluded", number(value))
+                problem = string.format("%s is excluded", ikey_decimal(value))
               end
             end
           end
@@ -2640,6 +2742,11 @@ function M.bits_problem(rule, kind, s)
   return set and bits_problem(rule, set, width)
 end
 M.valid_utf8 = valid_utf8
+M.integer_value = integer_value
+M.time_key = time_key
+M.ikey_less = ikey_less
+M.ikey_within = ikey_within
+M.ikey_decimal = ikey_decimal
 M.identity_problem = identity_problem
 M.uri_problem = uri_problem
 

@@ -76,6 +76,18 @@ def lua_string(text: str) -> str:
     return "".join(out)
 
 
+def integer_key(value: int) -> str:
+    """An integer as the core compares it (core.lua's `ikey_less`), a Lua
+    string of 9 octets, each a three-digit decimal escape: 0x80 and the
+    value's 8 octets big-endian for one not negative, 0x7f and those of
+    `value + 2**64` for a negative, the big-endian octets of `value + 2**71`
+    (docs/consumers.md#integer-keys)."""
+    if not -(2**63) <= value < 2**64:
+        raise ValueError(f"{value} is beyond every integer type")
+    octets = (value + 2**71).to_bytes(9, "big")
+    return '"' + "".join(f"\\{octet:03d}" for octet in octets) + '"'
+
+
 def _link_kind(entry: corpus.Entry, link: str) -> str:
     """How a place in `entry`'s source is linked to: `rfc` by its section's
     anchor in rfc-editor.org's HTML rendering, `pdf` by `#page=N`, `printed`
@@ -563,7 +575,8 @@ def _element(entry: elements.Element) -> str:
                 shapes.append(f"{{s='onebit',o={shape.octet}}}")
             case elements.Integer():
                 shapes.append(
-                    f"{{s='integer'{_bound('lo', shape.low)}{_bound('hi', shape.high)},"
+                    f"{{s='integer'{_key_bound('lo', shape.low)}"
+                    f"{_key_bound('hi', shape.high)},"
                     f"t={lua_string(shape.bounds_text())}}}"
                 )
             case elements.Tbcd():
@@ -624,10 +637,11 @@ def _constraint(
                 )
             elif kind == "range":
                 rules.append(
-                    f"{{k='range'{_bound('lo', rule.low)}{_bound('hi', rule.high)}}}"
+                    f"{{k='range'{_key_bound('lo', rule.low)}"
+                    f"{_key_bound('hi', rule.high)}}}"
                 )
             elif kind == "exclude":
-                values = ",".join(str(value) for value in rule.values)
+                values = ",".join(integer_key(value) for value in rule.values)
                 rules.append(f"{{k='exclude',v={{{values}}}}}")
             elif kind == "encoding":
                 assert rule.codec is not None
@@ -708,7 +722,9 @@ def _constraint(
                 )
                 if conditions is not None:
                     values = (
-                        ",v={" + ",".join(str(each) for each in rule.values) + "}"
+                        ",v={"
+                        + ",".join(integer_key(each) for each in rule.values)
+                        + "}"
                         if kind == "values"
                         else f"{_bound('lo', rule.low)}{_bound('hi', rule.high)}"
                         if kind == "occurs"
@@ -907,19 +923,21 @@ def _condition(
             if not isinstance(listed, dictionary.ValueRange)
         ]
         ranges = [
-            f"{{{listed.low},{listed.high}}}"
+            f"{{{integer_key(listed.low)},{integer_key(listed.high)}}}"
             for listed in condition.values
             if isinstance(listed, dictionary.ValueRange)
         ]
         test = (
             None
             if None in numbers
-            else f"vs={{{','.join(map(str, numbers))}}}"
+            else "vs={"
+            + ",".join(integer_key(number) for number in numbers if number is not None)
+            + "}"
             + (f",rs={{{','.join(ranges)}}}" if ranges else "")
         )
     elif condition.value is not None:
         number = names.value(reading, condition.avp, condition.value)
-        test = None if number is None else f"v={number}"
+        test = None if number is None else f"v={integer_key(number)}"
     elif condition.bit is not None:
         number = names.bit(reading, condition.bit)
         if number is None:
@@ -984,6 +1002,11 @@ def _ip_filter(restrictions: ast.IpFilter | None) -> str:
 
 def _bound(field: str, value: int | None) -> str:
     return "" if value is None else f",{field}={value}"
+
+
+def _key_bound(field: str, value: int | None) -> str:
+    """An integer bound as its key (`integer_key`), nothing for none."""
+    return "" if value is None else f",{field}={integer_key(value)}"
 
 
 def _constraints(

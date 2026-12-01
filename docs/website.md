@@ -217,7 +217,10 @@ and in its raw mirror alike, each describing its own file's lines. Every
   is that document's request, null where the tables reach no one print.
   Both are null in the raw view. A condition carries `value`, `bit`, or
   `values`, an `in` list's numbers, names and ranges `{"low", "high"}`, as
-  the dictionary's does ([consumers.md](consumers.md#the-dictionary)).
+  the dictionary's does ([consumers.md](consumers.md#the-dictionary)). A
+  number is a JSON integer written exactly, up to 2^64 - 1: a JavaScript
+  reader must not read one above 2^53 as a `Number`, and the explorer shows a
+  rule from its line's text.
   A clause nothing printed stands in, as a simple-typed AVP's, reads
   "Interpreted Constraints IMEI" in `sections`.
 

@@ -125,7 +125,11 @@ Wireshark's own dictionary and decoding play no part. Section numbers are RFC
   or bit no table numbers is left out. A name is an Enumerated reading's
   value, a result code, a bit of a bits table or a value an integer AVP's
   `values` table names (TS 29.336's Monitoring-Type, an Unsigned32 whose
-  PDN_CONNECTIVITY_STATUS is 10).
+  PDN_CONNECTIVITY_STATUS is 10). Every value is read exactly under every
+  Lua, an Unsigned64 or Integer64 included, from the octets alone
+  ([consumers.md](consumers.md#integer-keys)): a range, excluded value or
+  listed value of 64 bits is told apart from its neighbours, a bits rule
+  reads the octets unsigned, and a finding prints the value in full.
 - An answer's rules on the request it answers
   ([constraints.md](constraints.md#the-block)), against that request where
   the capture holds it ([Requests](#requests)).

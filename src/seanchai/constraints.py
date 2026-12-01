@@ -45,6 +45,8 @@ __all__ = [
     "holds",
     "integer_bounds",
     "integer_value",
+    "ordered",
+    "time_value",
 ]
 
 _TEXT = frozenset(
@@ -428,21 +430,45 @@ def integer_bounds(data_type: ast.DataType) -> tuple[int, int] | None:
     return (-(2 ** (bits - 1)), 2 ** (bits - 1) - 1) if found[1] else (0, 2**bits - 1)
 
 
-def bits_value(data_type: ast.DataType, payload: bytes) -> int | None:
-    """The number a `bits` rule reads its bits from: an integer-typed
-    payload's value, or an OctetString's octets read as one big-endian
-    number, bit 0 the last octet's least significant; None for another type
-    or a malformed integer."""
-    if data_type is ast.DataType.OCTET_STRING:
-        return int.from_bytes(payload, "big")
+def time_value(payload: bytes) -> int | None:
+    """A Time payload's seconds since 1900-01-01 00:00 UTC (RFC 6733 clause
+    4.3.1), the era read by RFC 4330 clause 3's rule, which 4.3.1 makes
+    mandatory: a value with its top bit clear is of era 1, from 2036-02-07
+    06:28:16; None for a payload not 4 octets long."""
+    if len(payload) != 4:
+        return None
+    seconds = int.from_bytes(payload, "big")
+    return seconds if seconds >= 2**31 else seconds + 2**32
+
+
+def ordered(data_type: ast.DataType, payload: bytes) -> int | None:
+    """The number an ordered comparison reads of a payload: an integer
+    type's value, a Time's seconds (`time_value`); None for another type or
+    a malformed payload. A Float is compared by nothing."""
+    if data_type is ast.DataType.TIME:
+        return time_value(payload)
     return integer_value(data_type, payload)
 
 
+def bits_value(data_type: ast.DataType, payload: bytes) -> int | None:
+    """The number a `bits` rule reads its bits from: the payload's octets as
+    one unsigned big-endian number, bit 0 the last octet's least
+    significant, whatever its type (an Integer32 of -1 has bits 0 to 31
+    set), its width 8 bits an octet; None for a type no bits are read of or
+    an integer of the wrong length."""
+    if data_type is ast.DataType.OCTET_STRING:
+        return int.from_bytes(payload, "big")
+    if integer_value(data_type, payload) is None:
+        return None
+    return int.from_bytes(payload, "big")
+
+
 def bits_problem(
-    relation: ast.BitsRelation, bits: Sequence[int], value: int
+    relation: ast.BitsRelation, bits: Sequence[int], value: int, width: int
 ) -> str | None:
     """Why a `bits` rule of `relation` on `bits` does not hold of the bits of
-    `value`, or None if it does."""
+    `value`, an unsigned number `width` bits wide (`bits_value`), or None
+    if it does. A bit at or beyond the width is clear."""
     held = [bit for bit in bits if value >> bit & 1]
     named = ", ".join(map(str, bits))
     match relation:
@@ -457,9 +483,7 @@ def bits_problem(
             return f"bits {', '.join(map(str, held))} are set"
         case ast.BitsRelation.ONLY:
             others = [
-                bit
-                for bit in range(value.bit_length())
-                if value >> bit & 1 and bit not in bits
+                bit for bit in range(width) if value >> bit & 1 and bit not in bits
             ]
             if others:
                 return f"bits {', '.join(map(str, others))} are set, not only {named}"
@@ -612,7 +636,11 @@ def _condition_holds(
         )
         if value is None or wanted is None:
             unknown = True
-        elif value == wanted if condition.value is not None else value >> wanted & 1:
+        elif condition.value is not None:
+            if value == wanted:
+                return True
+        # A bit of the payload's octets, read unsigned (`bits_value`).
+        elif int.from_bytes(avp.payload, "big") >> wanted & 1:
             return True
     return None if unknown else False
 
@@ -801,7 +829,7 @@ def check(
                 return Check(True)
             if _within(value, rule.low, rule.high):
                 return Check(True)
-            return Check(False, f"{value} is not {_bounds(rule.low, rule.high)}")
+            return Check(False, f"{value}, not {_bounds(rule.low, rule.high)}")
         case ast.EncodingRule():
             if rule.codec is ast.Codec.ELEMENT:
                 found = element_of(rule)
@@ -822,7 +850,7 @@ def check(
             value = bits_value(data_type, payload)
             if value is None:
                 return Check(None)
-            problem = bits_problem(rule.relation, rule.bits, value)
+            problem = bits_problem(rule.relation, rule.bits, value, 8 * len(payload))
             return Check(problem is None, problem)
         case _:
             return Check(None)

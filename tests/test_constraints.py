@@ -9,6 +9,7 @@ import subprocess
 from pathlib import Path
 from typing import cast
 
+import plugin_rules
 import pytest
 
 from seanchai import constraints, wireshark
@@ -919,3 +920,416 @@ def test_an_in_condition_holds_as_the_chain_of_its_values_does(listed, chained, 
     one = constraints.holds(_answer_rule(listed), "Example", run, [])
     other = constraints.holds(_answer_rule(chained), "Example", run, [])
     assert one.holds == other.holds
+
+
+# --- Exact integers: keys in the plugin, Python's ints ------------------------
+
+# (an integer, its key: the big-endian octets of the integer plus 2**71)
+_KEYS = [
+    (0, "800000000000000000"),
+    (1, "800000000000000001"),
+    (-1, "7fffffffffffffffff"),
+    (2**31 - 1, "80000000007fffffff"),
+    (-(2**31), "7fffffffff80000000"),
+    (2**31, "800000000080000000"),
+    (2**32 - 1, "8000000000ffffffff"),
+    (2**53, "800020000000000000"),
+    (2**53 + 1, "800020000000000001"),
+    (-(2**53 + 1), "7fffdfffffffffffff"),
+    (2**63 - 1, "807fffffffffffffff"),
+    (-(2**63), "7f8000000000000000"),
+    (2**63, "808000000000000000"),
+    (2**64 - 1, "80ffffffffffffffff"),
+]
+
+# Each below the next.
+_ORDER = [
+    -(2**63),
+    -(2**63) + 1,
+    -1,
+    0,
+    2**53,
+    2**53 + 1,
+    2**63 - 1,
+    2**63,
+    2**64 - 1,
+]
+
+
+def _key_octets(literal: str) -> bytes:
+    """The octets a Lua string of three-digit decimal escapes holds."""
+    assert literal.startswith('"') and literal.endswith('"')
+    escapes = literal[1:-1].split("\\")[1:]
+    assert all(len(each) == 3 and each.isdigit() for each in escapes)
+    return bytes(int(each) for each in escapes)
+
+
+@pytest.mark.parametrize(("value", "key"), _KEYS)
+def test_an_integers_key_is_its_octets_past_two_to_the_71(value, key):
+    from seanchai.wireshark import _rules
+
+    assert _key_octets(_rules.integer_key(value)).hex() == key
+
+
+@pytest.mark.parametrize("value", [2**64, -(2**63) - 1])
+def test_no_key_is_written_beyond_every_integer_type(value):
+    from seanchai.wireshark import _rules
+
+    with pytest.raises(ValueError, match="beyond every integer type"):
+        _rules.integer_key(value)
+
+
+@pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", LUAS)
+def test_the_plugin_orders_and_prints_keys_exactly(lua, tmp_path):
+    from seanchai.wireshark import _rules
+
+    keys = [_key_octets(_rules.integer_key(value)).hex() for value in _ORDER]
+    script = (
+        f"local core = dofile({json.dumps(str(CORE))})\n"
+        "local function unhex(text)\n"
+        "  return (text:gsub('..', function(pair)\n"
+        "    return string.char(tonumber(pair, 16)) end))\n"
+        "end\n"
+        "local printed, keys = tonumber(arg[1]), {}\n"
+        "for index = 2, printed + 1 do\n"
+        "  print(core.ikey_decimal(unhex(arg[index])))\n"
+        "end\n"
+        "for index = printed + 2, #arg do keys[#keys + 1] = unhex(arg[index]) end\n"
+        "for i = 1, #keys do\n"
+        "  for j = 1, #keys do\n"
+        "    io.write(core.ikey_less(keys[i], keys[j]) and '<' or '-')\n"
+        "  end\n"
+        "  io.write('\\n')\n"
+        "end\n"
+    )
+    arguments = [str(len(_KEYS))] + [key for _, key in _KEYS] + keys
+    done = _run(lua, tmp_path, script, arguments).stdout.splitlines()
+
+    assert done[: len(_KEYS)] == [str(value) for value, _ in _KEYS]
+    assert done[len(_KEYS) :] == [
+        "".join("<" if i < j else "-" for j in range(len(keys)))
+        for i in range(len(keys))
+    ]
+
+
+# (data type, payload, the integer it holds or None)
+_INTEGER_PAYLOADS = [
+    (DataType.UNSIGNED32, b"\xff\xff\xff\xff", 2**32 - 1),
+    (DataType.INTEGER32, b"\xff\xff\xff\xff", -1),
+    (DataType.ENUMERATED, b"\x80\x00\x00\x00", -(2**31)),
+    (DataType.UNSIGNED64, (2**64 - 1).to_bytes(8, "big"), 2**64 - 1),
+    (DataType.UNSIGNED64, (2**53 + 1).to_bytes(8, "big"), 2**53 + 1),
+    (DataType.INTEGER64, b"\x80" + bytes(7), -(2**63)),
+    (DataType.INTEGER64, (2**63 - 1).to_bytes(8, "big"), 2**63 - 1),
+    *(
+        (data_type, bytes(size), None)
+        for data_type in (
+            DataType.UNSIGNED32,
+            DataType.INTEGER32,
+            DataType.ENUMERATED,
+            DataType.UNSIGNED64,
+            DataType.INTEGER64,
+        )
+        for size in (3, 5, 7, 9)
+    ),
+]
+
+
+@pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", LUAS)
+def test_the_plugin_reads_each_integer_type_as_python_does(lua, tmp_path):
+    script = (
+        f"local core = dofile({json.dumps(str(CORE))})\n"
+        "local function unhex(text)\n"
+        "  return (text:gsub('..', function(pair)\n"
+        "    return string.char(tonumber(pair, 16)) end))\n"
+        "end\n"
+        "for index = 1, #arg, 2 do\n"
+        "  local key = core.integer_value(arg[index], unhex(arg[index + 1]))\n"
+        "  print(key and core.ikey_decimal(key) or 'none')\n"
+        "end\n"
+    )
+    arguments = [
+        part
+        for data_type, payload, _ in _INTEGER_PAYLOADS
+        for part in (data_type.value, payload.hex())
+    ]
+    done = _run(lua, tmp_path, script, arguments).stdout.splitlines()
+
+    assert done == [
+        "none" if value is None else str(value) for _, _, value in _INTEGER_PAYLOADS
+    ]
+    assert [
+        constraints.integer_value(data_type, payload)
+        for data_type, payload, _ in _INTEGER_PAYLOADS
+    ] == [value for _, _, value in _INTEGER_PAYLOADS]
+
+
+def test_a_times_era_follows_its_top_bit():
+    """RFC 6733 clause 4.3.1 with RFC 4330 clause 3: 0x7fffffff is in era 1,
+    after 0x80000000 of era 0, and 0 (2036-02-07 06:28:16) after 0xffffffff
+    (06:28:15)."""
+    era1, era0 = (
+        constraints.time_value(bytes.fromhex(h)) for h in ("7fffffff", "80000000")
+    )
+    assert era1 is not None and era0 is not None and era1 > era0
+    later, earlier = (
+        constraints.time_value(bytes.fromhex(h)) for h in ("00000000", "ffffffff")
+    )
+    assert later is not None and earlier is not None and later == earlier + 1
+    assert constraints.time_value(bytes(5)) is None
+    assert constraints.ordered(DataType.TIME, bytes(4)) == 2**32
+    assert constraints.ordered(DataType.FLOAT32, bytes(4)) is None
+
+
+@pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", LUAS)
+def test_the_plugin_reads_a_times_era_as_python_does(lua, tmp_path):
+    script = (
+        f"local core = dofile({json.dumps(str(CORE))})\n"
+        "local function unhex(text)\n"
+        "  return (text:gsub('..', function(pair)\n"
+        "    return string.char(tonumber(pair, 16)) end))\n"
+        "end\n"
+        "local a, b = core.time_key(unhex(arg[1])), core.time_key(unhex(arg[2]))\n"
+        "local c, d = core.time_key(unhex(arg[3])), core.time_key(unhex(arg[4]))\n"
+        "print(core.ikey_less(b, a), core.ikey_less(d, c), core.ikey_decimal(a))\n"
+        "print(core.time_key(unhex(arg[5])) == nil)\n"
+    )
+    arguments = ["7fffffff", "80000000", "00000000", "ffffffff", "0000000000"]
+    done = _run(lua, tmp_path, script, arguments).stdout.splitlines()
+
+    assert done == [
+        f"true\ttrue\t{constraints.time_value(bytes.fromhex('7fffffff'))}",
+        "true",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("relation", "bits", "data_type", "payload", "problem"),
+    [
+        (
+            ast.BitsRelation.ONLY,
+            (0,),
+            DataType.INTEGER32,
+            b"\xff\xff\xff\xff",
+            "bits " + ", ".join(map(str, range(1, 32))) + " are set, not only 0",
+        ),
+        (
+            ast.BitsRelation.SET,
+            (63,),
+            DataType.UNSIGNED64,
+            (2**63).to_bytes(8, "big"),
+            None,
+        ),
+        (
+            ast.BitsRelation.SET,
+            (63,),
+            DataType.UNSIGNED64,
+            (2**63 - 1).to_bytes(8, "big"),
+            "bits 63 are clear",
+        ),
+        (ast.BitsRelation.SET, (31,), DataType.UNSIGNED32, b"\x80\x00\x00\x00", None),
+        (ast.BitsRelation.CLEAR, (32,), DataType.UNSIGNED32, b"\xff\xff\xff\xff", None),
+    ],
+)
+def test_bits_are_read_from_the_octets_unsigned(
+    relation, bits, data_type, payload, problem
+):
+    value = constraints.bits_value(data_type, payload)
+    assert value is not None
+    assert constraints.bits_problem(relation, bits, value, 8 * len(payload)) == problem
+    found = constraints.check(
+        ast.BitsRule(relation=relation, bits=bits), payload, data_type
+    )
+    assert found == constraints.Check(problem is None, problem)
+
+
+@pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", LUAS)
+def test_the_plugin_reads_bits_from_the_octets_unsigned(lua, tmp_path):
+    cases = [
+        ("only", "0", DataType.INTEGER32, b"\xff\xff\xff\xff"),
+        ("set", "63", DataType.UNSIGNED64, (2**63).to_bytes(8, "big")),
+        ("set", "63", DataType.UNSIGNED64, (2**63 - 1).to_bytes(8, "big")),
+        ("set", "31", DataType.UNSIGNED32, b"\x80\x00\x00\x00"),
+        ("set", "31", DataType.INTEGER32, b"\x80\x00\x00\x00"),
+        ("clear", "31", DataType.INTEGER64, b"\xff" * 8),
+        ("set", "0", DataType.INTEGER32, b"\xff\xff\xff"),
+    ]
+    script = (
+        f"local core = dofile({json.dumps(str(CORE))})\n"
+        "local function unhex(text)\n"
+        "  return (text:gsub('..', function(pair)\n"
+        "    return string.char(tonumber(pair, 16)) end))\n"
+        "end\n"
+        "for index = 1, #arg, 4 do\n"
+        "  local rule = { r = arg[index], b = { tonumber(arg[index + 1]) } }\n"
+        "  print(core.bits_problem(rule, arg[index + 2], unhex(arg[index + 3]))"
+        " or 'ok')\n"
+        "end\n"
+    )
+    arguments = [
+        part
+        for relation, bit, data_type, payload in cases
+        for part in (relation, bit, data_type.value, payload.hex())
+    ]
+    done = _run(lua, tmp_path, script, arguments).stdout.splitlines()
+
+    assert done == [
+        "bits " + ", ".join(map(str, range(1, 32))) + " set, only 0 may be",
+        "ok",
+        "bit 63 clear, must be set",
+        "ok",
+        "ok",
+        "bit 31 set, must be clear",
+        # An Integer32 of 3 octets is no integer: not checked.
+        "ok",
+    ]
+    held = [False, True, False, True, True, False, None]
+    for (relation, bit, data_type, payload), holds in zip(cases, held, strict=True):
+        rule = ast.BitsRule(relation=ast.BitsRelation(relation), bits=(int(bit),))
+        assert constraints.check(rule, payload, data_type).holds is holds
+
+
+_NUMBERS = (
+    plugin_rules.HEAD
+    + """
+
+; Type: Message
+; Name: Number-Request, NUR
+; Section: 6.1.1
+<Number-Request> ::= < Diameter Header: 9, REQ, PXY, 16777990 >
+        < Session-Id >
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        { Destination-Realm }
+        [ Nu-Wide ]
+        [ Nu-Listed ]
+        [ Nu-All ]
+        [ Nu-Signed ]
+        [ Nu-Flag ]
+        *[ AVP ]
+
+
+; Type: Interpreted Constraints
+; AVP: Nu-Wide
+; Section: 6.2.1
+; Versions: 19.0.0
+> At most 2^53.
+    range 0..9007199254740992
+
+
+; Type: Interpreted Constraints
+; AVP: Nu-Listed
+; Command: Number-Request
+; Section: 6.1.1
+; Versions: 19.0.0
+> One above 2^53 beside a flag.
+    values 9007199254740993 if Nu-Flag
+
+
+; Type: Interpreted Constraints
+; AVP: Nu-All
+; Section: 6.2.3
+; Versions: 19.0.0
+> Never all ones.
+    exclude 18446744073709551615
+
+
+; Type: Interpreted Constraints
+; AVP: Nu-Signed
+; Section: 6.2.4
+; Versions: 19.0.0
+> Negative.
+    range -9223372036854775808..-1
+
+
+; Type: AVP Table
+; Section: 6.2
+; Columns: Name   Code   Section   Type         Must
+Nu-Wide           1      6.2.1     Unsigned64   M,V
+Nu-Listed         2      6.2.2     Unsigned64   M,V
+Nu-All            3      6.2.3     Unsigned64   M,V
+Nu-Signed         4      6.2.4     Integer64    M,V
+Nu-Flag           5      6.2.5     Unsigned32   M,V
+"""
+)
+
+
+def _nur(*avps: bytes) -> bytes:
+    return plugin_rules.message(
+        9, plugin_rules.R | plugin_rules.P, 16777990, *plugin_rules.base(), *avps
+    )
+
+
+def _u64(value: int) -> bytes:
+    return value.to_bytes(8, "big", signed=value < 0)
+
+
+# (the AVP's code, its payload, the note the plugin gives or None)
+_NUMBERED = [
+    (
+        1,
+        _u64(2**53 + 1),
+        ("constraint-range", "9007199254740993, not 0 to 9007199254740992"),
+    ),
+    (1, _u64(2**53), None),
+    (3, _u64(2**64 - 1), ("constraint-exclude", "18446744073709551615 is excluded")),
+    (3, _u64(2**64 - 2), None),
+    (4, _u64(-(2**63)), None),
+    (4, _u64(0), ("constraint-range", "0, not -9223372036854775808 to -1")),
+    *((code, bytes(size), None) for code in (1, 3, 4) for size in (3, 5, 7, 9)),
+]
+
+
+@pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", LUAS)
+def test_64_bit_rules_are_exact_in_both_checkers(lua, tmp_path):
+    rules = plugin_rules.write_rules(tmp_path, _NUMBERS, 16777990)
+    messages = [_nur(plugin_rules.avp(code, payload)) for code, payload, _ in _NUMBERED]
+    # 2^53 against `values 9007199254740993 if Nu-Flag`, the flag present.
+    flag = plugin_rules.avp(5, _u32(1))
+    messages.append(_nur(plugin_rules.avp(2, _u64(2**53)), flag))
+    messages.append(_nur(plugin_rules.avp(2, _u64(2**53 + 1)), flag))
+    judged = plugin_rules.judge(lua, rules, tmp_path, messages)
+
+    names = {1: "Nu-Wide", 3: "Nu-All", 4: "Nu-Signed"}
+    types = {1: DataType.UNSIGNED64, 3: DataType.UNSIGNED64, 4: DataType.INTEGER64}
+    for (code, payload, expected), found in zip(_NUMBERED, judged, strict=False):
+        notes = [(rule, text) for rule, _, text in found.notes()]
+        assert notes == ([] if expected is None else [expected]), (code, payload)
+        python = constraints.check(
+            plugin_rules.rule(_NUMBERS, names[code]), payload, types[code]
+        )
+        if len(payload) != 8:
+            assert python.holds is None
+        else:
+            assert python == constraints.Check(
+                expected is None, None if expected is None else expected[1]
+            )
+    listed = plugin_rules.rule(_NUMBERS, "Nu-Listed")
+    for found, value, breached in (
+        (judged[-2], 2**53, True),
+        (judged[-1], 2**53 + 1, False),
+    ):
+        said = (
+            [
+                (
+                    "constraint-values",
+                    f"{value}, but only 9007199254740993 with Nu-Flag",
+                )
+            ]
+            if breached
+            else []
+        )
+        assert [(rule, text) for rule, _, text in found.notes()] == said
+        run = [
+            constraints.Avp("Nu-Listed", DataType.UNSIGNED64, _u64(value)),
+            constraints.Avp("Nu-Flag", DataType.UNSIGNED32, _u32(1)),
+        ]
+        assert constraints.holds(listed, "Nu-Listed", run) == constraints.Check(
+            not breached, said[0][1] if breached else None
+        )
