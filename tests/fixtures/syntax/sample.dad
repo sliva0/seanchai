@@ -254,5 +254,8 @@ DIAMETER_ERROR_ACME_UNKNOWN ;; corrected: (Private-ACME-HSS.py#code)
 > It holds an ACME-Id or an ACME-Kind, and nothing else.
     members at-least-one ACME-Id ACME-Kind
     members only ACME-Id ACME-Kind
+> It holds one or two AVPs, none in an error answer.
+    members total 1..2
+    members total 0 if @header/E
 
 ;; deleted: AVP table row 'Load' (Private-ACME-HSS.py#load-row)

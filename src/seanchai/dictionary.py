@@ -239,7 +239,10 @@ class Rule(_Model):
     `conditions`, empty or alternatives as a predicate's. `occurs`:
     `low` and `high`, the instances of the AVP each instance of the scope
     holds, and `conditions`, empty or alternatives as a predicate's, one of
-    which holds where the rule does.
+    which holds where the rule does. `members-total`: `low` and `high`,
+    the member AVPs each instance of the grouped AVP holds, every
+    occurrence of every name counted, `high` null for no bound, and
+    `conditions`, as `occurs`'s.
     `unique`: no field; no two of the `within` grouped AVPs in one body hold
     the AVP with the same value. `values`: when one of `conditions` holds,
     the value is one of `values`. `equals`: `reference`, the AVP whose value
@@ -262,6 +265,7 @@ class Rule(_Model):
         "default",
         "bits",
         "members",
+        "members-total",
         "unique",
         "values",
         "equals",
@@ -1109,7 +1113,7 @@ def _rule(rule: ast.ConstraintRule) -> Rule:
             fields["conditions"] = tuple(
                 tuple(map(_condition, conjunction)) for conjunction in rule.conditions
             )
-        case ast.OccursRule():
+        case ast.OccursRule() | ast.MembersTotalRule():
             fields |= {"low": rule.low, "high": rule.high}
             fields["conditions"] = tuple(
                 tuple(map(_condition, conjunction)) for conjunction in rule.conditions

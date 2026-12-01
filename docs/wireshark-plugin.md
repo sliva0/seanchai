@@ -116,7 +116,8 @@ Wireshark's own dictionary and decoding play no part. Section numbers are RFC
   restricts (`constraint-values`), an answer's AVP echoing the request's
   (`constraint-equals`), an AVP never sent in its scope (`constraint-absent`)
   or always sent there (`constraint-present`), how many times a scope holds
-  an AVP, where its condition holds (`constraint-occurs`), an AVP's M
+  an AVP, where its condition holds (`constraint-occurs`), how many members
+  a grouped AVP holds in all (`constraint-members-total`), an AVP's M
   flag beside its table's, with `deep` the flags of the AVPs framed inside
   it, each breach a note on its own AVP (`constraint-flag`),
   RFC 6733's rules on every answer in each answer of any application, an

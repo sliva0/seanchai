@@ -1099,6 +1099,7 @@ _NAME_OR_NUMBER = rf"-?[0-9]+(?![A-Za-z0-9_-])|[A-Za-z0-9][A-Za-z0-9_-]*|{_QUOTE
 _LENGTH_RE = re.compile(rf"^length {_BOUNDS} (?P<unit>[a-z]+)$")
 _RANGE_RE = re.compile(rf"^range {_BOUNDS}$")
 _OCCURS_RE = re.compile(rf"^occurs {_BOUNDS}(?: if (?P<conditions>.+))?$")
+_MEMBERS_TOTAL_RE = re.compile(rf"^members total {_BOUNDS}(?: if (?P<conditions>.+))?$")
 _ENCODING_RE = re.compile(
     r"^encoding (?P<codec>[a-z0-9-]+)"
     r"(?: (?P<document>[^\s\"]+)(?: (?P<clause>[^\s\"]+))?)?"
@@ -1581,6 +1582,23 @@ def _rule_of(text: str, lineno: int) -> ast.ConstraintRule:
             return ast.BitsRule(
                 relation=ast.BitsRelation(match["relation"]),
                 bits=tuple(int(each) for each in match["bits"].split()),
+            )
+        if text.startswith("members total "):
+            # `total` is no relation: the second word tells the two apart.
+            match = _MEMBERS_TOTAL_RE.match(text)
+            if match is None:
+                raise DadParseError(lineno, f"malformed rule {text!r}")
+            low, high = _bounds(match)
+            if low is None:
+                raise DadParseError(
+                    lineno, "a members total rule's low bound is a number"
+                )
+            return ast.MembersTotalRule(
+                low=low,
+                high=high,
+                conditions=()
+                if match["conditions"] is None
+                else _conditions(match["conditions"], lineno),
             )
         if match := _MEMBERS_RE.match(text):
             relations: dict[str, ast.MembersRelation] = {

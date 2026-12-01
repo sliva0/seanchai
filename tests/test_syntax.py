@@ -326,6 +326,9 @@ _SCOPED = [
     ("    flag M clear deep", "M", "constant.language.avp-flag"),
     ("    flag M clear deep", "clear", "keyword.operator.condition"),
     ("    flag M clear deep", "deep", "keyword.operator.condition"),
+    ("    members total 1..2", "members", "keyword.control.constraint"),
+    ("    members total 1..2", "total", "keyword.operator.condition"),
+    ("    members total 1..2", "..", "keyword.operator"),
     (";; deleted:", "deleted", "keyword.other.note"),
 ]
 

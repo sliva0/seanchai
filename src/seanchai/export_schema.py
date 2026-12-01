@@ -469,7 +469,9 @@ class ConstraintRule(_Model):
     `relation`, `members` and `conditions`, none where it always holds;
     `values` its `values` and `conditions`;
     `equals` its `reference`; `occurs` its `low`, `high` and `conditions`,
-    none where it always holds; `unique`, `absent`, `present` and
+    none where it always holds; `members-total` its `low`, `high` (omitted
+    for no bound) and `conditions`, as `occurs`; `flag` its `avp_flag`,
+    `relation`, `deep` and `conditions`; `unique`, `absent`, `present` and
     `text-only` nothing."""
 
     line: int
@@ -485,6 +487,7 @@ class ConstraintRule(_Model):
         "default",
         "bits",
         "members",
+        "members-total",
         "unique",
         "values",
         "equals",

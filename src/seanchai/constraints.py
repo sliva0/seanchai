@@ -804,8 +804,9 @@ def holds(
     request: Sequence[Avp] | None = None,
     message: Message | None = None,
 ) -> Check:
-    """Whether a predicate, an `absent`, `present` or `occurs`, a `values` or
-    an `equals` rule on the AVP named `avp` holds of `scope`, the run of AVPs
+    """Whether a predicate, an `absent`, `present` or `occurs`, a `values`,
+    an `equals`, a `flag` or a `members total` rule on the AVP named `avp`
+    holds of `scope`, the run of AVPs
     holding it (its command's, or its grouped AVP's members) and, for a rule
     reading the request, of `request`, the request's AVPs. With no request,
     such a rule is not evaluated (`needs_request`). A rule reading
@@ -889,6 +890,28 @@ def _holds_of(
                 return Check(None)
             problem = _flag_problem(rule, subject, subject.name)
             return Check(problem is None, problem)
+        case ast.MembersTotalRule():
+            if subject is None:
+                return Check(True)
+            met = (
+                _any_holds(rule.conditions, scope, request, message)
+                if rule.conditions
+                else True
+            )
+            if met is False:
+                return Check(True)
+            # A payload that does not frame may hold more than was read.
+            if not subject.framed:
+                return Check(None)
+            count = len(subject.members)
+            if _within(count, rule.low, rule.high):
+                return Check(True)
+            if met is None:
+                return Check(None)
+            said = f"{count} members, not {_bounds(rule.low, rule.high)}"
+            if rule.conditions:
+                said += f", with {formatter.conditions(rule.conditions)}"
+            return Check(False, said)
         case ast.ValuesRule() if not rule.conditions:
             met = True
         case ast.PredicateRule() | ast.ValuesRule():

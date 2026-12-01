@@ -1019,12 +1019,15 @@ class _Builder:
         value its own members' conditions test changed, so that they fail
         and it keeps every member."""
         for rule in rules:
-            if rule.kind != "members":
+            if rule.kind not in ("members", "members-total"):
                 continue
             if node is not None and (
                 not self.members_apply(rule, node, None)
                 or (maximal and self.fail_own(node, rule))
             ):
+                continue
+            if rule.kind == "members-total":
+                self.hold_total(inner, children, rule, path)
                 continue
             if rule.relation is ast.BitsRelation.ONLY:
                 for child in children:
@@ -1082,6 +1085,65 @@ class _Builder:
                     break
                 else:
                     raise _Unbuildable(f"none of {', '.join(rule.members)} is built")
+
+    def hold_total(
+        self,
+        inner: _Scope,
+        children: list[_Avp],
+        rule: dictionary.Rule,
+        path: tuple[str, ...],
+    ) -> None:
+        """Mend a grouped AVP's `children` to as many members as a `members
+        total` rule allows: drop the last members the body does not require
+        while there are too many, add members the body admits, by name or
+        else through its `* [ AVP ]`, while there are too few."""
+        assert rule.low is not None
+
+        def held(member: dictionary.Member | None) -> int:
+            return sum(1 for c in children if c.member == member)
+
+        while rule.high is not None and len(children) > rule.high:
+            spare = next(
+                (
+                    c
+                    for c in reversed(children)
+                    if held(c.member)
+                    > (
+                        c.member.min_occurs
+                        if c.member is not None
+                        else sum(
+                            m.min_occurs for m in inner.members if m.kind == "wildcard"
+                        )
+                    )
+                ),
+                None,
+            )
+            if spare is None:
+                raise _Unbuildable("the body requires the members it forbids")
+            children.remove(spare)
+        while len(children) < rule.low:
+            added = None
+            for member in inner.members:
+                if (
+                    member.kind != "avp"
+                    or member.avp is None
+                    or (
+                        member.max_occurs is not None
+                        and held(member) >= member.max_occurs
+                    )
+                ):
+                    continue
+                try:
+                    added = self.avp(self.avps[member.avp], inner, member, False, path)
+                except _Unbuildable:
+                    continue
+                break
+            if added is None and any(m.kind == "wildcard" for m in inner.members):
+                added = self.filler(inner)
+            if added is None:
+                raise _Unbuildable("no member can be added")
+            children.append(added)
+            self.satisfy(inner, children, False)
 
     def members_apply(
         self, rule: dictionary.Rule, node: _Avp, run: Sequence[_Avp] | None
@@ -3196,6 +3258,8 @@ class _Negatives:
         checks: a grouped AVP's members, two grouped AVPs beside each other, or
         a member against its siblings, broken."""
         done: set[tuple[str, str, str]] = set()
+        # A members total rule no instance could be broken in.
+        unbroken: dict[tuple[str, str, str], str] = {}
         message = self.full()
         for index, (node, scope, _run) in enumerate(self.each_grouped(message)):
             name = node.member.name if node.member else node.avp.name
@@ -3205,6 +3269,14 @@ class _Negatives:
                 for reading in each.readings:
                     for rule in reading.rules:
                         key = (each.section, name, rule.kind)
+                        if rule.kind == "members-total" and key not in done:
+                            what = f"constraint-members-total/{name}/{each.section}"
+                            if self.total_vector(index, each, rule, what):
+                                done.add(key)
+                                unbroken.pop(key, None)
+                            else:
+                                unbroken[key] = what
+                            continue
                         if rule.kind != "members" or key in done:
                             continue
                         trial = message.copy()
@@ -3270,6 +3342,105 @@ class _Negatives:
                                     "note",
                                 )
 
+        for what in unbroken.values():
+            self.skip(what, "no member can be added")
+
+    def total_vector(
+        self,
+        index: int,
+        each: dictionary.Constraint,
+        rule: dictionary.Rule,
+        what: str,
+    ) -> bool:
+        """A vector breaking a `members total` rule on the `index`th grouped
+        AVP of the full message, its conditions made to hold, keeping every
+        other rule: the AVP emptied where the rule wants a member and its
+        body requires none, else a member its body admits added past the
+        rule's bound. Whether one was emitted."""
+        for empty in (True, False):
+            trial = self.full()
+            target, outer, run = list(self.each_grouped(trial))[index]
+            name = target.member.name if target.member else target.avp.name
+            inner = self.inner(target)
+            if rule.conditions and not (
+                all(self.make_hold(run, c, outer) for c in rule.conditions[0])
+                and self.builder.members_apply(rule, target, run)
+            ):
+                return False
+            if not self.break_total(target, inner, rule, empty):
+                continue
+            others = [
+                other
+                for other in (
+                    *self.builder.own.get(target.avp.id, ()),
+                    *outer.rules.get(name, ()),
+                )
+            ]
+            if self.builder.broken(outer, run) or not all(
+                self.members_kept(target, kept)
+                for other in others
+                for reading in other.readings
+                for kept in reading.rules
+                if kept is not rule
+                and kept.kind in ("members", "members-total")
+                and self.builder.members_apply(kept, target, run)
+            ):
+                continue
+            self.emit(
+                trial,
+                what,
+                self.at_constraint(each, f"{name}: {_rule_text(rule)}"),
+                "constraint-members-total",
+                "note",
+            )
+            return True
+        return False
+
+    def break_total(
+        self, node: _Avp, inner: _Scope, rule: dictionary.Rule, empty: bool
+    ) -> bool:
+        """Break a `members total` rule in grouped `node`: with `empty`, no
+        member where it wants one and the body requires none; else members
+        the body admits added past its bound. Whether the body's counts and
+        predicates still hold."""
+        assert rule.low is not None
+        children = node.children
+        if not self.members_kept(node, rule):
+            return self.inner_holds(inner, children)
+        if empty:
+            if rule.low < 1 or any(m.min_occurs for m in inner.members):
+                return False
+            children.clear()
+            return self.inner_holds(inner, children)
+        if rule.high is None:
+            return False
+        while len(children) <= rule.high:
+            added = None
+            for member in inner.members:
+                count = sum(1 for c in children if c.member == member)
+                if (
+                    member.kind != "avp"
+                    or member.avp is None
+                    or (member.max_occurs is not None and count >= member.max_occurs)
+                ):
+                    continue
+                try:
+                    added = self.builder.avp(
+                        self.builder.avps[member.avp], inner, member, False, ()
+                    )
+                except _Unbuildable:
+                    continue
+                break
+            if added is None and any(m.kind == "wildcard" for m in inner.members):
+                try:
+                    added = self.builder.filler(inner)
+                except _Unbuildable:
+                    added = None
+            if added is None:
+                return False
+            children.append(added)
+        return self.inner_holds(inner, children)
+
     def all_members_hold(self, message: _Message) -> bool:
         """Whether each grouped AVP of `message` keeps the `members` rules on
         it, its own and its scope's."""
@@ -3294,12 +3465,17 @@ class _Negatives:
             for each in held
             for reading in each.readings
             for rule in reading.rules
-            if rule.kind == "members" and self.builder.members_apply(rule, node, run)
+            if rule.kind in ("members", "members-total")
+            and self.builder.members_apply(rule, node, run)
         )
 
     def members_kept(self, node: _Avp, rule: dictionary.Rule) -> bool:
-        """Whether grouped `node`'s members keep a `members` rule, whatever
-        its conditions."""
+        """Whether grouped `node`'s members keep a `members` or `members
+        total` rule, whatever its conditions."""
+        if rule.kind == "members-total":
+            assert rule.low is not None
+            count = len(node.children)
+            return count >= rule.low and (rule.high is None or count <= rule.high)
         names = {c.member.name for c in node.children if c.member}
         count = sum(
             1 for c in node.children if c.member and c.member.name in rule.members
@@ -4980,10 +5156,12 @@ def _rule_text(rule: dictionary.Rule) -> str:
         return f"encoding {rule.codec}"
     if rule.kind == "bits":
         return f"bits {rule.relation} {' '.join(map(str, rule.bits))}"
-    if rule.kind in ("members", "occurs"):
+    if rule.kind in ("members", "occurs", "members-total"):
         text = (
             f"members {rule.relation} {' '.join(rule.members)}"
             if rule.kind == "members"
+            else f"members total {_span(rule.low, rule.high)}"
+            if rule.kind == "members-total"
             else f"occurs {_span(rule.low, rule.high)}"
         )
         if not rule.conditions:

@@ -412,6 +412,9 @@ def _type_problems(rule: ast.ConstraintRule, data_type: ast.DataType) -> Iterabl
         case ast.MembersRule():
             if data_type is not ast.DataType.GROUPED:
                 yield f"a members rule needs a grouped AVP, not {data_type}"
+        case ast.MembersTotalRule():
+            if data_type is not ast.DataType.GROUPED:
+                yield f"a members total rule needs a grouped AVP, not {data_type}"
         case _:
             pass
 
@@ -619,6 +622,30 @@ def _flag_against(
     ):
         return None, f"flag M {said}: the AVP table says so of {name} already"
     return None, None
+
+
+def _total_against(
+    rule: ast.MembersTotalRule, name: str, grouped: ast.GroupedAvp
+) -> Iterable[str]:
+    """A members total rule against the body of `name`: fewer members than
+    the body requires, or more than it admits."""
+    said = (
+        str(rule.low)
+        if rule.low == rule.high
+        else f"{rule.low}..{'*' if rule.high is None else rule.high}"
+    )
+    required = sum(each.min_occurs for each in grouped.avps)
+    if rule.high is not None and rule.high < required:
+        yield (
+            f"members total {said}, but the body of {name} requires"
+            f" {required} member{'s' if required != 1 else ''}"
+        )
+    highs = [each.max_occurs for each in grouped.avps]
+    if None not in highs and rule.low > sum(h for h in highs if h is not None):
+        yield (
+            f"members total {said}, but the body of {name} admits"
+            f" {sum(h for h in highs if h is not None)} members at most"
+        )
 
 
 def _excludes(item: ast.Item, literal: ast.OctetLiteral) -> bool:
@@ -979,6 +1006,11 @@ def _constraints(
                                 paths=(index.path(block),),
                             )
                         )
+            if isinstance(rule, ast.MembersTotalRule) and block.avp in held:
+                grouped = _grouped(_documents(doc, block.avp, cited), block.avp)
+                if grouped is not None:
+                    for problem in _total_against(rule, block.avp, grouped):
+                        found("constraint-contradiction", block, problem)
             if isinstance(rule, ast.ExcludeRule) and own.values is not None:
                 for each in rule.values:
                     if isinstance(each, str) and each not in own.values:

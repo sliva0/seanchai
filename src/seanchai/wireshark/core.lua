@@ -1588,6 +1588,24 @@ local function members_problem(ctx, avp, reading, rule, path)
   return nil
 end
 
+-- What breaks a members total rule on grouped `avp`: how many member AVPs
+-- its payload frames, every occurrence of every name, none of their
+-- payloads read, against the rule's bounds; nil where it holds or where the
+-- payload does not frame as AVPs, so that it may hold more than was read.
+local function members_total_problem(ctx, avp, rule)
+  local framing = {}
+  local members = parse_avps(ctx.pdu, avp.data, avp.data + avp.size, framing)
+  if unframed(framing) or within(#members, rule.lo, rule.hi) then
+    return nil
+  end
+  local said = string.format("%d members, not %s", #members,
+    bounds(rule.lo, rule.hi))
+  if rule.c then
+    said = said .. ", with " .. conditions_text(rule.c)
+  end
+  return said
+end
+
 -- Checks one AVP's data against its reading's constraints and `scoped`,
 -- those its command or grouped AVP holds for it. `path` names the AVP.
 local function check_constraints(ctx, avp, reading, path, scoped)
@@ -1670,6 +1688,18 @@ local function check_constraints(ctx, avp, reading, path, scoped)
           end
           if holds then
             problem, detail = members_problem(ctx, avp, reading, rule, path)
+          end
+        elseif rule.k == "members-total" and reading.type == "Grouped" then
+          -- Under conditions, a block with no scope's on paths from the AVP
+          -- itself; a scope's, each instance on its siblings, the
+          -- predicates'.
+          local holds = not rule.c
+          if rule.c and list == lists[1] then
+            local identity = avp.vendor .. ":" .. avp.code
+            holds = alternatives_hold(ctx, { [identity] = { avp } }, rule.c)
+          end
+          if holds then
+            problem = members_total_problem(ctx, avp, rule)
           end
         elseif (rule.c or rule.k == "equals" or rule.k == "values")
           and list == lists[1] then
@@ -1757,6 +1787,27 @@ local function check_predicates(ctx, scoped, identities, avps, path, here, ancho
                   local found = interpreted(ctx, cons, rule.k, problem,
                     subject.offset, subject.span, at, name)
                   found.detail = detail
+                end
+              end
+            end
+          end
+        elseif rule.k == "members-total" then
+          -- A conditional one, its conditions on the instance's siblings or
+          -- on paths from it: each instance its own.
+          local reading = identity and ctx.rules.avps[identity]
+          if rule.c and reading and reading.type == "Grouped" then
+            for index, subject in ipairs(subjects) do
+              local bound = {}
+              for key, avps_of in pairs(held) do
+                bound[key] = avps_of
+              end
+              bound[identity] = { subject }
+              if alternatives_hold(ctx, bound, rule.c) then
+                local problem = members_total_problem(ctx, subject, rule)
+                if problem then
+                  interpreted(ctx, cons, rule.k, problem, subject.offset,
+                    subject.span, join(path, instance(name, index, #subjects)),
+                    name)
                 end
               end
             end

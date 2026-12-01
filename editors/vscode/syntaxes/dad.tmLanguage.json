@@ -351,6 +351,11 @@
           "name": "punctuation.separator.comma.dad"
         },
         {
+          "comment": "`total` after `members`: the count of every member.",
+          "match": "(?<=^    members )total(?=\\s)",
+          "name": "keyword.operator.condition.dad"
+        },
+        {
           "comment": "The header flag a `flag` rule reads, after `flag`.",
           "match": "(?<=^    flag )M(?=\\s)",
           "name": "constant.language.avp-flag.dad"

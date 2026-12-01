@@ -671,7 +671,8 @@ def _constraint(
     (`_ip_filter`), `e` for an element's number in the rules'
     `elements`, `r` and `b` for a bits rule's relation and bits,
     `r` and `m` for a members rule's relation and the identities of the
-    members it names, `i` for a unique rule's member identity, `c` for a
+    members it names, `lo`, `hi` and, where it has conditions, `c` for a
+    members total rule, `i` for a unique rule's member identity, `c` for a
     predicate's conditions, `v` and `c` for a values rule, `lo`, `hi` and,
     where it has conditions, `c` for an occurs rule, the conditions
     alternatives, each the conditions an `and` joins, as
@@ -765,6 +766,15 @@ def _constraint(
                     f"{{k='members',r={lua_string(rule.relation.value)},"
                     f"m={{{identities}}}{tested}}}"
                 )
+            elif kind == "members-total":
+                # Where it holds under conditions, those as a predicate's.
+                conditions = _alternatives(rule, constraint, terms)
+                if conditions is not None:
+                    tested = f",c={{{','.join(conditions)}}}" if conditions else ""
+                    rules.append(
+                        f"{{k='members-total'{_bound('lo', rule.low)}"
+                        f"{_bound('hi', rule.high)}{tested}}}"
+                    )
             elif kind == "unique":
                 # Checked by the body holding the grouped AVPs the scope names.
                 sibling = siblings.get(constraint.avp)

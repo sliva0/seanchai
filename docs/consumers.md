@@ -339,7 +339,9 @@ conflicts[]        vendor_id, code, defining, fields, obsolete,
   and `conditions`, empty where it always holds, a values rule's `values`, its
   items, and `conditions`, empty where it always holds, an occurs rule's
   `low`, `high` (null for no bound) and
-  `conditions`, empty where it always holds, a flag rule's `avp_flag` (`M`),
+  `conditions`, empty where it always holds, a members total rule's `low`,
+  `high` (null for no bound) and `conditions`, as an occurs rule's, a flag
+  rule's `avp_flag` (`M`),
   `relation` (`set`, `clear`), `deep` and `conditions`, and an equals rule's
   `reference`;
   `unique`, `absent` and `present` have none. A condition names its AVP by
@@ -1421,6 +1423,10 @@ octet by octet (`ikey_less`), never by `<` on strings, which reads the
 locale, nor as a float, which holds no integer above 2^53 exactly; it prints
 one in decimal by long division over its octets. So every Lua from 5.1 reads
 an Unsigned64 or Integer64 exactly, as Python does.
+
+A members total rule is `{k='members-total', lo=n, hi=n where bounded,
+c=...}`; the core counts the AVPs `parse_avps` frames in the grouped AVP's
+payload, and checks nothing where they do not frame.
 
 A flag rule is `{k='flag', set=true or false, deep=true where deep, c=...,
 q=true where it reads the request}`; the core reads each AVP's flags octet,

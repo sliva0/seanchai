@@ -84,6 +84,7 @@ __all__ = [
     "Marks",
     "MembersRelation",
     "MembersRule",
+    "MembersTotalRule",
     "Message",
     "Messages",
     "Node",
@@ -2072,6 +2073,29 @@ class MembersRule(Node):
         return self
 
 
+class MembersTotalRule(Node):
+    """`members total 1`, `members total 1..*`, `members total 0 if
+    PPR-Flags bit "P-CSCF Restoration Request"`: how many member AVPs each
+    instance of the grouped AVP holds, every occurrence of every name
+    counted, whether its body names it, admits it by `* [ AVP ]` or not
+    ("Exactly one AVP MUST be included inside the User-Equipment-Info-Extension
+    AVP", RFC 8506 section 8.65), inclusive bounds, `high` None for no
+    bound, 0 for an empty one; with `conditions`, only where one holds, a
+    predicate's, reading no request."""
+
+    kind: Literal["members-total"] = "members-total"
+    low: Annotated[int, Field(ge=0)]
+    high: Annotated[int, Field(ge=0)] | None = None
+    conditions: tuple[Conjunction, ...] = ()
+
+    @pydantic.model_validator(mode="after")
+    def _ordered(self) -> MembersTotalRule:
+        _bounds_ordered(self.low, self.high, "members total")
+        if _reads_request(self.conditions):
+            raise ValueError("a members total rule's conditions read no request")
+        return self
+
+
 class OccursRule(Node):
     """`occurs 0..2`, `occurs 0..1 if Foo = 1`: how many instances of the
     AVP each instance of the block's scope holds, inclusive bounds, `high`
@@ -2204,6 +2228,7 @@ ConstraintRule = Annotated[
     | DefaultRule
     | BitsRule
     | MembersRule
+    | MembersTotalRule
     | UniqueRule
     | ValuesRule
     | EqualsRule
@@ -2218,10 +2243,16 @@ ConstraintRule = Annotated[
 
 def conditions_of(rule: ConstraintRule) -> tuple[Condition, ...]:
     """Every condition a rule tests, of each of its alternatives: a
-    predicate's, a `values`, `occurs` or `members` rule's, none for another
-    kind."""
+    predicate's, a `values`, `occurs`, `members`, `members total` or `flag`
+    rule's, none for another kind."""
     if isinstance(
-        rule, PredicateRule | ValuesRule | OccursRule | MembersRule | FlagRule
+        rule,
+        PredicateRule
+        | ValuesRule
+        | OccursRule
+        | MembersRule
+        | MembersTotalRule
+        | FlagRule,
     ):
         return tuple(each for conjunction in rule.conditions for each in conjunction)
     return ()

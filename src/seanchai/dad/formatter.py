@@ -782,6 +782,11 @@ def constraint_rule(rule: ast.ConstraintRule, separator: str = ", ") -> str:
             if rule.conditions:
                 text += f" if {conditions(rule.conditions, separator)}"
             return text
+        case ast.MembersTotalRule():
+            text = f"members total {_bounds(rule.low, rule.high)}"
+            if rule.conditions:
+                text += f" if {conditions(rule.conditions, separator)}"
+            return text
         case ast.UniqueRule():
             return "unique"
         case ast.OccursRule():

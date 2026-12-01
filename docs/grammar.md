@@ -717,8 +717,8 @@ word          = 1*(%x21-10FFFF)     ; no whitespace, Unicode's included
 rule-line     = 4SP rule        ; wrapped after an in-list's commas:
                                 ; NL 8SP and the rest, read as one line
 rule          = length / range / exclude / encoding / predicate / default
-              / bits / members / "unique" / values / equals / "absent"
-              / "present" / occurs / flag / "text-only"
+              / bits / members / members-total / "unique" / values
+              / equals / "absent" / "present" / occurs / flag / "text-only"
 length        = "length " bounds SP ("octets" / "digits" / "characters")
 range         = "range " bounds
 exclude       = "exclude " item *(", " item)
@@ -765,6 +765,8 @@ bits          = "bits " ("at-most-one" / "at-least-one") 2*(SP 1*DIGIT)
 members       = "members " ("at-least-one" / "only" / "at-most-one"
                 / "exactly-one") 1*(SP avp-name) [" if " conditions]
 occurs        = "occurs " 1*DIGIT [".." (1*DIGIT / "*")] [" if " conditions]
+members-total = "members total " 1*DIGIT [".." (1*DIGIT / "*")]
+                [" if " conditions]
 values        = "values " item *(", " item) [" if " conditions]
 equals        = "equals " path
 flag          = "flag M " ("set" / "clear") [" deep"] [" if " conditions]
@@ -969,6 +971,14 @@ them (TS 29.272 clauses 7.3.35 and 5.2.2.2.1):
   predicate's, reading no request, one of which holds where the rule does:
   `members only Final-Unit-Action if
   Final-Unit-Indication/Final-Unit-Action = TERMINATE`.
+- `members total` bounds how many member AVPs each instance of a grouped
+  AVP holds, every occurrence of every name counted, whether its body names
+  it, admits it by `* [ AVP ]` or not, none of their payloads read:
+  `members total 1` ("Exactly one AVP MUST be included inside the
+  User-Equipment-Info-Extension AVP"), `members total 0`, empty, `members
+  total 1..*`; after `if`, conditions as a `members` rule's, reading no
+  request. `total` is no relation of `members`, so the second word tells
+  the two apart; `1..1` is written `1`.
 - `occurs` bounds how many instances of the AVP each instance of the scope
   holds, as `range` bounds a value, a single number for both bounds and
   `*` for no high one: `occurs 0..2`; after `if`, conditions as a
