@@ -322,6 +322,16 @@
           "name": "keyword.other.root.dad"
         },
         {
+          "comment": "A path's root on the checked message: its header, or its top level.",
+          "match": "(?<=\\s)@(?:header|message)(?=/)",
+          "name": "keyword.other.root.dad"
+        },
+        {
+          "comment": "A header field, after `@header/`.",
+          "match": "(?<=@header/)(?:Application-ID|Command-Code|R|P|E|T)(?=\\s|,|$)",
+          "name": "constant.language.header-field.dad"
+        },
+        {
           "comment": "Between the names of a path.",
           "match": "/",
           "name": "punctuation.separator.path.dad"

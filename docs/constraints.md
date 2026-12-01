@@ -186,6 +186,22 @@ reads the answer alone reports it unchecked, never broken. A rule across
 more than one exchange (an earlier answer, a session's state) has no form:
 it is `text-only`.
 
+A condition may read the message holding the AVP checked, whatever the
+block's scope: `@header/R`, `@header/P`, `@header/E` and `@header/T` hold where
+its header's flag is set (RFC 6733 section 3), so an answer's E bit or a
+request's R bit tells one reading from another, and `@header/Application-ID`
+and `@header/Command-Code` are the numbers the header carries on the wire,
+compared exactly: a relayed message's application id is 0xffffffff, though
+the plugin chooses its print by the application its AVPs name. `@message/`
+starts a path at the message's top level, from a block within a grouped AVP
+or with no scope (RFC 8583's SourceID, an endpoint's own DiameterIdentity,
+`= @message/Origin-Host`); a block on a command reads its top level by the
+bare path. In an answer with the E bit set, a `; Messages: answers` block
+reading no request reads that answer's header and AVPs. A grouped AVP a
+path passes through whose payload does not frame as AVPs may hold the AVP
+named: the condition is unknown there, unless an AVP read meets it, and
+Failed-AVP is never read into.
+
 A `bits` rule numbers bits as the AVP's bit table does, bit 0 the least
 significant; an OctetString's bits are those of its octets read as one
 big-endian number, so `bits clear 4 5 6 7` is a one-octet AVP's four most

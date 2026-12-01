@@ -31,6 +31,7 @@ __all__ = [
     "CODEC_TYPES",
     "Avp",
     "Check",
+    "Message",
     "bits_problem",
     "bits_value",
     "check",
@@ -507,7 +508,9 @@ _NEEDS_REQUEST = Check(None, "reads the request, which was not given", True)
 class Avp:
     """An AVP of a message as `holds` reads it: its name and data type, its
     payload, or a grouped AVP's `members`, and the numbers its values,
-    result codes and bits are named by, which a condition may name."""
+    result codes and bits are named by, which a condition may name.
+    `framed` is False for a grouped AVP whose payload does not frame as
+    AVPs: what `members` holds of it is not all it may hold."""
 
     name: str
     data_type: ast.DataType | None = None
@@ -515,19 +518,60 @@ class Avp:
     members: tuple[Avp, ...] = ()
     values: Mapping[str, int] = dataclasses.field(default_factory=dict)
     bits: Mapping[str, int] = dataclasses.field(default_factory=dict)
+    framed: bool = True
+
+
+@dataclasses.dataclass(frozen=True)
+class Message:
+    """The message holding the AVP a rule is checked on, as a rule reading
+    `@header/` or `@message/` reads it: its header's flags octet, command
+    code and application id as the wire carries them, and its top-level
+    AVPs."""
+
+    flags: int
+    code: int
+    application: int
+    avps: Sequence[Avp] = ()
+
+
+# The header's flags (RFC 6733 section 3) by the field naming them.
+_HEADER_FLAGS = {"R": 0x80, "P": 0x40, "E": 0x20, "T": 0x10}
+
+_NEEDS_MESSAGE = Check(None, "reads the message, which was not given")
 
 
 def _reached(
-    reference: ast.Reference, scope: Sequence[Avp], request: Sequence[Avp] | None
-) -> list[Avp]:
-    """The AVPs `reference` names: of `scope`, or of the request's, and on
-    through each grouped AVP's members, every one of each name."""
-    found = list((request or ()) if reference.root is ast.Root.REQUEST else scope)
+    reference: ast.Reference,
+    scope: Sequence[Avp],
+    request: Sequence[Avp] | None,
+    message: Message | None = None,
+) -> tuple[list[Avp], bool]:
+    """The AVPs `reference` names: of `scope`, of the request's or of the
+    message's top level, and on through each grouped AVP's members, every
+    one of each name; and whether a grouped AVP it passes through does not
+    frame, so that it may name more. Failed-AVP is never read into."""
+    match reference.root:
+        case ast.Root.REQUEST:
+            found = list(request or ())
+        case ast.Root.MESSAGE:
+            found = list(() if message is None else message.avps)
+        case _:
+            found = list(scope)
+    unknown = False
     for depth, name in enumerate(reference.path):
         if depth:
-            found = [member for avp in found for member in avp.members]
+            unknown = unknown or any(not avp.framed for avp in found)
+            found = [
+                member
+                for avp in found
+                if avp.name != _FAILED_AVP
+                for member in avp.members
+            ]
         found = [avp for avp in found if avp.name == name]
-    return found
+    return found, unknown
+
+
+_FAILED_AVP = "Failed-AVP"
 
 
 class _Tested(Protocol):
@@ -593,20 +637,45 @@ def _number(value: int | str, names: Mapping[str, int]) -> int | None:
     return value if isinstance(value, int) else names.get(value)
 
 
+def _header_holds(condition: ast.Condition, message: Message) -> bool:
+    """Whether a condition on a header field holds: a flag set, or a number
+    meeting its test."""
+    field = condition.path[0]
+    if field in _HEADER_FLAGS:
+        return bool(message.flags & _HEADER_FLAGS[field])
+    number = message.application if field == "Application-ID" else message.code
+    if condition.values:
+        return any(
+            listed.low <= number <= listed.high
+            if isinstance(listed, ast.ValueRange)
+            else number == listed
+            for listed in condition.values
+        )
+    return number == condition.value
+
+
 def _condition_holds(
-    condition: ast.Condition, scope: Sequence[Avp], request: Sequence[Avp] | None
+    condition: ast.Condition,
+    scope: Sequence[Avp],
+    request: Sequence[Avp] | None,
+    message: Message | None = None,
 ) -> bool | None:
     """Whether `condition` holds: True, False, or None where a value it tests
-    cannot be read. Of the AVPs it names, any meeting it does."""
-    found = _reached(condition, scope, request)
+    cannot be read, or a grouped AVP on its path does not frame. Of the AVPs
+    it names, any meeting it does."""
+    if condition.root is ast.Root.HEADER:
+        return None if message is None else _header_holds(condition, message)
+    found, unknown = _reached(condition, scope, request, message)
     if not found:
-        return False
+        return None if unknown else False
     if isinstance(condition.value, ast.Reference):
-        others = {avp.payload for avp in _reached(condition.value, scope, request)}
-        return any(avp.payload in others for avp in found)
+        reached, hidden = _reached(condition.value, scope, request, message)
+        others = {avp.payload for avp in reached}
+        if any(avp.payload in others for avp in found):
+            return True
+        return None if unknown or hidden else False
     if condition.value is None and condition.bit is None and not condition.values:
         return True
-    unknown = False
     for avp in found:
         value = (
             None if avp.data_type is None else integer_value(avp.data_type, avp.payload)
@@ -649,6 +718,7 @@ def _any_holds(
     alternatives: Sequence[Sequence[ast.Condition]],
     scope: Sequence[Avp],
     request: Sequence[Avp] | None,
+    message: Message | None = None,
 ) -> bool | None:
     """Whether one of `alternatives` holds, each when every condition of it
     does, a negated one when it does not; None where that rests on a value
@@ -657,7 +727,7 @@ def _any_holds(
     for conjunction in alternatives:
         met: bool | None = True
         for condition in conjunction:
-            found = _condition_holds(condition, scope, request)
+            found = _condition_holds(condition, scope, request, message)
             if found is not None and condition.negated:
                 found = not found
             if found is False:
@@ -676,25 +746,34 @@ def holds(
     avp: str,
     scope: Sequence[Avp],
     request: Sequence[Avp] | None = None,
+    message: Message | None = None,
 ) -> Check:
     """Whether a predicate, an `absent`, `present` or `occurs`, a `values` or
     an `equals` rule on the AVP named `avp` holds of `scope`, the run of AVPs
     holding it (its command's, or its grouped AVP's members) and, for a rule
     reading the request, of `request`, the request's AVPs. With no request,
-    such a rule is not evaluated (`needs_request`). Another kind is None:
-    `check` reads it.
+    such a rule is not evaluated (`needs_request`). A rule reading
+    `@header/` or `@message/` reads `message`, the message holding the AVP,
+    and with none given is not evaluated. Another kind is None: `check`
+    reads it.
     The rule holds of each AVP of the name, a path starting at the name
     reading that one alone, and an `equals` rule holds it to every AVP its
     path names."""
     if ast.reads_request(rule) and request is None:
         return _NEEDS_REQUEST
+    if (ast.reads_header(rule) or ast.reads_message(rule)) and message is None:
+        return _NEEDS_MESSAGE
     instances = [each for each in scope if each.name == avp]
     if isinstance(rule, ast.AbsentRule):
         return Check(True) if not instances else Check(False, "not allowed")
     if isinstance(rule, ast.PresentRule):
         return Check(True) if instances else Check(False, f"missing {avp}")
     if isinstance(rule, ast.OccursRule):
-        met = _any_holds(rule.conditions, scope, request) if rule.conditions else True
+        met = (
+            _any_holds(rule.conditions, scope, request, message)
+            if rule.conditions
+            else True
+        )
         if met is False:
             return Check(True)
         if _within(len(instances), rule.low, rule.high):
@@ -706,14 +785,14 @@ def holds(
             said += f", with {formatter.conditions(rule.conditions)}"
         return Check(False, said)
     if not instances:
-        return _holds_of(rule, avp, scope, request, None)
+        return _holds_of(rule, avp, scope, request, None, message)
     # Each instance in turn, a path starting at the AVP's name reading that
     # one alone: every Multiple-Services-Credit-Control of an initial
     # request holds a Requested-Service-Unit (RFC 4006 section 5.2).
     unknown = None
     for instance in instances:
         bound = [each for each in scope if each.name != avp or each is instance]
-        found = _holds_of(rule, avp, bound, request, instance)
+        found = _holds_of(rule, avp, bound, request, instance, message)
         if found.holds is False:
             return found
         if found.holds is None:
@@ -727,20 +806,21 @@ def _holds_of(
     scope: Sequence[Avp],
     request: Sequence[Avp] | None,
     subject: Avp | None,
+    message: Message | None = None,
 ) -> Check:
     """`holds` of one instance of the AVP, `subject`, the only one of its
     name `scope` holds, or of none."""
     match rule:
         case ast.EqualsRule():
-            others = _reached(rule.reference, scope, request)
-            if subject is None or not others:
+            others, unknown = _reached(rule.reference, scope, request, message)
+            if subject is None:
                 return Check(True)
-            if all(other.payload == subject.payload for other in others):
-                return Check(True)
-            text = formatter.reference(rule.reference)
-            return Check(False, f"not the value of {text}")
+            if any(other.payload != subject.payload for other in others):
+                text = formatter.reference(rule.reference)
+                return Check(False, f"not the value of {text}")
+            return Check(None) if unknown else Check(True)
         case ast.PredicateRule() | ast.ValuesRule():
-            met = _any_holds(rule.conditions, scope, request)
+            met = _any_holds(rule.conditions, scope, request, message)
         case _:
             return Check(None)
     said = formatter.conditions(rule.conditions)

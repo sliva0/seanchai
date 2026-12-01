@@ -1126,23 +1126,6 @@ _MEMBERS_RE = re.compile(
 _VALUES_RE = re.compile(
     r"^values (?P<values>-?[0-9]+(?:, -?[0-9]+)*) if (?P<conditions>.+)$"
 )
-# A path: AVP names joined by `/`, from the block's scope or a root
-# (`request/User-Name`), a grouped AVP's member after it
-# (`MIP6-Agent-Info/MIP-Home-Agent-Host`). A value read from another AVP
-# starts at a root, so that a bare name stays a value's.
-_PATH = r"(?:(?:request)/)?[A-Za-z0-9][A-Za-z0-9_-]*(?:/[A-Za-z0-9][A-Za-z0-9_-]*)*"
-_ROOTED = r"(?:request)/[A-Za-z0-9][A-Za-z0-9_-]*(?:/[A-Za-z0-9][A-Za-z0-9_-]*)*"
-# One of the values an `in` condition lists: a range of numbers, a number or
-# a name.
-_LISTED = rf"-?[0-9]+\.\.-?[0-9]+|{_NAME_OR_NUMBER}"
-_CONDITION_RE = re.compile(
-    rf"(?P<not>not )?(?P<path>{_PATH})"
-    rf"(?: = (?P<value>{_ROOTED}|{_NAME_OR_NUMBER})| bit (?P<bit>{_NAME_OR_NUMBER})"
-    rf"| in (?P<listed>(?:{_LISTED})(?:, (?:{_LISTED}))*))?"
-)
-_LISTED_RE = re.compile(_LISTED)
-_RANGE_ITEM_RE = re.compile(r"(?P<low>-?[0-9]+)\.\.(?P<high>-?[0-9]+)")
-_EQUALS_RE = re.compile(rf"^equals (?P<path>{_PATH})$")
 
 
 # A rule line the formatter wraps goes on in lines indented past it.
@@ -1256,77 +1239,254 @@ def _name_or_number(text: str | None) -> int | str | None:
     return text
 
 
-def _reference(text: str) -> ast.Reference:
-    """A path: its root, where it names one, and its names."""
-    names = text.split("/")
-    if names[0] in ast.Root:
-        return ast.Reference(root=ast.Root(names[0]), path=tuple(names[1:]))
-    return ast.Reference(path=tuple(names))
+# The integers some type holds, Integer64's least to Unsigned64's most.
+_LOWEST, _HIGHEST = -(2**63), 2**64 - 1
+_BEYOND = "beyond every integer type"
+# A word of a rule line: letters, digits, `-` and `_`, an integer where it is
+# `-` and digits or digits alone, else a name. A name of digits only is
+# quoted, `"16"`.
+_WORD_RE = re.compile(r"[A-Za-z0-9_-]+")
+_INTEGER_RE = re.compile(r"-?[0-9]+")
+_NAME_RE = re.compile(ast.AVP_NAME_PATTERN)
+_QUOTED_RE = re.compile(_QUOTED)
+_HEADER_ROOT = f"{ast.Root.HEADER}/"
+_MESSAGE_ROOT = f"{ast.Root.MESSAGE}/"
+_REQUEST_ROOT = f"{ast.Root.REQUEST}/"
+# What an operand begins with: a name's first character, or `@`.
+_OPERAND_START_RE = re.compile(r"[A-Za-z0-9@]")
 
 
-def _value(text: str | None) -> int | str | ast.Reference | None:
-    if text is not None and re.fullmatch(_ROOTED, text):
-        return _reference(text)
-    return _name_or_number(text)
+def _integer(text: str, lineno: int) -> int:
+    value = int(text)
+    if not _LOWEST <= value <= _HIGHEST:
+        raise DadParseError(lineno, f"{text} is {_BEYOND}")
+    return value
 
 
-def _listed(text: str | None) -> tuple[int | str | ast.ValueRange, ...]:
-    """The values an `in` condition lists, in order: `A, 3, 5000..5999`."""
-    if text is None:
-        return ()
-    found: list[int | str | ast.ValueRange] = []
-    for match in _LISTED_RE.finditer(text):
-        if bounds := _RANGE_ITEM_RE.fullmatch(match[0]):
-            found.append(
-                ast.ValueRange(low=int(bounds["low"]), high=int(bounds["high"]))
+class _Reader:
+    """A rule line's text, read left to right (grammar.md#interpreted-
+    constraints): words, quoted names and the operators between them, each
+    operand told apart by its first characters, so that `@header/`,
+    `@message/` and `request/` are roots and nothing else is."""
+
+    def __init__(self, text: str, lineno: int) -> None:
+        self.text = text
+        self.at = 0
+        self.lineno = lineno
+
+    def fail(self, said: str | None = None) -> DadParseError:
+        rest = self.text[self.at :]
+        return DadParseError(self.lineno, said or f"malformed condition at {rest!r}")
+
+    def done(self) -> bool:
+        return self.at == len(self.text)
+
+    def ahead(self, literal: str) -> bool:
+        return self.text.startswith(literal, self.at)
+
+    def take(self, literal: str) -> bool:
+        if self.ahead(literal):
+            self.at += len(literal)
+            return True
+        return False
+
+    def word(self) -> str:
+        match = _WORD_RE.match(self.text, self.at)
+        if match is None:
+            raise self.fail()
+        self.at = match.end()
+        return match[0]
+
+    def name(self) -> str:
+        """An AVP's name, a step of a path."""
+        word = self.word()
+        if not _NAME_RE.fullmatch(word):
+            raise self.fail(f"{word!r} is no AVP name")
+        return word
+
+    def value_ref(self) -> int | str:
+        """A number, or a name: bare where it is an identifier, else quoted."""
+        if self.ahead('"'):
+            match = _QUOTED_RE.match(self.text, self.at)
+            if match is None:
+                raise self.fail()
+            self.at = match.end()
+            return _ESCAPE_RE.sub(r"\1", match[0][1:-1])
+        word = self.word()
+        if _INTEGER_RE.fullmatch(word):
+            return _integer(word, self.lineno)
+        if _NAME_RE.fullmatch(word):
+            return word
+        raise self.fail(f"{word!r} is neither a number nor a name")
+
+    def later(self) -> None:
+        """Refuses what a later version of the format reads here."""
+        for start, what in (
+            ("count(", "count(…)"),
+            ('text "', "a text literal"),
+            ('hex "', "a hex literal"),
+            ('starts text "', "starts"),
+            ('starts hex "', "starts"),
+            ("[", "an instance selector"),
+        ):
+            if self.ahead(start):
+                raise self.fail(f"{what} is not yet supported")
+
+    def path(self) -> ast.Reference:
+        """A path, from the block's scope or a root: `request/A/B`,
+        `@message/A`, `A/B`; or a header field, `@header/E`."""
+        self.later()
+        if self.take(_HEADER_ROOT):
+            field = self.word()
+            if field not in ast.HEADER_FIELDS:
+                raise self.fail(
+                    f"@header/{field}: the header's fields are"
+                    f" {', '.join(ast.HEADER_FIELDS)}"
+                )
+            if self.ahead("/"):
+                raise self.fail(f"@header/{field} is a field, with nothing below it")
+            return ast.Reference(root=ast.Root.HEADER, path=(field,))
+        root = None
+        if self.take(_MESSAGE_ROOT):
+            root = ast.Root.MESSAGE
+            if self.ahead(_REQUEST_ROOT) or self.ahead("@"):
+                raise self.fail("@message/ reads the checked message alone")
+        elif self.ahead("@"):
+            raise self.fail("@ begins only @header/ and @message/")
+        elif self.ahead(_REQUEST_ROOT) and _WORD_RE.match(
+            self.text, self.at + len(_REQUEST_ROOT)
+        ):
+            self.at += len(_REQUEST_ROOT)
+            root = ast.Root.REQUEST
+        names = [self.name()]
+        while self.take("/"):
+            names.append(self.name())
+        self.later()
+        return ast.Reference(root=root, path=tuple(names))
+
+    def items(self) -> tuple[int | str | ast.ValueRange, ...]:
+        """An `in` list: numbers, names and ranges `5000..5999`, `, ` between
+        two."""
+        found: list[int | str | ast.ValueRange] = []
+        while True:
+            self.later()
+            start = self.at
+            word = None if self.ahead('"') else _WORD_RE.match(self.text, self.at)
+            if word is not None and self.text.startswith("..", word.end()):
+                self.at = word.end() + 2
+                if self.ahead("*"):
+                    raise self.fail("an open range is not yet supported")
+                high = self.word()
+                if not _INTEGER_RE.fullmatch(word[0]) or not _INTEGER_RE.fullmatch(
+                    high
+                ):
+                    raise self.fail(f"range {word[0]}..{high}: its ends are integers")
+                with _validated(self.lineno):
+                    found.append(
+                        ast.ValueRange(
+                            low=_integer(word[0], self.lineno),
+                            high=_integer(high, self.lineno),
+                        )
+                    )
+            else:
+                self.at = start
+                found.append(self.value_ref())
+            if not self.take(", "):
+                return tuple(found)
+
+    def condition(self) -> ast.Condition:
+        """`[not ]PATH[ = VALUE| bit VALUE| in ITEMS]`."""
+        # `not` is a keyword where an operand follows it, else a path's name.
+        negated = False
+        if self.ahead("not ") and _OPERAND_START_RE.match(self.text, self.at + 4):
+            negated = self.take("not ")
+        reference = self.path()
+        value: int | str | ast.Reference | None = None
+        bit = None
+        values: tuple[int | str | ast.ValueRange, ...] = ()
+        if self.take(" = "):
+            self.later()
+            if self.ahead(_MESSAGE_ROOT) or (
+                self.ahead(_REQUEST_ROOT)
+                and _WORD_RE.match(self.text, self.at + len(_REQUEST_ROOT))
+            ):
+                value = self.path()
+            elif self.ahead("@"):
+                raise self.fail("a value is read from request/ or @message/")
+            else:
+                value = self.value_ref()
+        elif self.take(" bit "):
+            bit = self.value_ref()
+        elif self.take(" in "):
+            values = self.items()
+        with _validated(self.lineno):
+            return ast.Condition(
+                root=reference.root,
+                path=reference.path,
+                value=value,
+                bit=bit,
+                values=values,
+                negated=negated,
             )
-        else:
-            value = _name_or_number(match[0])
-            assert value is not None
-            found.append(value)
-    return tuple(found)
+
+
+def _reference(text: str, lineno: int = 0) -> ast.Reference:
+    """A path: its root, where it names one, and its names."""
+    reader = _Reader(text, lineno)
+    found = reader.path()
+    if not reader.done():
+        raise reader.fail(f"malformed path {text!r}")
+    return found
 
 
 def _conditions(text: str, lineno: int) -> tuple[tuple[ast.Condition, ...], ...]:
     """Alternatives joined by ` or `, each conditions joined by ` and `, which
     binds tighter, each read at its own position so a quoted name may hold
     either word."""
+    reader = _Reader(text, lineno)
     alternatives: list[tuple[ast.Condition, ...]] = []
     conjunction: list[ast.Condition] = []
-    position = 0
     while True:
-        match = _CONDITION_RE.match(text, position)
-        if match is None:
-            raise DadParseError(lineno, f"malformed condition at {text[position:]!r}")
-        with _validated(lineno):
-            path = _reference(match["path"])
-            conjunction.append(
-                ast.Condition(
-                    root=path.root,
-                    path=path.path,
-                    value=_value(match["value"]),
-                    bit=_name_or_number(match["bit"]),
-                    values=_listed(match["listed"]),
-                    negated=match["not"] is not None,
-                )
-            )
-        position = match.end()
-        if position == len(text):
+        conjunction.append(reader.condition())
+        if reader.done():
             alternatives.append(tuple(conjunction))
             return tuple(alternatives)
-        if text.startswith(" or ", position):
+        if reader.take(" or "):
             alternatives.append(tuple(conjunction))
             conjunction = []
-            position += len(" or ")
-        elif text.startswith(" and ", position):
-            position += len(" and ")
-        else:
-            raise DadParseError(lineno, f"malformed condition at {text[position:]!r}")
+        elif not reader.take(" and "):
+            raise reader.fail()
+
+
+def _check_integers(rule: ast.ConstraintRule, lineno: int) -> None:
+    """Refuses an integer no Diameter integer type holds (grammar.md: from
+    -2^63 to 2^64-1)."""
+
+    def walk(node: object) -> None:
+        if isinstance(node, bool):
+            return
+        if isinstance(node, int):
+            if not _LOWEST <= node <= _HIGHEST:
+                raise DadParseError(lineno, f"{node} is {_BEYOND}")
+        elif isinstance(node, tuple):
+            for each in node:
+                walk(each)
+        elif isinstance(node, pydantic.BaseModel):
+            for field in type(node).model_fields:
+                walk(getattr(node, field))
+
+    walk(rule)
 
 
 def _constraint_rule(text: str, lineno: int) -> ast.ConstraintRule:
     """One rule line of an interpreted-constraints body, without its
     indentation."""
+    rule = _rule_of(text, lineno)
+    _check_integers(rule, lineno)
+    return rule
+
+
+def _rule_of(text: str, lineno: int) -> ast.ConstraintRule:
     if text == "text-only":
         return ast.TextOnly()
     if text == "unique":
@@ -1430,8 +1590,14 @@ def _constraint_rule(text: str, lineno: int) -> ast.ConstraintRule:
                 if match["conditions"] is None
                 else _conditions(match["conditions"], lineno),
             )
-        if match := _EQUALS_RE.match(text):
-            return ast.EqualsRule(reference=_reference(match["path"]))
+        if text.startswith("equals "):
+            reader = _Reader(text.removeprefix("equals "), lineno)
+            if reader.ahead(_HEADER_ROOT):
+                raise reader.fail("equals of a header field is not yet supported")
+            target = reader.path()
+            if not reader.done():
+                raise reader.fail(f"malformed rule {text!r}")
+            return ast.EqualsRule(reference=target)
         if match := _VALUES_RE.match(text):
             return ast.ValuesRule(
                 values=tuple(int(value) for value in match["values"].split(", ")),

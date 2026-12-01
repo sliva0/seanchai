@@ -20,6 +20,7 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from pathlib import Path
+from typing import NamedTuple
 from urllib.parse import urlparse
 
 from .. import corpus, dictionary, elements, model
@@ -602,6 +603,7 @@ def _constraint(
     subject: dictionary.Avp | None = None,
     request: dict[str, str] | None = None,
     needed: set[str] | None = None,
+    top: dict[str, str] | None = None,
 ) -> str | None:
     """A constraint as `{at=n, rules={...}}`, each rule `{k=kind, ...}`:
     `u`, `lo`, `hi` for a length, `lo` and `hi` for a range, `v` for exclude,
@@ -618,13 +620,19 @@ def _constraint(
     reading's id, where the scope has members, and `request` a member of
     the request the constraint reads, whose identities `needed` collects;
     `subject` is the AVP's own reading where the caller knows it, else its
-    sibling's. A condition's `t` is as the file spells it. A predicate whose
-    names do not resolve, an `element` the registry does not have or checks
-    nothing of, a `default` and `text-only` are left out: what the plugin
-    cannot check it does not report. None for a constraint left with no
-    rule."""
+    sibling's. `top` maps a name of the message's top level to its
+    reading's id, for `@message/` paths: the command's members where the
+    caller knows the command, else (`_top_names`) a reading of each name the
+    output holds. A condition's `t` is as the file spells it. A predicate
+    whose names do not resolve, an `element` the registry does not have or
+    checks nothing of, a `default` and `text-only` are left out: what the
+    plugin cannot check it does not report. None for a constraint left with
+    no rule."""
     if subject is None and constraint.avp in siblings:
         subject = names.avps.get(siblings[constraint.avp])
+    if top is None:
+        top = _top_names(constraint, names)
+    terms = _Terms(siblings, request, needed, names, top)
     rules = []
     for reading in constraint.readings:
         for rule in reading.rules:
@@ -683,9 +691,7 @@ def _constraint(
                     continue
                 identities = ",".join(lua_string(held[name]) for name in rule.members)
                 # Where it holds under conditions, those as a predicate's.
-                conditions = _alternatives(
-                    rule, constraint, siblings, request, needed, names
-                )
+                conditions = _alternatives(rule, constraint, terms)
                 if conditions is None:
                     continue
                 tested = f",c={{{','.join(conditions)}}}" if conditions else ""
@@ -707,19 +713,17 @@ def _constraint(
                 rules.append("{k='present'}")
             elif kind == "equals":
                 assert rule.reference is not None
-                term = _term(rule.reference, siblings, request, needed, names)
+                term = _term(rule.reference, terms)
                 if term is not None:
                     said = lua_string(
                         formatter.reference(_ast_reference(rule.reference))
                     )
+                    reads = rule.reference.root == ast.Root.REQUEST
                     rules.append(
-                        f"{{k='equals',r={term},t={said}"
-                        f"{',q=true' if rule.reference.root else ''}}}"
+                        f"{{k='equals',r={term},t={said}{',q=true' if reads else ''}}}"
                     )
             elif kind != "text-only":
-                conditions = _alternatives(
-                    rule, constraint, siblings, request, needed, names
-                )
+                conditions = _alternatives(rule, constraint, terms)
                 if conditions is not None:
                     values = (
                         ",v={"
@@ -731,10 +735,10 @@ def _constraint(
                         else ""
                     )
                     reads = any(
-                        each.root is not None
+                        each.root == ast.Root.REQUEST
                         or (
                             isinstance(each.value, dictionary.Reference)
-                            and each.value.root is not None
+                            and each.value.root == ast.Root.REQUEST
                         )
                         for conjunction in rule.conditions
                         for each in conjunction
@@ -783,22 +787,71 @@ def _constraint(
     )
 
 
-def _resolved(
-    reference: dictionary.Reference,
-    siblings: dict[str, str],
-    request: dict[str, str] | None,
-    names: _Names,
-) -> list[str] | None:
-    """The readings `reference`'s path names, a member of the scope or of
-    the request, then of each grouped AVP before it; None where a name
-    does not resolve."""
-    scope = request if reference.root is not None else siblings
+class _Terms(NamedTuple):
+    """What a constraint's paths resolve against: `siblings`, its scope's
+    members by name, `request`, the request's, `top`, the message's top
+    level's, each a name's reading id; `needed` collects the request's
+    identities the rules read, and `names` the numbers names stand for."""
+
+    siblings: dict[str, str]
+    request: dict[str, str] | None
+    needed: set[str] | None
+    names: _Names
+    top: dict[str, str]
+
+
+def _top_names(constraint: dictionary.Constraint, names: _Names) -> dict[str, str]:
+    """A reading of each name a `@message/` path of the constraint starts
+    at, of the top level of a message the plugin does not know: its own
+    document's first, as `_admitted` reads a member the scope's body
+    leaves to `* [ AVP ]`."""
+    found: dict[str, str] = {}
+    for reading in constraint.readings:
+        for rule in reading.rules:
+            references = [
+                reference
+                for conjunction in rule.conditions
+                for each in conjunction
+                for reference in (
+                    each,
+                    *(
+                        [each.value]
+                        if isinstance(each.value, dictionary.Reference)
+                        else []
+                    ),
+                )
+            ] + ([rule.reference] if rule.reference is not None else [])
+            for reference in references:
+                if reference.root != ast.Root.MESSAGE or reference.path[0] in found:
+                    continue
+                named = sorted(
+                    (
+                        avp
+                        for avp in names.avps.values()
+                        if avp.name == reference.path[0]
+                    ),
+                    key=lambda avp: avp.defined_in != constraint.reference,
+                )
+                if named:
+                    found[reference.path[0]] = named[0].id
+    return found
+
+
+def _resolved(reference: dictionary.Reference, terms: _Terms) -> list[str] | None:
+    """The readings `reference`'s path names, a member of the scope, of the
+    request or of the message's top level, then of each grouped AVP before
+    it; None where a name does not resolve."""
+    scope = {
+        None: terms.siblings,
+        ast.Root.REQUEST: terms.request,
+        ast.Root.MESSAGE: terms.top,
+    }.get(None if reference.root is None else ast.Root(reference.root))
     found = None if scope is None else scope.get(reference.path[0])
     if found is None:
         return None
     readings = [found]
     for name in reference.path[1:]:
-        grouped = names.avps.get(readings[-1])
+        grouped = terms.names.avps.get(readings[-1])
         member = (
             None
             if grouped is None
@@ -835,84 +888,112 @@ def _admitted(constraint: dictionary.Constraint, names: _Names) -> list[str]:
 
 
 def _alternatives(
-    rule: dictionary.Rule,
-    constraint: dictionary.Constraint,
-    siblings: dict[str, str],
-    request: dict[str, str] | None,
-    needed: set[str] | None,
-    names: _Names,
+    rule: dictionary.Rule, constraint: dictionary.Constraint, terms: _Terms
 ) -> list[str] | None:
     """A rule's conditions as `_condition` writes them, each alternative the
     conditions an `and` joins; None where one does not resolve."""
     alternatives = []
     for conjunction in rule.conditions:
-        terms = [
+        found = [
             _condition(
                 each,
-                siblings,
-                request,
-                needed,
-                names,
-                dictionary.feature_bit(names.built, constraint, conjunction, each),
+                terms,
+                dictionary.feature_bit(
+                    terms.names.built, constraint, conjunction, each
+                ),
             )
             for each in conjunction
         ]
-        if None in terms:
+        if None in found:
             return None
-        alternatives.append("{" + ",".join(map(str, terms)) + "}")
+        alternatives.append("{" + ",".join(map(str, found)) + "}")
     return alternatives
 
 
-def _term(
-    reference: dictionary.Reference,
-    siblings: dict[str, str],
-    request: dict[str, str] | None,
-    needed: set[str] | None,
-    names: _Names,
-) -> str | None:
+def _term(reference: dictionary.Reference, terms: _Terms) -> str | None:
     """`{avp=identity}` for a sibling `reference` names, with `p`, the
     identities of the members on to the AVP, and `l`, its own, for a path
-    through grouped AVPs; `{avp=key, q=true, l=}` for the request's, `key`
-    the identities joined by `/`, which `needed` collects; None where it
-    does not resolve: a request no print of which the constraint names, or a
-    name its body does not hold."""
-    readings = _resolved(reference, siblings, request, names)
+    through grouped AVPs; with `m=true` for the message's top level's;
+    `{avp=key, q=true, l=}` for the request's, `key` the identities joined
+    by `/`, which `needed` collects; None where it does not resolve: a
+    request no print of which the constraint names, or a name its body does
+    not hold."""
+    readings = _resolved(reference, terms)
     if readings is None:
         return None
     identities = [each.partition("@")[0] for each in readings]
     last = f",l={lua_string(identities[-1])}" if len(identities) > 1 else ""
-    if reference.root is None:
+    if reference.root != ast.Root.REQUEST:
         deeper = ",".join(lua_string(each) for each in identities[1:])
         steps = f",p={{{deeper}}}" if deeper else ""
-        return f"{{avp={lua_string(identities[0])}{steps}{last}}}"
+        top = ",m=true" if reference.root == ast.Root.MESSAGE else ""
+        return f"{{avp={lua_string(identities[0])}{steps}{last}{top}}}"
     key = "/".join(identities)
-    if needed is not None:
-        needed.add(key)
+    if terms.needed is not None:
+        terms.needed.add(key)
     return f"{{avp={lua_string(key)},q=true{last}}}"
+
+
+# A header field as a condition's `h` names it.
+_HEADER_TERMS = {
+    "R": "R",
+    "P": "P",
+    "E": "E",
+    "T": "T",
+    "Application-ID": "app",
+    "Command-Code": "code",
+}
+
+
+def _header_condition(condition: dictionary.Condition) -> str:
+    """A condition on a header field as `{h=field, t=, v=}` or `{h=, t=,
+    vs={...}, rs={...}}`, the numbers keys, or `{h=, t=}` for a flag, with
+    `n=true` where negated."""
+    test = ""
+    if condition.values:
+        numbers = ",".join(
+            integer_key(listed)
+            for listed in condition.values
+            if isinstance(listed, int)
+        )
+        ranges = ",".join(
+            f"{{{integer_key(listed.low)},{integer_key(listed.high)}}}"
+            for listed in condition.values
+            if isinstance(listed, dictionary.ValueRange)
+        )
+        test = f",vs={{{numbers}}}" + (f",rs={{{ranges}}}" if ranges else "")
+    elif isinstance(condition.value, int):
+        test = f",v={integer_key(condition.value)}"
+    said = formatter.condition(_ast_condition(condition))
+    negated = ",n=true" if condition.negated else ""
+    field = _HEADER_TERMS[condition.path[0]]
+    return f"{{h={lua_string(field)},t={lua_string(said)}{test}{negated}}}"
 
 
 def _condition(
     condition: dictionary.Condition,
-    siblings: dict[str, str],
-    request: dict[str, str] | None,
-    needed: set[str] | None,
-    names: _Names,
+    terms: _Terms,
     feature: int | None = None,
 ) -> str | None:
     """A condition as `{avp=, t=, v=}` (a value), `{avp=, t=, vs={...}}` and
     `rs={{low,high},...}` (one of several values), `{avp=, t=, b=}` (a bit),
     `{avp=, t=, r={...}}` (the value of another AVP) or `{avp=, t=}`
-    (present), with `q=true` for the request's and `n=true` for one negated;
-    None where its names or its value do not resolve. `feature` is the bit
-    a feature's name stands for in the constraint's feature list
-    (`dictionary.feature_bit`), where the bit is one."""
-    term = _term(condition, siblings, request, needed, names)
+    (present), with `q=true` for the request's, `m=true` for the message's
+    top level's and `n=true` for one negated, or on a header field as
+    `_header_condition` writes it; None where its names or its value do not
+    resolve. `feature` is the bit a feature's name stands for in the
+    constraint's feature list (`dictionary.feature_bit`), where the bit is
+    one."""
+    if condition.root == ast.Root.HEADER:
+        return _header_condition(condition)
+    names = terms.names
+    term = _term(condition, terms)
     if term is None:
         return None
-    readings = _resolved(condition, siblings, request, names)
+    readings = _resolved(condition, terms)
     reading = None if readings is None else readings[-1]
     if isinstance(condition.value, dictionary.Reference):
-        other = _term(condition.value, siblings, request, needed, names)
+        other = _term(condition.value, terms)
         if other is None:
             return None
         test = f"r={other}"

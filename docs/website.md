@@ -209,7 +209,10 @@ and in its raw mirror alike, each describing its own file's lines. Every
   `ip-filter` rule's `filter` where it has no further restrictions; and
   `request_target`, where the request its rules read is printed, for a
   block scoped to an answer whose rules read one (`root` `request` on a
-  condition or reference); and `command_target`, for a block whose
+  condition or reference, where `@message` reads the checked message's top
+  level and `@header` one field of its header, `path` naming `R`, `P`, `E`,
+  `T`, `Application-ID` or `Command-Code`); and `command_target`, for a
+  block whose
   `Command` names another document's command, one the file's Information
   Elements blocks describe, where that command is printed: the block
   holds there as that document's own would

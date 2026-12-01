@@ -387,9 +387,12 @@ class ConstraintQuote(_Model):
 class ConstraintReference(_Model):
     """An AVP a rule reads beside its own, by `path`, the names from the
     block's scope down to it, or with `root` `request` from the request
-    its answer answers, the block's `request_target`."""
+    its answer answers, the block's `request_target`, or with `@message`
+    from the checked message's top level; with `@header`, `path` is one
+    field of the checked message's header (`R`, `P`, `E`, `T`,
+    `Application-ID`, `Command-Code`)."""
 
-    root: Literal["request"] | None = None
+    root: Literal["request", "@header", "@message"] | None = None
     path: tuple[str, ...]
 
 

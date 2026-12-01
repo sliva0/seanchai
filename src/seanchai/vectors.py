@@ -664,6 +664,11 @@ def _positive(condition: dictionary.Condition) -> dictionary.Condition:
     return condition.model_copy(update={"negated": False})
 
 
+def _unrooted(condition: dictionary.Condition) -> dictionary.Condition:
+    """A `@message/` condition as a condition on the top level's members."""
+    return condition.model_copy(update={"root": None})
+
+
 def _deeper(condition: dictionary.Condition) -> dictionary.Condition:
     """`condition` from the grouped AVP its path names first."""
     return condition.model_copy(update={"root": None, "path": condition.path[1:]})
@@ -679,7 +684,31 @@ def _reads_request(rule: dictionary.Rule) -> bool:
     ]
     if rule.reference is not None:
         references.append(rule.reference)
-    return any(each.root is not None for each in references)
+    return any(each.root == ast.Root.REQUEST for each in references)
+
+
+# What a header condition says can be made of a vector where it is not met.
+_FIXED_BY_HEADER = "the condition is fixed by the command's header"
+
+
+def _header_holds(
+    condition: dictionary.Condition, header: tuple[int, int, int]
+) -> bool:
+    """Whether a condition on a header field, without its `not`, holds of a
+    header's flags, command code and application id."""
+    flags, code, application = header
+    field = condition.path[0]
+    if field in _HEADER_FLAGS:
+        return bool(flags & _HEADER_FLAGS[field])
+    number = application if field == "Application-ID" else code
+    if condition.values:
+        return any(
+            listed.low <= number <= listed.high
+            if isinstance(listed, dictionary.ValueRange)
+            else number == listed
+            for listed in condition.values
+        )
+    return number == condition.value
 
 
 class _Builder:
@@ -687,6 +716,15 @@ class _Builder:
         self.built = built
         self.values = _Values(built)
         self.avps = self.values.avps
+        # The header of the message being built, its flags, command code and
+        # application id, and its top-level AVPs and the members its body
+        # prints, which `@header/` and `@message/` read.
+        self.header: tuple[int, int, int] = (0, 0, 0)
+        self.top: list[_Avp] = []
+        self.top_members: dict[str, dictionary.Avp] = {}
+        # Whether a condition on the header kept `make_hold` or `make_fail`
+        # from what it was asked.
+        self.header_fixed = False
         # A reading's own constraints, and a grouped reading's for its members.
         self.own: dict[str, list[dictionary.Constraint]] = {}
         self.within: dict[str, dict[str, list[dictionary.Constraint]]] = {}
@@ -1078,7 +1116,13 @@ class _Builder:
         def resolves(reference: dictionary.Reference) -> dictionary.Avp | None:
             """The reading the path ends at, through each grouped AVP's
             members."""
-            found = (asked if reference.root else siblings).get(reference.path[0])
+            found = {
+                None: siblings,
+                ast.Root.REQUEST: asked,
+                ast.Root.MESSAGE: self.top_members,
+            }.get(None if reference.root is None else ast.Root(reference.root), {}).get(
+                reference.path[0]
+            )
             for name in reference.path[1:]:
                 member = (
                     None
@@ -1111,22 +1155,27 @@ class _Builder:
                         ):
                             continue
                         if all(
-                            (avp := resolves(c)) is not None
-                            and (
-                                c.value is None
-                                or (
-                                    resolves(c.value) is not None
-                                    if isinstance(c.value, dictionary.Reference)
-                                    else self.values.number(avp, c.value) is not None
+                            c.root == ast.Root.HEADER
+                            or (
+                                (avp := resolves(c)) is not None
+                                and (
+                                    c.value is None
+                                    or (
+                                        resolves(c.value) is not None
+                                        if isinstance(c.value, dictionary.Reference)
+                                        else self.values.number(avp, c.value)
+                                        is not None
+                                    )
                                 )
-                            )
-                            and (
-                                c.bit is None or self.values.bit(avp, c.bit) is not None
-                            )
-                            and all(
-                                isinstance(listed, dictionary.ValueRange)
-                                or self.values.number(avp, listed) is not None
-                                for listed in c.values
+                                and (
+                                    c.bit is None
+                                    or self.values.bit(avp, c.bit) is not None
+                                )
+                                and all(
+                                    isinstance(listed, dictionary.ValueRange)
+                                    or self.values.number(avp, listed) is not None
+                                    for listed in c.values
+                                )
                             )
                             for c in _terms(rule)
                         ):
@@ -1138,9 +1187,16 @@ class _Builder:
         reference: dictionary.Reference,
         request: Sequence[_Avp] | None,
     ) -> list[_Avp]:
-        """The AVPs `reference` names: of `nodes`, or of the request's, and
-        on through each grouped AVP's members, every one of each name."""
-        found = list(request or ()) if reference.root is not None else list(nodes)
+        """The AVPs `reference` names: of `nodes`, of the request's or of
+        the message's top level, and on through each grouped AVP's members,
+        every one of each name."""
+        found = (
+            list(request or ())
+            if reference.root == ast.Root.REQUEST
+            else list(self.top)
+            if reference.root == ast.Root.MESSAGE
+            else list(nodes)
+        )
         for depth, name in enumerate(reference.path):
             if depth:
                 found = [child for node in found for child in node.children]
@@ -1153,6 +1209,8 @@ class _Builder:
         condition: dictionary.Condition,
         request: Sequence[_Avp] | None = None,
     ) -> bool:
+        if condition.root == ast.Root.HEADER:
+            return _header_holds(condition, self.header)
         found = self.reached(nodes, condition, request)
         if not found:
             return False
@@ -1804,6 +1862,21 @@ class _Builder:
 _IDENTIFIERS = 0x5EA4C4A1
 
 
+def _header_of(
+    command: dictionary.Command, error_bit: bool = False
+) -> tuple[int, int, int]:
+    """The flags, command code and application id a command's message
+    carries, as `_Message.encode` writes them."""
+    flags = 0
+    if command.is_request:
+        flags |= _HEADER_FLAGS["R"]
+    if "PXY" in command.flags:
+        flags |= _HEADER_FLAGS["P"]
+    if error_bit:
+        flags |= _HEADER_FLAGS["E"]
+    return flags, command.command_code, command.application_id or 0
+
+
 @dataclasses.dataclass
 class _Message:
     application: dictionary.Application
@@ -1819,20 +1892,13 @@ class _Message:
         return None if self.request is None else self.request.nodes
 
     def encode(self, identifiers: int = _IDENTIFIERS) -> bytes:
-        flags = 0
-        if self.command.is_request:
-            flags |= _HEADER_FLAGS["R"]
-        if "PXY" in self.command.flags:
-            flags |= _HEADER_FLAGS["P"]
-        if self.error_bit:
-            flags |= _HEADER_FLAGS["E"]
+        flags, code, application = _header_of(self.command, self.error_bit)
         body = b"".join(node.encode() for node in self.nodes)
-        application = self.command.application_id or 0
         return (
             bytes([1])
             + (20 + len(body)).to_bytes(3, "big")
             + bytes([flags])
-            + self.command.command_code.to_bytes(3, "big")
+            + code.to_bytes(3, "big")
             + struct.pack("!III", application, identifiers, identifiers)
             + body
         )
@@ -2029,6 +2095,13 @@ class _Generator:
     ) -> None:
         label = self.label(application, command)
         self.builder.application = command.application_id
+        self.builder.header = _header_of(command)
+        self.builder.top = []
+        self.builder.top_members = {
+            m.name: self.builder.avps[m.avp]
+            for m in command.members
+            if m.avp is not None
+        }
         asked = self.request_of(application, command)
         scope = self.scope(command, asked)
         # The request an answer's rules read: the fullest one buildable, so
@@ -2064,6 +2137,7 @@ class _Generator:
                 nodes,
                 request=None if request is None else request.copy(),
             )
+            self.builder.top = message.nodes
             built[maximal] = message
             self.emit(message, "maximal" if maximal else "minimal")
         if not built:
@@ -2087,10 +2161,14 @@ class _Negatives:
         return self.generator.builder
 
     def base(self) -> _Message:
-        return (self.built.get(False) or self.built[True]).copy()
+        message = (self.built.get(False) or self.built[True]).copy()
+        self.builder.top = message.nodes
+        return message
 
     def full(self) -> _Message:
-        return (self.built.get(True) or self.built[False]).copy()
+        message = (self.built.get(True) or self.built[False]).copy()
+        self.builder.top = message.nodes
+        return message
 
     def abnf(self, rule: str) -> Breaks:
         return Breaks(rule=rule, **self.generator.where(self.command, self.application))
@@ -2666,11 +2744,15 @@ class _Negatives:
         scope = _Scope(
             answer.members, {k: tuple(v) for k, v in rules.items()}, "answer-message"
         )
+        header = self.builder.header
+        self.builder.header = _header_of(self.command, error_bit=True)
         try:
             nodes = self.builder.body(scope, False)
         except _Unbuildable as error:
             self.skip("e-bit-unexpected", str(error))
             return
+        finally:
+            self.builder.header = header
         message = _Message(self.application, self.command, nodes, error_bit=True)
         self.emit(
             message,
@@ -3297,6 +3379,32 @@ class _Negatives:
         """Break `rule` on `name` in `nodes`, the run of `message` `scope`
         reads, and nothing else, and emit the vector; why not where it
         cannot."""
+        self.builder.top = message.nodes
+        self.builder.header_fixed = False
+        why = self.predicate_broken(message, nodes, scope, name, each, rule)
+        if (
+            why is not None
+            and self.builder.header_fixed
+            and why
+            in (
+                "its conditions cannot be made to hold",
+                "its conditions cannot be made to fail",
+            )
+        ):
+            return _FIXED_BY_HEADER
+        return why
+
+    def predicate_broken(
+        self,
+        message: _Message,
+        nodes: list[_Avp],
+        scope: _Scope,
+        name: str,
+        each: dictionary.Constraint,
+        rule: dictionary.Rule,
+    ) -> str | None:
+        """`predicate_vector`'s work: why the rule could not be broken, or
+        None once its vector is emitted."""
         top = nodes is message.nodes
         twins = 0
         if rule.kind == "absent":
@@ -3837,7 +3945,7 @@ class _Negatives:
     ) -> tuple[list[_Avp], _Scope] | None:
         """The run of AVPs `reference` names one of, and its scope: the
         answer's, or the request's."""
-        if reference.root is None:
+        if reference.root != ast.Root.REQUEST:
             return message.nodes, self.scope
         if message.request is None or self.scope.request is None:
             return None
@@ -4226,6 +4334,16 @@ class _Negatives:
         could."""
         if condition.negated:
             return self.make_fail(nodes, _positive(condition), scope, reach)
+        if condition.root == ast.Root.HEADER:
+            # The vector's kind fixes R and E, the command's PXY P, and the
+            # command its code and application id.
+            met = _header_holds(condition, self.builder.header)
+            self.builder.header_fixed = self.builder.header_fixed or not met
+            return met
+        if condition.root == ast.Root.MESSAGE:
+            return self.make_hold(
+                self.builder.top, _unrooted(condition), self.scope, reach
+            )
         if isinstance(condition.value, dictionary.Reference) and reach is None:
             return False
         if len(condition.path) > 1:
@@ -4301,6 +4419,14 @@ class _Negatives:
         scope = scope or self.scope
         if condition.negated:
             return self.make_hold(nodes, _positive(condition), scope, reach)
+        if condition.root == ast.Root.HEADER:
+            met = _header_holds(condition, self.builder.header)
+            self.builder.header_fixed = self.builder.header_fixed or met
+            return not met
+        if condition.root == ast.Root.MESSAGE:
+            return self.make_fail(
+                self.builder.top, _unrooted(condition), self.scope, reach
+            )
         if isinstance(condition.value, dictionary.Reference) and reach is None:
             return False
         if len(condition.path) > 1:

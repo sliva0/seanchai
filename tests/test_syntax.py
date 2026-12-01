@@ -304,6 +304,14 @@ _SCOPED = [
     ("    equals", "ACME-Id", "variable.other.avp"),
     ("    present-if request", "request", "keyword.other.root", "= "),
     ("    present-if request", "ACME-Kind", "variable.other.avp", "/"),
+    # The checked message's header and top level, `@` beginning each root.
+    ("    present-if @header/E", "@header", "keyword.other.root"),
+    ("    present-if @header/E", "E", "constant.language.header-field", "/"),
+    ("    present-if @header/E", "Command-Code", "constant.language.header-field"),
+    ("    present-if @header/E", "257", "constant.numeric"),
+    ("    present-if @header/E", "not", "keyword.operator.condition"),
+    ("    requires @message", "@message", "keyword.other.root"),
+    ("    requires @message", "ACME-Flags", "variable.other.avp"),
     (";; deleted:", "deleted", "keyword.other.note"),
 ]
 
@@ -334,6 +342,12 @@ _SCOPED_DADX = [
     ("> A second", "A second quote", "string.unquoted.quote"),
     ("    partial", "partial", "keyword.control.constraint"),
     ("    partial", "the clause", "comment.line.double-semicolon"),
+    ("    present-if @header/R", "@header", "keyword.other.root"),
+    ("    present-if @header/R", "R", "constant.language.header-field", "/"),
+    ("    present-if @header/R", "Application-ID", "constant.language.header-field"),
+    ("    present-if @header/R", "16777999", "constant.numeric"),
+    ("    requires @message", "@message", "keyword.other.root"),
+    ("    requires @message", "ACME-Trace", "variable.other.avp"),
 ]
 
 

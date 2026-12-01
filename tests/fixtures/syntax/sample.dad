@@ -224,6 +224,9 @@ DIAMETER_ERROR_ACME_UNKNOWN ;; corrected: (Private-ACME-HSS.py#code)
 ; Versions: 1.2.0
 > It holds one identity.
     members exactly-one ACME-Id ACME-Kind
+> It is sent in an error answer, beside the message's ACME-Flags.
+    present-if @header/E and not @header/Command-Code in 257, 280
+    requires @message/ACME-Flags
 
 ; Type: Interpreted Constraints
 ; AVP: ACME-Flags

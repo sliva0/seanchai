@@ -740,10 +740,16 @@ conditions    = conjunction *(" or " conjunction)
 conjunction   = condition *(" and " condition)
 condition     = ["not "] path [" = " (value-ref / rooted) / " bit " value-ref
                 / " in " listed *(", " listed)]
+              / ["not "] header-flag
+              / ["not "] header-number number-test
 listed        = integer ".." integer / value-ref
+number-test   = " = " integer / " in " number-item *(", " number-item)
+number-item   = integer ".." integer / integer
 path          = [root "/"] avp-name *("/" avp-name)
 rooted        = root "/" avp-name *("/" avp-name)
-root          = "request"
+root          = "request" / "@message"
+header-flag   = "@header/" ("R" / "P" / "E" / "T")
+header-number = "@header/" ("Application-ID" / "Command-Code")
 value-ref     = integer / enum-name
 default       = "default " value-ref
 bits          = "bits " ("at-most-one" / "at-least-one") 2*(SP 1*DIGIT)
@@ -754,6 +760,9 @@ occurs        = "occurs " 1*DIGIT [".." (1*DIGIT / "*")] [" if " conditions]
 values        = "values " integer *(", " integer) " if " conditions
 equals        = "equals " path
 ```
+
+Every quoted string of these productions is case-sensitive (RFC 7405's
+`%s`): `@Header/R` and `@header/r` are refused.
 
 What a clause states in prose about one AVP's value or presence, as a person
 read it: the sentences read, verbatim, each followed by the rules read from
@@ -831,6 +840,24 @@ them (TS 29.272 clauses 7.3.35 and 5.2.2.2.1):
   file prints that request more than once there (TS 29.273's Diameter-EAP-
   Request for STa and SWd); otherwise the one print is meant, and the
   directive is not written.
+- `@header/` and `@message/` read the message holding the AVP checked,
+  whatever the block's scope, a grouped AVP's member's too. `@header/R`,
+  `@header/P`, `@header/E` and `@header/T` are its header's flags, a
+  condition holding where the flag is set and taking no test:
+  `present-if @header/E and Result-Code = DIAMETER_REDIRECT_INDICATION`.
+  `@header/Application-ID` and `@header/Command-Code` are its application id
+  and command code as the wire carries them (a relayed message's
+  0xffffffff, not the application its AVPs name), taking `=` an integer or
+  `in` integers and ranges: `absent-if not @header/Command-Code = 271`.
+  `@message/` starts a path at the message's top level, a condition's or a
+  value read from it (`excludes Load-Type = HOST and not SourceID =
+  @message/Origin-Host`), in a block within a grouped AVP or with no
+  scope; a block on a command or on every message reads its top level by
+  the bare path, and refuses `@message/`. `@`, which no AVP name, value
+  name or number holds, begins both, so no path through AVPs is read as
+  either, and `message/X` and `header/R` stay paths through AVPs of those
+  names. `request/@header/R`, `@message/request/X` and a path below a
+  header field do not parse.
 - A quote is one or more sentences of the clause, or an information
   element's description where `; Table:` names its table, as printed once
   whitespace is collapsed: words, one space between two. `; Versions:` is
@@ -1019,6 +1046,11 @@ Checked by the AST after parsing:
   `; Within:`; a rule reading the request needs `; Command:`, and
   `; Request-Section:` a rule reading the request; `; Messages:` takes no other
   scope, and a rule reading the request `answers`; a value read from another AVP
-  starts at a root; `not` is said once of a condition. - Command codes are
+  starts at a root; `not` is said once of a condition; a header flag takes no
+  test, and a header number `=` an integer or `in` integers and ranges;
+  `@message/` stands in no block on a command's top level or with
+  `; Messages:`; `members` and `occurs` conditions read no request; every
+  integer of a rule is within -2^63 and 2^64 - 1, "beyond every integer
+  type" otherwise. - Command codes are
   24-bit. Codes, vendor ids, application ids, enum values, value-table numbers
   and Feature-List-IDs are 32-bit. Page numbers are 32-bit and at least 1.

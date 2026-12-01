@@ -1669,9 +1669,23 @@ class Root(enum.StrEnum):
       answer command (`request/User-Name`): the members of the request's
       printed body, which `; Request-Section:` names where the document
       prints the request more than once for the application.
+    - `@header`: the checked message's header, one of its fields
+      (`HEADER_FIELDS`): `@header/E`, `@header/Command-Code`.
+    - `@message`: the checked message's top-level AVPs, whatever the
+      block's scope (`@message/Origin-Host`). A character no AVP name holds
+      begins both, so no path through AVPs is read as either.
     """
 
     REQUEST = "request"
+    HEADER = "@header"
+    MESSAGE = "@message"
+
+
+# The header fields `@header/` reads (RFC 6733 section 3): the flags, true
+# where set, and two numbers, as the header carries them on the wire.
+HEADER_FLAGS = ("R", "P", "E", "T")
+HEADER_NUMBERS = ("Application-ID", "Command-Code")
+HEADER_FIELDS = (*HEADER_FLAGS, *HEADER_NUMBERS)
 
 
 class Messages(enum.StrEnum):
@@ -1692,13 +1706,26 @@ class Messages(enum.StrEnum):
 class Reference(Node):
     """An AVP a rule reads beside its own, by `path`: a member of the
     block's command or grouped AVP (`Result-Code`), or with `root` a member
-    of another message (`request/Server-Assignment-Type`), and on through
-    the members of the grouped AVPs it names, one name a level
+    of another message (`request/Server-Assignment-Type`) or of the checked
+    message's top level (`@message/Origin-Host`), and on through the members
+    of the grouped AVPs it names, one name a level
     (`MIP6-Agent-Info/MIP-Home-Agent-Host`). With no scope, a path starts at
-    the block's own AVP."""
+    the block's own AVP. With `root` `@header`, `path` is one header field
+    (`HEADER_FIELDS`), no AVP."""
 
     root: Root | None = None
     path: Annotated[tuple[AvpName, ...], Field(min_length=1)]
+
+    @pydantic.model_validator(mode="after")
+    def _header_field(self) -> Reference:
+        if self.root is Root.HEADER and (
+            len(self.path) != 1 or self.path[0] not in HEADER_FIELDS
+        ):
+            raise ValueError(
+                f"@header/{'/'.join(self.path)}: the header's fields are"
+                f" {', '.join(HEADER_FIELDS)}"
+            )
+        return self
 
     @property
     def avp(self) -> str:
@@ -1763,6 +1790,27 @@ class Condition(Reference):
             raise ValueError(
                 f"{self.avp}: a value read from another AVP starts at a root"
             )
+        if isinstance(self.value, Reference) and self.value.root is Root.HEADER:
+            raise ValueError(f"{self.avp}: a value is read from an AVP, not the header")
+        if self.root is Root.HEADER:
+            field = self.path[0]
+            if field in HEADER_FLAGS and tests:
+                raise ValueError(f"@header/{field} is a flag and takes no test")
+            if field in HEADER_NUMBERS and not (
+                (type(self.value) is int and not self.values)
+                or (
+                    self.value is None
+                    and self.values
+                    and all(
+                        type(each) is int or isinstance(each, ValueRange)
+                        for each in self.values
+                    )
+                )
+            ):
+                raise ValueError(
+                    f"@header/{field} is a number and takes `=` an integer or"
+                    " `in` integers and ranges"
+                )
         return self
 
     @property
@@ -1776,6 +1824,16 @@ class Condition(Reference):
 
 # Conditions joined by `and`: the alternative holds when each does.
 Conjunction = Annotated[tuple[Condition, ...], Field(min_length=1)]
+
+
+def _reads_request(alternatives: Iterable[Iterable[Condition]]) -> bool:
+    """Whether a condition of `alternatives` reads the request."""
+    return any(
+        reference.root is Root.REQUEST
+        for conjunction in alternatives
+        for each in conjunction
+        for reference in each.references
+    )
 
 
 class PredicateKind(enum.StrEnum):
@@ -1908,11 +1966,7 @@ class MembersRule(Node):
     def _distinct(self) -> MembersRule:
         if len(set(self.members)) != len(self.members):
             raise ValueError(f"members {list(self.members)} names a member twice")
-        if any(
-            each.root is not None or isinstance(each.value, Reference)
-            for conjunction in self.conditions
-            for each in conjunction
-        ):
+        if _reads_request(self.conditions):
             raise ValueError("a members rule's conditions read no request")
         return self
 
@@ -1936,11 +1990,7 @@ class OccursRule(Node):
         _bounds_ordered(self.low, self.high, "occurs")
         if self.high == 0:
             raise ValueError("occurs 0 is absent, or absent-if")
-        if any(
-            each.root is not None or isinstance(each.value, Reference)
-            for conjunction in self.conditions
-            for each in conjunction
-        ):
+        if _reads_request(self.conditions):
             raise ValueError("an occurs rule's conditions read no request")
         return self
 
@@ -1980,6 +2030,12 @@ class EqualsRule(Node):
 
     kind: Literal["equals"] = "equals"
     reference: Reference
+
+    @pydantic.model_validator(mode="after")
+    def _an_avp(self) -> EqualsRule:
+        if self.reference.root is Root.HEADER:
+            raise ValueError("equals reads an AVP's value, not the header's")
+        return self
 
 
 class AbsentRule(Node):
@@ -2063,6 +2119,17 @@ def references_of(rule: ConstraintRule) -> tuple[Reference, ...]:
 def reads_request(rule: ConstraintRule) -> bool:
     """Whether a rule reads an AVP of the request its answer answers."""
     return any(each.root is Root.REQUEST for each in references_of(rule))
+
+
+def reads_header(rule: ConstraintRule) -> bool:
+    """Whether a rule reads a field of the checked message's header."""
+    return any(each.root is Root.HEADER for each in references_of(rule))
+
+
+def reads_message(rule: ConstraintRule) -> bool:
+    """Whether a rule reads an AVP of the checked message's top level by
+    `@message/`."""
+    return any(each.root is Root.MESSAGE for each in references_of(rule))
 
 
 # A quote's text: the clause's words with its whitespace collapsed, one space
@@ -2224,6 +2291,14 @@ class InterpretedConstraints(Node):
             isinstance(rule, UniqueRule) for rule in self.body
         ):
             raise ValueError("unique holds among the grouped AVPs Within names")
+        if (
+            (self.command is not None and self.within is None)
+            or self.messages is not None
+        ) and any(reads_message(rule) for rule in self.rules):
+            raise ValueError(
+                "@message/ reads the message's top level, where a block on a"
+                " command or on every message reads the bare path"
+            )
         for kind in (PresentRule, OccursRule):
             if (self.command, self.within, self.messages) == (None,) * 3 and any(
                 isinstance(rule, kind) for rule in self.body

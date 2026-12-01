@@ -129,7 +129,12 @@ Wireshark's own dictionary and decoding play no part. Section numbers are RFC
   Lua, an Unsigned64 or Integer64 included, from the octets alone
   ([consumers.md](consumers.md#integer-keys)): a range, excluded value or
   listed value of 64 bits is told apart from its neighbours, a bits rule
-  reads the octets unsigned, and a finding prints the value in full.
+  reads the octets unsigned, and a finding prints the value in full. A
+  condition may read the message's header, its R, P, E and T flags and its
+  command code and application id as the wire carries them, a relayed
+  message's 0xffffffff, and its top-level AVPs from a rule within a grouped
+  AVP (`@header/`, `@message/`); a path through a grouped AVP that does not
+  frame as AVPs reads as unknown, and the rule is not checked there.
 - An answer's rules on the request it answers
   ([constraints.md](constraints.md#the-block)), against that request where
   the capture holds it ([Requests](#requests)).

@@ -156,9 +156,13 @@ class Reference(_Model):
     """An AVP a rule reads beside its own, by `path`, the names from the
     constraint's scope down to it: a member of its command or grouped AVP,
     or with `root` `request` a member of the request its answer answers
-    (the request printed at the constraint's `request_section`)."""
+    (the request printed at the constraint's `request_section`), with
+    `@message` a member of the checked message's top level, whatever the
+    scope; with `@header`, `path` is one field of the checked message's
+    header (`R`, `P`, `E`, `T`, `Application-ID`, `Command-Code`), no
+    AVP."""
 
-    root: Literal["request"] | None
+    root: Literal["request", "@header", "@message"] | None
     path: tuple[str, ...]
 
     @property

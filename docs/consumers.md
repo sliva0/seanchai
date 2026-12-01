@@ -344,10 +344,16 @@ conflicts[]        vendor_id, code, defining, fields, obsolete,
   range `{"low": 5000, "high": 5999}` of the numbers from `low` to `high`,
   empty for any other test) or `bit`, or none of them for presence, and
   `negated`, true where it must not hold. A reference is the same `root`
-  and `path`. Every number is a JSON integer written exactly, and one may
-  reach 2^64 - 1 (an Unsigned64's bound) or -2^63: a JavaScript reader must
-  not read an integer above 2^53 as a `Number`, which rounds it, and the
-  explorer shows a rule from its line's text.
+  and `path`. `root` `@message` starts the path at the top level of the
+  message holding the AVP, whatever the scope, and `@header` names one
+  field of that message's header in `path`: `R`, `P`, `E` or `T`, a flag,
+  whose condition has no `value`, `values` or `bit` and holds where it is
+  set, or `Application-ID` or `Command-Code`, the numbers the wire carries,
+  whose condition has `value` or `values`, integers and ranges. Every
+  number is a JSON integer written exactly, and one may reach 2^64 - 1
+  (an Unsigned64's bound) or -2^63: a JavaScript reader must not read an
+  integer above 2^53 as a `Number`, which rounds it, and the explorer
+  shows a rule from its line's text.
 - `resolved` lists each document copy an AVP, hole, table, application or
   error answer of the output comes from, cited copies included: the copy of
   the document printing an error answer that its base resolved to.
@@ -1348,10 +1354,14 @@ for message in s6a.messages:
   `constraints.Avp` its list's features as `bits`.
 - `seanchai.constraints.check(rule, payload, data_type, codec, request)`
   tells whether a value rule holds of a payload, and `holds(rule, avp,
-  scope, request)` whether a predicate, `values` or `equals` rule holds of
-  a run of `constraints.Avp`s; one reading the request with none given is
-  not evaluated (`Check.needs_request`). `codec_problem` says why a payload
-  is no such layout ([constraints.md](constraints.md#codecs)), an
+  scope, request, message)` whether a predicate, `values` or `equals` rule
+  holds of a run of `constraints.Avp`s; one reading the request with none
+  given is not evaluated (`Check.needs_request`), nor one reading
+  `@header/` or `@message/` without `message`, a `constraints.Message` of
+  the header's `flags`, `code` and `application` as the wire carries them
+  and the top-level `avps`. An `Avp` whose payload does not frame as AVPs
+  has `framed` False: a path through it is unknown. `codec_problem` says
+  why a payload is no such layout ([constraints.md](constraints.md#codecs)), an
   `ip-filter` as the rule's `filter` restricts it
   (`codec_problem(codec, payload, rule.filter)`), and
   `element_problem` why it is not the element an `encoding element` rule
@@ -1399,6 +1409,14 @@ octet by octet (`ikey_less`), never by `<` on strings, which reads the
 locale, nor as a float, which holds no integer above 2^53 exactly; it prints
 one in decimal by long division over its octets. So every Lua from 5.1 reads
 an Unsigned64 or Integer64 exactly, as Python does.
+
+A condition on a header field is `{h=field, t=words}` for a flag (`h` one of
+`R`, `P`, `E`, `T`), or with `h` `app` or `code`, the application id or
+command code, `v`, or `vs` and `rs`, keys, as a value's; `n=true` where
+negated. A term naming the message's top level (`@message/`) has `m=true`
+beside `avp` and `p`, read from the top-level AVPs whatever the scope. The
+core reads the header and the top level of the message it validates, an
+`<answer-message>` with the E bit set included.
 
 ## The integrations
 

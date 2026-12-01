@@ -1212,22 +1212,42 @@ local function members_text(reading, ids)
   return string.format("%s, %s and %d more", named[1], named[2], #named - 2), all
 end
 
+-- Whether `findings`, what `parse_avps` found splitting a run, hold an error:
+-- the run does not frame as AVPs, so it may hold more than was read.
+local function unframed(findings)
+  for _, each in ipairs(findings) do
+    if each.severity == ERROR then
+      return true
+    end
+  end
+  return false
+end
+
 -- The data of the AVPs a term names: every AVP of the run of its identity
--- (`held[identity]`), and on through the members of the identities `p`
--- lists, one a level; with `q`, every one of the request's at its path
--- (`ctx.request`, `M.request_values`).
+-- (`held[identity]`), with `m` of the message's top level (`ctx.top`), and on
+-- through the members of the identities `p` lists, one a level; with `q`,
+-- every one of the request's at its path (`ctx.request`,
+-- `M.request_values`). The second value is true where a grouped AVP the path
+-- passes through does not frame, so that the path may name more than the
+-- data; Failed-AVP is never read into.
 local function term_data(ctx, held, term)
   if term.q then
-    return ctx.request and ctx.request[term.avp] or {}
+    return ctx.request and ctx.request[term.avp] or {}, false
   end
-  local found = held[term.avp] or {}
+  local found = (term.m and ctx.top or held)[term.avp] or {}
+  local unknown = false
   for _, identity in ipairs(term.p or {}) do
     local inner = {}
     for _, avp in ipairs(found) do
-      for _, member in ipairs(parse_avps(ctx.pdu, avp.data, avp.data + avp.size,
-        {})) do
-        if member.vendor .. ":" .. member.code == identity then
-          inner[#inner + 1] = member
+      if not (avp.vendor == BASE_VENDOR and avp.code == FAILED_AVP) then
+        local framing = {}
+        local members = parse_avps(ctx.pdu, avp.data, avp.data + avp.size,
+          framing)
+        unknown = unknown or unframed(framing)
+        for _, member in ipairs(members) do
+          if member.vendor .. ":" .. member.code == identity then
+            inner[#inner + 1] = member
+          end
         end
       end
     end
@@ -1237,7 +1257,36 @@ local function term_data(ctx, held, term)
   for _, avp in ipairs(found) do
     data[#data + 1] = data_text(ctx.pdu, avp)
   end
-  return data
+  return data, unknown
+end
+
+-- The header's flags (RFC 6733 section 3) by the field a term names.
+local HEADER_FLAGS = { R = CMD_R, P = CMD_P, E = CMD_E, T = CMD_T }
+
+-- Whether a condition on a header field (`h`) holds: a flag set, or the
+-- application id (`app`) or command code (`code`), keys as the wire carries
+-- them, meeting `v`, or one of `vs` and the ranges `rs`.
+local function header_holds(ctx, condition)
+  local header = ctx.header
+  local flag = HEADER_FLAGS[condition.h]
+  if flag then
+    return has(header.flags, flag)
+  end
+  local value = condition.h == "app" and header.application or header.code
+  if condition.v ~= nil then
+    return value == condition.v
+  end
+  for _, each in ipairs(condition.vs or {}) do
+    if value == each then
+      return true
+    end
+  end
+  for _, range in ipairs(condition.rs or {}) do
+    if ikey_within(value, range[1], range[2]) then
+      return true
+    end
+  end
+  return false
 end
 
 -- Whether a predicate's condition holds of a run's AVPs: true, false, or nil
@@ -1246,17 +1295,27 @@ end
 -- and `rs`, ranges `{low, high}`) where any of them is met, as an "or" of
 -- tests of each would.
 local function condition_holds(ctx, held, condition)
-  local list = term_data(ctx, held, condition)
+  if condition.h then
+    return header_holds(ctx, condition)
+  end
+  local list, unknown = term_data(ctx, held, condition)
   if #list == 0 then
+    if unknown then
+      return nil
+    end
     return false
   end
   if condition.r then
-    for _, other in ipairs(term_data(ctx, held, condition.r)) do
+    local others, hidden = term_data(ctx, held, condition.r)
+    for _, other in ipairs(others) do
       for _, data in ipairs(list) do
         if data == other then
           return true
         end
       end
+    end
+    if unknown or hidden then
+      return nil
     end
     return false
   end
@@ -1264,7 +1323,6 @@ local function condition_holds(ctx, held, condition)
     return true
   end
   local reading = ctx.rules.avps[condition.l or condition.avp]
-  local unknown = false
   for _, data in ipairs(list) do
     local value = reading and integer_value(reading.type, data)
     if value == nil then
@@ -1351,7 +1409,9 @@ end
 local function predicate_problem(ctx, rule, held, subject, name, identity)
   if rule.k == "equals" then
     -- Every AVP the path names: each Monitoring-Event-Configuration's
-    -- SCEF-ID is the CIR's Origin-Host (TS 29.336 clause 8.4.5).
+    -- SCEF-ID is the CIR's Origin-Host (TS 29.336 clause 8.4.5). One the
+    -- data proves different is a breach, however much more the path may
+    -- name.
     local others = term_data(ctx, held, rule.r)
     if subject then
       local mine = data_text(ctx.pdu, subject)
@@ -1538,7 +1598,8 @@ end
 local function binds(rule, identity)
   for _, conjunction in ipairs(rule.c or {}) do
     for _, term in ipairs(conjunction) do
-      if not term.q and term.avp == identity and term.p and #term.p > 0 then
+      if not term.q and not term.m and term.avp == identity and term.p
+        and #term.p > 0 then
         return true
       end
     end
@@ -2148,9 +2209,24 @@ validate_body = function(ctx, body, avps, path, depth, owner, anchor)
   end
 end
 
--- One candidate: validates the message's AVPs against `body`.
+-- One candidate: validates the message's AVPs against `body`. A rule reads
+-- the message's header (`ctx.header`: its flags, and its command code and
+-- application id as keys of what the wire carries) and its top-level AVPs by
+-- identity (`ctx.top`), whatever its scope.
 local function run(rules, prefs, pdu, avps, header_findings, form, anchor, request)
+  local top = {}
+  for _, avp in ipairs(avps) do
+    local identity = avp.vendor .. ":" .. avp.code
+    top[identity] = top[identity] or {}
+    top[identity][#top[identity] + 1] = avp
+  end
   local ctx = {
+    header = {
+      flags = u8(pdu, 5),
+      code = "\128\000\000\000\000\000" .. pdu:sub(6, 8),
+      application = "\128\000\000\000\000" .. pdu:sub(9, 12),
+    },
+    top = top,
     request = request,
     request_unchecked = 0,
     rules = rules,

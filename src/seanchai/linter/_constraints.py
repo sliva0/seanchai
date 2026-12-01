@@ -614,12 +614,22 @@ def _constraints(
         if home is not None:
             homes.append((block, scoped, home))
         rules = list(block.rules)
+        # A header field is no AVP: `_header_problems` judges its tests.
         conditions = [
-            condition for rule in rules for condition in ast.conditions_of(rule)
+            condition
+            for rule in rules
+            for condition in ast.conditions_of(rule)
+            if condition.root is not ast.Root.HEADER
         ]
         references = [
-            reference for rule in rules for reference in ast.references_of(rule)
+            reference
+            for rule in rules
+            for reference in ast.references_of(rule)
+            if reference.root is not ast.Root.HEADER
         ]
+        for rule in rules:
+            for problem in _header_problems(rule):
+                found("constraint-type-mismatch", block, problem)
         listed = [
             name
             for rule in block.rules
@@ -706,6 +716,24 @@ def _constraints(
                         block,
                         f"a rule reads {formatter.reference(reference)}, which"
                         " the body of the request does not hold",
+                    )
+            elif reference.root is ast.Root.MESSAGE:
+                tops = _tops(doc, block, cited)
+                if tops and not any(
+                    {first, "AVP"} & {r.name for r in top} for top in tops
+                ):
+                    # Another document's print may hold it at its top level.
+                    findings.append(
+                        Finding(
+                            Severity.NOTE,
+                            "constraint-not-member",
+                            f"{_scope(block)}: a rule reads"
+                            f" {formatter.reference(reference)}, which no"
+                            " command the file prints holding"
+                            f" {block.within or block.avp} holds at its top level",
+                            block.source.section,
+                            paths=(index.path(block),),
+                        )
                     )
             elif body is not None and not {first, "AVP"} & {r.name for r in body}:
                 found(
@@ -853,7 +881,11 @@ def _constraints(
                 continue
             for conjunction in rule.conditions:
                 for condition in conjunction:
-                    if not isinstance(condition.bit, str) or condition.avp not in held:
+                    if (
+                        not isinstance(condition.bit, str)
+                        or condition.avp not in held
+                        or condition.root is ast.Root.HEADER
+                    ):
                         continue
                     known = fact(condition.avp)
                     if known.bits is not None and condition.bit in known.bits:
@@ -1025,6 +1057,71 @@ def _constraints(
         for problem in dict.fromkeys(_contradictions(rules)):
             found("constraint-contradiction", block, problem)
     return findings
+
+
+# The numbers each header field holds: a 32-bit application id and a 24-bit
+# command code (RFC 6733 section 3).
+_HEADER_BOUNDS = {"Application-ID": 2**32 - 1, "Command-Code": 2**24 - 1}
+
+
+def _header_problems(rule: ast.ConstraintRule) -> Iterable[str]:
+    """A header number's test naming a number the field cannot hold."""
+    for condition in ast.conditions_of(rule):
+        if condition.root is not ast.Root.HEADER:
+            continue
+        highest = _HEADER_BOUNDS.get(condition.path[0])
+        if highest is None:
+            continue
+        numbers = [
+            number
+            for listed in (condition.value, *condition.values)
+            if listed is not None
+            for number in (
+                (listed.low, listed.high)
+                if isinstance(listed, ast.ValueRange)
+                else (listed,)
+            )
+            if isinstance(number, int)
+        ]
+        for number in numbers:
+            if not 0 <= number <= highest:
+                yield (
+                    f"{number} is beyond what @header/{condition.path[0]} holds,"
+                    f" 0 to {highest}"
+                )
+
+
+def _tops(
+    spec: ast.Specification, block: ast.InterpretedConstraints, cited: _Cited | None
+) -> list[tuple[ast.AvpRule, ...]]:
+    """The top-level bodies of the commands `spec` prints that reach the
+    grouped AVP a block is within, or with no scope its AVP, at any depth
+    through the grouped AVPs the documents read define: what a `@message/`
+    path may name. None reached, none: another document's command may."""
+    target = block.within or block.avp
+    reached: dict[str, bool] = {}
+
+    def reaches(rules: Iterable[ast.AvpRule], depth: int) -> bool:
+        for rule in rules:
+            if rule.name == target:
+                return True
+            if depth >= 8:
+                continue
+            if rule.name not in reached:
+                reached[rule.name] = False
+                grouped = _grouped(_documents(spec, rule.name, cited), rule.name)
+                reached[rule.name] = grouped is not None and reaches(
+                    grouped.avps, depth + 1
+                )
+            if reached[rule.name]:
+                return True
+        return False
+
+    return [
+        section.avps
+        for section in spec.sections
+        if isinstance(section, ast.Message) and reaches(section.avps, 0)
+    ]
 
 
 def _element_text(rule: ast.EncodingRule) -> str:
