@@ -120,6 +120,7 @@ __all__ = [
     "SpecRef",
     "SpecRefError",
     "Specification",
+    "StepTests",
     "TableLabel",
     "TextOnly",
     "TreePath",
@@ -1834,6 +1835,32 @@ class Messages(enum.StrEnum):
     REQUESTS = "requests"
 
 
+class StepTests(Node):
+    """An instance selector on a path's step, `NAME[t1 and t2]`: `step`, the
+    index of the step in the path, and `tests`, each a condition on one
+    member of that step's AVP, read in each instance; an instance is kept
+    where every test holds."""
+
+    step: Annotated[int, Field(ge=0)]
+    tests: Annotated[tuple[Condition, ...], Field(min_length=1)]
+
+    @pydantic.model_validator(mode="after")
+    def _local(self) -> StepTests:
+        for test in self.tests:
+            if (
+                test.root is not None
+                or len(test.path) != 1
+                or test.count
+                or test.where
+                or isinstance(test.value, Reference)
+            ):
+                raise ValueError(
+                    "a selector tests one member of its step's AVP, by name,"
+                    " with no root, count, selector or value read from another AVP"
+                )
+        return self
+
+
 class Reference(Node):
     """An AVP a rule reads beside its own, by `path`: a member of the
     block's command or grouped AVP (`Result-Code`), or with `root` a member
@@ -1844,11 +1871,13 @@ class Reference(Node):
     the block's own AVP. With `root` `@header`, `path` is one header field
     (`HEADER_FIELDS`), no AVP. With `count`, `count(PATH)`, it stands for
     how many AVPs the path names, a number, summed over every instance at
-    each step."""
+    each step. `where` selects, at a step, the instances whose members
+    meet its tests (`NAME[A = 1 and not B]`)."""
 
     root: Root | None = None
     path: Annotated[tuple[AvpName, ...], Field(min_length=1)]
     count: bool = False
+    where: tuple[StepTests, ...] = ()
 
     @pydantic.model_validator(mode="after")
     def _header_field(self) -> Reference:
@@ -1861,6 +1890,11 @@ class Reference(Node):
             )
         if self.count and self.root is Root.HEADER:
             raise ValueError("count(...) counts AVPs, not a header field")
+        steps = [each.step for each in self.where]
+        if steps != sorted(set(steps)) or any(step >= len(self.path) for step in steps):
+            raise ValueError("a selector stands on a step of the path, once")
+        if self.where and self.root is Root.HEADER:
+            raise ValueError("a header field has no instances to select")
         return self
 
     @property

@@ -391,11 +391,22 @@ class ConstraintReference(_Model):
     from the checked message's top level; with `@header`, `path` is one
     field of the checked message's header (`R`, `P`, `E`, `T`,
     `Application-ID`, `Command-Code`). With `count` true, omitted
-    otherwise, `count(PATH)`: how many AVPs the path names."""
+    otherwise, `count(PATH)`: how many AVPs the path names. `where`, its
+    instance selectors, omitted where it has none."""
 
     root: Literal["request", "@header", "@message"] | None = None
     path: tuple[str, ...]
     count: bool = False
+    where: tuple["ConstraintStepTests", ...] = ()
+
+
+class ConstraintStepTests(_Model):
+    """An instance selector on step `step` of a path: an instance of the
+    step's AVP is kept where each of `tests`, a condition on one of its
+    members, holds."""
+
+    step: int
+    tests: tuple["ConstraintCondition", ...]
 
 
 class ConstraintValueRange(_Model):
@@ -432,6 +443,12 @@ class ConstraintCondition(ConstraintReference):
     bit: int | str | None = None
     values: tuple[ConstraintItem, ...] = ()
     negated: bool = False
+
+
+# The selectors a reference holds are conditions, defined after it.
+ConstraintStepTests.model_rebuild()
+ConstraintReference.model_rebuild()
+ConstraintCondition.model_rebuild()
 
 
 class ConstraintIpFilterEnd(_Model):

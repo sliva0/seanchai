@@ -348,7 +348,9 @@ conflicts[]        vendor_id, code, defining, fields, obsolete,
   a differs, at-most, at-least or below rule its `reference` and
   `conditions`, as an equals rule; a reference and a condition carry
   `count`, true for `count(PATH)`, how many AVPs the path names, false
-  otherwise, written on every one;
+  otherwise, and `where`, its instance selectors, each `{"step", "tests"}`,
+  the index of the step and conditions on that step's members, `[]` where
+  it has none, written on every one;
   `unique`, `absent` and `present` have none. A condition names its AVP by
   `root` and `path`: `path` the names from the constraint's scope down to it,
   through the grouped AVPs it names, `root` null for a sibling or `request` for
@@ -1441,8 +1443,11 @@ c=..., q=true}`: `r` a term, `{h='app'}` or `{h='code'}` for a header
 number, or a term with `cnt=true` for a count; `ty` `int`, `time` or `addr`
 where the two compare so, left out where they compare octets. A condition
 on a count is a term with `cnt=true` and a header number's `v`, `vs` and
-`rs`. The core compares integers and Times as keys and Addresses octet by
-octet.
+`rs`. A term through instance selectors carries `w={{s=step, c={test,
+...}}, ...}`, `s` the step (0 the first name) and each test a condition on
+that step's members; the core keeps the instances every test holds of, and
+reads the term unknown where one cannot be told. The core compares integers
+and Times as keys and Addresses octet by octet.
 
 A members total rule is `{k='members-total', lo=n, hi=n where bounded,
 c=...}`; the core counts the AVPs `parse_avps` frames in the grouped AVP's

@@ -249,6 +249,8 @@ DIAMETER_ERROR_ACME_UNKNOWN ;; corrected: (Private-ACME-HSS.py#code)
 > It is no more than its header's code, and below the count of its peers.
     at-most @header/Command-Code if count(ACME-Code) in 1..*
     below count(ACME-Code)
+> It is present beside an ACME-Data of kind 1 holding no identity.
+    present-if ACME-Data[ACME-Kind = 1 and not ACME-Id]/ACME-Kind
 
 ; Type: Interpreted Constraints
 ; AVP: ACME-Data

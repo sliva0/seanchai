@@ -351,6 +351,11 @@
           "name": "punctuation.separator.comma.dad"
         },
         {
+          "comment": "An instance selector's brackets on a path's step.",
+          "match": "(?<=[A-Za-z0-9_-])\\[|\\]",
+          "name": "punctuation.section.selector.dad"
+        },
+        {
           "comment": "`count(`, the number of AVPs a path names.",
           "match": "(?<=\\s|^)count(?=\\()",
           "name": "keyword.operator.condition.dad"

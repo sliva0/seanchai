@@ -316,6 +316,23 @@ application id:
 
     equals @header/Application-ID if not @header/Command-Code in 257, 258, 274, 275 and not @header/Application-ID = 4294967295 or @header/Command-Code in 258, 274, 275 and not @header/Application-ID in 0, 4294967295
 
+### Instance selectors
+
+A selector keeps, of the instances a step names, those whose members meet
+each of its tests, each read as a condition on that instance: kept where
+every test holds, left out where one fails, and uncertain where none fails
+and one cannot be read, or its payload does not frame as AVPs. A condition
+through a selector holds where a kept instance leads to what it tests, fails
+where every instance is left out or leads to nothing meeting it with none
+uncertain, and is unknown otherwise; `not` applies to that whole result, not
+to each instance. A count through a selector counts the kept instances, and
+is unknown where one is uncertain. So `requires
+Supported-Features[Vendor-Id = 10415 and Feature-List-ID = 1]/Feature-List
+bit IMSRestorationInd` reads the bit in 3GPP's list 1 alone, where the bare
+path's condition holds of any Supported-Features naming the bit. The plugin
+leaves out a rule whose request path has a selector, its request values
+being read ahead of the answer by path.
+
 ## Codecs
 
 The set is closed, and holds the layouts the interpreted documents' clauses

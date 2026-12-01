@@ -834,8 +834,26 @@ def _unrooted(condition: dictionary.Condition) -> dictionary.Condition:
 
 
 def _deeper(condition: dictionary.Condition) -> dictionary.Condition:
-    """`condition` from the grouped AVP its path names first."""
-    return condition.model_copy(update={"root": None, "path": condition.path[1:]})
+    """`condition` from the grouped AVP its path names first, its selectors
+    on the steps after it."""
+    return condition.model_copy(
+        update={
+            "root": None,
+            "path": condition.path[1:],
+            "where": tuple(
+                each.model_copy(update={"step": each.step - 1})
+                for each in condition.where
+                if each.step
+            ),
+        }
+    )
+
+
+def _tests_at(
+    reference: dictionary.Reference, step: int
+) -> tuple[dictionary.Condition, ...]:
+    """The tests of `reference`'s selector on `step`, none where it has none."""
+    return next((each.tests for each in reference.where if each.step == step), ())
 
 
 def _reads_request(rule: dictionary.Rule) -> bool:
@@ -1539,12 +1557,52 @@ class _Builder:
                 found = None if member is None else self.avps.get(member.avp or "")
             return found
 
+        def selectable(reference: dictionary.Reference) -> bool:
+            """Whether each test of the path's selectors names a member of
+            its step's reading, and a value or bit it numbers."""
+            for selected in reference.where:
+                owner = resolves(
+                    reference.model_copy(
+                        update={
+                            "path": reference.path[: selected.step + 1],
+                            "where": (),
+                        }
+                    )
+                )
+                if owner is None:
+                    return False
+                members = {
+                    m.name: self.avps[m.avp] for m in owner.members if m.avp is not None
+                }
+                for test in selected.tests:
+                    avp = members.get(test.path[0])
+                    if avp is None:
+                        return False
+                    if isinstance(test.value, int | str) and (
+                        self.values.number(avp, test.value) is None
+                    ):
+                        return False
+                    if test.bit is not None and self.values.bit(avp, test.bit) is None:
+                        return False
+                    if any(
+                        isinstance(listed, int | str)
+                        and self.values.number(avp, listed) is None
+                        for listed in test.values
+                    ):
+                        return False
+            return True
+
         for name, held in scope.rules.items():
             for each in held:
                 for reading in each.readings:
                     for rule in reading.rules:
                         if _always(rule):
                             # A value rule (`_value_rules`).
+                            continue
+                        if not all(selectable(c) for c in _terms(rule)) or (
+                            rule.reference is not None
+                            and not selectable(rule.reference)
+                        ):
                             continue
                         if rule.kind in ("absent", "present"):
                             yield name, each, rule
@@ -1641,7 +1699,15 @@ class _Builder:
             if depth:
                 found = [child for node in found for child in node.children]
             found = [node for node in found if node.avp.name == name]
+            if tests := _tests_at(reference, depth):
+                found = [node for node in found if self.selects(node, tests)]
         return found
+
+    def selects(self, node: _Avp, tests: Sequence[dictionary.Condition]) -> bool:
+        """Whether an instance meets each of a selector's tests."""
+        return all(
+            self.condition(node.children, test) != test.negated for test in tests
+        )
 
     def condition(
         self,
@@ -1875,6 +1941,7 @@ class _Builder:
         if (
             reference.root is not None
             or reference.count
+            or reference.where
             or len(reference.path) != 1
             or held.payload is None
         ):
@@ -2750,6 +2817,8 @@ class _Negatives:
     built: dict[bool, _Message]
     # How many `in` lists `make_hold` has met, choosing each one's value.
     _turn: int = 0
+    # Whether `make_hold` could not make a selector keep an instance.
+    unselected: bool = False
     # The names of the grouped AVPs from the top level down to each grouped
     # node the walks met, by the node's id (`inner`).
     chains: dict[int, tuple[str, ...]] = dataclasses.field(default_factory=dict)
@@ -4349,7 +4418,10 @@ class _Negatives:
         cannot."""
         self.builder.top = message.nodes
         self.builder.header_fixed = False
+        self.unselected = False
         why = self.predicate_broken(message, nodes, scope, name, each, rule)
+        if why == "its conditions cannot be made to hold" and self.unselected:
+            return "the selected instance cannot be built"
         if (
             why is not None
             and self.builder.header_fixed
@@ -5422,6 +5494,8 @@ class _Negatives:
             parent = self.sibling(nodes, condition.path[0], scope)
             if parent is None or parent.avp.kind != "grouped":
                 return False
+            if not self.make_selected(parent, _tests_at(condition, 0)):
+                return False
             return self.make_hold(
                 parent.children,
                 _deeper(condition),
@@ -5430,6 +5504,8 @@ class _Negatives:
             )
         node = self.sibling(nodes, condition.avp, scope)
         if node is None:
+            return False
+        if not self.make_selected(node, _tests_at(condition, 0)):
             return False
         if isinstance(condition.value, dictionary.Reference):
             assert reach is not None
@@ -5506,20 +5582,24 @@ class _Negatives:
         """Make a `count(...)` condition hold (`met`) or fail of `nodes`, a
         run of `scope`: as many instances of the AVP it counts as its test
         asks, or does not, within the body's occurrences, the count nearest
-        the run's. A path through grouped AVPs is not recounted. Whether it
-        could."""
+        the run's; through a selector on the AVP, as many it keeps, others
+        left as they are. A path through grouped AVPs is not recounted.
+        Whether it could."""
         if len(condition.path) != 1:
             return False
         name = condition.path[0]
+        tests = _tests_at(condition, 0)
         member = next((m for m in scope.members if m.name == name), None)
         if member is None or member.avp is None:
             return False
-        have = [n for n in nodes if n.avp.name == name]
+        every = [n for n in nodes if n.avp.name == name]
+        have = [n for n in every if not tests or self.builder.selects(n, tests)]
+        others = len(every) - len(have)
         most = member.max_occurs
-        highest = len(have) + 3 if most is None else most
+        highest = len(have) + 3 if most is None else most - others
         counts = [
             n
-            for n in range(member.min_occurs, max(highest, member.min_occurs) + 1)
+            for n in range(max(member.min_occurs - others, 0), max(highest, 0) + 1)
             if _number_holds(condition, n) == met
         ]
         if not counts:
@@ -5539,10 +5619,39 @@ class _Negatives:
                 )
             except _Unbuildable:
                 return False
-            at = nodes.index(have[-1]) + 1 if have else len(nodes)
+            if tests and not self.make_selected(made, tests):
+                return False
+            place = every[-1] if every else None
+            at = nodes.index(place) + 1 if place in nodes else len(nodes)
             nodes.insert(at, made)
             have.append(made)
+            every.append(made)
         return True
+
+    def make_selected(self, node: _Avp, tests: Sequence[dictionary.Condition]) -> bool:
+        """Make a selector keep the instance `node`: each of its tests made
+        to hold of its members. Whether it could."""
+        if not tests:
+            return True
+        inner = self.builder.scope_of(node.avp)
+        if node.avp.kind == "grouped" and all(
+            self.make_hold(node.children, test, inner) for test in tests
+        ):
+            return True
+        self.unselected = True
+        return False
+
+    def rejected(self, node: _Avp, tests: Sequence[dictionary.Condition]) -> bool:
+        """Make a selector keep out the instance `node`, where it keeps it:
+        one of its tests made to fail. Whether it is kept out."""
+        if not self.builder.selects(node, tests):
+            return True
+        inner = self.builder.scope_of(node.avp)
+        return any(
+            self.make_fail(node.children, test, inner)
+            and not self.builder.selects(node, tests)
+            for test in tests
+        )
 
     def make_fail(
         self,
@@ -5570,18 +5679,30 @@ class _Negatives:
             return self.recount_to(nodes, condition, scope, False)
         if isinstance(condition.value, dictionary.Reference) and reach is None:
             return False
+        tests = _tests_at(condition, 0)
         if len(condition.path) > 1:
-            # Every one the path passes through, the condition holding of any.
+            # Every one the path passes through, the condition holding of any:
+            # one its selector keeps out, or one it fails in.
             return all(
                 parent.avp.kind == "grouped"
-                and self.make_fail(
-                    parent.children,
-                    _deeper(condition),
-                    self.builder.scope_of(parent.avp),
-                    reach,
+                and (
+                    self.rejected(parent, tests)
+                    or self.make_fail(
+                        parent.children,
+                        _deeper(condition),
+                        self.builder.scope_of(parent.avp),
+                        reach,
+                    )
                 )
                 for parent in nodes
                 if parent.avp.name == condition.path[0]
+            )
+        if tests:
+            # Every instance its selector keeps, kept out.
+            return all(
+                self.rejected(each, tests)
+                for each in nodes
+                if each.avp.name == condition.avp
             )
         member = next((m for m in scope.members if m.name == condition.avp), None)
         if member is None:

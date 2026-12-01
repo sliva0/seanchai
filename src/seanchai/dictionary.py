@@ -160,16 +160,27 @@ class Reference(_Model):
     `@message` a member of the checked message's top level, whatever the
     scope; with `@header`, `path` is one field of the checked message's
     header (`R`, `P`, `E`, `T`, `Application-ID`, `Command-Code`), no
-    AVP. With `count` true, `count(PATH)`: how many AVPs the path names."""
+    AVP. With `count` true, `count(PATH)`: how many AVPs the path names.
+    `where`, instance selectors on its steps, empty where it has none."""
 
     root: Literal["request", "@header", "@message"] | None
     path: tuple[str, ...]
     count: bool = False
+    where: tuple[StepTests, ...] = ()
 
     @property
     def avp(self) -> str:
         """The AVP the path ends at."""
         return self.path[-1]
+
+
+class StepTests(_Model):
+    """An instance selector on step `step` of a path (`NAME[t1 and t2]`): an
+    instance of the step's AVP is kept where each of `tests`, a condition on
+    one of its members, holds."""
+
+    step: int
+    tests: tuple[Condition, ...]
 
 
 class ValueRange(_Model):
@@ -1044,6 +1055,15 @@ def _reference(each: ast.Reference) -> Reference:
         root=None if each.root is None else each.root.value,
         path=each.path,
         count=each.count,
+        where=_where(each),
+    )
+
+
+def _where(each: ast.Reference) -> tuple[StepTests, ...]:
+    """A path's instance selectors as the dictionary carries them."""
+    return tuple(
+        StepTests(step=selected.step, tests=tuple(map(_condition, selected.tests)))
+        for selected in each.where
     )
 
 
@@ -1063,6 +1083,7 @@ def _condition(each: ast.Condition) -> Condition:
         root=None if each.root is None else each.root.value,
         path=each.path,
         count=each.count,
+        where=_where(each),
         value=_reference(value)
         if isinstance(value, ast.Reference)
         else OctetLiteral(text=value.text, hex=value.hex, starts=value.starts)

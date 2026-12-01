@@ -704,6 +704,17 @@ def _reference(each: ast.Reference) -> ConstraintReference:
         root=None if each.root is None else each.root.value,
         path=each.path,
         count=each.count,
+        where=_where(each),
+    )
+
+
+def _where(each: ast.Reference) -> tuple[export_schema.ConstraintStepTests, ...]:
+    """A path's instance selectors as the export carries them."""
+    return tuple(
+        export_schema.ConstraintStepTests(
+            step=selected.step, tests=tuple(map(_condition, selected.tests))
+        )
+        for selected in each.where
     )
 
 
@@ -726,6 +737,7 @@ def _condition(each: ast.Condition) -> ConstraintCondition:
         root=None if each.root is None else each.root.value,
         path=each.path,
         count=each.count,
+        where=_where(each),
         value=_reference(value)
         if isinstance(value, ast.Reference)
         else export_schema.ConstraintLiteral(

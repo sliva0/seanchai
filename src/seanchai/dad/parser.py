@@ -1279,6 +1279,8 @@ class _Reader:
         self.text = text
         self.at = 0
         self.lineno = lineno
+        # Within a selector's brackets, which do not nest.
+        self.selecting = False
 
     def fail(self, said: str | None = None) -> DadParseError:
         rest = self.text[self.at :]
@@ -1332,8 +1334,6 @@ class _Reader:
             raise self.fail(
                 "count(...) stands as a condition's subject or a relation's target"
             )
-        if self.ahead("["):
-            raise self.fail("an instance selector is not yet supported")
 
     def counted(self) -> ast.Reference:
         """`count(PATH)`, the number of AVPs a path names."""
@@ -1406,10 +1406,37 @@ class _Reader:
             self.at += len(_REQUEST_ROOT)
             root = ast.Root.REQUEST
         names = [self.name()]
+        where: list[ast.StepTests] = []
+        self.select(where, 0)
         while self.take("/"):
             names.append(self.name())
+            self.select(where, len(names) - 1)
         self.later()
-        return ast.Reference(root=root, path=tuple(names))
+        with _validated(self.lineno):
+            return ast.Reference(root=root, path=tuple(names), where=tuple(where))
+
+    def select(self, where: list[ast.StepTests], step: int) -> None:
+        """A selector after a step's name, `[t1 and t2]`, each test a
+        condition on one member of the step's AVP; none where no `[`
+        follows."""
+        if not self.ahead("["):
+            return
+        if self.selecting:
+            raise self.fail("selectors do not nest")
+        self.at += 1
+        self.selecting = True
+        tests = []
+        while True:
+            tests.append(self.condition())
+            if self.take("]"):
+                break
+            if self.ahead(" or "):
+                raise self.fail("a selector's tests are joined by `and`, not `or`")
+            if not self.take(" and "):
+                raise self.fail("a selector ends with ']'")
+        self.selecting = False
+        with _validated(self.lineno):
+            where.append(ast.StepTests(step=step, tests=tuple(tests)))
 
     def items(self) -> tuple[int | str | ast.ValueRange | ast.OctetLiteral, ...]:
         """A list: numbers, names, ranges `5000..5999` and `5000..*`, or
@@ -1479,6 +1506,7 @@ class _Reader:
                 root=reference.root,
                 path=reference.path,
                 count=reference.count,
+                where=reference.where,
                 value=value,
                 bit=bit,
                 values=values,

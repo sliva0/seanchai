@@ -139,7 +139,7 @@ def test_count_before_anything_but_a_parenthesis_is_a_name(line):
         ("at-most X Y", "malformed rule"),
         ("below", "malformed rule"),
         ("Differs X", "malformed rule"),
-        ("requires X[Y]", "not yet supported"),
+        ("requires X[Y", "ends with ']'"),
     ],
 )
 def test_a_malformed_relation_or_count_is_refused(line, said):

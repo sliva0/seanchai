@@ -335,6 +335,10 @@ _SCOPED = [
     ("    at-most @header", "ACME-Code", "variable.other.avp"),
     ("    below count", "below", "keyword.control.constraint"),
     ("    below count", "count", "keyword.operator.condition"),
+    ("    present-if ACME-Data[", "[", "punctuation.section.selector"),
+    ("    present-if ACME-Data[", "]", "punctuation.section.selector"),
+    ("    present-if ACME-Data[", "ACME-Kind", "variable.other.avp"),
+    ("    present-if ACME-Data[", "not", "keyword.operator.condition"),
     (";; deleted:", "deleted", "keyword.other.note"),
 ]
 

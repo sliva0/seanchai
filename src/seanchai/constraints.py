@@ -563,6 +563,7 @@ def _reached(
         case _:
             found = list(scope)
     unknown = False
+    selected = {each.step: each.tests for each in reference.where}
     for depth, name in enumerate(reference.path):
         if depth:
             unknown = unknown or any(not avp.framed for avp in found)
@@ -573,7 +574,35 @@ def _reached(
                 for member in avp.members
             ]
         found = [avp for avp in found if avp.name == name]
+        if depth in selected:
+            # The instances a selector keeps; one it cannot tell of leaves
+            # what the path names unknown.
+            kept = []
+            for avp in found:
+                verdict = _selected(avp, selected[depth])
+                if verdict:
+                    kept.append(avp)
+                unknown = unknown or verdict is None
+            found = kept
     return found, unknown
+
+
+def _selected(avp: Avp, tests: Sequence[ast.Condition]) -> bool | None:
+    """Whether a selector keeps an instance: each test, a condition on its
+    members, holds (True), one does not (False), or None where none fails
+    and one cannot be read, or its payload does not frame."""
+    if not avp.framed or avp.name == _FAILED_AVP:
+        return None
+    met: bool | None = True
+    for test in tests:
+        found = _condition_holds(test, avp.members, None)
+        if found is not None and test.negated:
+            found = not found
+        if found is False:
+            return False
+        if found is None:
+            met = None
+    return met
 
 
 _FAILED_AVP = "Failed-AVP"
@@ -602,6 +631,18 @@ def feature_list_id(conjunction: Iterable[_Tested], condition: _Tested) -> int |
     "Update-Eff"`), which names the feature list a feature bit's name is
     read in; None where none does."""
     sibling = (*condition.path[:-1], _FEATURE_LIST_ID)
+    # A selector on the grouped AVP holding it names the list:
+    # `Supported-Features[Feature-List-ID = 1]/Feature-List bit X`.
+    for selected in getattr(condition, "where", ()):
+        if selected.step != len(condition.path) - 2:
+            continue
+        for test in selected.tests:
+            if (
+                test.path == (_FEATURE_LIST_ID,)
+                and not test.negated
+                and isinstance(test.value, int)
+            ):
+                return test.value
     for each in conjunction:
         if (
             each.root == condition.root

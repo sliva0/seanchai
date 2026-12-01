@@ -699,8 +699,18 @@ def _value_ref(value: int | str) -> str:
 
 
 def reference(reference: ast.Reference) -> str:
-    """A path as a rule prints it: `request/User-Name`, `count(Foo/Bar)`."""
-    names = "/".join(reference.path)
+    """A path as a rule prints it: `request/User-Name`, `count(Foo/Bar)`,
+    `Foo[Bar = 1 and not Baz]/Qux`."""
+    selected = {each.step: each.tests for each in reference.where}
+    names = "/".join(
+        name
+        + (
+            f"[{' and '.join(condition(test) for test in selected[step])}]"
+            if step in selected
+            else ""
+        )
+        for step, name in enumerate(reference.path)
+    )
     text = names if reference.root is None else f"{reference.root}/{names}"
     return f"count({text})" if reference.count else text
 

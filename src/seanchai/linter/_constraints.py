@@ -953,6 +953,29 @@ def _constraints(
             for condition in ast.conditions_of(rule)
             if condition.root is not ast.Root.HEADER
         ]
+        # A selector's tests, on the members of its step's AVP: their names
+        # members of its body, their values and bits its own.
+        selectors = [
+            (reference, selected)
+            for rule in rules
+            for reference in ast.references_of(rule)
+            for selected in reference.where
+        ]
+        conditions += [test for _, selected in selectors for test in selected.tests]
+        for reference, selected in selectors:
+            owner = reference.path[selected.step]
+            grouped = _grouped(_documents(doc, owner, cited), owner)
+            if grouped is None:
+                continue
+            members = {line.name for line in grouped.avps}
+            for test in selected.tests:
+                if not {test.avp, "AVP"} & members:
+                    found(
+                        "constraint-not-member",
+                        block,
+                        f"a selector on {owner} tests {test.avp}, which its body"
+                        " does not hold",
+                    )
         references = [
             reference
             for rule in rules

@@ -757,7 +757,11 @@ hex-lower     = DIGIT / %x61-66
 text-char     = %x20-21 / %x23-7E / %xA0-2027 / %x202A-10FFFF   ; no "
 number-test   = " = " integer / " in " number-item *(", " number-item)
 number-item   = range-item / integer
-path          = [root "/"] avp-name *("/" avp-name)
+path          = [root "/"] step *("/" step)
+step          = avp-name [selector]
+selector      = "[" selector-test *(" and " selector-test) "]"
+selector-test = ["not "] avp-name [" = " (value-ref / literal)
+                / " bit " value-ref / " in " item *(", " item)]
 rooted        = root "/" avp-name *("/" avp-name)
 root          = "request" / "@message"
 header-flag   = "@header/" ("R" / "P" / "E" / "T")
@@ -1014,6 +1018,15 @@ them (TS 29.272 clauses 7.3.35 and 5.2.2.2.1):
   Its target may also be `@header/Application-ID` or `@header/Command-Code`,
   or `count(PATH)`, how many AVPs a path names, summed over every instance
   at each step, compared as integers: `equals count(SIP-Auth-Data-Item)`.
+- A path's step may select among the instances it names, `NAME[t1 and
+  t2]`: each test a member of that instance present, absent (`not M`), or
+  holding a value, one of a list's or a bit, read in the instance; the
+  instances every test holds of are kept, and the path goes on through them
+  alone (`requires Supported-Features[Vendor-Id = 10415 and Feature-List-ID
+  = 1]/Feature-List bit IMSRestorationInd`, `occurs 0..1 if
+  Flow-Grouping[not Flows]`). Selectors take no root, `or`, `count` or
+  selector within them; a feature's name through a selector is read in the
+  feature list its `Feature-List-ID` test names.
 - `differs`, `at-most`, `at-least` and `below` compare the AVP's value with
   each value their target names, as `equals` does: equal to none, not
   above, not below, below each, where both are present (`at-most

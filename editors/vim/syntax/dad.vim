@@ -107,12 +107,12 @@ syn match dadQuoteMark #^># contained
 syn match dadQuote #\%(^> \)\@3<=.\{-}\ze\s*\%(;;.*\)\=$# contained
 " The names in a constraint's rule, of a member, a sibling or a value (see
 " `dadConstraintRule`).
-syn match dadConstraintRule "^    \%(length\|range\|exclude\|encoding\|present-if\|absent-if\|requires\|excludes\|default\|bits\|members\|unique\|values\|equals\|differs\|at-most\|at-least\|below\|absent\|present\|occurs\|flag\|text-only\|partial\)\>.*$" contains=dadConstraintName,dadConstraintRoot,dadConstraintField,dadConstraintLiteral,dadConstraintAvpFlag,dadConstraintTotal,dadConstraintCount,dadConstraintPath,dadConstraintKw,dadConstraintWord,dadConstraintOp,dadListComma,dadCodec,dadUnit,dadSpecRef,dadSection,dadElementClause,dadIpFilterWord,dadConstraintNumber,dadQuotedCell,dadComment
+syn match dadConstraintRule "^    \%(length\|range\|exclude\|encoding\|present-if\|absent-if\|requires\|excludes\|default\|bits\|members\|unique\|values\|equals\|differs\|at-most\|at-least\|below\|absent\|present\|occurs\|flag\|text-only\|partial\)\>.*$" contains=dadConstraintName,dadConstraintRoot,dadConstraintField,dadConstraintLiteral,dadConstraintAvpFlag,dadConstraintTotal,dadConstraintCount,dadConstraintBracket,dadConstraintPath,dadConstraintKw,dadConstraintWord,dadConstraintOp,dadListComma,dadCodec,dadUnit,dadSpecRef,dadSection,dadElementClause,dadIpFilterWord,dadConstraintNumber,dadQuotedCell,dadComment
 syn match dadConstraintKw "^    \zs\%(length\|range\|exclude\|encoding\|present-if\|absent-if\|requires\|excludes\|default\|bits\|members\|unique\|values\|equals\|differs\|at-most\|at-least\|below\|absent\|present\|occurs\|flag\|text-only\|partial\)\>" contained
 " A rule line the formatter wraps goes on in lines indented eight spaces,
 " after a comma of an `in` list: no AVP rule (a bracket), no enum value
 " (`NAME = n`) and no comment.
-syn match dadConstraintContinued #^        \%([0-9*]*\s*[[{<;]\)\@!\%(\%("\%([^"\\]\|\\["\\]\)*"\|[A-Za-z0-9][A-Za-z0-9_-]*\)\s*=\s\)\@!\S.*$# contains=dadConstraintName,dadConstraintRoot,dadConstraintField,dadConstraintLiteral,dadConstraintCount,dadConstraintPath,dadConstraintWord,dadConstraintOp,dadListComma,dadConstraintNumber,dadQuotedCell,dadComment
+syn match dadConstraintContinued #^        \%([0-9*]*\s*[[{<;]\)\@!\%(\%("\%([^"\\]\|\\["\\]\)*"\|[A-Za-z0-9][A-Za-z0-9_-]*\)\s*=\s\)\@!\S.*$# contains=dadConstraintName,dadConstraintRoot,dadConstraintField,dadConstraintLiteral,dadConstraintCount,dadConstraintBracket,dadConstraintPath,dadConstraintWord,dadConstraintOp,dadListComma,dadConstraintNumber,dadQuotedCell,dadComment
 " A path's root, the request an answer answers or the checked message's header
 " or top level, a header field after `@header/`, and the `/` between its
 " names.
@@ -126,6 +126,8 @@ syn match dadConstraintStarts #\%(^\|\s\)\@1<=starts\ze \%(text\|hex\) "# contai
 syn match dadConstraintWord "\s\zs\%(or\|and\|not\|if\|bit\|in\|at-most-one\|at-least-one\|exactly-one\|set\|clear\|only\|deep\)\ze\%(\s\|$\)" contained
 " The header flag a `flag` rule reads.
 syn match dadConstraintAvpFlag "\%(^    flag \)\@9<=M\ze\s" contained
+" An instance selector's brackets on a path's step.
+syn match dadConstraintBracket "\%([A-Za-z0-9_-]\)\@1<=\[\|\]" contained
 " `count(`, the number of AVPs a path names.
 syn match dadConstraintCount "\%(\s\|^\)\@1<=count\ze(" contained
 " `total` after `members`: the count of every member, not a relation.
@@ -271,6 +273,7 @@ hi def link dadConstraintStarts Operator
 hi def link dadConstraintAvpFlag Constant
 hi def link dadConstraintTotal Operator
 hi def link dadConstraintCount Operator
+hi def link dadConstraintBracket Delimiter
 hi def link dadConstraintPath Delimiter
 hi def link dadElementClause  Constant
 hi def link dadConstraintOp   Operator

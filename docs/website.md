@@ -229,7 +229,8 @@ and in its raw mirror alike, each describing its own file's lines. Every
   have `conditions`, those after its `if`, omitted where it has none. A
   `differs`, `at-most`, `at-least` or `below` rule has `reference`, as an
   `equals` rule; a reference or a condition for `count(PATH)` has `count`
-  true, omitted otherwise.
+  true, omitted otherwise, and one through instance selectors `where`, each
+  `{"step", "tests"}`, omitted where it has none.
   A block on a path within its command has `within_path`, the grouped AVPs
   from the command's top level down to `; Within:`'s last, omitted
   otherwise: a reader seeing both `Command` and `Within` in `fields` reads

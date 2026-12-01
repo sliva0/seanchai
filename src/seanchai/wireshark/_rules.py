@@ -1091,6 +1091,33 @@ def _alternatives(
     return alternatives
 
 
+def _selectors(
+    reference: dictionary.Reference, readings: list[str], terms: _Terms
+) -> str | None:
+    """A path's selectors as `,w={{s=step, c={test, ...}}, ...}`, each test
+    a condition on a member of the step's reading; nothing for none, None
+    where a test does not resolve."""
+    if not reference.where:
+        return ""
+    written = []
+    for selected in reference.where:
+        grouped = terms.names.avps.get(readings[selected.step])
+        if grouped is None:
+            return None
+        inner = _Terms(
+            {m.name: m.avp for m in grouped.members if m.avp is not None},
+            None,
+            None,
+            terms.names,
+            terms.top,
+        )
+        tests = [_condition(test, inner) for test in selected.tests]
+        if None in tests:
+            return None
+        written.append(f"{{s={selected.step},c={{{','.join(map(str, tests))}}}}}")
+    return f",w={{{','.join(written)}}}"
+
+
 def _term(reference: dictionary.Reference, terms: _Terms) -> str | None:
     """`{avp=identity}` for a sibling `reference` names, with `p`, the
     identities of the members on to the AVP, and `l`, its own, for a path
@@ -1104,11 +1131,18 @@ def _term(reference: dictionary.Reference, terms: _Terms) -> str | None:
         return None
     identities = [each.partition("@")[0] for each in readings]
     last = f",l={lua_string(identities[-1])}" if len(identities) > 1 else ""
+    if reference.where and reference.root == ast.Root.REQUEST:
+        # The request's values are read ahead of the answer, by path: no
+        # selector picks among them, and the rule is left out.
+        return None
+    selected = _selectors(reference, readings, terms)
+    if selected is None:
+        return None
     if reference.root != ast.Root.REQUEST:
         deeper = ",".join(lua_string(each) for each in identities[1:])
         steps = f",p={{{deeper}}}" if deeper else ""
         top = ",m=true" if reference.root == ast.Root.MESSAGE else ""
-        return f"{{avp={lua_string(identities[0])}{steps}{last}{top}}}"
+        return f"{{avp={lua_string(identities[0])}{steps}{last}{top}{selected}}}"
     key = "/".join(identities)
     if terms.needed is not None:
         terms.needed.add(key)
@@ -1230,6 +1264,16 @@ def _ast_reference(reference: dictionary.Reference) -> ast.Reference:
         root=None if reference.root is None else ast.Root(reference.root),
         path=reference.path,
         count=reference.count,
+        where=_ast_where(reference),
+    )
+
+
+def _ast_where(reference: dictionary.Reference) -> tuple[ast.StepTests, ...]:
+    return tuple(
+        ast.StepTests(
+            step=selected.step, tests=tuple(map(_ast_condition, selected.tests))
+        )
+        for selected in reference.where
     )
 
 
@@ -1240,6 +1284,7 @@ def _ast_condition(condition: dictionary.Condition) -> ast.Condition:
         root=None if condition.root is None else ast.Root(condition.root),
         path=condition.path,
         count=condition.count,
+        where=_ast_where(condition),
         value=_ast_reference(value)
         if isinstance(value, dictionary.Reference)
         else ast.OctetLiteral(text=value.text, hex=value.hex, starts=value.starts)

@@ -1272,13 +1272,71 @@ end
 -- `M.request_values`). The second value is true where a grouped AVP the path
 -- passes through does not frame, so that the path may name more than the
 -- data; Failed-AVP is never read into.
-local function term_data(ctx, held, term)
+local term_data, condition_holds
+
+-- The instances of `found` a selector's `tests` keep, each a condition on
+-- the instance's members, and whether one could not be told: its payload
+-- does not frame, or a test cannot be read and none fails.
+local function select_instances(ctx, found, tests)
+  local kept, unsure = {}, false
+  for _, avp in ipairs(found) do
+    local framing = {}
+    local members = parse_avps(ctx.pdu, avp.data, avp.data + avp.size, framing)
+    local met = true
+    if unframed(framing) or (avp.vendor == BASE_VENDOR and avp.code == FAILED_AVP) then
+      met = nil
+    else
+      local by = {}
+      for _, member in ipairs(members) do
+        local key = member.vendor .. ":" .. member.code
+        by[key] = by[key] or {}
+        by[key][#by[key] + 1] = member
+      end
+      for _, test in ipairs(tests) do
+        local holds = condition_holds(ctx, by, test)
+        if holds ~= nil and test.n then
+          holds = not holds
+        end
+        if holds == false then
+          met = false
+          break
+        elseif holds == nil then
+          met = nil
+        end
+      end
+    end
+    if met then
+      kept[#kept + 1] = avp
+    elseif met == nil then
+      unsure = true
+    end
+  end
+  return kept, unsure
+end
+
+-- The tests of a term's selector on step `step` (0 the first name), or nil.
+local function selector_at(term, step)
+  for _, each in ipairs(term.w or {}) do
+    if each.s == step then
+      return each.c
+    end
+  end
+  return nil
+end
+
+term_data = function(ctx, held, term)
   if term.q then
     return ctx.request and ctx.request[term.avp] or {}, false
   end
   local found = (term.m and ctx.top or held)[term.avp] or {}
   local unknown = false
-  for _, identity in ipairs(term.p or {}) do
+  local tests = selector_at(term, 0)
+  if tests then
+    local unsure
+    found, unsure = select_instances(ctx, found, tests)
+    unknown = unknown or unsure
+  end
+  for step, identity in ipairs(term.p or {}) do
     local inner = {}
     for _, avp in ipairs(found) do
       if not (avp.vendor == BASE_VENDOR and avp.code == FAILED_AVP) then
@@ -1294,6 +1352,12 @@ local function term_data(ctx, held, term)
       end
     end
     found = inner
+    tests = selector_at(term, step)
+    if tests then
+      local unsure
+      found, unsure = select_instances(ctx, found, tests)
+      unknown = unknown or unsure
+    end
   end
   local data = {}
   for _, avp in ipairs(found) do
@@ -1353,7 +1417,7 @@ end
 -- holds where the two have the same octets; one of several (`vs`, numbers,
 -- and `rs`, ranges `{low, high}`) where any of them is met, as an "or" of
 -- tests of each would.
-local function condition_holds(ctx, held, condition)
+condition_holds = function(ctx, held, condition)
   if condition.h then
     return header_holds(ctx, condition)
   end
