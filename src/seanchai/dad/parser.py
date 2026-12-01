@@ -1255,6 +1255,9 @@ _QUOTED_RE = re.compile(_QUOTED)
 _HEADER_ROOT = f"{ast.Root.HEADER}/"
 _MESSAGE_ROOT = f"{ast.Root.MESSAGE}/"
 _REQUEST_ROOT = f"{ast.Root.REQUEST}/"
+_COUNT = "count("
+# The words relating an AVP's value to another's.
+_RELATIONS = ("equals", "differs", "at-most", "at-least", "below")
 # What an operand begins with: a name's first character, or `@`.
 _OPERAND_START_RE = re.compile(r"[A-Za-z0-9@]")
 
@@ -1323,13 +1326,37 @@ class _Reader:
         raise self.fail(f"{word!r} is neither a number nor a name")
 
     def later(self) -> None:
-        """Refuses what a later version of the format reads here."""
-        for start, what in (
-            ("count(", "count(…)"),
-            ("[", "an instance selector"),
-        ):
-            if self.ahead(start):
-                raise self.fail(f"{what} is not yet supported")
+        """Refuses what a later version of the format reads here, and a
+        count where a path is read."""
+        if self.ahead(_COUNT):
+            raise self.fail(
+                "count(...) stands as a condition's subject or a relation's target"
+            )
+        if self.ahead("["):
+            raise self.fail("an instance selector is not yet supported")
+
+    def counted(self) -> ast.Reference:
+        """`count(PATH)`, the number of AVPs a path names."""
+        if not self.take(_COUNT):
+            raise self.fail()
+        if self.ahead(_HEADER_ROOT):
+            raise self.fail("count(...) counts AVPs, not a header field")
+        path = self.path()
+        if not self.take(")"):
+            raise self.fail("count(...) ends with ')'")
+        return path.model_copy(update={"count": True})
+
+    def target(self, word: str) -> ast.Reference:
+        """What a relation compares with: a path, a header number or a
+        count."""
+        if self.ahead(_COUNT):
+            return self.counted()
+        target = self.path()
+        if target.root is ast.Root.HEADER and target.path[0] in ast.HEADER_FLAGS:
+            raise self.fail(
+                f"{word} compares with a value: @header/{target.path[0]} is a flag"
+            )
+        return target
 
     def literal(self) -> ast.OctetLiteral | None:
         """`text "..."` or `hex "..."`, its characters up to the next `"`,
@@ -1426,7 +1453,7 @@ class _Reader:
         negated = False
         if self.ahead("not ") and _OPERAND_START_RE.match(self.text, self.at + 4):
             negated = self.take("not ")
-        reference = self.path()
+        reference = self.counted() if self.ahead(_COUNT) else self.path()
         value: int | str | ast.Reference | ast.OctetLiteral | None = None
         bit = None
         values: tuple[int | str | ast.ValueRange | ast.OctetLiteral, ...] = ()
@@ -1451,6 +1478,7 @@ class _Reader:
             return ast.Condition(
                 root=reference.root,
                 path=reference.path,
+                count=reference.count,
                 value=value,
                 bit=bit,
                 values=values,
@@ -1692,17 +1720,18 @@ def _rule_of(text: str, lineno: int) -> ast.ConstraintRule:
             if not guards and not reader.done():
                 raise reader.fail(f"malformed rule {text!r}")
             return ast.FlagRule(set=setting, deep=deep, conditions=guards)
-        if text.startswith("equals "):
-            reader = _Reader(text.removeprefix("equals "), lineno)
-            if reader.ahead(_HEADER_ROOT):
-                raise reader.fail("equals of a header field is not yet supported")
-            target = reader.path()
+        word = text.partition(" ")[0]
+        if word in _RELATIONS and text.startswith(f"{word} "):
+            reader = _Reader(text.removeprefix(f"{word} "), lineno)
+            target = reader.target(word)
             compared: tuple[tuple[ast.Condition, ...], ...] = ()
             if reader.take(" if "):
                 compared = _conditions(reader.text[reader.at :], lineno)
             elif not reader.done():
                 raise reader.fail(f"malformed rule {text!r}")
-            return ast.EqualsRule(reference=target, conditions=compared)
+            if word == "equals":
+                return ast.EqualsRule(reference=target, conditions=compared)
+            return ast.RelationRule(kind=word, reference=target, conditions=compared)
         if text.startswith("values "):
             reader = _Reader(text.removeprefix("values "), lineno)
             listed = reader.items()

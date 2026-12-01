@@ -705,6 +705,12 @@ def _header_holds(condition: ast.Condition, message: Message) -> bool:
     if field in _HEADER_FLAGS:
         return bool(message.flags & _HEADER_FLAGS[field])
     number = message.application if field == "Application-ID" else message.code
+    return _number_holds(condition, number)
+
+
+def _number_holds(condition: ast.Condition, number: int) -> bool:
+    """Whether a header number or a count meets a condition's number test,
+    `=` an integer or `in` integers and ranges."""
     if condition.values:
         return any(
             listed.holds(number)
@@ -727,6 +733,12 @@ def _condition_holds(
     if condition.root is ast.Root.HEADER:
         return None if message is None else _header_holds(condition, message)
     found, unknown = _reached(condition, scope, request, message)
+    if condition.count:
+        # How many AVPs the path names, unknown where it passes through a
+        # grouped AVP that does not frame.
+        if unknown:
+            return None
+        return _number_holds(condition, len(found))
     if not found:
         return None if unknown else False
     if isinstance(condition.value, ast.Reference):
@@ -882,20 +894,16 @@ def _holds_of(
         if met is None:
             return Check(None)
         bare = rule.model_copy(update={"conditions": ()})
-        if isinstance(bare, ast.EqualsRule):
+        if isinstance(bare, ast.EqualsRule | ast.RelationRule):
             return _holds_of(bare, avp, scope, request, subject, message)
         if subject.data_type is None:
             return Check(None)
         return check(bare, subject.payload, subject.data_type, codec)
     match rule:
-        case ast.EqualsRule():
-            others, unknown = _reached(rule.reference, scope, request, message)
+        case ast.EqualsRule() | ast.RelationRule():
             if subject is None:
                 return Check(True)
-            if any(other.payload != subject.payload for other in others):
-                text = formatter.reference(rule.reference)
-                return Check(False, f"not the value of {text}")
-            return Check(None) if unknown else Check(True)
+            return _related(rule, subject, scope, request, message)
         case ast.FlagRule():
             if subject is None:
                 return Check(True)
@@ -975,6 +983,7 @@ _GUARDED = (
     ast.EncodingRule,
     ast.BitsRule,
     ast.EqualsRule,
+    ast.RelationRule,
 )
 
 # The codecs a `digits` length counts with.
@@ -1011,6 +1020,149 @@ def digit_codec[R: _Encoding](
         if held:
             found.add(codec)
     return next(iter(found)) if len(found) == 1 else None
+
+
+_INTEGER_TYPES = frozenset(
+    {
+        ast.DataType.INTEGER32,
+        ast.DataType.INTEGER64,
+        ast.DataType.UNSIGNED32,
+        ast.DataType.UNSIGNED64,
+    }
+)
+# A header number or a count, which a relation compares as an integer.
+NUMBER = "number"
+
+
+def relation_type(
+    word: str,
+    subject: ast.DataType | None,
+    target: ast.DataType | str | None,
+) -> str | None:
+    """How a relation `word` compares an AVP of type `subject` with a
+    target of type `target`, an AVP's or `NUMBER`: `oct`, octet for octet;
+    `int`, as exact integers; `time`, as Times; `addr`, as Addresses of one
+    family. None where it compares nothing, which is not checked (the
+    linter refuses it; docs/constraints.md#relations). `equals` with a path
+    compares octets, as it did before the other words, but between two
+    integer types."""
+    ordered = word in ("at-most", "at-least", "below")
+    if target == NUMBER:
+        if subject in _INTEGER_TYPES:
+            return "int"
+        if subject is ast.DataType.ENUMERATED and not ordered:
+            return "int"
+        return None
+    if subject is not None and subject == target:
+        if word == "equals":
+            return "oct"
+        if subject in (ast.DataType.FLOAT32, ast.DataType.FLOAT64):
+            return None
+        if subject is ast.DataType.GROUPED:
+            return None
+        if not ordered:
+            return "oct"
+        if subject in _INTEGER_TYPES:
+            return "int"
+        if subject is ast.DataType.TIME:
+            return "time"
+        if subject is ast.DataType.ADDRESS:
+            return "addr"
+        return None
+    if subject in _INTEGER_TYPES and target in _INTEGER_TYPES:
+        return "int"
+    return "oct" if word == "equals" else None
+
+
+def compared(word: str, how: str, subject: Avp, target: Avp | int) -> bool | None:
+    """Whether `subject` stands to `target` as `word` says, compared as
+    `how` (`relation_type`); None where a value cannot be read, or two
+    Addresses are of different families or lengths."""
+    other = target.payload if isinstance(target, Avp) else b""
+    if how == "oct":
+        same = subject.payload == other
+        return same if word == "equals" else not same
+    mine: int | None
+    theirs: int | None
+    if how == "addr":
+        # One family, one length: the address octets, unsigned.
+        if (
+            len(subject.payload) < 2
+            or subject.payload[:2] != other[:2]
+            or len(subject.payload) != len(other)
+        ):
+            return None
+        mine = int.from_bytes(subject.payload[2:], "big")
+        theirs = int.from_bytes(other[2:], "big")
+    else:
+        assert subject.data_type is not None
+        kind = ast.DataType.TIME if how == "time" else subject.data_type
+        mine = ordered(kind, subject.payload)
+        if isinstance(target, int):
+            theirs = target
+        else:
+            assert target.data_type is not None
+            theirs = ordered(
+                ast.DataType.TIME if how == "time" else target.data_type, other
+            )
+    if mine is None or theirs is None:
+        return None
+    match word:
+        case "equals":
+            return mine == theirs
+        case "differs":
+            return mine != theirs
+        case "at-most":
+            return mine <= theirs
+        case "at-least":
+            return mine >= theirs
+    return mine < theirs
+
+
+# Why a relation is broken, by its word.
+_RELATED = {
+    "equals": "not the value of",
+    "differs": "the value of",
+    "at-most": "above the value of",
+    "at-least": "below the value of",
+    "below": "not below the value of",
+}
+
+
+def _related(
+    rule: ast.EqualsRule | ast.RelationRule,
+    subject: Avp,
+    scope: Sequence[Avp],
+    request: Sequence[Avp] | None,
+    message: Message | None,
+) -> Check:
+    """An `equals` or other relation rule on `subject`: against each value
+    its target names, an AVP's, a header number or a count; a value proven
+    to break it is a breach whatever else cannot be read."""
+    reference = rule.reference
+    targets: list[tuple[ast.DataType | str | None, Avp | int]]
+    if reference.root is ast.Root.HEADER:
+        assert message is not None
+        field = reference.path[0]
+        number = message.application if field == "Application-ID" else message.code
+        targets = [(NUMBER, number)]
+        unknown = False
+    else:
+        found, unknown = _reached(reference, scope, request, message)
+        if reference.count:
+            if unknown:
+                return Check(None)
+            targets = [(NUMBER, len(found))]
+        else:
+            targets = [(each.data_type, each) for each in found]
+    for kind, target in targets:
+        how = relation_type(rule.kind, subject.data_type, kind)
+        held = None if how is None else compared(rule.kind, how, subject, target)
+        if held is False:
+            text = formatter.reference(reference)
+            return Check(False, f"{_RELATED[rule.kind]} {text}")
+        unknown = unknown or held is None
+    return Check(None) if unknown else Check(True)
 
 
 def _flag_problem(rule: ast.FlagRule, avp: Avp, path: str) -> str | None:

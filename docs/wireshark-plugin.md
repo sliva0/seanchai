@@ -114,7 +114,10 @@ Wireshark's own dictionary and decoding play no part. Section numbers are RFC
   one, or with no scope an AVP's to its own members (`constraint-present-if`,
   `-absent-if`, `-requires`, `-excludes`), a value a sibling's condition
   restricts (`constraint-values`), an answer's AVP echoing the request's
-  (`constraint-equals`), an AVP never sent in its scope (`constraint-absent`)
+  (`constraint-equals`), or differing from it, not above, not below or
+  below another value, a header number or a count (`constraint-differs`,
+  `constraint-at-most`, `constraint-at-least`, `constraint-below`), an AVP
+  never sent in its scope (`constraint-absent`)
   or always sent there (`constraint-present`), how many times a scope holds
   an AVP, where its condition holds (`constraint-occurs`), how many members
   a grouped AVP holds in all (`constraint-members-total`), an AVP's M

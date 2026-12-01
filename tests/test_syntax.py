@@ -329,6 +329,12 @@ _SCOPED = [
     ("    members total 1..2", "members", "keyword.control.constraint"),
     ("    members total 1..2", "total", "keyword.operator.condition"),
     ("    members total 1..2", "..", "keyword.operator"),
+    ("    at-most @header", "at-most", "keyword.control.constraint"),
+    ("    at-most @header", "Command-Code", "constant.language.header-field"),
+    ("    at-most @header", "count", "keyword.operator.condition"),
+    ("    at-most @header", "ACME-Code", "variable.other.avp"),
+    ("    below count", "below", "keyword.control.constraint"),
+    ("    below count", "count", "keyword.operator.condition"),
     (";; deleted:", "deleted", "keyword.other.note"),
 ]
 

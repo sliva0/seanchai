@@ -377,7 +377,8 @@ def _alike(rule: dictionary.Rule) -> dictionary.Rule:
             and not isinstance(only.value, dictionary.Reference)
             else ()
         )
-        if more or only.negated or not tested:
+        # A count's or a selector's test stays as written.
+        if more or only.negated or not tested or only.count:
             kept.append(conjunction)
             continue
         merged.setdefault((only.root, only.path), []).extend(tested)

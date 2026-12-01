@@ -105,6 +105,8 @@ __all__ = [
     "RegistryReservation",
     "RegistryRow",
     "RegistryText",
+    "RelationRule",
+    "RelationWord",
     "ReservedValues",
     "ResultCodeRow",
     "ReusedAvpRow",
@@ -1840,10 +1842,13 @@ class Reference(Node):
     of the grouped AVPs it names, one name a level
     (`MIP6-Agent-Info/MIP-Home-Agent-Host`). With no scope, a path starts at
     the block's own AVP. With `root` `@header`, `path` is one header field
-    (`HEADER_FIELDS`), no AVP."""
+    (`HEADER_FIELDS`), no AVP. With `count`, `count(PATH)`, it stands for
+    how many AVPs the path names, a number, summed over every instance at
+    each step."""
 
     root: Root | None = None
     path: Annotated[tuple[AvpName, ...], Field(min_length=1)]
+    count: bool = False
 
     @pydantic.model_validator(mode="after")
     def _header_field(self) -> Reference:
@@ -1854,6 +1859,8 @@ class Reference(Node):
                 f"@header/{'/'.join(self.path)}: the header's fields are"
                 f" {', '.join(HEADER_FIELDS)}"
             )
+        if self.count and self.root is Root.HEADER:
+            raise ValueError("count(...) counts AVPs, not a header field")
         return self
 
     @property
@@ -1906,6 +1913,23 @@ class Condition(Reference):
             )
         if isinstance(self.value, Reference) and self.value.root is Root.HEADER:
             raise ValueError(f"{self.avp}: a value is read from an AVP, not the header")
+        if isinstance(self.value, Reference) and self.value.count:
+            raise ValueError(f"{self.avp}: a value is read from an AVP, not a count")
+        if self.count and not (
+            (type(self.value) is int and not self.values)
+            or (
+                self.value is None
+                and self.values
+                and all(
+                    type(each) is int or isinstance(each, ValueRange)
+                    for each in self.values
+                )
+            )
+        ):
+            raise ValueError(
+                f"count({'/'.join(self.path)}) is a number and takes `=` an"
+                " integer or `in` integers and ranges"
+            )
         if self.root is Root.HEADER:
             field = self.path[0]
             if field in HEADER_FLAGS and tests:
@@ -2168,9 +2192,11 @@ class ValuesRule(Node):
 
 
 class EqualsRule(Node):
-    """`equals request/User-Name`: when the AVP and the one `reference` names
-    are both present, they hold the same value, octet for octet ("the same
-    as in the request").
+    """`equals request/User-Name`, `equals count(SIP-Auth-Data-Item)`,
+    `equals @header/Application-ID`: when the AVP and what `reference` names
+    are both present, they hold the same value, octet for octet against an
+    AVP ("the same as in the request"), as integers against a header number,
+    a count or an AVP of another integer type.
     With `conditions`, a predicate's after `if`, it holds only where one
     of them does."""
 
@@ -2180,8 +2206,38 @@ class EqualsRule(Node):
 
     @pydantic.model_validator(mode="after")
     def _an_avp(self) -> EqualsRule:
-        if self.reference.root is Root.HEADER:
-            raise ValueError("equals reads an AVP's value, not the header's")
+        _target(self.reference, "equals")
+        return self
+
+
+def _target(reference: Reference, word: str) -> None:
+    """Refuses a relation's target that holds no value: a header flag."""
+    if reference.root is Root.HEADER and reference.path[0] in HEADER_FLAGS:
+        raise ValueError(
+            f"{word} compares with a value: @header/{reference.path[0]} is a flag"
+        )
+
+
+# The words relating an AVP's value to another's beside `equals`.
+RelationWord = Literal["differs", "at-most", "at-least", "below"]
+
+
+class RelationRule(Node):
+    """`differs Called-Party-Address`, `at-most request/Maximum-Retransmission-Time`,
+    `at-least @message/Authorization-Lifetime`, `below IP-Address-End`: the
+    AVP's value against each value `reference` names, as `equals` holds it
+    to each: `differs` equal to none, `at-most` not above, `at-least` not
+    below and `below` below each, compared as their types allow
+    (docs/constraints.md#relations), where both are present; with
+    `conditions`, a predicate's after `if`, only where one holds."""
+
+    kind: RelationWord
+    reference: Reference
+    conditions: tuple[Conjunction, ...] = ()
+
+    @pydantic.model_validator(mode="after")
+    def _an_avp(self) -> RelationRule:
+        _target(self.reference, self.kind)
         return self
 
 
@@ -2250,6 +2306,7 @@ ConstraintRule = Annotated[
     | UniqueRule
     | ValuesRule
     | EqualsRule
+    | RelationRule
     | AbsentRule
     | PresentRule
     | OccursRule
@@ -2274,7 +2331,7 @@ def conditions_of(rule: ConstraintRule) -> tuple[Condition, ...]:
 def references_of(rule: ConstraintRule) -> tuple[Reference, ...]:
     """Every AVP a rule reads beside its own: each condition's, the AVP a
     condition's value is read from, and an `equals` rule's."""
-    if isinstance(rule, EqualsRule):
+    if isinstance(rule, EqualsRule | RelationRule):
         return (
             rule.reference,
             *(

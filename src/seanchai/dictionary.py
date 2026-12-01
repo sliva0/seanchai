@@ -160,10 +160,11 @@ class Reference(_Model):
     `@message` a member of the checked message's top level, whatever the
     scope; with `@header`, `path` is one field of the checked message's
     header (`R`, `P`, `E`, `T`, `Application-ID`, `Command-Code`), no
-    AVP."""
+    AVP. With `count` true, `count(PATH)`: how many AVPs the path names."""
 
     root: Literal["request", "@header", "@message"] | None
     path: tuple[str, ...]
+    count: bool = False
 
     @property
     def avp(self) -> str:
@@ -253,7 +254,9 @@ class Rule(_Model):
     framed inside it too, and `conditions`, empty or alternatives as a
     predicate's. `text-only`: no field; a checker reports it unknown. A
     `length`, `range`, `exclude`, `encoding`, `bits` or `equals` rule has
-    `conditions` too, those after its `if`, empty where it always holds."""
+    `conditions` too, those after its `if`, empty where it always holds.
+    `differs`, `at-most`, `at-least`, `below`: `reference`, what the AVP's
+    value is compared with, and `conditions`, as `equals`'s."""
 
     kind: Literal[
         "length",
@@ -271,6 +274,10 @@ class Rule(_Model):
         "unique",
         "values",
         "equals",
+        "differs",
+        "at-most",
+        "at-least",
+        "below",
         "absent",
         "present",
         "occurs",
@@ -1034,7 +1041,9 @@ def _value(fields: dict[str, Any]) -> Value:
 def _reference(each: ast.Reference) -> Reference:
     """`each` as the dictionary carries it."""
     return Reference(
-        root=None if each.root is None else each.root.value, path=each.path
+        root=None if each.root is None else each.root.value,
+        path=each.path,
+        count=each.count,
     )
 
 
@@ -1053,6 +1062,7 @@ def _condition(each: ast.Condition) -> Condition:
     return Condition(
         root=None if each.root is None else each.root.value,
         path=each.path,
+        count=each.count,
         value=_reference(value)
         if isinstance(value, ast.Reference)
         else OctetLiteral(text=value.text, hex=value.hex, starts=value.starts)
@@ -1125,7 +1135,7 @@ def _rule(rule: ast.ConstraintRule) -> Rule:
             fields["conditions"] = tuple(
                 tuple(map(_condition, conjunction)) for conjunction in rule.conditions
             )
-        case ast.EqualsRule():
+        case ast.EqualsRule() | ast.RelationRule():
             fields["reference"] = _reference(rule.reference)
         case ast.FlagRule():
             fields |= {
@@ -1147,7 +1157,8 @@ def _rule(rule: ast.ConstraintRule) -> Rule:
         | ast.ExcludeRule
         | ast.EncodingRule
         | ast.BitsRule
-        | ast.EqualsRule,
+        | ast.EqualsRule
+        | ast.RelationRule,
     ):
         # A value rule's conditions, after its `if`.
         fields["conditions"] = tuple(

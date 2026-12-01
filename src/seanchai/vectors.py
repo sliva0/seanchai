@@ -389,7 +389,7 @@ def _guarded(rule: dictionary.Rule) -> bool:
         "exclude",
         "encoding",
         "bits",
-        "equals",
+        *_RELATIONS,
     )
 
 
@@ -865,6 +865,11 @@ def _header_holds(
     if field in _HEADER_FLAGS:
         return bool(flags & _HEADER_FLAGS[field])
     number = application if field == "Application-ID" else code
+    return _number_holds(condition, number)
+
+
+def _number_holds(condition: dictionary.Condition, number: int) -> bool:
+    """Whether a header number or a count meets a condition's number test."""
     if condition.values:
         return any(
             listed.low <= number and (listed.high is None or number <= listed.high)
@@ -873,6 +878,101 @@ def _header_holds(
             for listed in condition.values
         )
     return number == condition.value
+
+
+# The words relating an AVP's value to another's.
+_RELATIONS = ("equals", "differs", "at-most", "at-least", "below")
+# A relation's target value: its type (an AVP's, or `constraints.NUMBER`),
+# and an AVP's payload or a number.
+_Target = tuple[ast.DataType | str | None, bytes | int]
+
+
+def _legacy(rule: dictionary.Rule) -> bool:
+    """Whether `rule` is an `equals` of an AVP's path, which the vectors held
+    before the other relations: its value copied, octet for octet."""
+    return (
+        rule.kind == "equals"
+        and rule.reference is not None
+        and rule.reference.root != ast.Root.HEADER
+        and not rule.reference.count
+    )
+
+
+def _encode_time(seconds: int) -> bytes | None:
+    """A Time payload of `seconds` since 1900, within RFC 4330's two eras."""
+    if not 2**31 <= seconds < 2**32 + 2**31:
+        return None
+    return (seconds if seconds < 2**32 else seconds - 2**32).to_bytes(4, "big")
+
+
+def _relating(
+    word: str, avp: dictionary.Avp, target: _Target, breaking: bool
+) -> list[bytes]:
+    """Payloads of `avp` standing to `target` as `word` says, or with
+    `breaking` not: the target's own value, or one more or less (`equals`
+    holding and `differs` broken by the same; `at-most` broken by one above,
+    `at-least` by one below, `below` by the same), as their types compare
+    (`constraints.relation_type`); none where none is in the type's
+    bounds."""
+    kind, value = target
+    # `above`, the target's side of a `below`.
+    how = constraints.relation_type(
+        "below" if word == "above" else word, avp.data_type, kind
+    )
+    if how is None:
+        return []
+    keeps = {
+        "equals": (0,),
+        "differs": (1, -1),
+        "at-most": (0, -1),
+        "at-least": (0, 1),
+        "below": (-1,),
+        "above": (1,),
+    }
+    breaks = {
+        "equals": (1, -1),
+        "differs": (0,),
+        "at-most": (1,),
+        "at-least": (-1,),
+        "below": (0, 1),
+        "above": (0, -1),
+    }
+    steps = (breaks if breaking else keeps)[word]
+    if how == "oct":
+        assert isinstance(value, bytes)
+        if 0 in steps:
+            return [value]
+        return [each for each in _variants(avp, value) if each != value]
+    found: list[bytes] = []
+    for step in steps:
+        if how == "addr":
+            assert isinstance(value, bytes)
+            width = len(value) - 2
+            number = int.from_bytes(value[2:], "big") + step
+            if width > 0 and 0 <= number < 1 << 8 * width:
+                found.append(value[:2] + number.to_bytes(width, "big"))
+        elif how == "time":
+            assert isinstance(value, bytes)
+            seconds = constraints.time_value(value)
+            made = None if seconds is None else _encode_time(seconds + step)
+            if made is not None:
+                found.append(made)
+        else:
+            number = (
+                value
+                if isinstance(value, int)
+                else constraints.integer_value(kind, value)
+                if isinstance(kind, ast.DataType)
+                else None
+            )
+            if number is None or avp.data_type is None:
+                continue
+            bounds = constraints.integer_bounds(avp.data_type)
+            if bounds is None:
+                continue
+            if bounds[0] <= number + step <= bounds[1]:
+                found.append(_integer(avp.data_type, number + step))
+    return found
 
 
 class _Builder:
@@ -1449,8 +1549,26 @@ class _Builder:
                         if rule.kind in ("absent", "present"):
                             yield name, each, rule
                             continue
-                        if rule.kind == "equals":
-                            if rule.reference and resolves(rule.reference):
+                        if rule.kind in _RELATIONS:
+                            reference = rule.reference
+                            assert reference is not None
+                            target: ast.DataType | str | None = constraints.NUMBER
+                            if reference.root != ast.Root.HEADER:
+                                ended = resolves(reference)
+                                if ended is None:
+                                    continue
+                                if not reference.count:
+                                    target = ended.data_type
+                            mine = siblings.get(name)
+                            if (
+                                _legacy(rule)
+                                or constraints.relation_type(
+                                    rule.kind,
+                                    None if mine is None else mine.data_type,
+                                    target,
+                                )
+                                is not None
+                            ):
                                 yield name, each, rule
                             continue
                         if rule.kind not in (
@@ -1534,6 +1652,8 @@ class _Builder:
         if condition.root == ast.Root.HEADER:
             return _header_holds(condition, self.header)
         found = self.reached(nodes, condition, request)
+        if condition.count:
+            return _number_holds(condition, len(found))
         if not found:
             return False
         if isinstance(condition.value, dictionary.Reference):
@@ -1679,7 +1799,7 @@ class _Builder:
         subject: bool,
     ) -> bool:
         """Whether `nodes`, holding at most one AVP `name`, break `rule`."""
-        if rule.kind == "equals":
+        if rule.kind in _RELATIONS:
             assert rule.reference is not None
             return (
                 subject
@@ -1687,7 +1807,11 @@ class _Builder:
                     not rule.conditions
                     or self.alternatives(nodes, rule.conditions, request)
                 )
-                and not self.equal(nodes, name, rule.reference, request)
+                and not (
+                    self.equal(nodes, name, rule.reference, request)
+                    if _legacy(rule)
+                    else self.related(nodes, name, rule, request)
+                )
             )
         if rule.kind in ("absent", "present"):
             return subject == (rule.kind == "absent")
@@ -1713,6 +1837,95 @@ class _Builder:
                 and not self.allowed(nodes, name, rule)
             )
         )
+
+    def targets(
+        self,
+        nodes: Sequence[_Avp],
+        rule: dictionary.Rule,
+        request: Sequence[_Avp] | None,
+    ) -> list[_Target]:
+        """The values a relation rule's target names in `nodes`: a header
+        number, a count, or each AVP's payload, with its type."""
+        reference = rule.reference
+        assert reference is not None
+        if reference.root == ast.Root.HEADER:
+            _, code, application = self.header
+            field = reference.path[0]
+            return [
+                (constraints.NUMBER, application if field == "Application-ID" else code)
+            ]
+        found = self.reached(nodes, reference, request)
+        if reference.count:
+            return [(constraints.NUMBER, len(found))]
+        return [(n.avp.data_type, n.payload) for n in found if n.payload is not None]
+
+    def mend_target(
+        self,
+        nodes: Sequence[_Avp],
+        scope: _Scope,
+        held: _Avp,
+        rule: dictionary.Rule,
+        request: Sequence[_Avp] | None,
+    ) -> bool:
+        """Give a relation's target, a sibling AVP, a value its subject
+        `held` stands to as the rule says, where no value of the subject's
+        does: `below` a 0 target, the target one above. Whether it could."""
+        reference = rule.reference
+        assert reference is not None
+        if (
+            reference.root is not None
+            or reference.count
+            or len(reference.path) != 1
+            or held.payload is None
+        ):
+            return False
+        side = {"at-most": "at-least", "at-least": "at-most", "below": "above"}
+        word = side.get(rule.kind, rule.kind)
+        mended = False
+        for target in [n for n in nodes if n.avp.name == reference.path[0]]:
+            rules = _value_rules(self.rules_for(target.avp, scope, reference.path[0]))
+            codec = _codec_of(rules)
+            payload = next(
+                (
+                    each
+                    for each in _relating(
+                        word, target.avp, (held.avp.data_type, held.payload), False
+                    )
+                    if all(_holds(r, each, target.avp.data_type, codec) for r in rules)
+                ),
+                None,
+            )
+            if payload is None:
+                return False
+            target.payload = payload
+            mended = True
+        return mended
+
+    def related(
+        self,
+        nodes: Sequence[_Avp],
+        name: str,
+        rule: dictionary.Rule,
+        request: Sequence[_Avp] | None,
+    ) -> bool:
+        """Whether the AVP `name` of `nodes` stands to each value its
+        relation's target names as the rule says, or cannot be compared."""
+        held = next(n for n in nodes if n.avp.name == name)
+        subject = constraints.Avp(name, held.avp.data_type, held.payload or b"")
+        for kind, value in self.targets(nodes, rule, request):
+            how = constraints.relation_type(rule.kind, held.avp.data_type, kind)
+            target = (
+                value
+                if isinstance(value, int)
+                else constraints.Avp(
+                    "", kind if isinstance(kind, ast.DataType) else None, value
+                )
+            )
+            if how is not None and (
+                constraints.compared(rule.kind, how, subject, target) is False
+            ):
+                return False
+        return True
 
     def equal(
         self,
@@ -1753,7 +1966,39 @@ class _Builder:
             if not broken:
                 return
             for name, kind, each, rule in broken:
-                if kind == "equals":
+                if kind in _RELATIONS and not _legacy(rule):
+                    # The value its target's first asks, kept by the AVP's
+                    # value rules: a count's, a header number's, or another
+                    # AVP's, equal, or one more or less.
+                    for held in [n for n in nodes if n.avp.name == name]:
+                        targets = self.targets(nodes, rule, request)
+                        rules = _value_rules(self.rules_for(held.avp, scope, name))
+                        codec = _codec_of(rules)
+                        payload = next(
+                            (
+                                each
+                                for each in (
+                                    _relating(kind, held.avp, targets[0], False)
+                                    if targets
+                                    else []
+                                )
+                                if all(
+                                    _holds(r, each, held.avp.data_type, codec)
+                                    for r in rules
+                                )
+                            ),
+                            None,
+                        )
+                        if payload is None and self.mend_target(
+                            nodes, scope, held, rule, request
+                        ):
+                            continue
+                        if payload is None:
+                            raise _Unbuildable(
+                                f"{name} cannot take a value its relation wants"
+                            )
+                        held.payload = payload
+                elif kind == "equals":
                     assert rule.reference is not None
                     other = self.reached(nodes, rule.reference, request)
                     if len({n.payload for n in other}) > 1:
@@ -4187,34 +4432,36 @@ class _Negatives:
             # An instance of the valid message, to keep the rule beside the
             # one made to break it.
             good = subject[0].copy() if subject else None
-            if rule.kind == "equals" and rule.conditions:
-                # After `if`: its conditions made to hold, the AVP another
-                # value than the one it echoes.
+            if rule.kind in _RELATIONS and (not _legacy(rule) or rule.conditions):
+                # Its conditions made to hold, the AVP a value crossing its
+                # target's: another than it echoes, the same it must differ
+                # from, one above, one below.
                 assert rule.reference is not None
                 if not subject:
                     return "the corpus cannot complete the AVP"
-                if not all(self.make_hold(nodes, c, scope) for c in rule.conditions[0]):
+                if rule.conditions and not all(
+                    self.make_hold(nodes, c, scope) for c in rule.conditions[0]
+                ):
                     return "its conditions cannot be made to hold"
-                echoed = {
-                    n.payload
-                    for n in self.builder.reached(
-                        nodes, rule.reference, message.asked if top else None
-                    )
-                    if n.payload is not None
-                }
-                if not echoed:
-                    return "the AVP it echoes is not there"
+                targets = self.builder.targets(
+                    nodes, rule, message.asked if top else None
+                )
+                if not targets:
+                    return "the value it is compared with is not there"
                 target = subject[0]
+                candidates = _relating(rule.kind, target.avp, targets[0], True)
+                if not candidates:
+                    return "no crossing value"
                 payload = next(
                     (
                         each
-                        for each in _variants(target.avp, target.payload or b"")
-                        if each not in echoed and self.keeps_rules(target, scope, each)
+                        for each in candidates
+                        if self.keeps_rules(target, scope, each)
                     ),
                     None,
                 )
                 if payload is None:
-                    return "no value of the AVP breaks it and keeps its other rules"
+                    return "the subject's value is fixed by another rule"
                 target.payload = payload
             elif rule.kind in ("absent-if", "excludes", "present-if", "present"):
                 if rule.conditions and not all(
@@ -4796,7 +5043,46 @@ class _Negatives:
             message.nodes[:] = [n for n in message.nodes if n.avp.name != name]
             return True
 
-        if rule.kind == "equals":
+        if rule.kind in _RELATIONS and not _legacy(rule):
+            assert rule.reference is not None
+            for condition in rule.conditions[0] if rule.conditions else ():
+                held = self.run_of(valid, condition)
+                if held is None or not self.make_hold(
+                    held[0], condition, held[1], reach(valid)
+                ):
+                    return "its conditions cannot be made to hold"
+            subject = present(valid)
+            targets = self.builder.targets(valid.nodes, rule, valid.asked)
+            if subject is None or not targets:
+                return unmet
+            good = next(
+                (
+                    each
+                    for each in _relating(rule.kind, subject.avp, targets[0], False)
+                    if self.keeps_rules(subject, self.scope, each)
+                ),
+                None,
+            )
+            if good is None:
+                return unmet
+            subject.payload = good
+            negative = valid.copy()
+            target = next(n for n in negative.nodes if n.avp.name == name)
+            candidates = _relating(rule.kind, target.avp, targets[0], True)
+            if not candidates:
+                return "no crossing value"
+            payload = next(
+                (
+                    each
+                    for each in candidates
+                    if self.keeps_rules(target, self.scope, each)
+                ),
+                None,
+            )
+            if payload is None:
+                return "the subject's value is fixed by another rule"
+            target.payload = payload
+        elif rule.kind == "equals":
             assert rule.reference is not None
             # After `if`, where its conditions are made to hold.
             for condition in rule.conditions[0] if rule.conditions else ():
@@ -5128,6 +5414,8 @@ class _Negatives:
             return self.make_hold(
                 self.builder.top, _unrooted(condition), self.scope, reach
             )
+        if condition.count:
+            return self.recount_to(nodes, condition, scope or self.scope, True)
         if isinstance(condition.value, dictionary.Reference) and reach is None:
             return False
         if len(condition.path) > 1:
@@ -5208,6 +5496,54 @@ class _Negatives:
         node.payload = _integer(node.avp.data_type, number)
         return True
 
+    def recount_to(
+        self,
+        nodes: list[_Avp],
+        condition: dictionary.Condition,
+        scope: _Scope,
+        met: bool,
+    ) -> bool:
+        """Make a `count(...)` condition hold (`met`) or fail of `nodes`, a
+        run of `scope`: as many instances of the AVP it counts as its test
+        asks, or does not, within the body's occurrences, the count nearest
+        the run's. A path through grouped AVPs is not recounted. Whether it
+        could."""
+        if len(condition.path) != 1:
+            return False
+        name = condition.path[0]
+        member = next((m for m in scope.members if m.name == name), None)
+        if member is None or member.avp is None:
+            return False
+        have = [n for n in nodes if n.avp.name == name]
+        most = member.max_occurs
+        highest = len(have) + 3 if most is None else most
+        counts = [
+            n
+            for n in range(member.min_occurs, max(highest, member.min_occurs) + 1)
+            if _number_holds(condition, n) == met
+        ]
+        if not counts:
+            return False
+        wanted = min(counts, key=lambda n: (abs(n - len(have)), n))
+        while len(have) > wanted:
+            dropped = have.pop()
+            nodes.remove(dropped)
+        while len(have) < wanted:
+            try:
+                made = (
+                    have[0].copy()
+                    if have
+                    else self.builder.avp(
+                        self.builder.avps[member.avp], scope, member, False, ()
+                    )
+                )
+            except _Unbuildable:
+                return False
+            at = nodes.index(have[-1]) + 1 if have else len(nodes)
+            nodes.insert(at, made)
+            have.append(made)
+        return True
+
     def make_fail(
         self,
         nodes: list[_Avp],
@@ -5230,6 +5566,8 @@ class _Negatives:
             return self.make_fail(
                 self.builder.top, _unrooted(condition), self.scope, reach
             )
+        if condition.count:
+            return self.recount_to(nodes, condition, scope, False)
         if isinstance(condition.value, dictionary.Reference) and reach is None:
             return False
         if len(condition.path) > 1:
@@ -5448,8 +5786,8 @@ def _rule_text(rule: dictionary.Rule) -> str:
         return f"{text} if {_rule_text(rule).removeprefix('present-if ')}"
     if rule.kind in ("unique", "absent", "present"):
         return rule.kind
-    if rule.kind == "equals" and rule.reference is not None:
-        return f"equals {_path(rule.reference)}"
+    if rule.kind in _RELATIONS and rule.reference is not None:
+        return f"{rule.kind} {_path(rule.reference)}"
     if rule.kind == "flag":
         text = f"flag M {rule.relation}" + (" deep" if rule.deep else "")
         if not rule.conditions:
@@ -5481,7 +5819,8 @@ def _rule_text(rule: dictionary.Rule) -> str:
 
 def _path(reference: dictionary.Reference) -> str:
     names = "/".join(reference.path)
-    return names if reference.root is None else f"{reference.root}/{names}"
+    text = names if reference.root is None else f"{reference.root}/{names}"
+    return f"count({text})" if reference.count else text
 
 
 def _span(low: int | None, high: int | None) -> str:

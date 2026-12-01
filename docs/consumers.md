@@ -344,7 +344,11 @@ conflicts[]        vendor_id, code, defining, fields, obsolete,
   rule's `avp_flag` (`M`),
   `relation` (`set`, `clear`), `deep` and `conditions`, and an equals rule's
   `reference`; a length, range, exclude, encoding, bits or equals rule has
-  `conditions` too, those after its `if`, empty where it always holds;
+  `conditions` too, those after its `if`, empty where it always holds, and
+  a differs, at-most, at-least or below rule its `reference` and
+  `conditions`, as an equals rule; a reference and a condition carry
+  `count`, true for `count(PATH)`, how many AVPs the path names, false
+  otherwise, written on every one;
   `unique`, `absent` and `present` have none. A condition names its AVP by
   `root` and `path`: `path` the names from the constraint's scope down to it,
   through the grouped AVPs it names, `root` null for a sibling or `request` for
@@ -1431,6 +1435,14 @@ predicate's; the core checks it on an instance where they hold, its
 siblings read with that instance alone, and counts a `digits` length with
 the one digit-carrying codec among the encodings holding there. An equals
 rule after `if` carries `c` alike.
+
+An equals or other relation rule is `{k=word, r=target, t=words, ty=how,
+c=..., q=true}`: `r` a term, `{h='app'}` or `{h='code'}` for a header
+number, or a term with `cnt=true` for a count; `ty` `int`, `time` or `addr`
+where the two compare so, left out where they compare octets. A condition
+on a count is a term with `cnt=true` and a header number's `v`, `vs` and
+`rs`. The core compares integers and Times as keys and Addresses octet by
+octet.
 
 A members total rule is `{k='members-total', lo=n, hi=n where bounded,
 c=...}`; the core counts the AVPs `parse_avps` frames in the grouped AVP's

@@ -474,6 +474,7 @@ _GUARDED = (
     ast.EncodingRule,
     ast.BitsRule,
     ast.EqualsRule,
+    ast.RelationRule,
 )
 
 
@@ -522,6 +523,39 @@ def _contradictions(
                 f"encodings {', '.join(sorted((one.codec, other.codec)))} cannot"
                 " both hold: their conditions are not shown exclusive"
             )
+
+
+def _relation_problems(
+    rule: ast.EqualsRule | ast.RelationRule,
+    avp: str,
+    held: Any,
+    fact: Callable[[str], _Facts],
+) -> Iterable[str]:
+    """A relation whose two sides compare nothing (`checks.relation_type`):
+    an `equals` of a header number or a count, or another word, with what
+    the AVP's type cannot be compared to. An `equals` of two AVPs is judged
+    by their types, as before."""
+    reference = rule.reference
+    counted = reference.root is ast.Root.HEADER or reference.count
+    if rule.kind == "equals" and not counted:
+        return
+    if avp not in held or (not counted and reference.avp not in held):
+        return
+    mine = fact(avp).data_type
+    theirs: ast.DataType | str | None = (
+        checks.NUMBER if counted else fact(reference.avp).data_type
+    )
+    if mine is None or theirs is None:
+        return
+    if checks.relation_type(rule.kind, mine, theirs) is None:
+        said = (
+            "a header number"
+            if reference.root is ast.Root.HEADER
+            else "a count"
+            if reference.count
+            else theirs
+        )
+        yield f"{rule.kind} cannot compare {mine} with {said}"
 
 
 def _tested(rule: ast.EncodingRule) -> ast.Condition | None:
@@ -655,6 +689,15 @@ def _plain_contradictions(
             bounds += carrying
         if _empty(_intersection(bounds)):
             yield f"the lengths in {unit} leave none"
+    related = {
+        (rule.kind, formatter.reference(rule.reference))
+        for rule in rules
+        if isinstance(rule, ast.EqualsRule | ast.RelationRule)
+    }
+    for kind, target in sorted(related):
+        for one, other in (("equals", "differs"), ("below", "at-least")):
+            if kind == one and (other, target) in related:
+                yield f"{one} {target} and {other} {target} cannot both hold"
     bits = [rule for rule in rules if isinstance(rule, ast.BitsRule)]
     required = {
         each
@@ -1345,16 +1388,34 @@ def _constraints(
                     f" {block.command or block.within} holds"
                     f" {lowest}..{'*' if highest is None else highest}",
                 )
-        # Two AVPs a rule compares hold values of one type.
+        # Two AVPs a rule compares hold values of one type; integers of two
+        # integer types compare as integers.
         pairs = [
             (block.avp, rule.reference.avp)
             for rule in rules
             if isinstance(rule, ast.EqualsRule)
+            and rule.reference.root is not ast.Root.HEADER
+            and not rule.reference.count
+            and not (
+                block.avp in held
+                and rule.reference.avp in held
+                and checks.relation_type(
+                    "equals",
+                    fact(block.avp).data_type,
+                    fact(rule.reference.avp).data_type,
+                )
+                == "int"
+            )
         ] + [
             (condition.avp, condition.value.avp)
             for condition in conditions
             if isinstance(condition.value, ast.Reference)
         ]
+        for rule in rules:
+            if not isinstance(rule, ast.EqualsRule | ast.RelationRule):
+                continue
+            for problem in _relation_problems(rule, block.avp, held, fact):
+                found("constraint-type-mismatch", block, problem)
         for one, other in pairs:
             if one not in held or other not in held:
                 continue

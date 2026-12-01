@@ -144,7 +144,7 @@ def test_a_value_rule_after_if_reads_and_formats_back(line, tree):
         ("bits set 0 if @header/R = 1", "takes no test"),
         ("length 8 octets if X if Y", "malformed condition"),
         ("equals X if", "malformed rule"),
-        ("exclude 1 if count(X) = 1", "not yet supported"),
+        ("exclude 1 if X[Y]", "not yet supported"),
     ],
 )
 def test_a_malformed_value_rule_after_if_is_refused(line, said):

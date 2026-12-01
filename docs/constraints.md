@@ -111,7 +111,8 @@ TS 29.272's file prints it:
 | `occurs` | `occurs 0..2`, `occurs 1 if Content-Version` | the block's scope, which it needs, holds the AVP so many times, where one of its conditions holds or with none always |
 | `unique` | `unique` | no two of the `; Within:` grouped AVPs beside each other hold the AVP with the same value |
 | `values` | `values 1 if Monitoring-Type = 1`, `values text "EAP-AKA", text "EAP-AKA'"` | the value meets one of these items, always, or after `if` where a condition holds |
-| `equals` | `equals request/User-Name` | the AVP holds, octet for octet, the value of each one named, where both are present |
+| `equals` | `equals request/User-Name`, `equals count(SIP-Auth-Data-Item)`, `equals @header/Application-ID` | the AVP holds, octet for octet, the value of each AVP named, as an integer a header number or a count, where both are present |
+| `differs`, `at-most`, `at-least`, `below` | `differs Called-Party-Address`, `at-most request/Maximum-Retransmission-Time`, `below IP-Address-End` | the AVP's value is equal to none, not above, not below, or below each value named, compared as their types allow ([Relations](#relations)) |
 | `flag` | `flag M clear`, `flag M clear deep`, `flag M set if Result-Code = DIAMETER_SUCCESS` | each instance's M flag is set or clear, with `deep` each AVP framed inside it too, where a condition holds or with none always |
 | `absent` | `absent` | the AVP is not present in the block's scope |
 | `present` | `present` | the AVP is present in the block's scope, which it needs, though the body prints it optional |
@@ -282,6 +283,38 @@ its top bit set falls in 1968-01-20 03:14:08 to 2036-02-07 06:28:15, one with
 it clear 2^32 seconds later, from 2036-02-07 06:28:16 to 2104-02-26 09:42:23.
 A Time takes no integer bound, list or test, and a Float is compared by
 nothing: the linter refuses such rules.
+
+### Relations
+
+`equals` and the other relations compare the AVP's value with each value
+their target names: every instance a path names, a header number as the
+wire carries it, or a count, `count(PATH)`, how many AVPs a path names
+(unknown where it passes through a grouped AVP that does not frame). Where
+the AVP or the target is absent, the rule holds; a target value proven to
+break it is a note, whatever else cannot be read; a value that cannot be
+read otherwise leaves it unchecked. How two values compare follows their
+types:
+
+| the AVP | the target | `equals`, `differs` | `at-most`, `at-least`, `below` |
+|---|---|---|---|
+| any | an AVP of the same type | octets | as below |
+| Integer32, Integer64, Unsigned32, Unsigned64 | an AVP of another of these, a header number, a count | exact integers | exact integers |
+| Enumerated | a header number, a count | exact integers | refused |
+| Time | Time | octets | by era (RFC 4330's rule) |
+| Address | Address | octets | the address octets, where both are of one family and length; otherwise unchecked |
+| OctetString and its derived types | the same type | octets | refused |
+| Float32, Float64, Grouped | the same type | `equals` only, octets | refused |
+
+The linter refuses every other pair, and an `equals` of two AVPs of two
+types but two integer types, as before; `equals X` beside `differs X`, and
+`below X` beside `at-least X`, on one AVP in one place, cannot both hold.
+RFC 6733's "the value of the Auth-Application-Id AVP MUST match the
+Application Id present in the Diameter message header" reads, with the
+exemptions its own text and RFC 4004's, RFC 5866's and RFC 4072's make
+(header 0 on their base session commands), and that of the relay
+application id:
+
+    equals @header/Application-ID if not @header/Command-Code in 257, 258, 274, 275 and not @header/Application-ID = 4294967295 or @header/Command-Code in 258, 274, 275 and not @header/Application-ID in 0, 4294967295
 
 ## Codecs
 

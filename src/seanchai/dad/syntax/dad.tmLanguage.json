@@ -282,7 +282,7 @@
       }
     },
     "constraint-rule": {
-      "match": "^(    )(length|range|exclude|encoding|present-if|absent-if|requires|excludes|default|bits|members|unique|values|equals|absent|present|occurs|flag|text-only|partial)\\b(.*?)(\\s*;;.*)?$",
+      "match": "^(    )(length|range|exclude|encoding|present-if|absent-if|requires|excludes|default|bits|members|unique|values|equals|differs|at-most|at-least|below|absent|present|occurs|flag|text-only|partial)\\b(.*?)(\\s*;;.*)?$",
       "captures": {
         "2": { "name": "keyword.control.constraint.dad" },
         "3": { "patterns": [{ "include": "#constraint-terms" }] },
@@ -351,6 +351,11 @@
           "name": "punctuation.separator.comma.dad"
         },
         {
+          "comment": "`count(`, the number of AVPs a path names.",
+          "match": "(?<=\\s|^)count(?=\\()",
+          "name": "keyword.operator.condition.dad"
+        },
+        {
           "comment": "`total` after `members`: the count of every member.",
           "match": "(?<=^    members )total(?=\\s)",
           "name": "keyword.operator.condition.dad"
@@ -362,12 +367,12 @@
         },
         {
           "comment": "A path's root: the request an answer answers.",
-          "match": "(?<=\\s)request(?=/)",
+          "match": "(?<=\\s|\\()request(?=/)",
           "name": "keyword.other.root.dad"
         },
         {
           "comment": "A path's root on the checked message: its header, or its top level.",
-          "match": "(?<=\\s)@(?:header|message)(?=/)",
+          "match": "(?<=\\s|\\()@(?:header|message)(?=/)",
           "name": "keyword.other.root.dad"
         },
         {

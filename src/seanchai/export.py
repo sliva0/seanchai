@@ -701,7 +701,9 @@ def _blocks(
 
 def _reference(each: ast.Reference) -> ConstraintReference:
     return ConstraintReference(
-        root=None if each.root is None else each.root.value, path=each.path
+        root=None if each.root is None else each.root.value,
+        path=each.path,
+        count=each.count,
     )
 
 
@@ -723,6 +725,7 @@ def _condition(each: ast.Condition) -> ConstraintCondition:
     return ConstraintCondition(
         root=None if each.root is None else each.root.value,
         path=each.path,
+        count=each.count,
         value=_reference(value)
         if isinstance(value, ast.Reference)
         else export_schema.ConstraintLiteral(
@@ -803,7 +806,7 @@ def _constraint_readings(
                 fields["conditions"] = tuple(
                     tuple(map(_condition, each)) for each in node.conditions
                 )
-            case ast.EqualsRule():
+            case ast.EqualsRule() | ast.RelationRule():
                 fields["reference"] = _reference(node.reference)
             case ast.FlagRule():
                 fields |= {
@@ -827,7 +830,8 @@ def _constraint_readings(
             | ast.ExcludeRule
             | ast.EncodingRule
             | ast.BitsRule
-            | ast.EqualsRule,
+            | ast.EqualsRule
+            | ast.RelationRule,
         ):
             # A value rule's conditions, after its `if`.
             fields["conditions"] = tuple(

@@ -246,6 +246,9 @@ DIAMETER_ERROR_ACME_UNKNOWN ;; corrected: (Private-ACME-HSS.py#code)
     bits only 0 1 2 3 4 5
     values 1, 2 if ACME-Kind = 1 or ACME-Kind bit 3
     default FIRST
+> It is no more than its header's code, and below the count of its peers.
+    at-most @header/Command-Code if count(ACME-Code) in 1..*
+    below count(ACME-Code)
 
 ; Type: Interpreted Constraints
 ; AVP: ACME-Data

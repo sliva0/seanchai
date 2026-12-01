@@ -1308,13 +1308,9 @@ local HEADER_FLAGS = { R = CMD_R, P = CMD_P, E = CMD_E, T = CMD_T }
 -- Whether a condition on a header field (`h`) holds: a flag set, or the
 -- application id (`app`) or command code (`code`), keys as the wire carries
 -- them, meeting `v`, or one of `vs` and the ranges `rs`.
-local function header_holds(ctx, condition)
-  local header = ctx.header
-  local flag = HEADER_FLAGS[condition.h]
-  if flag then
-    return has(header.flags, flag)
-  end
-  local value = condition.h == "app" and header.application or header.code
+-- Whether a number's key (a header number's, a count's) meets a condition's
+-- `v`, or one of `vs` and the ranges `rs`.
+local function number_holds(condition, value)
   if condition.v ~= nil then
     return value == condition.v
   end
@@ -1331,6 +1327,27 @@ local function header_holds(ctx, condition)
   return false
 end
 
+local function header_holds(ctx, condition)
+  local header = ctx.header
+  local flag = HEADER_FLAGS[condition.h]
+  if flag then
+    return has(header.flags, flag)
+  end
+  return number_holds(condition,
+    condition.h == "app" and header.application or header.code)
+end
+
+-- A count's key: a number of AVPs, below 2^31, as an Unsigned32's.
+local function count_key(n)
+  local octets = {}
+  for i = 4, 1, -1 do
+    local q = math.floor(n / 256)
+    octets[i] = string.char(n - q * 256)
+    n = q
+  end
+  return "\128\000\000\000\000" .. table.concat(octets)
+end
+
 -- Whether a predicate's condition holds of a run's AVPs: true, false, or nil
 -- where a value it tests cannot be read. A value read from another AVP (`r`)
 -- holds where the two have the same octets; one of several (`vs`, numbers,
@@ -1341,6 +1358,14 @@ local function condition_holds(ctx, held, condition)
     return header_holds(ctx, condition)
   end
   local list, unknown = term_data(ctx, held, condition)
+  if condition.cnt then
+    -- How many AVPs the path names, unknown through a grouped AVP that
+    -- does not frame.
+    if unknown then
+      return nil
+    end
+    return number_holds(condition, count_key(#list))
+  end
   if #list == 0 then
     if unknown then
       return nil
@@ -1454,14 +1479,116 @@ local function alternatives_hold(ctx, held, alternatives)
   return false
 end
 
+-- The words relating an AVP's value to another's, and why each is broken.
+local RELATIONS = {
+  equals = "not the value of ", differs = "the value of ",
+  ["at-most"] = "above the value of ", ["at-least"] = "below the value of ",
+  below = "not below the value of ",
+}
+
+-- Whether octets `a` order before octets `b` of the same length, unsigned.
+local function octets_less(a, b)
+  for i = 1, #a do
+    local x, y = string.byte(a, i), string.byte(b, i)
+    if x ~= y then
+      return x < y
+    end
+  end
+  return false
+end
+
+-- Whether `mine` stands to `theirs` as `word` says, `less` ordering them.
+local function related(word, mine, theirs, less)
+  if word == "equals" then
+    return mine == theirs
+  elseif word == "differs" then
+    return mine ~= theirs
+  elseif word == "at-most" then
+    return not less(theirs, mine)
+  elseif word == "at-least" then
+    return not less(mine, theirs)
+  end
+  return less(mine, theirs)
+end
+
+-- Whether the AVP's `data` of type `kind` stands to one target as a relation
+-- says, compared as `ty` (nil: octets; `int`, `time`, `addr`): a target is
+-- `{key=}`, a header number's or a count's, or `{data=, kind=}`, an AVP's.
+-- nil where a value cannot be read, or Addresses differ in family or length.
+local function relation_holds(rule, data, kind, target)
+  local ty = rule.ty
+  if not ty then
+    local same = data == target.data
+    if rule.k == "equals" then
+      return same
+    end
+    return not same
+  elseif ty == "addr" then
+    local theirs = target.data
+    if #data < 2 or #data ~= #theirs or data:sub(1, 2) ~= theirs:sub(1, 2) then
+      return nil
+    end
+    return related(rule.k, data:sub(3), theirs:sub(3), octets_less)
+  end
+  local mine, theirs
+  if ty == "time" then
+    mine, theirs = time_key(data), target.data and time_key(target.data)
+  else
+    mine = integer_value(kind, data)
+    theirs = target.key or (target.kind and integer_value(target.kind, target.data))
+  end
+  if mine == nil or theirs == nil then
+    return nil
+  end
+  return related(rule.k, mine, theirs, ikey_less)
+end
+
+-- What breaks an equals or other relation rule on `subject`, of identity
+-- `identity`, in the run whose AVPs by identity are `held`: against every
+-- value its target names (`r`), an AVP's, a header number (`h`) or a count
+-- (`cnt`); one a readable value proves broken, whatever else cannot be read.
+local function relation_problem(ctx, rule, held, subject, identity)
+  local reading = ctx.rules.avps[identity]
+  local kind = reading and reading.type
+  local data = data_text(ctx.pdu, subject)
+  local r, targets = rule.r, {}
+  if r.h then
+    targets[1] = { key = r.h == "app" and ctx.header.application
+      or ctx.header.code }
+  else
+    local list, unknown = term_data(ctx, held, r)
+    if r.cnt then
+      if unknown then
+        return nil
+      end
+      targets[1] = { key = count_key(#list) }
+    else
+      local target = ctx.rules.avps[r.l or r.avp]
+      for i, each in ipairs(list) do
+        targets[i] = { data = each, kind = target and target.type }
+      end
+    end
+  end
+  for _, target in ipairs(targets) do
+    if relation_holds(rule, data, kind, target) == false then
+      return RELATIONS[rule.k] .. rule.t
+    end
+  end
+  return nil
+end
+
 -- What breaks an equals rule, a predicate or a values rule on the AVP
 -- `subject` (nil where absent), named `name` with identity `identity`, of
 -- the run whose AVPs by identity are `held`: the problem's words, or nil.
 local function predicate_problem(ctx, rule, held, subject, name, identity)
-  if rule.k == "equals" and rule.c and subject
+  if RELATIONS[rule.k] and rule.c and subject
     and alternatives_hold(ctx, held, rule.c) ~= true then
     -- After `if`: where no condition holds, or one cannot be read.
     return nil
+  end
+  if RELATIONS[rule.k] and (rule.ty or rule.r.h or rule.r.cnt
+    or rule.k ~= "equals") then
+    return subject and relation_problem(ctx, rule, held, subject, identity)
   end
   if rule.k == "equals" then
     -- Every AVP the path names: each Monitoring-Event-Configuration's
@@ -1768,7 +1895,7 @@ local function check_constraints(ctx, avp, reading, path, scoped, run)
           if holds then
             problem = members_total_problem(ctx, avp, rule)
           end
-        elseif (rule.c or rule.k == "equals" or rule.k == "values")
+        elseif (rule.c or RELATIONS[rule.k] or rule.k == "values")
           and list == lists[1] then
           -- A block with no scope: its paths start at the AVP itself.
           local identity = avp.vendor .. ":" .. avp.code
@@ -1932,7 +2059,7 @@ local function check_predicates(ctx, scoped, identities, avps, path, here, ancho
           -- and named without a number, being of them all.
           local each = #subjects > 0 and subjects or { false }
           local alike = false
-          if #each > 1 and rule.k ~= "values" and rule.k ~= "equals"
+          if #each > 1 and rule.k ~= "values" and not RELATIONS[rule.k]
             and not binds(rule, identity) then
             each, alike = { each[1] }, true
           end

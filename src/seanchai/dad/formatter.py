@@ -699,9 +699,10 @@ def _value_ref(value: int | str) -> str:
 
 
 def reference(reference: ast.Reference) -> str:
-    """A path as a rule prints it: `request/User-Name`."""
+    """A path as a rule prints it: `request/User-Name`, `count(Foo/Bar)`."""
     names = "/".join(reference.path)
-    return names if reference.root is None else f"{reference.root}/{names}"
+    text = names if reference.root is None else f"{reference.root}/{names}"
+    return f"count({text})" if reference.count else text
 
 
 # Where an `in` list may be wrapped, between two of its values.
@@ -764,7 +765,8 @@ def constraint_rule(rule: ast.ConstraintRule, separator: str = ", ") -> str:
             | ast.ExcludeRule
             | ast.EncodingRule
             | ast.BitsRule
-            | ast.EqualsRule,
+            | ast.EqualsRule
+            | ast.RelationRule,
         )
         and rule.conditions
     ):
@@ -824,6 +826,8 @@ def _rule_text(rule: ast.ConstraintRule, separator: str) -> str:
             return text
         case ast.EqualsRule():
             return f"equals {reference(rule.reference)}"
+        case ast.RelationRule():
+            return f"{rule.kind} {reference(rule.reference)}"
         case ast.FlagRule():
             text = f"flag {rule.flag} {'set' if rule.set else 'clear'}"
             if rule.deep:

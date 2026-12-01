@@ -390,10 +390,12 @@ class ConstraintReference(_Model):
     its answer answers, the block's `request_target`, or with `@message`
     from the checked message's top level; with `@header`, `path` is one
     field of the checked message's header (`R`, `P`, `E`, `T`,
-    `Application-ID`, `Command-Code`)."""
+    `Application-ID`, `Command-Code`). With `count` true, omitted
+    otherwise, `count(PATH)`: how many AVPs the path names."""
 
     root: Literal["request", "@header", "@message"] | None = None
     path: tuple[str, ...]
+    count: bool = False
 
 
 class ConstraintValueRange(_Model):
@@ -474,7 +476,8 @@ class ConstraintRule(_Model):
     `relation`, `deep` and `conditions`; `unique`, `absent`, `present` and
     `text-only` nothing. A `length`, `range`, `exclude`, `encoding`, `bits`
     or `equals` rule has `conditions` too, those after its `if`, omitted
-    where it always holds."""
+    where it always holds; `differs`, `at-most`, `at-least` and `below`
+    their `reference` and `conditions`, as `equals`."""
 
     line: int
     kind: Literal[
@@ -493,6 +496,10 @@ class ConstraintRule(_Model):
         "unique",
         "values",
         "equals",
+        "differs",
+        "at-most",
+        "at-least",
+        "below",
         "absent",
         "present",
         "occurs",

@@ -718,7 +718,8 @@ rule-line     = 4SP rule        ; wrapped after an in-list's commas:
                                 ; NL 8SP and the rest, read as one line
 rule          = length / range / exclude / encoding / predicate / default
               / bits / members / members-total / "unique" / values
-              / equals / "absent" / "present" / occurs / flag / "text-only"
+              / equals / relation / "absent" / "present" / occurs / flag
+              / "text-only"
 length        = "length " bounds SP ("octets" / "digits" / "characters")
                 [if-clause]
 range         = "range " bounds [if-clause]
@@ -746,6 +747,7 @@ condition     = ["not "] path [" = " (value-ref / literal / rooted)
                 / " bit " value-ref / " in " item *(", " item)]
               / ["not "] header-flag
               / ["not "] header-number number-test
+              / ["not "] count-term number-test
 item          = range-item / value-ref / literal-item
 range-item    = integer ".." (integer / "*")
 literal-item  = ["starts "] literal
@@ -771,7 +773,11 @@ occurs        = "occurs " 1*DIGIT [".." (1*DIGIT / "*")] [" if " conditions]
 members-total = "members total " 1*DIGIT [".." (1*DIGIT / "*")]
                 [" if " conditions]
 values        = "values " item *(", " item) [" if " conditions]
-equals        = "equals " path [if-clause]
+equals        = "equals " target [if-clause]
+relation      = ("differs" / "at-most" / "at-least" / "below") SP target
+                [if-clause]
+target        = path / header-number / count-term
+count-term    = "count(" path ")"
 flag          = "flag M " ("set" / "clear") [" deep"] [" if " conditions]
 ```
 
@@ -1005,6 +1011,20 @@ them (TS 29.272 clauses 7.3.35 and 5.2.2.2.1):
 - `equals` says the AVP holds the value, octet for octet, of each one the
   path names wherever both are present: `equals request/User-Name`, an
   answer echoing the request's.
+  Its target may also be `@header/Application-ID` or `@header/Command-Code`,
+  or `count(PATH)`, how many AVPs a path names, summed over every instance
+  at each step, compared as integers: `equals count(SIP-Auth-Data-Item)`.
+- `differs`, `at-most`, `at-least` and `below` compare the AVP's value with
+  each value their target names, as `equals` does: equal to none, not
+  above, not below, below each, where both are present (`at-most
+  request/Maximum-Retransmission-Time`). Integers compare exactly, Times by
+  their era, Addresses of one family and length by their octets, and
+  octet strings of one type for `differs` only; the linter refuses any
+  other pair, which no checker checks
+  ([constraints.md](constraints.md#relations)). `count(PATH)` is also a
+  condition's subject, taking `=` an integer or `in` integers and ranges
+  (`present-if count(Transfer-Policy) in 2..*`); a bare `count(X)` is
+  refused, and `count` before anything but `(` is a name, as before.
 - `flag M set` and `flag M clear` say each instance of the AVP holds its
   header's M flag so, `deep` that every AVP framed inside it does too, down
   through each member the documents type Grouped with a body; after `if`,

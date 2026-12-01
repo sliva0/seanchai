@@ -1,0 +1,696 @@
+"""Relations, `differs`, `at-most`, `at-least`, `below` and `equals` of a
+header number or a count, and `count(PATH)` conditions
+(docs/constraints.md#relations), held alike by both checkers and the
+vectors."""
+
+import json
+import shutil
+import struct
+import subprocess
+
+import plugin_rules
+import pytest
+from click.testing import CliRunner
+from seanchai_corpus import CORPUS_DIR
+
+from seanchai import constraints, vectors
+from seanchai.cli import main
+from seanchai.dad import ast, formatter, parser
+from seanchai.dad.ast import DataType
+from seanchai.dad.parser import DadParseError
+from seanchai.linter import lint
+
+
+def _rule(line: str, command: str = "Example-Answer") -> ast.ConstraintRule:
+    text = (
+        "; Specification: 3GPP TS 29.999\n; Vendor-ID: 10415\n\n\n"
+        "; Type: Interpreted Constraints\n; AVP: Example\n"
+        f"; Command: {command}\n; Section: 7.3.1\n; Versions: *..*\n"
+        f"> Read.\n    {line}\n"
+    )
+    (block,) = plugin_rules.rules_of(text)
+    (found,) = block.rules
+    return found
+
+
+_APPLICATION_ID = (
+    "equals @header/Application-ID if not @header/Command-Code in 257, 258, 274,"
+    " 275 and not @header/Application-ID = 4294967295 or @header/Command-Code in"
+    " 258, 274, 275 and not @header/Application-ID in 0, 4294967295"
+)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        # Section 11.1's lines, and section 13.7's conversions.
+        "equals count(SIP-Auth-Data-Item)",
+        "at-most request/Maximum-Retransmission-Time",
+        "at-least @message/Authorization-Lifetime if not MIP-MSA-Lifetime = 0",
+        "differs Called-Party-Address",
+        "below IP-Address-End",
+        "equals @header/Application-ID if not @header/Command-Code = 257",
+        "present-if count(Transfer-Policy) in 2..*",
+        "present-if count(request/Subscription-Data/APN-Configuration) = 0",
+        "at-most @message/Session-Timeout if not Authorization-Lifetime in 0,"
+        " 4294967295 and not @message/Session-Timeout in 0, 4294967295",
+        "at-least @message/Authorization-Lifetime if not MIP-MSA-Lifetime = 0 and"
+        " not @message/Authorization-Lifetime = 4294967295",
+        "equals @message/Origin-Host if Load-Type = HOST",
+        _APPLICATION_ID,
+        "equals @header/Command-Code",
+        "absent-if not count(@message/Origin-Host) = 1",
+    ],
+)
+def test_a_relation_or_count_reads_and_formats_back(line):
+    command = (
+        "Example-Request"
+        if "@message" not in line and "request/" not in line
+        else "Example-Answer"
+    )
+    scope = "" if "@message" in line else f"; Command: {command}\n"
+    text = (
+        "; Specification: 3GPP TS 29.999\n; Vendor-ID: 10415\n\n\n"
+        "; Type: Interpreted Constraints\n; AVP: Example\n"
+        f"{scope}; Section: 7.3.1\n; Versions: *..*\n> Read.\n    {line}\n"
+    )
+    (block,) = plugin_rules.rules_of(text)
+    (rule,) = block.rules
+    assert formatter.constraint_rule(rule) == line
+
+
+def test_the_trees_of_a_relation_and_a_count():
+    assert _rule("equals count(SIP-Auth-Data-Item)") == ast.EqualsRule(
+        reference=ast.Reference(path=("SIP-Auth-Data-Item",), count=True)
+    )
+    assert _rule("at-most request/Maximum-Retransmission-Time") == ast.RelationRule(
+        kind="at-most",
+        reference=ast.Reference(
+            root=ast.Root.REQUEST, path=("Maximum-Retransmission-Time",)
+        ),
+    )
+    assert _rule("equals @header/Application-ID") == ast.EqualsRule(
+        reference=ast.Reference(root=ast.Root.HEADER, path=("Application-ID",))
+    )
+    rule = _rule("present-if count(request/A/B) in 2..*")
+    assert isinstance(rule, ast.PredicateRule)
+    assert rule.conditions == (
+        (
+            ast.Condition(
+                root=ast.Root.REQUEST,
+                path=("A", "B"),
+                count=True,
+                values=(ast.ValueRange(low=2, high=None),),
+            ),
+        ),
+    )
+    assert ast.reads_request(rule)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        # `count` before anything but `(` names an AVP, as before.
+        "requires count",
+        "requires count = 5",
+        "requires count/X",
+        "requires not count",
+    ],
+)
+def test_count_before_anything_but_a_parenthesis_is_a_name(line):
+    rule = _rule(line, "Example-Request")
+    assert not any(each.count for each in ast.conditions_of(rule))
+    assert formatter.constraint_rule(rule) == line
+
+
+@pytest.mark.parametrize(
+    ("line", "said"),
+    [
+        ("requires count(X)", "is a number"),
+        ("requires count(X) = A", "is a number"),
+        ("requires count(X) bit 1", "is a number"),
+        ('requires count(X) = text "a"', "is a number"),
+        ("requires count(@header/R) = 1", "counts AVPs"),
+        ("requires count(X = 1", r"ends with '\)'"),
+        ("requires X = count(Y)", "stands as a condition's subject"),
+        ("requires count(count(X)) = 1", "stands as a condition's subject"),
+        ("equals @header/R", "is a flag"),
+        ("differs @header/E", "is a flag"),
+        ("at-most X Y", "malformed rule"),
+        ("below", "malformed rule"),
+        ("Differs X", "malformed rule"),
+        ("requires X[Y]", "not yet supported"),
+    ],
+)
+def test_a_malformed_relation_or_count_is_refused(line, said):
+    with pytest.raises(DadParseError, match=said):
+        parser.parse(
+            "; Specification: 3GPP TS 29.999\n; Vendor-ID: 10415\n\n\n"
+            "; Type: Interpreted Constraints\n; AVP: Example\n"
+            "; Command: Example-Request\n; Section: 7.3.1\n"
+            f"; Versions: *..*\n> Read.\n    {line}\n"
+        )
+
+
+def _linted(rules: str) -> list[str]:
+    text = (
+        "; Specification: 3GPP TS 29.999\n; Version: 19.0.0\n; Vendor-ID: 10415\n\n\n"
+        "; Type: Message\n; Name: Lr-Request, LRR\n; Section: 6.1.1\n"
+        "<Lr-Request> ::= < Diameter Header: 9, REQ, PXY, 16777990 >\n"
+        "        < Session-Id >\n        [ Lr-F ]\n        [ Lr-G ]\n"
+        "        [ Lr-O ]\n        [ Lr-P ]\n        [ Lr-E ]\n        [ Lr-U ]\n"
+        "        [ Lr-W ]\n\n\n"
+        "; Type: Interpreted Constraints\n; AVP: Lr-F\n; Command: Lr-Request\n"
+        "; Section: 6.1.1\n; Versions: 19.0.0\n> Read.\n"
+        + "".join(f"    {line}\n" for line in rules.splitlines())
+        + "\n\n; Type: AVP Table\n; Section: 6.2\n"
+        "; Columns: Name   Code   Section   Type          Must   May\n"
+        "Lr-F              1      6.2.1     Float32       V      M\n"
+        "Lr-G              2      6.2.2     Float32       V      M\n"
+        "Lr-O              3      6.2.3     OctetString   V      M\n"
+        "Lr-P              4      6.2.4     OctetString   V      M\n"
+        "Lr-E              5      6.2.5     Enumerated    V      M\n"
+        "Lr-U              6      6.2.6     Unsigned32    V      M\n"
+        "Lr-W              7      6.2.7     Unsigned64    V      M\n"
+    )
+    return [f"{f.rule}: {f.message}" for f in lint(parser.parse(text))]
+
+
+def test_the_linter_refuses_what_a_relation_cannot_compare():
+    found = _linted("differs Lr-G")
+    assert any(
+        f.startswith("constraint-type-mismatch")
+        and "differs cannot compare Float32 with Float32" in f
+        for f in found
+    ), found
+    assert not any("cannot compare" in f for f in _linted("equals Lr-G"))
+    found = _linted("at-most Lr-O")
+    assert any("at-most cannot compare Float32 with OctetString" in f for f in found)
+    found = _linted("equals Lr-G\ndiffers Lr-G")
+    assert any(
+        f.startswith("constraint-contradiction") and "equals Lr-G and differs Lr-G" in f
+        for f in found
+    ), found
+
+
+def test_the_linter_judges_relations_by_the_types_they_compare():
+    text = (
+        "; Specification: 3GPP TS 29.999\n; Version: 19.0.0\n; Vendor-ID: 10415\n\n\n"
+        "; Type: Message\n; Name: Lr-Request, LRR\n; Section: 6.1.1\n"
+        "<Lr-Request> ::= < Diameter Header: 9, REQ, PXY, 16777990 >\n"
+        "        < Session-Id >\n        [ Lr-E ]\n        [ Lr-U ]\n"
+        "        [ Lr-W ]\n        [ Lr-O ]\n        [ Lr-P ]\n\n\n"
+        "; Type: Interpreted Constraints\n; AVP: Lr-U\n; Command: Lr-Request\n"
+        "; Section: 6.1.1\n; Versions: 19.0.0\n> Read.\n"
+        "    at-most Lr-W\n    equals Lr-W\n    below @header/Command-Code\n\n\n"
+        "; Type: Interpreted Constraints\n; AVP: Lr-E\n; Command: Lr-Request\n"
+        "; Section: 6.1.1\n; Versions: 19.0.0\n> Read.\n"
+        "    equals @header/Application-ID\n    at-least count(Lr-O)\n\n\n"
+        "; Type: Interpreted Constraints\n; AVP: Lr-O\n; Command: Lr-Request\n"
+        "; Section: 6.1.1\n; Versions: 19.0.0\n> Read.\n"
+        "    differs Lr-P\n    below Lr-P\n\n\n"
+        "; Type: Enumerated AVP\n; Name: Lr-E\n; Section: 6.2.5\n"
+        "Lr-E ::= < Enumerated AVP header: 5 10415 >\n         A = 0\n\n\n"
+        "; Type: AVP Table\n; Section: 6.2\n"
+        "; Columns: Name   Code   Section   Type          Must   May\n"
+        "Lr-O              3      6.2.3     OctetString   V      M\n"
+        "Lr-P              4      6.2.4     OctetString   V      M\n"
+        "Lr-E              5      6.2.5     Enumerated    V      M\n"
+        "Lr-U              6      6.2.6     Unsigned32    V      M\n"
+        "Lr-W              7      6.2.7     Unsigned64    V      M\n"
+    )
+    found = [
+        f.message
+        for f in lint(parser.parse(text))
+        if f.rule == "constraint-type-mismatch"
+    ]
+    assert sorted(each.split(": ", 1)[-1] for each in found) == [
+        "at-least cannot compare Enumerated with a count",
+        "below cannot compare OctetString with OctetString",
+    ], found
+
+
+# A request of AVPs compared with each other, a header number and counts,
+# and its answer, whose Rl-N is the number of the request's Rl-Item.
+_DOCUMENT = (
+    plugin_rules.HEAD
+    + """
+
+; Type: Message
+; Name: Relation-Request, RLR
+; Section: 6.1.1
+<Relation-Request> ::= < Diameter Header: 9, REQ, PXY, 16777990 >
+        < Session-Id >
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        { Destination-Realm }
+        [ Rl-A ]
+        [ Rl-B ]
+        [ Rl-C ]
+        [ Rl-D ]
+        [ Rl-E ]
+        [ Rl-F ]
+        [ Rl-T ]
+        [ Rl-T2 ]
+        [ Rl-Ad ]
+        [ Rl-Ad2 ]
+        [ Rl-N ]
+        *[ Rl-Item ]
+        [ Rl-App ]
+        [ Rl-M ]
+        *[ Rl-G ]
+        [ Rl-P ]
+        [ Rl-Z ]
+        [ Rl-Y ]
+        [ Rl-Q ]
+        *[ Rl-Item2 ]
+        *[ AVP ]
+
+
+; Type: Message
+; Name: Relation-Answer, RLA
+; Section: 6.1.2
+<Relation-Answer> ::= < Diameter Header: 9, PXY, 16777990 >
+        < Session-Id >
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        [ Rl-N ]
+        *[ AVP ]
+
+
+; Type: Grouped AVP
+; Name: Rl-G
+; Section: 6.2.15
+Rl-G ::= < AVP header: 15 10415 >
+        [ Rl-V ]
+
+
+; Type: Interpreted Constraints
+; AVP: Rl-A
+; Command: Relation-Request
+; Section: 6.1.1
+; Versions: 19.0.0
+> It does not exceed Rl-B.
+    at-most Rl-B
+
+
+; Type: Interpreted Constraints
+; AVP: Rl-C
+; Command: Relation-Request
+; Section: 6.1.1
+; Versions: 19.0.0
+> It is below Rl-D.
+    below Rl-D
+
+
+; Type: Interpreted Constraints
+; AVP: Rl-E
+; Command: Relation-Request
+; Section: 6.1.1
+; Versions: 19.0.0
+> It differs from Rl-F.
+    differs Rl-F
+
+
+; Type: Interpreted Constraints
+; AVP: Rl-T
+; Command: Relation-Request
+; Section: 6.1.1
+; Versions: 19.0.0
+> It is no earlier than Rl-T2.
+    at-least Rl-T2
+
+
+; Type: Interpreted Constraints
+; AVP: Rl-Ad
+; Command: Relation-Request
+; Section: 6.1.1
+; Versions: 19.0.0
+> It is below Rl-Ad2.
+    below Rl-Ad2
+
+
+; Type: Interpreted Constraints
+; AVP: Rl-N
+; Command: Relation-Request
+; Section: 6.1.1
+; Versions: 19.0.0
+> It is the number of Rl-Item.
+    equals count(Rl-Item)
+
+
+; Type: Interpreted Constraints
+; AVP: Rl-App
+; Command: Relation-Request
+; Section: 6.1.1
+; Versions: 19.0.0
+> It is the header's application.
+    equals @header/Application-ID
+
+
+; Type: Interpreted Constraints
+; AVP: Rl-M
+; Command: Relation-Request
+; Section: 6.1.1
+; Versions: 19.0.0
+> It exceeds no Rl-V.
+    at-most Rl-G/Rl-V
+
+
+; Type: Interpreted Constraints
+; AVP: Rl-P
+; Command: Relation-Request
+; Section: 6.1.1
+; Versions: 19.0.0
+> It is absent beside two Rl-V or more.
+    absent-if count(Rl-G/Rl-V) in 2..*
+
+
+; Type: Interpreted Constraints
+; AVP: Rl-Z
+; Command: Relation-Request
+; Section: 6.1.1
+; Versions: 19.0.0
+> It is no less than Rl-Y.
+    at-least Rl-Y
+
+
+; Type: Interpreted Constraints
+; AVP: Rl-Q
+; Command: Relation-Request
+; Section: 6.1.1
+; Versions: 19.0.0
+> It is absent where no Rl-Item2 is.
+    absent-if count(Rl-Item2) = 0
+
+
+; Type: Interpreted Constraints
+; AVP: Rl-N
+; Command: Relation-Answer
+; Section: 6.1.2
+; Versions: 19.0.0
+> It is the number of the request's Rl-Item.
+    equals count(request/Rl-Item)
+
+
+; Type: AVP Table
+; Section: 6.2
+; Columns: Name   Code   Section   Type          Must   May
+Rl-A              1      6.2.1     Unsigned32    V      M
+Rl-B              2      6.2.2     Unsigned64    V      M
+Rl-C              3      6.2.3     Unsigned64    V      M
+Rl-D              4      6.2.4     Unsigned64    V      M
+Rl-E              5      6.2.5     Integer64     V      M
+Rl-F              6      6.2.6     Unsigned64    V      M
+Rl-T              7      6.2.7     Time          V      M
+Rl-T2             8      6.2.8     Time          V      M
+Rl-Ad             9      6.2.9     Address       V      M
+Rl-Ad2            10     6.2.10    Address       V      M
+Rl-N              11     6.2.11    Unsigned32    V      M
+Rl-Item           12     6.2.12    Unsigned32    V      M
+Rl-App            13     6.2.13    Unsigned32    V      M
+Rl-M              14     6.2.14    Unsigned32    V      M
+Rl-G              15     6.2.15    Grouped       V      M
+Rl-V              16     6.2.16    Unsigned32    V      M
+Rl-P              17     6.2.17    Unsigned32    V      M
+Rl-Z              18     6.2.18    Unsigned32    V      M
+Rl-Y              19     6.2.19    Unsigned32    V      M
+Rl-Q              20     6.2.20    Unsigned32    V      M
+Rl-Item2          21     6.2.21    Unsigned32    V      M
+"""
+)
+
+_U32 = struct.Struct("!I")
+_U64 = struct.Struct("!Q")
+_I64 = struct.Struct("!q")
+
+
+def _avp(code: int, data: bytes) -> bytes:
+    return plugin_rules.avp(code, data, flags=0)
+
+
+def _u32(code: int, value: int) -> bytes:
+    return _avp(code, _U32.pack(value))
+
+
+def _u64(code: int, value: int) -> bytes:
+    return _avp(code, _U64.pack(value))
+
+
+def _rlr(*avps: bytes, application: int = 16777990) -> bytes:
+    return plugin_rules.message(
+        9, plugin_rules.R | plugin_rules.P, application, *plugin_rules.base(), *avps
+    )
+
+
+def _rla(*avps: bytes) -> bytes:
+    return plugin_rules.message(
+        9, plugin_rules.P, 16777990, *plugin_rules.base(realm=False), *avps
+    )
+
+
+_V4 = b"\x00\x01"
+_V6 = b"\x00\x02"
+_ITEM = _u32(12, 7)
+_RLV = 2**53
+
+
+def _g(value: bytes) -> bytes:
+    return _avp(15, _avp(16, value))
+
+
+# (the message, or answer and request, and the notes, as (rule, path, message))
+_CASES = [
+    (_rlr(_u32(1, 5), _u64(2, 5)), []),
+    (
+        _rlr(_u32(1, 6), _u64(2, 5)),
+        [("constraint-at-most", "Rl-A", "above the value of Rl-B")],
+    ),
+    (_rlr(_u64(3, _RLV), _u64(4, _RLV + 1)), []),
+    (
+        _rlr(_u64(3, _RLV + 1), _u64(4, _RLV + 1)),
+        [("constraint-below", "Rl-C", "not below the value of Rl-D")],
+    ),
+    # Integer64 -1 and Unsigned64 2^64 - 1 differ, whatever their octets.
+    (_rlr(_avp(5, _I64.pack(-1)), _u64(6, 2**64 - 1)), []),
+    (
+        _rlr(_avp(5, _I64.pack(5)), _u64(6, 5)),
+        [("constraint-differs", "Rl-E", "the value of Rl-F")],
+    ),
+    # 2036-02-07 06:28:16, era 1, after 06:28:15, era 0.
+    (_rlr(_avp(7, b"\0\0\0\0"), _avp(8, b"\xff\xff\xff\xff")), []),
+    (
+        _rlr(_avp(7, b"\xff\xff\xff\xff"), _avp(8, b"\0\0\0\0")),
+        [("constraint-at-least", "Rl-T", "below the value of Rl-T2")],
+    ),
+    # Two families: not compared.
+    (_rlr(_avp(9, _V4 + bytes(4)), _avp(10, _V6 + bytes(16))), []),
+    (_rlr(_avp(9, _V4 + b"\n\0\0\1"), _avp(10, _V4 + b"\n\0\0\2")), []),
+    (
+        _rlr(_avp(9, _V4 + b"\n\0\0\2"), _avp(10, _V4 + b"\n\0\0\1")),
+        [("constraint-below", "Rl-Ad", "not below the value of Rl-Ad2")],
+    ),
+    (_rlr(_u32(11, 2), _ITEM, _ITEM), []),
+    (
+        _rlr(_u32(11, 1), _ITEM, _ITEM),
+        [("constraint-equals", "Rl-N", "not the value of count(Rl-Item)")],
+    ),
+    (_rlr(_u32(11, 0)), []),
+    (_rlr(_u32(13, 16777990)), []),
+    (
+        _rlr(_u32(13, 5)),
+        [("constraint-equals", "Rl-App", "not the value of @header/Application-ID")],
+    ),
+    # One target proves the breach, another unread: noted.
+    (
+        _rlr(_u32(14, 5), _g(_U32.pack(3)), _g(b"\0\0\1")),
+        [("constraint-at-most", "Rl-M", "above the value of Rl-G/Rl-V")],
+    ),
+    # None proves it, one unread: not checked.
+    (_rlr(_u32(14, 5), _g(_U32.pack(9)), _g(b"\0\0\1")), []),
+    (
+        _rlr(_u32(17, 1), _g(_U32.pack(1)), _g(_U32.pack(2))),
+        [("constraint-absent-if", "Rl-P", "not allowed with count(Rl-G/Rl-V) in 2..*")],
+    ),
+    (_rlr(_u32(17, 1), _g(_U32.pack(1))), []),
+    # A grouped AVP that does not frame: the count is unknown.
+    (_rlr(_u32(17, 1), _g(_U32.pack(1)), _avp(15, _avp(16, _U32.pack(1))[:-2])), []),
+    (
+        _rlr(_u32(20, 1)),
+        [("constraint-absent-if", "Rl-Q", "not allowed with count(Rl-Item2) = 0")],
+    ),
+    (_rlr(_u32(20, 1), _u32(21, 1)), []),
+    # The answer's count of the request's Rl-Item, with the request and not.
+    (_rla(_u32(11, 1)), []),
+    (
+        (_rla(_u32(11, 1)), _rlr(_ITEM, _ITEM)),
+        [("constraint-equals", "Rl-N", "not the value of count(request/Rl-Item)")],
+    ),
+    ((_rla(_u32(11, 2)), _rlr(_ITEM, _ITEM)), []),
+]
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_both_checkers_hold_relations_and_counts(lua, tmp_path):
+    rules = plugin_rules.write_rules(tmp_path, _DOCUMENT, 16777990)
+    judged = plugin_rules.judge(lua, rules, tmp_path, [case[0] for case in _CASES])
+    for (message, notes), found in zip(_CASES, judged, strict=True):
+        assert found.notes() == notes, (message, found.findings)
+    # The answer read without its request leaves its rule unchecked.
+    assert judged[-3].unchecked >= 1
+
+
+def _a(name: str, data_type: DataType, payload: bytes) -> constraints.Avp:
+    return constraints.Avp(name, data_type, payload)
+
+
+def test_python_holds_relations_and_counts():
+    def holds(avp: str, *run: constraints.Avp, request=None, application=16777990):
+        rule = plugin_rules.rule(
+            _DOCUMENT, avp, 1 if avp == "Rl-N" and request is not None else 0
+        )
+        message = constraints.Message(
+            flags=0x80, code=9, application=application, avps=run
+        )
+        return constraints.holds(rule, avp, run, request, message)
+
+    u32, u64 = DataType.UNSIGNED32, DataType.UNSIGNED64
+    assert holds("Rl-A", _a("Rl-A", u32, _U32.pack(5)), _a("Rl-B", u64, _U64.pack(5)))
+    found = holds("Rl-A", _a("Rl-A", u32, _U32.pack(6)), _a("Rl-B", u64, _U64.pack(5)))
+    assert found == constraints.Check(False, "above the value of Rl-B")
+    assert holds(
+        "Rl-C", _a("Rl-C", u64, _U64.pack(_RLV)), _a("Rl-D", u64, _U64.pack(_RLV + 1))
+    ).holds
+    assert holds(
+        "Rl-E",
+        _a("Rl-E", DataType.INTEGER64, _I64.pack(-1)),
+        _a("Rl-F", u64, _U64.pack(2**64 - 1)),
+    ).holds
+    time = DataType.TIME
+    assert holds(
+        "Rl-T", _a("Rl-T", time, b"\0\0\0\0"), _a("Rl-T2", time, b"\xff" * 4)
+    ).holds
+    address = DataType.ADDRESS
+    assert (
+        holds(
+            "Rl-Ad",
+            _a("Rl-Ad", address, _V4 + bytes(4)),
+            _a("Rl-Ad2", address, _V6 + bytes(16)),
+        ).holds
+        is None
+    )
+    item = _a("Rl-Item", u32, _U32.pack(7))
+    assert holds("Rl-N", _a("Rl-N", u32, _U32.pack(2)), item, item).holds
+    assert not holds("Rl-N", _a("Rl-N", u32, _U32.pack(1)), item, item).holds
+    assert holds("Rl-App", _a("Rl-App", u32, _U32.pack(16777990))).holds
+    assert not holds("Rl-App", _a("Rl-App", u32, _U32.pack(5))).holds
+
+    def group(payload: bytes, framed: bool = True) -> constraints.Avp:
+        return constraints.Avp(
+            "Rl-G", DataType.GROUPED, members=(_a("Rl-V", u32, payload),), framed=framed
+        )
+
+    m = _a("Rl-M", u32, _U32.pack(5))
+    assert not holds("Rl-M", m, group(_U32.pack(3)), group(b"\0\0\1")).holds
+    assert holds("Rl-M", m, group(_U32.pack(9)), group(b"\0\0\1")).holds is None
+    p = _a("Rl-P", u32, _U32.pack(1))
+    assert not holds("Rl-P", p, group(_U32.pack(1)), group(_U32.pack(2))).holds
+    assert holds("Rl-P", p, group(_U32.pack(1))).holds
+    assert holds("Rl-P", p, group(_U32.pack(1)), group(b"", framed=False)).holds is None
+    # The answer's rule reads the request.
+    answer = plugin_rules.rule(_DOCUMENT, "Rl-N", 1)
+    run = [_a("Rl-N", u32, _U32.pack(1))]
+    assert constraints.holds(answer, "Rl-N", run).needs_request
+    assert not constraints.holds(answer, "Rl-N", run, [item, item]).holds
+
+
+# Section 11.3's vectors, with the lead's ruling: a message whose header
+# carries the relay application id, 0xffffffff, is exempt too.
+@pytest.mark.parametrize(
+    ("code", "application", "value", "holds"),
+    [
+        (275, 0, 2, True),  # RFC 4004's STR, header 0
+        (258, 0, 9, True),  # RFC 5866's RAR, header 0
+        (275, 2, 0, False),  # the same STR with its application's header
+        (257, 0, 4, True),  # a CER
+        (265, 1, 5, False),  # an AAR of another application
+        (265, 0xFFFFFFFF, 1, True),  # relayed
+        (265, 1, 1, True),
+    ],
+)
+def test_the_application_id_rule_of_section_11_3(code, application, value, holds):
+    rule = _rule(_APPLICATION_ID, "Example-Request")
+    avp = _a("Auth-Application-Id", DataType.UNSIGNED32, _U32.pack(value))
+    message = constraints.Message(flags=0x80, code=code, application=application)
+    found = constraints.holds(rule, "Auth-Application-Id", [avp], message=message)
+    assert found.holds is holds
+
+
+def test_vectors_hold_and_break_relations_and_counts(tmp_path):
+    corpus = tmp_path / "corpus"
+    corpus.mkdir()
+    shutil.copy(CORPUS_DIR / "rfc" / "rfc6733.dad", corpus / "rfc6733.dad")
+    (corpus / "29990-j00.dad").write_text(_DOCUMENT, "utf-8")
+    options = ["--corpus", str(corpus), "--application", "16777990"]
+    for command in (
+        ["vectors", *options, "-o", str(tmp_path / "v.json")],
+        ["wireshark-plugin", *options, "--rules-only", "-o", str(tmp_path / "r.lua")],
+    ):
+        done = CliRunner().invoke(main, command)
+        assert done.exit_code == 0, done.output
+    found = vectors.Vectors.model_validate_json((tmp_path / "v.json").read_text())
+    ids = {v.id for v in found.vectors}
+    skipped = {(s.command, s.what): s.reason for s in found.skipped}
+    for what in (
+        "RLR/negative/constraint-at-most/Rl-A/6.1.1",
+        "RLR/negative/constraint-below/Rl-C/6.1.1",
+        "RLR/negative/constraint-differs/Rl-E/6.1.1",
+        "RLR/negative/constraint-at-least/Rl-T/6.1.1",
+        "RLR/negative/constraint-below/Rl-Ad/6.1.1",
+        "RLR/negative/constraint-equals/Rl-N/6.1.1",
+        "RLR/negative/constraint-equals/Rl-App/6.1.1",
+        "RLR/negative/constraint-absent-if/Rl-Q/6.1.1",
+        "RLA/negative/constraint-equals/Rl-N/6.1.2",
+    ):
+        assert f"16777990/{what}" in ids, (what, sorted(ids), skipped)
+    # Rl-Y is 0: nothing is below it.
+    assert skipped[("16777990/RLR", "constraint-at-least/Rl-Z/6.1.1")] == (
+        "no crossing value"
+    )
+    # A count through a grouped AVP is not recounted.
+    assert skipped[("16777990/RLR", "constraint-absent-if/Rl-P/6.1.1")] == (
+        "its conditions cannot be made to hold"
+    )
+    if not plugin_rules.LUAS:
+        return
+    lines = tmp_path / "lines.txt"
+    lines.write_text(
+        "".join(
+            f"{v.octets}\t{v.request.octets if v.request else ''}\n"
+            for v in found.vectors
+        )
+    )
+    runner = tmp_path / "runner.lua"
+    runner.write_text(plugin_rules._RUNNER, "utf-8")
+    for lua in plugin_rules.LUAS:
+        done = subprocess.run(
+            [
+                lua,
+                str(runner),
+                str(plugin_rules.CORE),
+                str(tmp_path / "r.lua"),
+                str(lines),
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        for vector, line in zip(found.vectors, done.stdout.splitlines(), strict=True):
+            judged = plugin_rules.Judged(line)
+            reported = sorted(f"{s} {r}" for s, r, _, _ in judged.findings)
+            assert reported == sorted(
+                f"{e.severity} {e.rule}" for e in vector.expected
+            ), (vector.id, json.dumps(judged.findings))

@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import NamedTuple
 from urllib.parse import urlparse
 
-from .. import corpus, dictionary, elements, model
+from .. import constraints, corpus, dictionary, elements, model
 from ..dad import ast, formatter
 
 # The RFC 6733 sections the checks of the header, the AVP framing and the
@@ -797,20 +797,10 @@ def _constraint(
             elif kind == "present":
                 # Of a scope's members, which the predicates check.
                 rules.append("{k='present'}")
-            elif kind == "equals":
-                assert rule.reference is not None
-                term = _term(rule.reference, terms)
-                conditions = _alternatives(rule, constraint, terms)
-                if term is not None and conditions is not None:
-                    said = lua_string(
-                        formatter.reference(_ast_reference(rule.reference))
-                    )
-                    reads = rule.reference.root == ast.Root.REQUEST or _reads(rule)
-                    tested = f",c={{{','.join(conditions)}}}" if conditions else ""
-                    rules.append(
-                        f"{{k='equals',r={term},t={said}{tested}"
-                        f"{',q=true' if reads else ''}}}"
-                    )
+            elif kind in ("equals", "differs", "at-most", "at-least", "below"):
+                related = _relation(rule, constraint, terms, subject)
+                if related is not None:
+                    rules.append(related)
             elif kind == "flag":
                 conditions = _alternatives(rule, constraint, terms)
                 if conditions is not None:
@@ -1006,6 +996,51 @@ def _admitted(constraint: dictionary.Constraint, names: _Names) -> list[str]:
     return [f"s={lua_string(f'{named[0].vendor_id}:{named[0].code}')}"]
 
 
+def _relation(
+    rule: dictionary.Rule,
+    constraint: dictionary.Constraint,
+    terms: _Terms,
+    subject: dictionary.Avp | None,
+) -> str | None:
+    """An `equals` or other relation rule as `{k=word, r=target, t=words,
+    ty=how, c=..., q=true}`: the target a term, `{h='app'}` or `{h='code'}`
+    for a header number, a term with `cnt=true` for a count; `ty` how the
+    two compare (`constraints.relation_type`), left out for `oct`; None
+    where the target does not resolve or the two compare nothing."""
+    reference = rule.reference
+    assert reference is not None
+    if reference.root == ast.Root.HEADER:
+        term: str | None = f"{{h={lua_string(_HEADER_TERMS[reference.path[0]])}}}"
+        target: ast.DataType | str | None = constraints.NUMBER
+    else:
+        term = _term(reference, terms)
+        readings = _resolved(reference, terms)
+        found = None if readings is None else terms.names.avps.get(readings[-1])
+        target = (
+            constraints.NUMBER
+            if reference.count
+            else None
+            if found is None
+            else found.data_type
+        )
+        if term is not None and reference.count:
+            term = term[:-1] + ",cnt=true}"
+    conditions = _alternatives(rule, constraint, terms)
+    how = constraints.relation_type(
+        rule.kind, None if subject is None else subject.data_type, target
+    )
+    if term is None or conditions is None or how is None:
+        return None
+    said = lua_string(formatter.reference(_ast_reference(reference)))
+    reads = reference.root == ast.Root.REQUEST or _reads(rule)
+    tested = f",c={{{','.join(conditions)}}}" if conditions else ""
+    typed = "" if how == "oct" else f",ty={lua_string(how)}"
+    return (
+        f"{{k='{rule.kind}',r={term},t={said}{typed}{tested}"
+        f"{',q=true' if reads else ''}}}"
+    )
+
+
 def _reads(rule: dictionary.Rule) -> bool:
     """Whether a rule's conditions read the request."""
     return any(
@@ -1095,6 +1130,16 @@ def _header_condition(condition: dictionary.Condition) -> str:
     """A condition on a header field as `{h=field, t=, v=}` or `{h=, t=,
     vs={...}, rs={...}}`, the numbers keys, or `{h=, t=}` for a flag, with
     `n=true` where negated."""
+    test = _number_test(condition)
+    said = formatter.condition(_ast_condition(condition))
+    negated = ",n=true" if condition.negated else ""
+    field = _HEADER_TERMS[condition.path[0]]
+    return f"{{h={lua_string(field)},t={lua_string(said)}{test}{negated}}}"
+
+
+def _number_test(condition: dictionary.Condition) -> str:
+    """A header number's or a count's test, after a comma: `v=`, a key, or
+    `vs={...}` and `rs={...}`, keys and ranges of keys; nothing for none."""
     test = ""
     if condition.values:
         numbers = ",".join(
@@ -1110,10 +1155,7 @@ def _header_condition(condition: dictionary.Condition) -> str:
         test = f",vs={{{numbers}}}" + (f",rs={{{ranges}}}" if ranges else "")
     elif isinstance(condition.value, int):
         test = f",v={integer_key(condition.value)}"
-    said = formatter.condition(_ast_condition(condition))
-    negated = ",n=true" if condition.negated else ""
-    field = _HEADER_TERMS[condition.path[0]]
-    return f"{{h={lua_string(field)},t={lua_string(said)}{test}{negated}}}"
+    return test
 
 
 def _condition(
@@ -1136,6 +1178,15 @@ def _condition(
     term = _term(condition, terms)
     if term is None:
         return None
+    if condition.count:
+        # How many AVPs the path names, a number tested as a header's is.
+        said = formatter.condition(_ast_condition(condition))
+        negated = ",n=true" if condition.negated else ""
+        return (
+            term[:-1]
+            + f",cnt=true,t={lua_string(said)}{_number_test(condition)}{negated}"
+            + "}"
+        )
     readings = _resolved(condition, terms)
     reading = None if readings is None else readings[-1]
     if isinstance(condition.value, dictionary.Reference):
@@ -1178,6 +1229,7 @@ def _ast_reference(reference: dictionary.Reference) -> ast.Reference:
     return ast.Reference(
         root=None if reference.root is None else ast.Root(reference.root),
         path=reference.path,
+        count=reference.count,
     )
 
 
@@ -1187,6 +1239,7 @@ def _ast_condition(condition: dictionary.Condition) -> ast.Condition:
     return ast.Condition(
         root=None if condition.root is None else ast.Root(condition.root),
         path=condition.path,
+        count=condition.count,
         value=_ast_reference(value)
         if isinstance(value, dictionary.Reference)
         else ast.OctetLiteral(text=value.text, hex=value.hex, starts=value.starts)
