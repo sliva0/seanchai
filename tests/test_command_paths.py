@@ -351,3 +351,216 @@ def test_a_path_the_message_cannot_hold_is_skipped(tmp_path):
     assert skipped[("16777990/PTR", "constraint-values/Pa-Qop/6.1.1")] == (
         "the path cannot be built"
     )
+
+
+# A protocol document and a procedures document describing its answer, as
+# TS 29.229 and TS 29.228, each in two releases; the procedures document's
+# block on a path within the answer, in one release of it.
+def _protocol(version: str) -> str:
+    return (
+        f"; Specification: 3GPP TS 29.997\n; Version: {version}\n; Vendor-ID: 10415\n"
+        "\n\n; Type: Message\n; Name: Pair-Request, PRR\n; Section: 6.1.1\n"
+        "<Pair-Request> ::= < Diameter Header: 9, REQ, 99 >\n        < Session-Id >\n"
+        "\n\n; Type: Message\n; Name: Pair-Answer, PRA\n; Section: 6.1.2\n"
+        "<Pair-Answer> ::= < Diameter Header: 9, 99 >\n        < Session-Id >\n"
+        "        [ Pair-Group ]\n"
+        "\n\n; Type: Grouped AVP\n; Name: Pair-Group\n; Section: 6.3.1\n"
+        "Pair-Group ::= < AVP header: 1 10415 >\n        [ Pair-Leaf ]\n"
+        "\n\n; Type: AVP Table\n; Section: 6.3\n"
+        "; Columns: Name Code Section Type Must\n"
+        "Pair-Group 1 6.3.1 Grouped V\nPair-Leaf 2 6.3.2 Unsigned32 V\n"
+    )
+
+
+def _procedures(version: str, block: bool) -> str:
+    text = (
+        f"; Specification: 3GPP TS 29.996\n; Version: {version}\n; Vendor-ID: 10415\n"
+        "\n\n; Type: Information Elements\n; Command: Pair-Answer\n"
+        "; From: TS29.997\n; Section: 6.1\n; Table: 6.1.2\n; Columns: Name AVP Cat\n"
+        '"Group" Pair-Group O\n'
+    )
+    if block:
+        text += (
+            "\n\n; Type: Interpreted Constraints\n; AVP: Pair-Leaf\n"
+            "; Command: Pair-Answer\n; Within: Pair-Group\n; Section: 6.1\n"
+            f"; Versions: {version}\n> Q.\n    values 1\n"
+        )
+    return text
+
+
+@pytest.mark.parametrize("release", ["18.0.0", "19.0.0"])
+def test_a_companions_path_block_holds_on_the_paired_release_alone(tmp_path, release):
+    """A procedures document's block on a path within the protocol
+    document's command, in one of its releases, holds on that release's
+    print alone, the copy it is paired with as its tables' citation
+    resolves, and on no grouped AVP's members."""
+    from seanchai.corpus import Corpus
+    from seanchai.model import HolePolicy, Model
+
+    for version, name in (("18.0.0", "i00"), ("19.0.0", "j00")):
+        (tmp_path / f"29997-{name}.dad").write_text(_protocol(version), "utf-8")
+        (tmp_path / f"29996-{name}.dad").write_text(
+            _procedures(version, version == release), "utf-8"
+        )
+    built = Model.build(Corpus.load(tmp_path), holes=HolePolicy.ANY)
+    held = {}
+    for version in ("18.0.0", "19.0.0"):
+        (answer,) = [
+            m
+            for m in built.messages("TS29.997", version=version)
+            if m.name == "Pair-Answer"
+        ]
+        held[version] = [
+            (c.reference, c.avp, c.within_path) for c in answer.constraints
+        ]
+    assert held == {
+        version: [("TS29.996", "Pair-Leaf", ("Pair-Group",))]
+        if version == release
+        else []
+        for version in ("18.0.0", "19.0.0")
+    }
+
+
+# Two prints of one answer, identical but for a rule on a path within the
+# first, which reads the request (section 3.4's print ranking).
+_RANKED = (
+    plugin_rules.HEAD
+    + """
+
+; Type: Message
+; Name: Rank-Request, RKR
+; Section: 6.1.1
+<Rank-Request> ::= < Diameter Header: 9, REQ, PXY, 16777990 >
+        < Session-Id >
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        { Destination-Realm }
+        [ Rk-V ]
+        *[ AVP ]
+
+
+; Type: Message
+; Name: Rank-Answer, RKA
+; Section: 6.1.2
+<Rank-Answer> ::= < Diameter Header: 9, PXY, 16777990 >
+        < Session-Id >
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        [ Rk-G ]
+        *[ AVP ]
+
+
+; Type: Message
+; Name: Rank-Answer, RKA
+; Section: 6.1.3
+<Rank-Answer> ::= < Diameter Header: 9, PXY, 16777990 >
+        < Session-Id >
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        [ Rk-G ]
+        *[ AVP ]
+
+
+; Type: Grouped AVP
+; Name: Rk-G
+; Section: 6.2.1
+Rk-G ::= < AVP header: 1 10415 >
+        [ Rk-V ]
+
+
+; Type: Interpreted Constraints
+; AVP: Rk-V
+; Command: Rank-Answer
+; Command-Section: 6.1.2
+; Within: Rk-G
+; Section: 6.1.2
+; Versions: 19.0.0
+> It echoes the request's.
+    equals request/Rk-V
+
+
+; Type: AVP Table
+; Section: 6.2
+; Columns: Name   Code   Section   Type          Must   May
+Rk-G              1      6.2.1     Grouped       V      M
+Rk-V              2      6.2.2     Unsigned32    V      M
+"""
+)
+
+_RANK_RUNNER = """
+local core = dofile(arg[1])
+local rules = dofile(arg[2])
+local function unhex(text)
+  return (text:gsub("..", function(pair) return string.char(tonumber(pair, 16)) end))
+end
+for line in io.lines(arg[3]) do
+  local octets, request = line:match("^(%x+)\\t(%x*)$")
+  local values = request ~= "" and core.request_values(rules, unhex(request)) or nil
+  local result = core.validate(rules, unhex(octets), {}, values)
+  local notes = 0
+  for _, each in ipairs(result.findings) do
+    if each.rule:match("^constraint%-") then
+      notes = notes + 1
+    end
+  end
+  io.write(result.command.section, "\\t", tostring(result.request_unchecked),
+    "\\t", tostring(notes), "\\n")
+end
+"""
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_a_path_rule_reading_the_request_ranks_a_print_only_with_it(lua, tmp_path):
+    """Section 3.4: the print chosen among two of one document differing
+    only by a rule on a path within one, reading the request, is the one
+    ranking gives today; the rule counts against its print only where the
+    request is at hand. A request evicted from the plugin's store reaches
+    the core as one missing: no values."""
+    rules = plugin_rules.write_rules(tmp_path, _RANKED, 16777990)
+    answer = plugin_rules.message(
+        9,
+        plugin_rules.P,
+        16777990,
+        *plugin_rules.base(realm=False),
+        plugin_rules.avp(1, plugin_rules.avp(2, plugin_rules.u32(1))),
+    )
+    request = plugin_rules.message(
+        9,
+        plugin_rules.R | plugin_rules.P,
+        16777990,
+        *plugin_rules.base(),
+        plugin_rules.avp(2, plugin_rules.u32(2)),
+    )
+    same = plugin_rules.message(
+        9,
+        plugin_rules.R | plugin_rules.P,
+        16777990,
+        *plugin_rules.base(),
+        plugin_rules.avp(2, plugin_rules.u32(1)),
+    )
+    lines = tmp_path / "lines.txt"
+    lines.write_text(
+        f"{answer.hex()}\t{request.hex()}\n"
+        f"{answer.hex()}\t{same.hex()}\n"
+        f"{answer.hex()}\t\n"
+    )
+    runner = tmp_path / "runner.lua"
+    runner.write_text(_RANK_RUNNER, "utf-8")
+    done = subprocess.run(
+        [lua, str(runner), str(plugin_rules.CORE), str(rules), str(lines)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    breached, kept, missing = (line.split("\t") for line in done.stdout.splitlines())
+    # The request at hand and breaking the rule: the other print, clean.
+    assert breached == ["6.1.3", "0", "0"]
+    # The request at hand and keeping it, or none: today's order, the
+    # first print, the rule unchecked without the request.
+    assert kept == ["6.1.2", "0", "0"]
+    assert missing[0] == "6.1.2"
+    assert int(missing[1]) >= 1 and missing[2] == "0"
