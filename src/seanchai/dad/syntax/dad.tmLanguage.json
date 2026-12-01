@@ -11,6 +11,7 @@
     { "include": "#information-elements" },
     { "include": "#command-result-codes" },
     { "include": "#directive-text" },
+    { "include": "#directive-within" },
     { "include": "#directive" },
     { "include": "#message-rule" },
     { "include": "#avp-header-rule" },
@@ -96,6 +97,27 @@
       "captures": {
         "2": { "name": "keyword.other.directive.dad" },
         "4": { "name": "string.unquoted.directive-value.dad" }
+      }
+    },
+    "directive-within": {
+      "comment": "A `; Within:` path within a command: grouped AVPs, `/` between two.",
+      "match": "^(; )(Within)(: )([A-Za-z0-9][A-Za-z0-9_-]*(?:/[A-Za-z0-9][A-Za-z0-9_-]*)+)(?=\\s*;;|\\s*$)",
+      "captures": {
+        "2": {
+          "name": "keyword.other.directive.dad"
+        },
+        "4": {
+          "patterns": [
+            {
+              "match": "/",
+              "name": "punctuation.separator.path.dad"
+            },
+            {
+              "match": "[^/]+",
+              "name": "string.unquoted.directive-value.dad"
+            }
+          ]
+        }
       }
     },
     "directive": {
@@ -383,7 +405,8 @@
       "patterns": [
         { "include": "#comment" },
         { "include": "#directive-text" },
-        { "include": "#directive" },
+        { "include": "#directive-within" },
+    { "include": "#directive" },
         { "include": "#element-row" },
         { "include": "#element-avp-row" },
         { "include": "#table-row" }
@@ -396,7 +419,8 @@
       "patterns": [
         { "include": "#comment" },
         { "include": "#directive-text" },
-        { "include": "#directive" },
+        { "include": "#directive-within" },
+    { "include": "#directive" },
         {
           "match": "^(\"(?:[^\"\\\\]|\\\\[\"\\\\])*\"|[A-Za-z0-9][A-Za-z0-9_-]*)(\\s*;;.*)?$",
           "captures": {

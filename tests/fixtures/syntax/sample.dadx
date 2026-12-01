@@ -72,3 +72,14 @@
     requires @message/ACME-Trace
 > It is one of two schemes.
     values text "EAP-AKA", starts text "EAP-AKA'"
+
+
+; Type: Interpreted Constraints
+; Id: request-data-path
+; AVP: ACME-Kind
+; Command: ACME-Request
+; Within: ACME-Data/ACME-Inner
+; Section: 7.3.11
+; Versions: 1.2.0
+> Within the request's inner data, it is the first kind.
+    values 0

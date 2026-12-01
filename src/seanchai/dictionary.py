@@ -14,7 +14,7 @@ from __future__ import annotations
 import contextlib
 import dataclasses
 import re
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from typing import TYPE_CHECKING, Annotated, Any, Literal, cast
 
 import pydantic
@@ -337,6 +337,7 @@ class Constraint(_Model):
     readings: tuple[Reading, ...]
     quoted_from_pdf: bool = False
     messages: Literal["answers", "requests"] | None = None
+    within_path: tuple[str, ...] = ()
 
 
 class Value(_Model):
@@ -905,7 +906,9 @@ class _Builder:
             constraints=tuple(
                 _constraint(
                     each,
-                    [
+                    _path_ids(message, each, self.ids)
+                    if each.within_path
+                    else [
                         self.ids[member.avp]
                         for member in message.avps
                         if member.name == each.avp and member.avp in self.ids
@@ -925,14 +928,37 @@ class _Builder:
         )
 
 
+def _path_ids(
+    message: model.Message, constraint: model.Constraint, ids: Mapping[Any, str]
+) -> list[str]:
+    """The readings a block on a path within a command (`within_path`) is
+    on: its AVP as a member of the path's last grouped AVP, each step a
+    member of the body before it, by name."""
+    members: Sequence[model.Member] = message.avps
+    for name in constraint.within_path:
+        grouped = next(
+            (m.avp for m in members if m.name == name and m.avp is not None), None
+        )
+        if not isinstance(grouped, model.Grouped):
+            return []
+        members = grouped.members
+    return [
+        ids[m.avp]
+        for m in members
+        if m.name == constraint.avp and m.avp is not None and m.avp in ids
+    ]
+
+
 def _admitted(built: model.Model, message: model.Message) -> list[model.Avp]:
     """The readings of the AVPs a command's constraints name that its body
-    admits only through `* [ AVP ]`, as its document means them."""
+    admits only through `* [ AVP ]`, as its document means them; a block on
+    a path within the command names a member of a grouped AVP."""
     names = {member.name for member in message.avps}
     return [
         avp
         for each in message.constraints
         if each.avp not in names
+        and not each.within_path
         and (
             avp := built.resolve(message.defined_in, each.avp, version=message.version)
         )
@@ -1119,6 +1145,7 @@ def _constraint(constraint: model.Constraint, ids: Iterable[str]) -> Constraint:
         ),
         quoted_from_pdf=constraint.quoted_from_pdf,
         messages=cast(Literal["answers", "requests"] | None, constraint.messages),
+        within_path=constraint.within_path,
     )
 
 

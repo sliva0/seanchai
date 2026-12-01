@@ -162,6 +162,9 @@ syn match dadListComma "," contained
 " 29.109 out of "3GPP TS 29.109". Defined after the generic line, so it wins.
 syn match dadDirectiveTextLine "^; \%(Specification\|Interprets\|Name\|Table\|Values\|Note\): .*$" contains=dadDirectiveKey,dadDirectiveText
 syn match dadDirectiveText ": \zs.*$" contained contains=dadComment
+" A `; Within:` path within a command: grouped AVPs, `/` between two.
+syn match dadDirectiveWithinLine "^; Within: [A-Za-z0-9][A-Za-z0-9_-]*\%(/[A-Za-z0-9][A-Za-z0-9_-]*\)\+\s*\%(;;.*\)\=$" contains=dadDirectiveKey,dadDirectivePath,dadComment
+syn match dadDirectivePath ": \zs[^;]\{-}\ze\s*\%(;;.*\)\=$" contained contains=dadConstraintPath
 
 " Free-text comments override everything else on the line. A note the
 " corrections layer or the extractor writes names its kind and the
@@ -208,6 +211,7 @@ hi def link dadTypeValue      Type
 hi def link dadValueKind      Constant
 hi def link dadLink           Underlined
 hi def link dadDirectiveText  String
+hi def link dadDirectivePath  String
 hi def link dadSpecRef        Tag
 hi def link dadNumber         Number
 hi def link dadRangeNumber    Number

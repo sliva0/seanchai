@@ -235,7 +235,7 @@ value_tables[]     kind (result-codes, bits, features, values), avp, avp_ids,
 constraints[]      interpreted, avp, avp_ids, command, application_id,
                    command_section, request_section, within, reference,
                    version, section, table, page, versions,
-                   quoted_from_pdf, messages,
+                   quoted_from_pdf, messages, within_path,
                    readings[]: quotes, rules[], partial
 conflicts[]        vendor_id, code, defining, fields, obsolete,
                    readings[]: avp, obsoleted_by, paths[]
@@ -309,6 +309,10 @@ conflicts[]        vendor_id, code, defining, fields, obsolete,
   it reaches prints, is among `avps`, its document's reading: RFC 8582's
   OC-Maximum-Rate within RFC 7683's OC-OLR, which every application's
   OC-OLR admits through its `* [ AVP ]`.
+  A command's constraint with both `command` and `within` holds on a path
+  within it: `within_path` names the grouped AVPs from the command's top
+  level down to `within`, the last, and `avp_ids` the AVP's readings as a
+  member of it; `within_path` is empty on every other constraint.
   `interpreted` is always true: a person read them in the clause's prose
   ([below](#interpreted-constraints)); `quoted_from_pdf` is true for a hand
   transcription's, its quotes held to the text of the PDF the document was
@@ -1415,6 +1419,14 @@ octet by octet (`ikey_less`), never by `<` on strings, which reads the
 locale, nor as a float, which holds no integer above 2^53 exactly; it prints
 one in decimal by long division over its octets. So every Lua from 5.1 reads
 an Unsigned64 or Integer64 exactly, as Python does.
+
+A command candidate's rules on a path within it are `wcons`, an array in
+block order, each `{ids={identity, ...}, n=name, c=constraint}`: the
+identities of the grouped AVPs from the top level down, the AVP's name, and
+its constraint as `cons` writes one. The core keeps the identities of the
+grouped AVPs it has descended into (`ctx.chain`) and adds an entry's
+constraint to a run's scoped rules where `ids` equal the chain; a run that
+does not frame as AVPs gets no scoped rules.
 
 A list's items are `v`, the numbers' keys (a condition's `vs`), `rs`, ranges
 `{low, high}` of keys, `high` nil for no bound, or `x`, octet literals, each

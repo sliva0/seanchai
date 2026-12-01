@@ -1698,6 +1698,16 @@ def _parse_interpreted_constraints(
     if versions is not None:
         with _validated(versions.lineno):
             _VERSIONS_TEXT.validate_python(versions.value)
+    within_path: tuple[str, ...] = ()
+    if within is not None and (command is not None or "/" in within.value):
+        if command is None:
+            raise DadParseError(
+                within.lineno, "a path in Within follows Command, which it starts at"
+            )
+        within_path = tuple(within.value.split("/"))
+        for name in within_path:
+            if not _NAME_RE.fullmatch(name):
+                raise DadParseError(within.lineno, f"Within: {name!r} is no AVP name")
     with _validated(lineno):
         return ast.InterpretedConstraints(
             avp=avp.value,
@@ -1705,7 +1715,12 @@ def _parse_interpreted_constraints(
             application_id=number,
             command_section=None if command_section is None else command_section.value,
             request_section=None if request_section is None else request_section.value,
-            within=None if within is None else within.value,
+            within=None
+            if within is None
+            else within_path[-1]
+            if within_path
+            else within.value,
+            within_path=within_path,
             messages=kind,
             table=None if table is None else table.value,
             source=source,

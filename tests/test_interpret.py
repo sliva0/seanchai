@@ -438,10 +438,16 @@ def test_a_block_may_hold_in_every_answer():
             _block(
                 "> Q.",
                 "    range 1",
-                scope=("; Command: Example-Request", "; Within: Example-Group"),
+                # A path within the command (`; Within:` after `; Command:`)
+                # takes no `; Messages:`.
+                scope=(
+                    "; Command: Example-Request",
+                    "; Within: Example-Group",
+                    "; Messages: answers",
+                ),
             ),
             6,
-            "a command or a grouped AVP",
+            "Messages takes no Within path",
             id="two-scopes",
         ),
         pytest.param(

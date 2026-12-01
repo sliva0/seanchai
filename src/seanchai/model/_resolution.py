@@ -355,8 +355,11 @@ class _Resolver:
                 and each.within is None
                 and each.messages is None
             )
+            # A block on a command's path holds in that command alone.
             members = tuple(
-                each for each in view.constraints if each.within == found.name
+                each
+                for each in view.constraints
+                if each.within == found.name and each.command is None
             )
             printed = view.defined.get(name)
             if found.reference == view.entry.reference and isinstance(
@@ -456,7 +459,11 @@ class _Resolver:
         found: list[Constraint] = []
         seen = set(read)
         for other in kin:
-            theirs = [each for each in other.constraints if each.within == printed.name]
+            theirs = [
+                each
+                for each in other.constraints
+                if each.within == printed.name and each.command is None
+            ]
             found.extend(each for each in theirs if each.avp not in seen)
             seen.update(each.avp for each in theirs)
         return tuple(found)

@@ -1314,6 +1314,7 @@ def _placed_constraints(
         node.application_id,
         node.command_section,
         node.within,
+        node.within_path,
         node.messages,
     )
     for _, section in sections:
@@ -1325,6 +1326,7 @@ def _placed_constraints(
                 section.application_id,
                 section.command_section,
                 section.within,
+                section.within_path,
                 section.messages,
             )
             == scope
@@ -1408,6 +1410,28 @@ def _check_interpreted(spec: ast.Specification, interpret: Interpretation) -> No
                 " the scope names one"
             )
         body = messages[0].avps
+        # A path within the command: each grouped AVP a member, by name or
+        # through `* [ AVP ]`, of the body before it, where the file prints
+        # that body; the rules are on the last one's members.
+        for step, name in enumerate(node.within_path):
+            if body is not None and not any(
+                rule.name in (name, "AVP") for rule in body
+            ):
+                where = node.command if step == 0 else node.within_path[step - 1]
+                raise CorrectionError(
+                    f"{described}: the body of {where} does not hold {name}, the"
+                    f" path's step {step + 1}"
+                )
+            body = next(
+                (
+                    section.avps
+                    for section in spec.sections
+                    if isinstance(section, ast.GroupedAvp)
+                    and section.defines
+                    and section.name == name
+                ),
+                None,
+            )
     elif node.within is not None:
         if node.application_id is not None and not any(
             isinstance(section, ast.Message)

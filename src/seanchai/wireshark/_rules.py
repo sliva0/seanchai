@@ -844,7 +844,9 @@ def _constraint(
     # holds them where the message's application is that one.
     application = (
         [f"app={constraint.application_id}"]
-        if constraint.within is not None and constraint.application_id is not None
+        if constraint.within is not None
+        and not constraint.within_path
+        and constraint.application_id is not None
         else []
     )
     return (
@@ -1168,6 +1170,59 @@ def _constraints(
     ]
 
 
+def _pathed(
+    constraints: Iterable[dictionary.Constraint],
+    places: Places,
+    names: _Names,
+    members: Iterable[dictionary.Member],
+    requests: Mapping[str, Iterable[dictionary.Member]] | None = None,
+    needed: set[str] | None = None,
+) -> str | None:
+    """A command's constraints on a path within it (`within_path`), as
+    `{{ids={...}, n=name, c={...}}, ...}` in block order: `ids` the
+    identities of the grouped AVPs from the top level down, each step a
+    member of the body before it by name, or one its `* [ AVP ]` admits,
+    read as `_admitted` reads such a member; `n` the AVP and `c` its
+    constraint as `_constraint` writes it, its siblings the last grouped
+    AVP's members. One whose path does not resolve is left out. None for
+    none."""
+    top = {member.name: member.avp for member in members if member.avp is not None}
+    wildcard = any(member.kind == "wildcard" for member in members)
+    entries = []
+    for each in constraints:
+        scope, admits, ids = top, wildcard, []
+        for name in each.within_path:
+            found = scope.get(name)
+            if found is None and admits:
+                named = sorted(
+                    (avp for avp in names.avps.values() if avp.name == name),
+                    key=lambda avp: avp.defined_in != each.reference,
+                )
+                found = named[0].id if named else None
+            grouped = None if found is None else names.avps.get(found)
+            if found is None or grouped is None or grouped.kind != "grouped":
+                break
+            ids.append(found.partition("@")[0])
+            scope = {m.name: m.avp for m in grouped.members if m.avp is not None}
+            admits = any(m.kind == "wildcard" for m in grouped.members)
+        else:
+            printed = (requests or {}).get(each.request_section or "")
+            request = (
+                None
+                if printed is None
+                else {m.name: m.avp for m in printed if m.avp is not None}
+            )
+            found = _constraint(
+                each, places, names, scope, request=request, needed=needed, top=top
+            )
+            if found is not None:
+                identities = ",".join(map(lua_string, ids))
+                entries.append(
+                    f"{{ids={{{identities}}},n={lua_string(each.avp)},c={found}}}"
+                )
+    return "{" + ",".join(entries) + "}" if entries else None
+
+
 def _scoped(
     constraints: Iterable[dictionary.Constraint],
     places: Places,
@@ -1311,13 +1366,28 @@ def rules_chunk(
             }
             needed: set[str] = set()
             scoped = _scoped(
-                command.constraints, places, names, command.members, prints, needed
+                [each for each in command.constraints if not each.within_path],
+                places,
+                names,
+                command.members,
+                prints,
+                needed,
+            )
+            pathed = _pathed(
+                [each for each in command.constraints if each.within_path],
+                places,
+                names,
+                command.members,
+                prints,
+                needed,
             )
             if needed:
                 app = key.partition(":")[0]
                 requested[f"{app}:{command.command_code}"].update(needed)
             if scoped is not None:
                 fields.append(f"cons={scoped}")
+            if pathed is not None:
+                fields.append(f"wcons={pathed}")
             candidates.append("{" + ",".join(fields) + "}")
         lines.append(f"commands[{lua_string(key)}]={{{','.join(candidates)}}}")
     for answer in built.answer_messages:

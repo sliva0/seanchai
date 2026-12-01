@@ -718,7 +718,8 @@ class Model(_Resolver):
         )
         companion = self._companion_constraints(view, message, application)
         requesting = ast.CommandFlag.REQUEST in message.flags
-        read = {mine.avp for mine in (*own, *companion)}
+        # A block on a path within the command reads no top-level AVP.
+        read = {mine.avp for mine in (*own, *companion) if not mine.within_path}
         wide = [
             each
             for each in self._message_wide(view, ())

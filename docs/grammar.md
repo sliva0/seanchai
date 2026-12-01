@@ -698,6 +698,7 @@ interpreted-constraints = "; Type: Interpreted Constraints" NL
                            ["; Application-ID: " application-id NL]
                            ["; Command-Section: " section-number NL]
                            ["; Request-Section: " section-number NL]
+                          ["; Within: " within-path NL]
                           / "; Within: " avp-name NL
                            ["; Application-ID: " application-id NL]
                           / "; Messages: " ("answers" / "requests") NL]
@@ -706,6 +707,7 @@ interpreted-constraints = "; Type: Interpreted Constraints" NL
                           ["; Page: " 1*DIGIT NL]
                           ["; Versions: " versions NL]  ; none for an RFC
                           1*reading
+within-path   = avp-name *("/" avp-name)
 versions      = version-bound [".." version-bound]
 version-bound = version / "*"
 reading       = quote *(">" NL quote) 1*(rule-line NL) [4SP "partial" NL]
@@ -830,6 +832,16 @@ them (TS 29.272 clauses 7.3.35 and 5.2.2.2.1):
   be present in answer messages" (section 6.6). A document's own block on the
   AVP in a command sets such a rule aside there
   ([constraints.md](constraints.md#precedence)).
+- After `; Command:` and its lines, `; Within:` names a path from the
+  command's top level, the grouped AVPs one name a level, `/` between two
+  (`; Within: SIP-Auth-Data-Item/SIP-Digest-Authenticate`), each a member,
+  by name or through `* [ AVP ]`, of the body before it: the rules hold on
+  the AVP as a member of the last of them reached so in that command
+  alone, beside every other rule holding there, its siblings that grouped
+  AVP's members, `request/` the request an answer answers. A path's step
+  no body holds fails the copy at the block. Without `; Command:`,
+  `; Within:` names one grouped AVP, as before, and with `; Messages:`
+  none.
 - A path names an AVP from the scope through the grouped AVPs before it,
   one name a level: `MIP6-Agent-Info/MIP-Home-Agent-Host` is the
   MIP-Home-Agent-Host of the block's command's MIP6-Agent-Info, as the
@@ -1075,6 +1087,7 @@ Checked by the AST after parsing:
   `@message/` stands in no block on a command's top level or with
   `; Messages:`; `members` and `occurs` conditions read no request; every
   integer of a rule is within -2^63 and 2^64 - 1, "beyond every integer
-  type" otherwise. - Command codes are
+  type" otherwise; a `/` in `; Within:` follows `; Command:`, and a block
+  with `; Messages:` names no path. - Command codes are
   24-bit. Codes, vendor ids, application ids, enum values, value-table numbers
   and Feature-List-IDs are 32-bit. Page numbers are 32-bit and at least 1.

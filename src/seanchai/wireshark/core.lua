@@ -1798,8 +1798,13 @@ local function check_unique(ctx, grouped)
           if rule.k == "unique" then
             local key = tostring(reading) .. "\0" .. name
             seen[key] = seen[key] or {}
+            local framing = {}
             local members = parse_avps(ctx.pdu, entry.avp.data,
-              entry.avp.data + entry.avp.size, {})
+              entry.avp.data + entry.avp.size, framing)
+            -- Not read where it does not frame as AVPs.
+            if unframed(framing) then
+              members = {}
+            end
             local totals = instances(members)
             for _, member in ipairs(members) do
               if member.vendor .. ":" .. member.code == rule.i then
@@ -2037,6 +2042,7 @@ local function check_data(ctx, avp, reading, path, depth)
       end
       return
     end
+    local before = #findings
     local held = parse_avps(pdu, avp.data, avp.data + avp.size, findings, path,
       ctx.rules)
     if reading.members == nil then
@@ -2045,8 +2051,20 @@ local function check_data(ctx, avp, reading, path, depth)
       -- framed, and no body says more of it.
       return
     end
+    -- A run that does not frame as AVPs may hold more than was read: no
+    -- interpreted rule scoped to its members is checked there.
+    local framed = true
+    for i = before + 1, #findings do
+      if findings[i].severity == ERROR then
+        framed = false
+      end
+    end
+    -- The grouped AVPs from the top level down to this one (`ctx.chain`),
+    -- which a command's rules on a path within it are matched against.
+    ctx.chain[#ctx.chain + 1] = avp.vendor .. ":" .. avp.code
     validate_body(ctx, reading.members, held, path, depth + 1, reading,
-      { avp.offset, avp.span })
+      { avp.offset, avp.span }, framed)
+    ctx.chain[#ctx.chain] = nil
   end
 end
 
@@ -2059,7 +2077,7 @@ end
 -- `path` names the grouped AVP holding the run, nil for the message's own,
 -- and `anchor` is its octets, {offset, length}, where a finding about what
 -- the run lacks goes.
-validate_body = function(ctx, body, avps, path, depth, owner, anchor)
+validate_body = function(ctx, body, avps, path, depth, owner, anchor, framed)
   local rules = ctx.rules
   local findings = ctx.findings
   anchor = anchor or { ctx.anchor_offset, ctx.anchor_length }
@@ -2085,6 +2103,23 @@ validate_body = function(ctx, body, avps, path, depth, owner, anchor)
   local scoped
   if owner then
     scoped = member_cons(owner, ctx.application)
+    -- The command's rules on a path within it whose grouped AVPs, from the
+    -- top level, are those holding this run (`ctx.chain`), beside the
+    -- grouped AVP's own.
+    for _, entry in ipairs(ctx.wcons or {}) do
+      local same = #entry.ids == #ctx.chain
+      for i = 1, #entry.ids do
+        same = same and entry.ids[i] == ctx.chain[i]
+      end
+      if same then
+        scoped = scoped or {}
+        scoped[entry.n] = scoped[entry.n] or {}
+        scoped[entry.n][#scoped[entry.n] + 1] = entry.c
+      end
+    end
+    if framed == false then
+      scoped = nil
+    end
   elseif depth == 0 then
     scoped = ctx.cons
   end
@@ -2284,6 +2319,8 @@ local function run(rules, prefs, pdu, avps, header_findings, form, anchor, reque
       application = "\128\000\000\000\000" .. pdu:sub(9, 12),
     },
     top = top,
+    chain = {},
+    wcons = form.wcons,
     request = request,
     request_unchecked = 0,
     rules = rules,
@@ -2657,6 +2694,7 @@ function M.validate(rules, pdu, prefs, asked)
           cite = candidate.at,
           cite_name = candidate.name,
           cons = candidate.cons,
+          wcons = candidate.wcons,
         }
       end
     end

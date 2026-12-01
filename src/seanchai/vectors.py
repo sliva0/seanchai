@@ -842,6 +842,8 @@ class _Builder:
         # Whether a condition on the header kept `make_hold` or `make_fail`
         # from what it was asked.
         self.header_fixed = False
+        # The command's constraints on a path within it (`within_path`).
+        self.paths: tuple[dictionary.Constraint, ...] = ()
         # A reading's own constraints, and a grouped reading's for its members.
         self.own: dict[str, list[dictionary.Constraint]] = {}
         self.within: dict[str, dict[str, list[dictionary.Constraint]]] = {}
@@ -849,8 +851,9 @@ class _Builder:
         # grouped AVP's rules read for one application hold in.
         self.application: int | None = None
         for each in built.constraints:
-            if each.messages is not None:
-                # Every answer's or request's: each command carries it.
+            if each.messages is not None or each.within_path:
+                # Every answer's or request's, or a command's on a path within
+                # it: each command carries it.
                 continue
             for identifier in each.avp_ids:
                 if each.within is None:
@@ -876,12 +879,15 @@ class _Builder:
             )
         }
 
-    def scope_of(self, avp: dictionary.Avp) -> _Scope:
-        return _Scope(
-            avp.members,
-            {k: tuple(v) for k, v in self.held_within(avp.id).items()},
-            avp.name,
-        )
+    def scope_of(self, avp: dictionary.Avp, chain: tuple[str, ...] = ()) -> _Scope:
+        """A grouped AVP's body and the rules on its members: its own, and
+        where `chain` names the grouped AVPs from the command's top level
+        down to it, the command's on that path (`paths`)."""
+        rules = {k: list(v) for k, v in self.held_within(avp.id).items()}
+        for each in self.paths:
+            if chain and each.within_path == chain:
+                rules.setdefault(each.avp, []).append(each)
+        return _Scope(avp.members, {k: tuple(v) for k, v in rules.items()}, avp.name)
 
     def admitted(
         self,
@@ -930,7 +936,8 @@ class _Builder:
         if avp.kind == "grouped":
             if avp.id in path or len(path) > 24:
                 raise _Unbuildable(f"{avp.name} holds itself")
-            inner = self.scope_of(avp)
+            chain = (*(self.avps[each].name for each in path if each in self.avps),)
+            inner = self.scope_of(avp, (*chain, avp.name))
             node.children = self.body(inner, maximal, (*path, avp.id))
             rules = self.rules_for(avp, scope, member.name if member else avp.name)
             self.hold_members(
@@ -2134,7 +2141,10 @@ class _Generator:
     ) -> _Scope:
         rules: dict[str, list[dictionary.Constraint]] = {}
         for each in command.constraints:
-            rules.setdefault(each.avp, []).append(each)
+            # One on a path within the command is its grouped AVP's
+            # (`_Builder.scope_of`).
+            if not each.within_path:
+                rules.setdefault(each.avp, []).append(each)
         return _Scope(
             command.members,
             {k: tuple(v) for k, v in rules.items()},
@@ -2236,6 +2246,7 @@ class _Generator:
         label = self.label(application, command)
         self.builder.application = command.application_id
         self.builder.header = _header_of(command)
+        self.builder.paths = tuple(c for c in command.constraints if c.within_path)
         self.builder.top = []
         self.builder.top_members = {
             m.name: self.builder.avps[m.avp]
@@ -2295,6 +2306,9 @@ class _Negatives:
     built: dict[bool, _Message]
     # How many `in` lists `make_hold` has met, choosing each one's value.
     _turn: int = 0
+    # The names of the grouped AVPs from the top level down to each grouped
+    # node the walks met, by the node's id (`inner`).
+    chains: dict[int, tuple[str, ...]] = dataclasses.field(default_factory=dict)
 
     @property
     def builder(self) -> _Builder:
@@ -2511,6 +2525,28 @@ class _Negatives:
         self.not_allowed()
         self.error_bit()
         self.constraints()
+        self.unreached_paths()
+
+    def unreached_paths(self) -> None:
+        """A rule on a path within the command (`within_path`) that no
+        vector broke nor any skip names: its path the full message does not
+        hold, and none can be built."""
+        label = self.generator.label(self.application, self.command)
+        said = {
+            v.id.removeprefix(f"{label}/negative/")
+            for v in self.generator.vectors
+            if v.id.startswith(f"{label}/negative/")
+        } | {s.what for s in self.generator.skipped if s.command == label}
+        for each in self.builder.paths:
+            for reading in each.readings:
+                for rule in reading.rules:
+                    if rule.kind in ("text-only", "default"):
+                        continue
+                    kind = "element" if _element_of(rule) else rule.kind
+                    what = f"constraint-{kind}/{each.avp}/{each.section}"
+                    if what not in said:
+                        self.skip(what, "the path cannot be built")
+                        said.add(what)
 
     # The ABNF.
 
@@ -2639,16 +2675,22 @@ class _Negatives:
     def each_node(self, message: _Message) -> Iterator[tuple[_Avp, _Scope]]:
         """Every non-grouped AVP of `message` with its scope, depth first."""
 
-        def walk(nodes: list[_Avp], scope: _Scope) -> Iterator[tuple[_Avp, _Scope]]:
+        def walk(
+            nodes: list[_Avp], scope: _Scope, chain: tuple[str, ...]
+        ) -> Iterator[tuple[_Avp, _Scope]]:
             for node in nodes:
                 if _opaque(node.avp):
                     continue
                 if node.avp.kind == "grouped":
-                    yield from walk(node.children, self.builder.scope_of(node.avp))
+                    inner = (*chain, node.avp.name)
+                    self.chains[id(node)] = inner
+                    yield from walk(
+                        node.children, self.builder.scope_of(node.avp, inner), inner
+                    )
                 else:
                     yield node, scope
 
-        yield from walk(message.nodes, self.scope)
+        yield from walk(message.nodes, self.scope, ())
 
     def first(self, test) -> Iterator[tuple[_Message, _Avp, _Scope]]:
         message = self.full()
@@ -3035,14 +3077,23 @@ class _Negatives:
         it, depth first."""
 
         def walk(
-            nodes: list[_Avp], scope: _Scope
+            nodes: list[_Avp], scope: _Scope, chain: tuple[str, ...]
         ) -> Iterator[tuple[_Avp, _Scope, list[_Avp]]]:
             for node in nodes:
                 if node.avp.kind == "grouped" and not _opaque(node.avp):
+                    inner = (*chain, node.avp.name)
+                    self.chains[id(node)] = inner
                     yield node, scope, nodes
-                    yield from walk(node.children, self.builder.scope_of(node.avp))
+                    yield from walk(
+                        node.children, self.builder.scope_of(node.avp, inner), inner
+                    )
 
-        yield from walk(message.nodes, self.scope)
+        yield from walk(message.nodes, self.scope, ())
+
+    def inner(self, node: _Avp) -> _Scope:
+        """A grouped AVP's scope where the last walk met it, the command's
+        rules on its path among its members' (`_Builder.scope_of`)."""
+        return self.builder.scope_of(node.avp, self.chains.get(id(node), ()))
 
     def grouped_vectors(self) -> None:
         """One vector per members, unique and nested values rule the plugin
@@ -3052,7 +3103,7 @@ class _Negatives:
         message = self.full()
         for index, (node, scope, _run) in enumerate(self.each_grouped(message)):
             name = node.member.name if node.member else node.avp.name
-            inner = self.builder.scope_of(node.avp)
+            inner = self.inner(node)
             held = [*self.builder.own.get(node.avp.id, ()), *scope.rules.get(name, ())]
             for each in held:
                 for reading in each.readings:
@@ -3511,7 +3562,7 @@ class _Negatives:
         # Of a grouped AVP's, why the last occurrence tried could not.
         missed: dict[tuple[str, str, str], str] = {}
         for index, (node, _scope, _run) in enumerate(self.each_grouped(full)):
-            inner = self.builder.scope_of(node.avp)
+            inner = self.inner(node)
             for name, each, rule in self.builder.predicates(inner):
                 key = (each.section, name, rule.kind)
                 # A grouped AVP's values rules are `grouped_vectors`'.
@@ -3689,7 +3740,7 @@ class _Negatives:
             ):
                 return "breaking it breaks a rule on a path into its grouped AVP"
             if any(
-                self.builder.broken(self.builder.scope_of(node.avp), node.children)
+                self.builder.broken(self.inner(node), node.children)
                 for node, _, _ in self.each_grouped(message)
                 if node.children is not nodes
             ):
@@ -3881,7 +3932,7 @@ class _Negatives:
         ):
             return "breaking it breaks a rule on a path into its grouped AVP"
         if any(
-            self.builder.broken(self.builder.scope_of(node.avp), node.children)
+            self.builder.broken(self.inner(node), node.children)
             for node, _, _ in self.each_grouped(message)
             if node.children is not nodes
         ):

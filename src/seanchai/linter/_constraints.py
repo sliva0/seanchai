@@ -716,13 +716,35 @@ def _constraints(
         # Alone, a file cannot say what a grouped AVP it re-uses holds.
         unread = owner is None and cited is None and block.avp in _reused(doc)
         names = dict.fromkeys(
-            [block.avp, *([block.within] if block.within else [])]
+            [
+                block.avp,
+                *(block.within_path or ([block.within] if block.within else [])),
+            ]
             + [reference.path[0] for reference in references]
             + [name for name in listed if name not in owned and not unread]
         )
         if lenient:
             names = {block.avp: None}
         body, unknown = (None, None) if lenient else _body(doc, scoped, cited)
+        # A path within the command: each grouped AVP a member of the body
+        # before it, by name or through `* [ AVP ]`; the rules are on the
+        # last one's members, its body the scope.
+        where = block.command or block.within
+        for step, name in enumerate(block.within_path):
+            if body is None:
+                break
+            if not {name, "AVP"} & {rule.name for rule in body}:
+                found(
+                    "constraint-not-member",
+                    block,
+                    f"Within: the body of {where} does not hold {name}, step"
+                    f" {step + 1} of the path",
+                )
+                body = None
+                break
+            grouped = _grouped(_documents(doc, name, cited), name)
+            body = None if grouped is None else grouped.avps
+            where = name
         for name in names:
             # The AVP a command's `* [ AVP ]` admits may be one only a base
             # document defines: RFC 6733's Authorization-Lifetime in TS
@@ -767,7 +789,9 @@ def _constraints(
             members = {rule.name for rule in body}
             # The `* [ AVP ]` wildcard admits any AVP as a member.
             if block.avp not in members and "AVP" not in members:
-                where = block.command or block.within
+                where = (
+                    block.within if block.within_path else block.command or block.within
+                )
                 found(
                     "constraint-not-member",
                     block,
@@ -1107,22 +1131,51 @@ def _constraints(
                 block.command_section,
                 block.within,
                 block.messages,
+                block.within_path,
             ),
             [],
         ).append(block)
-    for (avp, command, application, _, within, _messages), here in places.items():
+    for (avp, command, application, _, within, _messages, path), here in places.items():
         rules = [rule for block in here for rule in block.rules]
         if command is not None or within is not None:
             rules += [
                 rule
-                for block in places.get((avp, None, None, None, None, None), ())
+                for block in places.get((avp, None, None, None, None, None, ()), ())
                 for rule in block.rules
             ]
-        if within is not None and application is not None:
+        if path:
+            # A rule on a path adds to those holding there: the grouped
+            # AVP's own on the member, which one restating adds nothing to.
+            theirs = [
+                rule
+                for key, blocks_there in places.items()
+                if key[0] == avp and key[1] is None and key[4] == within
+                for block in blocks_there
+                for rule in block.rules
+            ]
+            mine = [rule for block in here for rule in block.rules]
+            for rule in mine:
+                if rule in theirs or rule in [
+                    r
+                    for b in places.get((avp, None, None, None, None, None, ()), ())
+                    for r in b.rules
+                ]:
+                    findings.append(
+                        Finding(
+                            Severity.NOTE,
+                            "constraint-duplicate",
+                            f"{_scope(here[0])}: {formatter.constraint_rule(rule)}"
+                            f" already holds on {avp} there",
+                            here[0].source.section,
+                            paths=(index.path(here[0]),),
+                        )
+                    )
+            rules += theirs
+        if within is not None and application is not None and not path:
             # Those holding in every application's commands hold in this one's.
             rules += [
                 rule
-                for block in places.get((avp, None, None, None, within, None), ())
+                for block in places.get((avp, None, None, None, within, None, ()), ())
                 for rule in block.rules
             ]
         for problem in dict.fromkeys(_contradictions(rules)):
@@ -1249,6 +1302,8 @@ def _element_text(rule: ast.EncodingRule) -> str:
 
 def _scope(block: ast.InterpretedConstraints) -> str:
     where = block.command or block.within
+    if block.within_path:
+        where = f"{block.command} > {'/'.join(block.within_path)}"
     if block.messages is not None:
         where = f"every {block.messages.value[:-1]}"
     return f"{block.avp} in {where}" if where else block.avp

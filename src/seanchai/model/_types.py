@@ -135,7 +135,11 @@ class Constraint(_Plain):
     `within` names where the AVP is constrained as a member, and where a
     predicate's conditions are its siblings; with neither, wherever the
     document reads it. With `within`, `application_id` names the application
-    whose messages carry the grouped AVP the rules hold in. `messages`
+    whose messages carry the grouped AVP the rules hold in. With both
+    `command` and `within`, `within_path` names the grouped AVPs from the
+    command's top level down to `within`: the rules hold on the AVP as a
+    member of `within` reached so in that command alone; the command's
+    `Message.constraints` carries it, no grouped AVP's. `messages`
     (`answers`, `requests`), with no other scope, holds them in every answer
     or request of a document built on the reading one (`; Bases:`), which
     each command's `Message.constraints` carries unless its own document
@@ -163,6 +167,7 @@ class Constraint(_Plain):
     versions: str | None
     readings: tuple[ast.Reading, ...]
     request_section: str | None = None
+    within_path: tuple[str, ...] = ()
     messages: str | None = None
     interpreted: bool = True
     quoted_from_pdf: bool = False
@@ -202,6 +207,7 @@ def _constraint(
         application_id=block.application_id,
         command_section=block.command_section,
         within=block.within,
+        within_path=block.within_path,
         versions=block.versions,
         readings=block.readings,
         request_section=request_section,

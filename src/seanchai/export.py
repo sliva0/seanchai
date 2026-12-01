@@ -630,6 +630,9 @@ def _blocks(
             fields["quoted_from_pdf"] = spec.transcribed is not None
             fields["avp_target"] = links.names.get(section.avp)
             fields["readings"] = _constraint_readings(placed, index, section)
+            # A block on a path within its command: the grouped AVPs down to
+            # `; Within:`'s last.
+            fields["within_path"] = section.within_path
             requested = ast.request_section(spec.sections, section)
             if requested is not None:
                 fields["request_target"] = Target(

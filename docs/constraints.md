@@ -665,6 +665,24 @@ contradiction. Another document printing the command (3GPP2 X.S0013-006's Cx)
 takes none of them: its tables describe its own. A companion's block with no
 scope reaches no message, the companion reading its AVPs in none of its own.
 
+A block on a path within a command (`; Command:` with `; Within: G1/…/Gn`)
+adds to every rule holding at its place and sets none aside: the grouped
+AVP's own blocks on the member, an origin's, base's, extension's or
+companion's, a block with no scope, a `; Messages:` rule. It holds on the
+member of Gn where Gn sits under G(n-1), …, G1 in the command's top level,
+each matched by identity as the plugin validates it there, in the command's
+own print (never its `<answer-message>`); not on Gn reached otherwise, nor
+in another print of Gn. A companion's (TS 29.228's on TS 29.229's Cx
+commands) holds on the print its tables pair with the companion's release.
+Rules restating one already holding there are `constraint-duplicate`, rules
+that cannot all hold there `constraint-contradiction`.
+
+Where a grouped AVP's payload does not frame as AVPs, no interpreted rule
+scoped to its members is checked in that instance: a block on a path, the
+grouped AVP's own `; Within:` blocks, `unique`. A member absent from a run
+that does not frame is not known to be absent. The members' own blocks with
+no scope are still checked on their payloads.
+
 ## The interpretations file
 
 A document's interpretations are written in `edits/interpretations/`, one

@@ -184,15 +184,20 @@ def _directives(
                 lines.extend(notes.line(f"; {key}: {value}", (*path, field)))
     if isinstance(section, ast.InterpretedConstraints):
         # Application-ID follows the scope it narrows: a command's, or a
-        # grouped AVP's.
+        # grouped AVP's; a path within the command follows the command's
+        # lines.
+        within = ("Within", "within", section.within)
+        if section.within_path:
+            within = ("Within", "within", "/".join(section.within_path))
         for key, field, value in (
             ("AVP", "avp", section.avp),
             ("Command", "command", section.command),
-            ("Within", "within", section.within),
+            *(() if section.within_path else (within,)),
             ("Messages", "messages", section.messages),
             ("Application-ID", "application_id", section.application_id),
             ("Command-Section", "command_section", section.command_section),
             ("Request-Section", "request_section", section.request_section),
+            *((within,) if section.within_path else ()),
         ):
             if value is not None:
                 lines.extend(notes.line(f"; {key}: {value}", (*path, field)))

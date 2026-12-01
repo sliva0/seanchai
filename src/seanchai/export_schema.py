@@ -599,6 +599,7 @@ class Block(_Model):
     interpreted: bool = False
     quoted_from_pdf: bool = False
     readings: tuple[ConstraintReading, ...] = ()
+    within_path: tuple[str, ...] = ()
     request_target: Target | None = None
     command_target: Target | None = None
     constrained_by: tuple[ConstraintRef, ...] = ()

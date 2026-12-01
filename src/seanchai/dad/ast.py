@@ -2305,6 +2305,10 @@ class InterpretedConstraints(Node):
     path rooted at `request` reads the request the answer answers: the same
     command code with the R bit, under the same application, printed at
     `request_section` where the document prints it more than once there.
+    With both `command` and `within`, `within_path` holds the grouped AVPs
+    from the command's top level down to `within`: the rules hold on the AVP
+    as a member of `within` there alone (`; Within: G1/G2` after
+    `; Command:`), beside every other rule holding there.
     `table` names the table printing the quote, an information element's
     description. `versions` is the range of document versions the quotes were
     checked against, None for a document that has one edition and no version,
@@ -2323,6 +2327,9 @@ class InterpretedConstraints(Node):
     command_section: SectionNumber | None = None
     request_section: SectionNumber | None = None
     within: AvpName | None = None
+    # With `command`: the grouped AVPs from the command's top level down to
+    # `within`, the last, one name a level (`; Within: G1/G2`).
+    within_path: tuple[AvpName, ...] = ()
     messages: Messages | None = None
     table: TableLabel | None = None
     source: SourceRef
@@ -2334,7 +2341,14 @@ class InterpretedConstraints(Node):
 
     @pydantic.model_validator(mode="after")
     def _shape(self) -> InterpretedConstraints:
-        if self.command is not None and self.within is not None:
+        if self.within_path:
+            if self.command is None:
+                raise ValueError("a path in Within follows Command")
+            if self.within != self.within_path[-1]:
+                raise ValueError("Within names the path's last grouped AVP")
+            if self.messages is not None:
+                raise ValueError("Messages takes no Within path")
+        elif self.command is not None and self.within is not None:
             raise ValueError("a block is scoped to a command or a grouped AVP")
         if (
             self.messages is not None

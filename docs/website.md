@@ -224,6 +224,10 @@ and in its raw mirror alike, each describing its own file's lines. Every
   number is a JSON integer written exactly, up to 2^64 - 1: a JavaScript
   reader must not read one above 2^53 as a `Number`, and the explorer shows a
   rule from its line's text.
+  A block on a path within its command has `within_path`, the grouped AVPs
+  from the command's top level down to `; Within:`'s last, omitted
+  otherwise: a reader seeing both `Command` and `Within` in `fields` reads
+  it.
   An octet literal is `{"text"}` or `{"hex"}`, with `"starts": true` where a
   prefix, omitted otherwise, and an open range has no `high`, in `values`,
   a condition's `value` and a rule's `values` alike.
