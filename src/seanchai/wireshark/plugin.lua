@@ -120,60 +120,98 @@ local answer_to = Field.new("diameter.answer_to")
 
 -- What the rules read of each request met (`core.request_values`), until
 -- its answer comes: by the request's frame and identifiers, as Wireshark
--- pairs them, and by its endpoints and identifiers, for an answer Wireshark
--- did not pair. Kept from the first pass, so a frame dissected again finds
--- the request whatever the order; at most MAX_KEPT requests, the oldest
--- dropped first, and cleared with each capture.
+-- pairs them, and by its endpoints, command code, application and
+-- identifiers, for an answer Wireshark did not pair. Kept from the first
+-- pass, so a frame dissected again finds the request whatever the order, and
+-- cleared with each capture. Of a request only the octets the rules read
+-- are kept (`pdu`, read again into AVPs where an answer reads them,
+-- `core.request_read`). At most MAX_KEPT requests and MAX_BYTES are kept, the
+-- oldest dropped first, each request costing its octets and ENTRY_COST for
+-- the records indexing it, an estimate erring high; one costing more than
+-- MAX_BYTES alone is not kept. An answer whose request was dropped, or never
+-- kept, is read with none: its rules on the request go unchecked.
 local MAX_KEPT = 100000
-local kept_by_frame, kept_by_peer, kept_order, kept_first = {}, {}, {}, 1
+local MAX_BYTES = 64 * 1024 * 1024
+local ENTRY_COST = 1024
+local kept_by_frame, kept_by_peer, kept_order, kept_first, kept_last, kept_bytes
+
+local function forget()
+  kept_by_frame, kept_by_peer, kept_order = {}, {}, {}
+  kept_first, kept_last, kept_bytes = 1, 0, 0
+end
+forget()
 
 function proto.init()
-  kept_by_frame, kept_by_peer, kept_order, kept_first = {}, {}, {}, 1
+  forget()
 end
 
--- The two endpoints, either way round, and the identifiers: an answer
--- travels back the way its request came, or, captured at a relay, on.
-local function peer_key(pinfo, ids)
+-- The two endpoints, either way round, and the command and identifiers: an
+-- answer travels back the way its request came, or, captured at a relay, on.
+local function peer_key(pinfo, key)
   local one = tostring(pinfo.src) .. "/" .. tostring(pinfo.src_port)
   local other = tostring(pinfo.dst) .. "/" .. tostring(pinfo.dst_port)
   if other < one then
     one, other = other, one
   end
-  return one .. "|" .. other .. "|" .. ids
+  return one .. "|" .. other .. "|" .. key
 end
 
-local function keep(pinfo, ids, values)
+-- Drops the oldest request kept.
+local function drop_oldest()
+  local oldest = kept_order[kept_first]
+  kept_order[kept_first] = nil
+  kept_first = kept_first + 1
+  kept_bytes = kept_bytes - oldest.cost
+  local frames = kept_by_frame[oldest.frame]
+  frames[oldest.ids] = nil
+  if next(frames) == nil then
+    kept_by_frame[oldest.frame] = nil
+  end
+  if kept_by_peer[oldest.peer] == oldest then
+    kept_by_peer[oldest.peer] = nil
+  end
+end
+
+-- Keeps what the rules read of the request in `pinfo`'s frame, of
+-- identifiers `ids` and command `key`: `values`, nil where they read none.
+local function keep(pinfo, ids, key, values)
+  local peer = peer_key(pinfo, key)
+  local size = values and ENTRY_COST + #values.pdu
+  if not size or size > MAX_BYTES then
+    -- Not kept: nor may an answer be paired with an older request in its
+    -- place.
+    kept_by_peer[peer] = nil
+    return
+  end
+  while kept_last - kept_first + 1 >= MAX_KEPT or kept_bytes + size > MAX_BYTES do
+    drop_oldest()
+  end
   local frame = pinfo.number
-  local entry = { frame = frame, values = values }
+  local entry = { frame = frame, ids = ids, peer = peer, cost = size,
+    pdu = values.pdu, unframed = values.unframed }
   kept_by_frame[frame] = kept_by_frame[frame] or {}
   kept_by_frame[frame][ids] = entry
-  local peer = peer_key(pinfo, ids)
   kept_by_peer[peer] = entry
-  kept_order[#kept_order + 1] = { frame = frame, ids = ids, peer = peer }
-  if #kept_order - kept_first + 1 > MAX_KEPT then
-    local oldest = kept_order[kept_first]
-    kept_order[kept_first] = nil
-    kept_first = kept_first + 1
-    local frames = kept_by_frame[oldest.frame]
-    if frames then
-      frames[oldest.ids] = nil
-    end
-    if kept_by_peer[oldest.peer] and kept_by_peer[oldest.peer].frame == oldest.frame then
-      kept_by_peer[oldest.peer] = nil
-    end
-  end
+  kept_last = kept_last + 1
+  kept_order[kept_last] = entry
+  kept_bytes = kept_bytes + size
 end
 
--- The request kept for an answer: the frame Wireshark pairs it with, else
--- the last request between the same endpoints with its identifiers.
-local function kept_for(pinfo, ids, paired)
-  for _, frame in ipairs(paired) do
-    local frames = kept_by_frame[frame]
-    if frames and frames[ids] then
-      return frames[ids]
+-- The request kept for an answer: the one in a frame Wireshark pairs it
+-- with (`paired`), and none where that is no longer kept; where Wireshark
+-- pairs it with none, the last request before it between the same endpoints
+-- with its command and identifiers.
+local function kept_for(pinfo, ids, key, paired)
+  if #paired > 0 then
+    for _, frame in ipairs(paired) do
+      local frames = kept_by_frame[frame]
+      if frames and frames[ids] then
+        return frames[ids]
+      end
     end
+    return nil
   end
-  local entry = kept_by_peer[peer_key(pinfo, ids)]
+  local entry = kept_by_peer[peer_key(pinfo, key)]
   if entry and entry.frame < pinfo.number then
     return entry
   end
@@ -279,17 +317,19 @@ function proto.dissector(tvb, pinfo, tree)
   for _, info in ipairs(pdus) do
     local range = info.range
     local bytes = range:bytes():raw()
-    -- The Hop-by-Hop and End-to-End identifiers, octets 13 to 20.
-    local ids = bytes:sub(13, 20)
-    local values = core.request_values(RULES, bytes)
-    if values and not pinfo.visited then
-      keep(pinfo, ids, values)
-    end
+    -- The Hop-by-Hop and End-to-End identifiers, octets 13 to 20, and the
+    -- command code and application, octets 6 to 12.
+    local ids, key = bytes:sub(13, 20), bytes:sub(6, 12)
     local request
-    if #bytes >= 20 and range:range(4, 1):uint() < 128 then
-      request = kept_for(pinfo, ids, paired)
+    if #bytes >= 20 and range:range(4, 1):uint() >= 128 then
+      if not pinfo.visited then
+        keep(pinfo, ids, key, core.request_values(RULES, bytes))
+      end
+    elseif #bytes >= 20 then
+      request = kept_for(pinfo, ids, key, paired)
     end
-    local result = core.validate(RULES, bytes, prefs, request and request.values)
+    local result = core.validate(RULES, bytes, prefs,
+      request and core.request_read(request.pdu, request.unframed))
     local subtree = tree:add(proto, range)
     local counts = { error = 0, warn = 0, note = 0 }
     for _, each in ipairs(result.findings) do

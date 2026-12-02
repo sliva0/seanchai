@@ -18,6 +18,7 @@ from seanchai.cli import main
 from seanchai.dad import ast, parser
 
 CORE = Path(wireshark.__file__).parent / "core.lua"
+PLUGIN = CORE.parent / "plugin.lua"
 LUAS = [name for name in ("lua5.1", "lua5.2", "lua5.3", "lua5.4") if shutil.which(name)]
 
 TGPP = 10415
@@ -228,3 +229,160 @@ def judge_vectors(tmp_path: Path, document: str):
             ), (lua, vector.id, each.findings)
     assert all(each == outputs[0] for each in outputs)
     return found, judged
+
+
+# plugin.lua under stand-ins for the Wireshark API it uses, fed frames one
+# PDU each: a line `frame N VISITED SRC DST HEX PAIRED` dissects one (PAIRED
+# the frames Wireshark's dissector pairs an answer with, `-` for none) and
+# writes `N\tREQUEST\tMISSING\tRULES`, the request frame read against, the
+# rules on the request unchecked (`-` for either missing) and the rules of
+# the findings; `repeat COUNT FIRST HEX` dissects one request in COUNT
+# frames from FIRST, its identifiers and last four octets each frame's
+# number; `limit KEPT BYTES` sets
+# the request store's bounds; `state`
+# writes `state\tKEPT\tBYTES\tFRAMES`, the requests kept, what they cost
+# and the frames indexed; `heap` writes `heap\tKIB` once collected.
+_PLUGIN_RUNNER = """
+local unpack = table.unpack or unpack
+core = dofile(arg[1])
+RULES = dofile(arg[2])
+EXPLORER = ""
+local pdus, paired = {}, {}
+Proto = function() return { prefs = {} } end
+ProtoField = setmetatable({}, { __index = function()
+  return function(abbr) return { abbr = abbr } end
+end })
+base = { NONE = 0 }
+ProtoExpert = { new = function(abbr) return { abbr = abbr } end }
+local zero = setmetatable({}, { __index = function() return 0 end })
+expert = { group = zero, severity = zero }
+Pref = { string = function(_, default) return default end,
+  bool = function(_, default) return default end }
+Field = { new = function(name)
+  if name == "diameter" then
+    return function() return unpack(pdus) end
+  end
+  return function()
+    local found = {}
+    for i, frame in ipairs(paired) do found[i] = { value = frame } end
+    return unpack(found)
+  end
+end }
+local proto
+register_postdissector = function(p) proto = p end
+dofile(arg[3])
+local function upvalue(fn, name)
+  for i = 1, 200 do
+    local found, value = debug.getupvalue(fn, i)
+    if found == name then return i, value end
+    if not found then break end
+  end
+  error(name)
+end
+local _, keep = upvalue(proto.dissector, "keep")
+local function Range(bytes, offset, length)
+  local r = {}
+  function r:bytes()
+    return { raw = function() return bytes:sub(offset + 1, offset + length) end }
+  end
+  function r:range(o, l) return Range(bytes, offset + o, l or length - o) end
+  function r:uint()
+    local v = 0
+    for i = 1, length do v = v * 256 + bytes:byte(offset + i) end
+    return v
+  end
+  function r:len() return length end
+  return r
+end
+local function Item(record)
+  local item = {}
+  function item:add(field, _, value)
+    if type(field) == "table" and field.abbr then
+      record[#record + 1] = { field.abbr, value }
+    end
+    return Item(record)
+  end
+  function item:append_text() return item end
+  function item:set_generated() return item end
+  function item:add_proto_expert_info() return item end
+  return item
+end
+local function unhex(text)
+  return (text:gsub("..", function(pair) return string.char(tonumber(pair, 16)) end))
+end
+for line in io.lines(arg[4]) do
+  local words = {}
+  for word in line:gmatch("%S+") do words[#words + 1] = word end
+  if words[1] == "limit" then
+    debug.setupvalue(keep, (upvalue(keep, "MAX_KEPT")), tonumber(words[2]))
+    debug.setupvalue(keep, (upvalue(keep, "MAX_BYTES")), tonumber(words[3]))
+  elseif words[1] == "state" then
+    local _, first = upvalue(keep, "kept_first")
+    local _, last = upvalue(keep, "kept_last")
+    local _, bytes = upvalue(keep, "kept_bytes")
+    local _, frames = upvalue(keep, "kept_by_frame")
+    local indexed = 0
+    for _ in pairs(frames) do indexed = indexed + 1 end
+    io.write(string.format("state\\t%d\\t%d\\t%d\\n", last - first + 1, bytes, indexed))
+  elseif words[1] == "repeat" then
+    -- `repeat COUNT FIRST HEX`: one request in frames FIRST on, its
+    -- identifiers and its last four octets each frame's number.
+    local first, bytes = tonumber(words[3]), unhex(words[4])
+    for number = first, first + tonumber(words[2]) - 1 do
+      local four = string.char(math.floor(number / 65536) % 256,
+        math.floor(number / 256) % 256, number % 256, 0)
+      local pdu = bytes:sub(1, 12) .. four .. four .. bytes:sub(21, -5) .. four
+      pdus, paired = { { range = Range(pdu, 0, #pdu) } }, {}
+      proto.dissector(nil, { number = number, visited = false, src = "a",
+        dst = "b", src_port = 3868, dst_port = 3868,
+        cols = { info = { append = function() end } } }, Item({}))
+    end
+  elseif words[1] == "heap" then
+    collectgarbage("collect")
+    io.write(string.format("heap\\t%d\\n", math.floor(collectgarbage("count"))))
+  else
+    local number = tonumber(words[2])
+    local bytes = unhex(words[6])
+    pdus = { { range = Range(bytes, 0, #bytes) } }
+    paired = {}
+    if words[7] ~= "-" then
+      for frame in words[7]:gmatch("[^,]+") do paired[#paired + 1] = tonumber(frame) end
+    end
+    local record = {}
+    local pinfo = { number = number, visited = words[3] == "1", src = words[4],
+      dst = words[5], src_port = 3868, dst_port = 3868,
+      cols = { info = { append = function() end } } }
+    proto.dissector(nil, pinfo, Item(record))
+    local request, missing, rules = "-", "-", {}
+    for _, each in ipairs(record) do
+      if each[1] == "seanchai.request_frame" and request == "-" then
+        request = tostring(each[2])
+      elseif each[1] == "seanchai.request_missing" then
+        missing = tostring(each[2])
+      elseif each[1] == "seanchai.rule" then
+        rules[#rules + 1] = each[2]
+      end
+    end
+    io.write(string.format("%d\\t%s\\t%s\\t%s\\n", number, request, missing,
+      table.concat(rules, ",")))
+  end
+end
+"""
+
+
+def dissect(
+    lua: str, rules: Path, tmp_path: Path, script: Sequence[str]
+) -> list[list[str]]:
+    """`script`'s lines, as `_PLUGIN_RUNNER` reads them, run through
+    plugin.lua under `lua` with `rules`; each line written, split."""
+    lines = tmp_path / "frames.txt"
+    lines.write_text("".join(f"{each}\n" for each in script))
+    runner = tmp_path / "plugin_runner.lua"
+    runner.write_text(_PLUGIN_RUNNER, "utf-8")
+    done = subprocess.run(
+        [lua, str(runner), str(CORE), str(rules), str(PLUGIN), str(lines)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return [line.split("\t") for line in done.stdout.splitlines()]

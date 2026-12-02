@@ -383,9 +383,13 @@ holds of the AVP named `avp` in `scope`, its run of AVPs (`Avp`: a name, a
 type, a payload or members, and the numbers its names stand for), of each
 AVP of that name in turn, a path from the name reading that one. A rule
 reading the request with no request given is not evaluated: its `Check` is
-None with `needs_request`, neither a pass nor a breach. A `bits` rule holds
-of an unsigned integer's payload or an OctetString's (`bits_value`,
-`bits_problem`).
+None with `needs_request`, neither a pass nor a breach. A request is its
+top-level AVPs, or a `Request` whose `complete` is False where they may not
+be all it holds (a capture cut short, a top level that does not frame):
+what a rule does not find there is not known to be absent, nor a count
+over it known, though a value read there may prove a rule broken. A
+`bits` rule holds of an unsigned integer's payload or an OctetString's
+(`bits_value`, `bits_problem`).
 
 ## Elements
 

@@ -821,6 +821,74 @@ def test_a_request_path_through_a_group_that_does_not_frame_is_unknown(lua, tmp_
     )
 
 
+def _cut(request: bytes, short: int) -> bytes:
+    """A request the capture holds `short` octets less of, its header's
+    length as sent."""
+    return request[:-short]
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_a_request_the_capture_holds_in_part_proves_nothing_it_lacks(lua, tmp_path):
+    # What the capture lacks of the request may hold what a rule counts or
+    # looks for, wherever the capture is cut, at an AVP's end too: the count
+    # is unknown, in Python a `Request` not `complete`.
+    document = _DOCUMENT.replace(
+        "count(request/Rl-Item)", "count(request/Rl-G[Rl-V = 1])"
+    )
+    group = _g(_U32.pack(1))
+    whole = _rlr(_u32(12, 7), group)
+    partial = constraints.Request((), complete=False)
+    _holds_both(
+        lua,
+        tmp_path,
+        document,
+        "Rl-N",
+        [
+            ((_rla(_u32(11, 1)), _cut(whole, len(group))), [_N1], partial, None),
+            ((_rla(_u32(11, 1)), _cut(whole, 3)), [_N1], partial, None),
+            ((_rla(_u32(11, 1)), whole), [_N1], [_rlg(_V)], None),
+            # The request whole without it: none counted.
+            (
+                (_rla(_u32(11, 1)), _rlr(_u32(12, 7))),
+                [_N1],
+                [],
+                (
+                    "constraint-equals",
+                    "Rl-N",
+                    "not the value of count(request/Rl-G[Rl-V = 1])",
+                ),
+            ),
+        ],
+        index=1,
+    )
+    # A value read in what it holds still proves a rule broken.
+    document = _DOCUMENT.replace("count(request/Rl-Item)", "request/Rl-G/Rl-V")
+    other = _g(_U32.pack(2))
+    whole = _rlr(other, group)
+    _holds_both(
+        lua,
+        tmp_path,
+        document,
+        "Rl-N",
+        [
+            (
+                (_rla(_u32(11, 1)), _cut(whole, len(group))),
+                [_N1],
+                constraints.Request((_rlg(_V2),), complete=False),
+                ("constraint-equals", "Rl-N", "not the value of request/Rl-G/Rl-V"),
+            ),
+            (
+                (_rla(_u32(11, 2)), _cut(whole, len(group))),
+                [_a("Rl-N", DataType.UNSIGNED32, _U32.pack(2))],
+                constraints.Request((_rlg(_V2),), complete=False),
+                None,
+            ),
+        ],
+        index=1,
+    )
+
+
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
 def test_a_group_that_does_not_frame_gives_no_member_to_a_path(lua, tmp_path):
@@ -1092,3 +1160,125 @@ def test_a_guard_no_value_of_its_type_meets_is_refused_and_skipped(tmp_path):
     assert skipped[("16777990/RLR", "constraint-range/Rl-A/6.1.1")] == (
         "its conditions cannot be made to hold"
     )
+
+
+def _request(*avps: bytes, hop: int) -> bytes:
+    return plugin_rules.message(
+        9,
+        plugin_rules.R | plugin_rules.P,
+        16777990,
+        *plugin_rules.base(),
+        *avps,
+        hop=hop,
+    )
+
+
+def _answer(*avps: bytes, hop: int) -> bytes:
+    return plugin_rules.message(
+        9, plugin_rules.P, 16777990, *plugin_rules.base(realm=False), *avps, hop=hop
+    )
+
+
+def _frame(number: int, pdu: bytes, paired: tuple[int, ...] = (), visited=False):
+    """A frame as `plugin_rules.dissect` reads it, between two endpoints."""
+    return (
+        f"frame {number} {int(visited)} 10.0.0.1 10.0.0.2 {pdu.hex()}"
+        f" {','.join(map(str, paired)) or '-'}"
+    )
+
+
+_SELECTED = _DOCUMENT.replace("count(request/Rl-Item)", "count(request/Rl-G[Rl-V = 1])")
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_the_plugin_reads_an_answer_against_its_paired_request_or_none(lua, tmp_path):
+    rules = plugin_rules.write_rules(tmp_path, _SELECTED, 16777990)
+    answer = _answer(_u32(11, 1), hop=7)
+    shown = plugin_rules.dissect(
+        lua,
+        rules,
+        tmp_path,
+        [
+            "limit 3 100000000",
+            # The request answered: one Rl-V = 1, as the answer counts.
+            _frame(1, _request(_g(_U32.pack(1)), hop=7)),
+            *(_frame(n, _request(hop=n)) for n in (2, 3, 4)),
+            # Another request of the same endpoints, command and identifiers,
+            # once the first was dropped: none counted.
+            _frame(5, _request(_g(_U32.pack(2)), hop=7)),
+            # Wireshark pairs the answer with frame 1, no longer kept: read
+            # with no request, never with frame 5's.
+            _frame(6, answer, (1,)),
+            _frame(6, answer, (1,), visited=True),
+            # A frame holding no request kept.
+            _frame(7, answer, (6,)),
+            # Paired with frame 5: read against it.
+            _frame(8, answer, (5,)),
+            # Not paired by Wireshark: the last request before it of its
+            # endpoints, command and identifiers.
+            _frame(9, answer),
+            "state",
+        ],
+    )
+    equals = "constraint-equals"
+    by_frame = {(row[0], i): row for i, row in enumerate(shown)}
+    assert shown[0][:3] == ["1", "-", "-"]
+    for row in (by_frame[("6", 5)], by_frame[("6", 6)], by_frame[("7", 7)]):
+        assert row[1] == "-" and int(row[2]) >= 1 and equals not in row[3], row
+    for row in (by_frame[("8", 8)], by_frame[("9", 9)]):
+        assert row[1] == "5" and row[2] == "-" and equals in row[3], row
+    # Three kept, three frames indexed.
+    assert shown[-1][1] == "3" and shown[-1][3] == "3"
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_the_plugin_keeps_requests_within_a_byte_budget(lua, tmp_path):
+    rules = plugin_rules.write_rules(tmp_path, _SELECTED, 16777990)
+
+    def big(hop: int, value: int = 1) -> bytes:
+        # The Rl-G the rule reads, holding beside Rl-V 256 KiB the rule does
+        # not read, all of which is kept.
+        return _request(
+            _avp(15, _avp(16, _U32.pack(value)) + _avp(999, b"a" * 262144)), hop=hop
+        )
+
+    shown = plugin_rules.dissect(
+        lua,
+        rules,
+        tmp_path,
+        [
+            "limit 100000 600000",
+            *(_frame(n, big(n)) for n in (1, 2, 3, 4)),
+            "state",
+            _frame(5, _answer(_u32(11, 1), hop=1), (1,)),
+            _frame(6, _answer(_u32(11, 1), hop=4), (4,)),
+            # A request costing more than the budget alone is not kept, nor
+            # is its answer, Wireshark pairing none, read against an older
+            # request of the same endpoints, command and identifiers.
+            "limit 100000 100000",
+            _frame(7, _request(_g(_U32.pack(2)), hop=50)),
+            _frame(8, big(50)),
+            _frame(9, _answer(_u32(11, 1), hop=50)),
+            "state",
+        ],
+    )
+    kept, cost, frames = map(int, shown[4][1:])
+    assert kept == 2 and frames == 2 and cost <= 600000, shown[4]
+    assert shown[5][1] == "-" and int(shown[5][2]) >= 1, shown[5]
+    assert shown[6][1] == "4" and shown[6][3] == "", shown[6]
+    assert shown[9][1] == "-" and int(shown[9][2]) >= 1, shown[9]
+    kept, cost, frames = map(int, shown[10][1:])
+    assert kept == 1 and frames == 1 and cost <= 100000, shown[11]
+    # With the store's own budget, 64 MiB: what Lua holds once collected
+    # grows by no more, though the requests hold 75 MiB.
+    shown = plugin_rules.dissect(
+        lua,
+        rules,
+        tmp_path,
+        ["heap", f"repeat 300 1 {big(1).hex()}", "state", "heap"],
+    )
+    kept, cost, _ = map(int, shown[1][1:])
+    assert kept < 300 and cost <= 64 * 2**20
+    assert int(shown[2][1]) - int(shown[0][1]) < 65 * 2**10

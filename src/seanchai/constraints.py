@@ -540,6 +540,25 @@ class Message:
     avps: Sequence[Avp] = ()
 
 
+@dataclasses.dataclass(frozen=True)
+class Request:
+    """The request an answer's rules read (`request/`): its top-level AVPs,
+    and whether they are all it holds. `complete` is False where they may
+    not be: the capture holds less of the request than its header's
+    length says (cut anywhere, at an AVP's end too), or its top level does
+    not frame as AVPs. An AVP a rule looks for there and does not find is
+    then not known to be absent, nor is a count over it known; a value
+    read there may still prove a rule broken. A sequence of AVPs given
+    instead is a complete request's."""
+
+    avps: Sequence[Avp] = ()
+    complete: bool = True
+
+
+# A request as `holds` takes it: its AVPs, all it holds, or a `Request`.
+type Asked = Sequence[Avp] | Request
+
+
 # The header's flags (RFC 6733 section 3) by the field naming them.
 _HEADER_FLAGS = {"R": 0x80, "P": 0x40, "E": 0x20, "T": 0x10}
 
@@ -549,24 +568,29 @@ _NEEDS_MESSAGE = Check(None, "reads the message, which was not given")
 def _reached(
     reference: ast.Reference,
     scope: Sequence[Avp],
-    request: Sequence[Avp] | None,
+    request: Asked | None,
     message: Message | None = None,
 ) -> tuple[list[Avp], bool]:
     """The AVPs `reference` names: of `scope`, of the request's or of the
     message's top level, and on through each grouped AVP's members, every
     one of each name, each step's instances those its selector keeps; and
-    whether it may name more: a grouped AVP it passes through does not
-    frame (none of its members is read, not even those before the octets
-    that do not frame), or a selector cannot tell of an instance.
+    whether it may name more: the request is not `complete`, a grouped AVP
+    it passes through does not frame (none of its members is read, not
+    even those before the octets that do not frame), or a selector cannot
+    tell of an instance.
     Failed-AVP is never read into."""
-    match reference.root:
-        case ast.Root.REQUEST:
-            found = list(request or ())
-        case ast.Root.MESSAGE:
-            found = list(() if message is None else message.avps)
-        case _:
-            found = list(scope)
     unknown = False
+    if reference.root is ast.Root.REQUEST:
+        if isinstance(request, Request):
+            # What a request the capture holds in part may hold beyond.
+            found = list(request.avps)
+            unknown = not request.complete
+        else:
+            found = list(request or ())
+    elif reference.root is ast.Root.MESSAGE:
+        found = list(() if message is None else message.avps)
+    else:
+        found = list(scope)
     selected = {each.step: each.tests for each in reference.where}
     for depth, name in enumerate(reference.path):
         if depth:
@@ -765,7 +789,7 @@ def _number_holds(condition: ast.Condition, number: int) -> bool:
 def _condition_holds(
     condition: ast.Condition,
     scope: Sequence[Avp],
-    request: Sequence[Avp] | None,
+    request: Asked | None,
     message: Message | None = None,
 ) -> bool | None:
     """Whether `condition` holds: True, False, or None where a value it tests
@@ -826,7 +850,7 @@ def _condition_holds(
 def _any_holds(
     alternatives: Sequence[Sequence[ast.Condition]],
     scope: Sequence[Avp],
-    request: Sequence[Avp] | None,
+    request: Asked | None,
     message: Message | None = None,
 ) -> bool | None:
     """Whether one of `alternatives` holds, each when every condition of it
@@ -854,7 +878,7 @@ def holds(
     rule: ast.ConstraintRule,
     avp: str,
     scope: Sequence[Avp],
-    request: Sequence[Avp] | None = None,
+    request: Asked | None = None,
     message: Message | None = None,
     codec: ast.Codec | None = None,
 ) -> Check:
@@ -917,7 +941,7 @@ def _holds_of(
     rule: ast.ConstraintRule,
     avp: str,
     scope: Sequence[Avp],
-    request: Sequence[Avp] | None,
+    request: Asked | None,
     subject: Avp | None,
     message: Message | None = None,
     codec: ast.Codec | None = None,
@@ -1210,7 +1234,7 @@ def _related(
     rule: ast.EqualsRule | ast.RelationRule,
     subject: Avp,
     scope: Sequence[Avp],
-    request: Sequence[Avp] | None,
+    request: Asked | None,
     message: Message | None,
 ) -> Check:
     """An `equals` or other relation rule on `subject`: against each value
@@ -1292,7 +1316,7 @@ def check(
     payload: bytes,
     data_type: ast.DataType,
     codec: ast.Codec | None = None,
-    request: Sequence[Avp] | None = None,
+    request: Asked | None = None,
     names: Mapping[str, int] | None = None,
 ) -> Check:
     """Whether `rule` holds of an AVP's data `payload`, the AVP being of

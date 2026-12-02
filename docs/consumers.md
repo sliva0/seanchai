@@ -1388,7 +1388,11 @@ for message in s6a.messages:
   tells whether a value rule holds of a payload, and `holds(rule, avp,
   scope, request, message)` whether a predicate, `values` or `equals` rule
   holds of a run of `constraints.Avp`s; one reading the request with none
-  given is not evaluated (`Check.needs_request`), nor one reading
+  given is not evaluated (`Check.needs_request`); the request is its
+  top-level AVPs, or a `constraints.Request` of `avps` and `complete`,
+  False where they may not be all it holds (a capture cut short, a top
+  level that does not frame), so that what a rule does not find there is
+  not known absent nor a count over it known. Nor is one reading
   `@header/` or `@message/` without `message`, a `constraints.Message` of
   the header's `flags`, `code` and `application` as the wire carries them
   and the top-level `avps`. An `Avp` whose payload does not frame as AVPs
@@ -1461,12 +1465,15 @@ reads the term unknown where one cannot be told. A term on the request is
 written as a sibling's, `{avp=identity, p={...}, l=identity, w=..., q=true}`,
 and read in the octets the core keeps of the request (`request_values`,
 `{pdu=octets, top={[identity]={avp, ...}}, unframed=true where its top level
-does not frame}`), its first identity listed in the rules' `requests` for
-the request's `app:code`. The core compares integers and Times as keys and
-Addresses octet by octet, and two values of one type octet for octet only
-where each is readable as its type: a fixed-size type's of its size, an
-Address's holding its family. A run's scoped findings come out by subject
-name in octet order, then in block and instance order, in every Lua.
+does not frame or the octets given are fewer than its header's length}`),
+its first identity listed in the rules' `requests` for the request's
+`app:code`. A store may keep `pdu` and `unframed` alone and give the core
+`request_read(pdu, unframed)`, which reads `top` again; the plugin does.
+The core compares integers and Times as keys and Addresses octet by octet,
+and two values of one type octet for octet only where each is readable as
+its type: a fixed-size type's of its size, an Address's holding its family.
+A run's scoped findings come out by subject name in octet order, then in
+block and instance order, in every Lua.
 
 A members total rule is `{k='members-total', lo=n, hi=n where bounded,
 c=...}`; the core counts the AVPs `parse_avps` frames in the grouped AVP's

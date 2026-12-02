@@ -165,24 +165,31 @@ reads; the generated rules list their identities per application and
 command code (`requests` in the rules). A path on the request is read in
 those octets as a path in the answer is: through grouped AVPs that frame,
 never into Failed-AVP, each step's instances those its selector keeps. Where
-the request's top level does not frame as AVPs, an AVP a rule looks for and
-does not find may be one beyond what was read: such a rule is not checked
+the request's top level does not frame as AVPs, or the capture holds less
+of the request than its header's length says (cut short anywhere, at the end
+of an AVP too), an AVP a rule looks for and does not find may be one beyond
+what was read, and a count over it is not known: such a rule is not checked
 there unless what was read settles it.
 
 - An answer is paired with the request Wireshark's own Diameter dissector
   pairs it with (`diameter.answer_to`, by conversation, Hop-by-Hop and
   End-to-End identifiers), and among that frame's PDUs the one with the
-  answer's identifiers. Where Wireshark pairs none, it takes the last
+  answer's identifiers; where that request is no longer kept, with none,
+  never with another. Only where Wireshark pairs none does it take the last
   request before it between the same two endpoints, either way round, with
-  the same identifiers.
+  the same command code, application and identifiers.
 - Requests are kept from the first pass, so a frame dissected again in any
   order, or an answer the second pass of `tshark -2` sees before its
   request, finds its request. A request retransmitted with the T bit, or
   seen twice on two links, is kept once per frame; the pairing picks one.
-- At most 100,000 requests are kept, the oldest dropped first, and the
-  store is cleared with each capture.
+- At most 100,000 requests are kept, and at most 64 MiB: each costs the
+  octets kept of it and 1 KiB for the records indexing it, an estimate
+  erring high (Lua 5.1 and 5.4 take about 0.6 KiB). The oldest are dropped
+  first; a request costing more than 64 MiB alone is not kept, and then no
+  older request takes its place. The store is cleared with each capture.
 - An answer whose request the capture does not hold, or whose rules read a
-  request that was dropped, leaves those rules unchecked: no finding, and
+  request that was dropped or not kept, leaves those rules unchecked: no
+  finding, and
   `seanchai.request_missing` on the message's subtree counts them, once per
   answer, for a display filter. An answer read against its request has
   `seanchai.request_frame` on its subtree and under each finding of a rule

@@ -2895,9 +2895,10 @@ end
 -- application), as {pdu=octets, top={[identity]={avp, ...}}, unframed=}:
 -- `top` those AVPs read again from the octets kept, which a path on the
 -- request reads as a sibling path reads the run (`term_data`), and `unframed`
--- true where the request's top level does not frame as AVPs, so that an AVP
--- not read may be one beyond what was. Nil for an answer, a header too
--- short, or a request no rule reads.
+-- true where the request's top level does not frame as AVPs, or the octets
+-- given are fewer than its header's length (a capture cut short, at an AVP's
+-- end too), so that an AVP not read may be one beyond what was. Nil for an
+-- answer, a header too short, or a request no rule reads.
 function M.request_values(rules, pdu)
   if #pdu < 20 or not rules.requests or not has(u8(pdu, 5), CMD_R) then
     return nil
@@ -2925,14 +2926,20 @@ function M.request_values(rules, pdu)
       parts[#parts + 1] = pdu:sub(avp.offset + 1, avp.offset + avp.span)
     end
   end
-  local kept = table.concat(parts)
+  return M.request_read(table.concat(parts),
+    unframed(framing) or u24(pdu, 2) > #pdu)
+end
+
+-- What `request_values` gives of a request, from its `pdu` and `unframed`
+-- alone, which a store may keep in its place: `top` read again.
+function M.request_read(pdu, unframed_)
   local top = {}
-  for _, avp in ipairs(parse_avps(kept, 0, #kept, {})) do
+  for _, avp in ipairs(parse_avps(pdu, 0, #pdu, {})) do
     local identity = avp.vendor .. ":" .. avp.code
     top[identity] = top[identity] or {}
     top[identity][#top[identity] + 1] = avp
   end
-  return { pdu = kept, top = top, unframed = unframed(framing) }
+  return { pdu = pdu, top = top, unframed = unframed_ }
 end
 
 -- Whether the run `a` ranks ahead of `b`: fewer errors, then fewer warnings,
