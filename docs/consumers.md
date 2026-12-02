@@ -308,10 +308,15 @@ conflicts[]        vendor_id, code, defining, fields, obsolete,
   member a block within a grouped AVP the output reaches names, and no body
   it reaches prints, is among `avps`, its document's reading: RFC 8582's
   OC-Maximum-Rate within RFC 7683's OC-OLR, which every application's
-  OC-OLR admits through its `* [ AVP ]`. So is an AVP a rule reads that a
-  body admits only so, a command's document's reading or a grouped AVP's
-  block's own (RFC 6733's Redirect-Host-Usage, which its rules on every answer
-  read).
+  OC-OLR admits through its `* [ AVP ]`. So is an AVP a rule is on or reads
+  that a body admits only so, an `<answer-message>`'s among them, a command's
+  document's reading or a grouped AVP's block's own (RFC 6733's
+  Redirect-Host-Usage, which its rules on every answer read), the one a
+  `@message/` path starts at too, and the rules on each such AVP and its
+  members. `dictionary.build(..., admitted_rules=True)`, which the Wireshark
+  plugin is built from, also has an output of some applications hold each AVP
+  a rule holds on wherever their messages' `* [ AVP ]` admits it, and the
+  defining reading of every AVP.
   A command's constraint with both `command` and `within` holds on a path
   within it: `within_path` names the grouped AVPs from the command's top
   level down to `within`, the last, and `avp_ids` the AVP's readings as a
@@ -1409,7 +1414,13 @@ for message in s6a.messages:
   the top-level `avps` and `complete`; a scope that may not be all its
   message holds is a `constraints.Run` of `avps` and `complete`. An `Avp`
   whose payload does not frame as AVPs
-  has `framed` False: a path through it is unknown. `codec_problem` says
+  has `framed` False: a path through it is unknown. A grouped AVP's
+  `members` are those its payload holds, in order, each with its payload and
+  type: one given by a payload that is not empty without them is not known to
+  hold or lack an AVP, so that a path through it, a count over it and a
+  `members total` or `flag ... deep` rule on it are unknown, and its value
+  compares with nothing where a member at any depth has no type. One given by
+  `members` alone may be read into, not compared. `codec_problem` says
   why a payload is no such layout ([constraints.md](constraints.md#codecs)), an
   `ip-filter` as the rule's `filter` restricts it
   (`codec_problem(codec, payload, rule.filter)`), and
@@ -1486,7 +1497,9 @@ The core compares integers and Times as keys and Addresses octet by octet,
 and two values of one type octet for octet only where each is readable as
 its type: a fixed-size type's of its size, an Address's holding its family, a
 Grouped AVP's framing to full depth (its members typed by the rules' readings,
-as deep as `MAX_DEPTH`, a Failed-AVP's content apart). Where the message's top
+as deep as `MAX_DEPTH`, a Failed-AVP's content apart; one holding an AVP no
+reading types, which may be Grouped and not frame, compares with nothing). Where
+the message's top
 level does not frame, or the octets given are fewer than its header's length
 (`ctx.partial`), a term on it, a sibling's of the top-level run or a
 `@message/` one, is read as one on an `unframed` request.
@@ -1524,6 +1537,16 @@ beside it, comparing the octets of values readable as their type and skipping
 the others, as `constraints.unique` does. An entry's constraint on an AVP its
 last grouped AVP admits only through `* [ AVP ]` carries `s` and `a` as a
 command's.
+
+A reading carries `apps={[id]=true, ...}`, the applications whose commands
+reach it, or where none does, those of the document it is read through, or
+`open=true` where that document has none; the base protocol's AVPs carry
+neither. The core holds an AVP a body admits only through `* [ AVP ]`, and
+what is inside it, to its document's rules as these say
+([wireshark-plugin.md](wireshark-plugin.md#optional-avps)). The constraint of a
+block within a grouped AVP on an AVP the grouped body admits only so carries
+`s`, its identity, and `ar`, the reading the block's document gives it, where
+a command's carries `a`.
 
 A list's items are `v`, the numbers' keys (a condition's `vs`), `rs`, ranges
 `{low, high}` of keys, `high` nil for no bound, or `x`, octet literals, each

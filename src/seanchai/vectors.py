@@ -692,8 +692,14 @@ class _Avp:
 
 
 def _checked(node: _Avp) -> constraints.Avp:
-    """A built AVP as the checkers read its value: its type and data."""
-    return constraints.Avp(node.avp.name, node.avp.data_type, node.data())
+    """A built AVP as the checkers read its value: its type and data, and a
+    grouped one's members alike."""
+    return constraints.Avp(
+        node.avp.name,
+        node.avp.data_type,
+        node.data(),
+        tuple(map(_checked, node.children)),
+    )
 
 
 def _flags(avp: dictionary.Avp) -> int:
@@ -6311,18 +6317,46 @@ def build(
     because another print of the command holds no such rule, built all the
     same: a checker choosing that print reports the rule broken, if at all,
     as the other print's (the Wireshark plugin's other readings)."""
-    generator = _Generator(_feature_bits(built), pages or {})
+    generator = _Generator(_own_numbers(built), pages or {})
     done = generator.run()
     if elsewhere is not None:
         elsewhere.extend(generator.elsewhere)
     return done
 
 
-def _feature_bits(built: dictionary.Dictionary) -> dictionary.Dictionary:
+def _own_numbers(built: dictionary.Dictionary) -> dictionary.Dictionary:
     """`built` with each condition's feature name (`Feature-List bit
     "Update-Eff"`) the bit it stands for in its constraint's feature list
     (`dictionary.feature_bit`), so that a condition reads it as a bit
-    table's; a name standing for no one bit stays, and does not resolve."""
+    table's; a name standing for no one bit stays, and does not resolve. And
+    each result code's name two tables number differently the number its own
+    document gives it (`dictionary.result_code`): TS 29.338's
+    DIAMETER_ERROR_ABSENT_USER, 5550, beside TS 29.173's, 4201."""
+    codes: dict[str, set[int]] = {}
+    for table in built.value_tables:
+        if table.kind is ast.ValueKind.RESULT_CODES:
+            for row in table.rows:
+                codes.setdefault(row.name, set()).add(row.value)
+
+    def number(each: dictionary.Constraint, avp: str, value: Any) -> Any:
+        if not isinstance(value, str) or len(codes.get(value, ())) < 2:
+            return value
+        found = dictionary.result_code(built, each, avp, value)
+        return value if found is None else found
+
+    def condition(
+        each: dictionary.Constraint,
+        conjunction: Sequence[dictionary.Condition],
+        c: dictionary.Condition,
+    ) -> dictionary.Condition:
+        bit = dictionary.feature_bit(built, each, conjunction, c)
+        read = {
+            "bit": c.bit if bit is None else bit,
+            "value": number(each, c.avp, c.value),
+            "values": tuple(number(each, c.avp, listed) for listed in c.values),
+        }
+        changed = {k: v for k, v in read.items() if v != getattr(c, k)}
+        return c.model_copy(update=changed) if changed else c
 
     def constraint(each: dictionary.Constraint) -> dictionary.Constraint:
         readings = []
@@ -6330,13 +6364,7 @@ def _feature_bits(built: dictionary.Dictionary) -> dictionary.Dictionary:
             rules = []
             for rule in reading.rules:
                 conditions = tuple(
-                    tuple(
-                        c
-                        if (bit := dictionary.feature_bit(built, each, conjunction, c))
-                        is None
-                        else c.model_copy(update={"bit": bit})
-                        for c in conjunction
-                    )
+                    tuple(condition(each, conjunction, c) for c in conjunction)
                     for conjunction in rule.conditions
                 )
                 rules.append(

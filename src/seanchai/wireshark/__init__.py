@@ -104,6 +104,7 @@ def generate(
         corpus_version=books.version,
         documents=list(documents),
         application_ids=list(application_ids),
+        admitted_rules=True,
     )
     said = versions(built)
     places = Places(books)

@@ -14,7 +14,7 @@ from __future__ import annotations
 import contextlib
 import dataclasses
 import re
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from typing import TYPE_CHECKING, Annotated, Any, Literal, cast
 
 import pydantic
@@ -1069,17 +1069,99 @@ def admitted_reading(
     return named[0].id
 
 
+def admitted_avp(
+    built: model.Model, name: str, documents: Iterable[tuple[str, str | None]]
+) -> model.Avp | None:
+    """The reading a body's `* [ AVP ]` admits by `name`, of the whole corpus,
+    which `admitted_reading` finds among a dictionary's: what the first of
+    `documents` (each with its version, a command's, then the block's) to
+    mean one means by it (`model.Model.resolve`), else the one AVP of the
+    name; None where it names none, or several and no document says which."""
+    for document, version in documents:
+        found = built.resolve(document, name, version=version)
+        if found is not None:
+            return found
+    named = built.readings(name)
+    if len({avp.identity for avp in named}) != 1:
+        return None
+    return built.definition(named[0].identity) or named[0]
+
+
+def every_reading(built: model.Model) -> dict[model.Avp, None]:
+    """Every reading the corpus resolves: those its commands and
+    answer-messages reach and its documents' tables list, and their members'
+    at any depth, an older copy's a citation reaches among them."""
+    found = _Builder(built)
+    for application in built.applications():
+        for message in application.messages:
+            found.hold_members((*message.avps, *message.dropped))
+    for reference in built.references():
+        answer = built.answer_message(reference)
+        if answer is not None:
+            found.hold_members((*answer.avps, *answer.dropped))
+    for reference in built.references():
+        found.hold(built.avps(reference))
+    return found.readings
+
+
+def rule_applications(
+    built: model.Model,
+) -> Callable[[model.Avp], frozenset[int]]:
+    """Whose messages a reading's flag rules and interpreted rules hold in,
+    for an AVP a body admits only through its `* [ AVP ]` (RFC 6733 section
+    4.1: the M bit is as the application that introduces or reuses the AVP
+    sets it), by application id: the applications whose commands reach the
+    reading at any depth, or where none does, those of the document it is
+    read through; empty where that document has none, and for the base
+    protocol's own AVPs, which are every application's."""
+    documents: dict[str, set[int]] = {}
+    reached: dict[model.Avp, set[int]] = {}
+    # An `<answer-message>`'s, and those of a command printing no id (TS
+    # 29.234's STR), are any of the document's applications'.
+    unnumbered: list[tuple[str, Iterable[model.Member]]] = []
+    for application in built.applications():
+        number = application.application_id
+        if number is None:
+            unnumbered += [
+                (application.reference, message.walk())
+                for message in application.messages
+            ]
+            continue
+        documents.setdefault(application.reference, set()).add(number)
+        for message in application.messages:
+            for member in message.walk():
+                if member.avp is not None:
+                    reached.setdefault(member.avp, set()).add(number)
+    for reference in documents:
+        answer = built.answer_message(reference)
+        if answer is not None:
+            unnumbered.append((reference, answer.walk()))
+    for reference, members in unnumbered:
+        for member in members:
+            if member.avp is not None:
+                reached.setdefault(member.avp, set()).update(
+                    documents.get(reference, ())
+                )
+
+    def found(avp: model.Avp) -> frozenset[int]:
+        document = avp.read_through.partition(" V")[0]
+        if document == ast.BASE_PROTOCOL:
+            return frozenset()
+        return frozenset(reached.get(avp) or documents.get(document, ()))
+
+    return found
+
+
 def _admitted_steps(
     built: model.Model,
-    document: str,
-    version: str | None,
+    documents: Sequence[tuple[str, str | None]],
     members: Sequence[model.Member],
     reference: ast.Reference,
     first: model.Avp | None = None,
 ) -> list[model.Avp]:
     """The readings of the steps of `reference`'s path, and of its
     selectors' tests', that a body admits only through its `* [ AVP ]`, as
-    `document` means the names (`model.Model.resolve`), the readings the
+    `documents` mean the names (`admitted_avp`), the readings the
     Wireshark plugin's rules read them as (`_rules._resolved`): from
     `members`, the body its first name is one of, or `first`, that name's
     reading where it is known otherwise (a block's own AVP)."""
@@ -1089,7 +1171,7 @@ def _admitted_steps(
         if step or avp is None:
             avp = next((m.avp for m in members if m.name == name and m.avp), None)
             if avp is None and any(_is_wildcard(m) for m in members):
-                avp = built.resolve(document, name, version=version)
+                avp = admitted_avp(built, name, documents)
                 if avp is not None:
                     found.append(avp)
         if not isinstance(avp, model.Grouped):
@@ -1097,9 +1179,7 @@ def _admitted_steps(
         for selected in reference.where:
             if selected.step == step:
                 for test in selected.tests:
-                    found.extend(
-                        _admitted_steps(built, document, version, avp.members, test)
-                    )
+                    found.extend(_admitted_steps(built, documents, avp.members, test))
         members = avp.members
     return found
 
@@ -1129,61 +1209,82 @@ def _admitted_operands(
         ]
         if len(printed) == 1:
             roots[ast.Root.REQUEST] = printed[0].avps
+        documents = [
+            (message.defined_in, message.version),
+            (each.reference, each.version),
+        ]
         for rule in each.rules:
             for reference in ast.references_of(rule):
                 if (body := roots.get(reference.root)) is not None:
-                    found.extend(
-                        _admitted_steps(
-                            built,
-                            message.defined_in,
-                            message.version,
-                            body,
-                            reference,
-                        )
-                    )
+                    found.extend(_admitted_steps(built, documents, body, reference))
+    return found
+
+
+def _admitted_by_answer(
+    built: model.Model, answer: model.AnswerMessage
+) -> list[model.Avp]:
+    """The readings of the AVPs an `<answer-message>`'s constraints are on and
+    read that its body admits only through its `* [ AVP ]`, as the document
+    it is read through means them (RFC 6733 section 8.12's
+    Re-Auth-Request-Type, and the Authorization-Lifetime it reads)."""
+    if not any(_is_wildcard(member) for member in answer.avps):
+        return []
+    names = {member.name for member in answer.avps}
+    found: list[model.Avp] = []
+    for each in answer.constraints:
+        documents = [
+            (answer.read_through, answer.version),
+            (each.reference, each.version),
+        ]
+        if each.avp not in names:
+            own = admitted_avp(built, each.avp, documents)
+            found += [] if own is None else [own]
+        for rule in each.rules:
+            for reference in ast.references_of(rule):
+                if reference.root in (None, ast.Root.MESSAGE):
+                    found += _admitted_steps(built, documents, answer.avps, reference)
     return found
 
 
 def _admitted_elsewhere(
-    built: model.Model, constraint: model.Constraint
+    built: model.Model, constraint: model.Constraint, readings: Iterable[model.Avp]
 ) -> list[model.Avp]:
-    """`_admitted_steps` of the paths of a block scoped to no command: from
-    its own AVP with no scope, from its grouped AVP's members within one,
-    and from the reading its document gives a `@message/` path's first
-    name."""
+    """What the rules of a block scoped to no command read beyond the bodies
+    of `readings`, those it holds on: its own AVP and the steps of its paths
+    that a body admits only through its `* [ AVP ]`, from the AVP itself with
+    no scope, from each grouped AVP's members within one (TS 29.173's rules
+    within Serving-Node, in TS 29.337's print of it), and the AVP a
+    `@message/` path starts at, as the block's document means it, which the
+    message may admit alone."""
+    documents = [(constraint.reference, constraint.version)]
     found: list[model.Avp] = []
-
-    def resolve(name: str) -> model.Avp | None:
-        return built.resolve(constraint.reference, name, version=constraint.version)
-
-    grouped = None if constraint.within is None else resolve(constraint.within)
+    bodies: list[tuple[Sequence[model.Member], model.Avp | None]] = []
+    for reading in readings:
+        if constraint.within is None:
+            bodies.append(((), reading))
+        elif isinstance(reading, model.Grouped):
+            bodies.append((reading.members, None))
+    for members, first in bodies:
+        if (
+            first is None
+            and any(_is_wildcard(member) for member in members)
+            and all(member.name != constraint.avp for member in members)
+        ):
+            own = admitted_avp(built, constraint.avp, documents)
+            found += [] if own is None else [own]
     for rule in constraint.rules:
         for reference in ast.references_of(rule):
-            first = None
-            members: Sequence[model.Member] = ()
             if reference.root is ast.Root.MESSAGE:
-                first = resolve(reference.path[0])
-            elif reference.root is not None:
-                continue
-            elif constraint.within is None:
-                first = resolve(reference.path[0])
-            elif isinstance(grouped, model.Grouped):
-                members = grouped.members
-            else:
-                continue
-            if first is None and not members:
-                continue
-            found.extend(
-                _admitted_steps(
-                    built,
-                    constraint.reference,
-                    constraint.version,
-                    members,
-                    reference,
-                    first,
-                )
-            )
-    return found
+                top = admitted_avp(built, reference.path[0], documents)
+                if top is not None:
+                    found.append(top)
+                    found += _admitted_steps(built, documents, (), reference, top)
+            elif reference.root is None:
+                for members, first in bodies:
+                    found += _admitted_steps(
+                        built, documents, members, reference, first
+                    )
+    return list(dict.fromkeys(found))
 
 
 def _is_cut(member: model.Member) -> bool:
@@ -1707,6 +1808,7 @@ def build(
     application_ids: Sequence[int] = (),
     version: str | None = None,
     strict: bool = False,
+    admitted_rules: bool = False,
 ) -> Dictionary:
     """Build the dictionary of `built`, limited to `documents` and
     `application_ids` (all when not given). `version` reads an older held
@@ -1719,7 +1821,10 @@ def build(
     only for its application; without `application_ids`, also every table the
     documents print. An id no selected document uses raises
     `model.ModelError`; with `strict`, so does any hole the output would hold
-    (`HoleError`).
+    (`HoleError`). With `admitted_rules`, an output of some applications also
+    holds each AVP interpreted rules hold on wherever their messages' `* [
+    AVP ]` admits it (`rule_applications`), and the defining reading of each
+    AVP, as the Wireshark plugin's does.
     """
     if version is not None and len(documents) != 1:
         raise model.ModelError("version= reads one document: name it, and only it")
@@ -1798,6 +1903,12 @@ def build(
     for answer in taken.values():
         resolved.copy(answer.defined_in, answer.defined_version)
         builder.hold_members((*answer.avps, *answer.dropped))
+        admitted = _admitted_by_answer(built, answer)
+        builder.hold(admitted)
+        for each in admitted:
+            constraints.reading(each)
+            for table in each.value_tables:
+                tables.add(table, (each,))
         for reached in built.reached(answer):
             paths.add(reached, None)
             readings = [met.avp for met in reached.readings]
@@ -1821,31 +1932,71 @@ def build(
                     constraints.add(each)
             for hole in built.holes(reference, version=version):
                 builder.holes.setdefault(_hole_id(hole), hole)
-    # A member a block within a grouped AVP met names, which no body reached
-    # holds: an extension's AVP the grouped body admits only through its
-    # `* [ AVP ]`, held so that a checker tells it by its code (RFC 8582's
-    # OC-Maximum-Rate within RFC 7683's OC-OLR, section 6.5).
-    names = {avp.name for avp in builder.readings}
-    for each in [c for c in constraints.met if c.within is not None]:
-        if each.avp in names:
-            continue
-        own = built.resolve(each.reference, each.avp, version=each.version)
-        if own is not None:
-            builder.hold((own,))
-            names.add(own.name)
-            constraints.reading(own)
-    # And the readings of the steps of such blocks' paths a body admits only
-    # through `* [ AVP ]`, as their documents mean them (a `; Messages:`
-    # block's, each command's, above).
-    for each in [
-        c for c in constraints.met if c.command is None and c.messages is None
-    ]:
-        admitted = _admitted_elsewhere(built, each)
-        builder.hold(admitted)
-        for avp in admitted:
+    if admitted_rules and application_ids:
+        holding = rule_applications(built)
+        selected = frozenset(application_ids)
+        for avp in every_reading(built):
+            carried = avp.constraints + (
+                avp.member_constraints if isinstance(avp, model.Grouped) else ()
+            )
+            if not carried:
+                continue
+            its = holding(avp)
+            if any(
+                each.application_id in selected
+                if each.within is not None and each.application_id is not None
+                else not its or its & selected
+                for each in carried
+            ):
+                builder.hold((avp,))
+    # What the blocks met read that no body reached holds, each block's own
+    # document's reading of it, until nothing more is met: the member a block
+    # within a grouped AVP names, an extension's AVP the grouped body admits
+    # only through its `* [ AVP ]`, held so that a checker tells it by its
+    # code (RFC 8582's OC-Maximum-Rate within RFC 7683's OC-OLR, section
+    # 6.5), and the readings the paths of blocks scoped to no command name (a
+    # `; Messages:` block's, each command's, above), with the rules on all of
+    # them and on their members.
+    read: dict[model.Avp, None] = {}
+    done: dict[model.Constraint, int] = {}
+    while True:
+        names = {avp.name for avp in builder.readings}
+        for each, readings in list(constraints.met.items()):
+            if done.get(each) == len(readings) or (
+                # Read for another application's messages: dropped below.
+                application_ids
+                and each.within is not None
+                and each.application_id is not None
+                and each.application_id not in application_ids
+            ):
+                continue
+            done[each] = len(readings)
+            operands: list[model.Avp] = []
+            if each.within is not None and each.avp not in names:
+                own = built.resolve(each.reference, each.avp, version=each.version)
+                operands += [] if own is None else [own]
+            if each.command is None and each.messages is None:
+                operands += _admitted_elsewhere(built, each, list(readings))
+            builder.hold(operands)
+            for avp in operands:
+                for table in avp.value_tables:
+                    tables.add(table, (avp,))
+        if admitted_rules:
+            # What an AVP of an identity is where a `* [ AVP ]` admits it and
+            # the application reads it nowhere.
+            builder.hold(
+                [
+                    avp
+                    for each in list(builder.readings)
+                    if (avp := built.definition(each.identity)) is not None
+                ]
+            )
+        new = [avp for avp in builder.readings if avp not in read]
+        for avp in new:
+            read[avp] = None
             constraints.reading(avp)
-            for table in avp.value_tables:
-                tables.add(table, (avp,))
+        if not new:
+            break
     if strict and builder.holes:
         raise HoleError([builder.holes[each] for each in sorted(builder.holes)])
     builder.number()
@@ -2020,6 +2171,29 @@ def feature_bit(
         condition.bit, lists, constraints.feature_list_id(conjunction, condition)
     )
     return numbers[0] if len(numbers) == 1 else None
+
+
+def result_code(
+    built: Dictionary, constraint: Constraint, avp: str, name: str
+) -> int | None:
+    """The number a result code's `name` stands for in `constraint`, on the AVP
+    `avp`: its own document's where that names it (TS 29.338's
+    DIAMETER_ERROR_ABSENT_USER is 5550, TS 29.173's 4201), else the first
+    table's; None where none names it."""
+    found = None
+    for table in built.value_tables:
+        if table.kind is not ast.ValueKind.RESULT_CODES or table.avp != avp:
+            continue
+        for row in table.rows:
+            if row.name == name:
+                if (table.reference, table.version) == (
+                    constraint.reference,
+                    constraint.version,
+                ):
+                    return row.value
+                found = row.value if found is None else found
+                break
+    return found
 
 
 def dumps(dictionary: Dictionary | Lookup | Listing) -> str:

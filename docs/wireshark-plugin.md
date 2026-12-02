@@ -58,14 +58,22 @@ Wireshark's own dictionary and decoding play no part. Section numbers are RFC
   Destination-Host }` and `[ Destination-Host ]`) may occur as often as the
   lines together allow. An answer with the E bit set is held to its document's
   `<answer-message>` instead: TS 29.229's for Cx, RFC 6733 section 7.2's for
-  most.
+  most. Of a message the capture holds in part (fewer octets than its header's
+  length), or whose top level does not frame as AVPs, and inside a grouped AVP
+  whose payload does not frame, nothing is said of what is lacking: no AVP
+  missing, too few of one, or too near the end of what was read to be the
+  body's last. An AVP too many, or out of place by what was read, is still
+  an error, and so is the framing itself. A relayed message held so whose
+  application-id AVP was not read is held to no command.
 - Grouped AVPs: the same, against the members of the reading the command's
   document means, at any depth. `Failed-AVP` is checked only for its
   `1* { AVP }`, since section 7.5 lets it hold the failed AVP as received.
   An AVP only `* [ AVP ]` admits is held to the reading the body's
   interpreted rules on it were read for, where it has some (TS 32.299's CCA,
   its Supported-Features, whose Feature-List-ID TS 32.299 sets M), else to
-  the defining document's.
+  the one its command's document reads for the message's application in
+  another command, else another that application's commands reach, else the
+  defining document's ([Optional AVPs](#optional-avps)).
   One a table types Grouped and no document prints a rule for (TS 29.128's
   `APN-Rate-Control-Status`) is checked for its framing only.
 - Flags, per that reading's flag rules: a bit clear under Must or set under
@@ -152,6 +160,44 @@ Wireshark's own dictionary and decoding play no part. Section numbers are RFC
   Cx commands, each finding citing TS 29.228's clause, as
   `[TS 29.228 6.1.1.1, interpreted]`, though the message is held to TS
   29.229's print.
+
+### Optional AVPs
+
+An implementation may add any AVP a command's `* [ AVP ]` admits, its M bit
+clear (RFC 6733 section 2.3), and the M bit is set by the rules of "the
+application specification that introduces or reuses this AVP" (section 4.1).
+So a document's flag rules and interpreted rules hold in its own
+applications' messages alone. Of an AVP a `* [ AVP ]` admits, and of every
+AVP inside it, at any depth:
+
+- A reading the message's application reaches in some command, or where no
+  command reaches it, one of a document of that application, is held to all
+  its rules, as a listed AVP is. So are RFC 6733's own AVPs, which are every
+  application's.
+- A reading of other applications alone is held to its type, its Enumerated
+  values, its Grouped AVP rule and its V bit, and not to its document's M or P
+  bit rules (a P bit set is RFC 6733's warning) nor its interpreted rules, with
+  no scope or within a grouped AVP, but those read for the message's own
+  application (`; Application-ID:`). An MME's LCS-Capabilities-Sets in a T4
+  request may have its M bit clear, though TS 29.173 sets it over SLh.
+- A reading of a document that prints no command (RFC 5580, RFC 7683) is held
+  to all its rules but those setting the M bit.
+- A rule the command or the grouped AVP holding the AVP has on it holds
+  whichever it is, and an AVP its command's document has a rule on in that
+  command is held to that document's reading in full.
+
+### One application's plugin
+
+A plugin of one application (`--application`) holds that application's
+messages to the rules the whole corpus's does: those of its commands and their
+`<answer-message>`s, of every AVP they reach at any depth, and those on an AVP
+only a `* [ AVP ]` admits, its documents' and those of documents of no
+application; and it names the same bits and values of an AVP. A name a rule
+reads is the whole corpus's reading of it either way, and a result code's name
+in a rule the number its own document gives it: DIAMETER_ERROR_ABSENT_USER is
+5550 in TS 29.338, 4201 in TS 29.173. Beyond those it knows fewer AVPs, so that
+another application's, which a `* [ AVP ]` admits, is an unknown AVP, and fewer
+Result-Codes (above).
 
 It cannot check what the documents say only in prose and no one has read as
 a constraint, what depends on negotiated features, or anything across more

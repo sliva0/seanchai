@@ -1621,6 +1621,116 @@ def test_a_message_path_reads_a_message_held_in_part_as_such(lua, tmp_path):
             )
 
 
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+@pytest.mark.parametrize(
+    ("printed", "held", "lost", "problem"),
+    [
+        # A member the octets lost may be, or may hold more of.
+        ("        { Rl-Item }\n", "N", "I", None),
+        ("        2*{ Rl-Item }\n", "NI", "I", None),
+        # The body's last two, the second of them lost.
+        ("        < Rl-Item2 >\n        < Rl-Item >\n", "N2", "I", None),
+        # What is read proves it broken whatever they hold.
+        ("        0*1[ Rl-Item ]\n", "II", "N", "avp-occurrences"),
+        ("        < Rl-Item2 >\n        < Rl-Item >\n", "2AB", "I", "avp-position"),
+    ],
+)
+def test_a_body_is_not_held_to_what_a_message_held_in_part_lacks(
+    lua, tmp_path, printed, held, lost, problem
+):
+    # The plugin's check of the command's ABNF, beside the interpreted rules
+    # above: the same message whole, cut at an AVP's end or within one, or
+    # its top level not framing.
+    last = "        *[ AVP ]\n\n\n; Type: Message\n; Name: Relation-Answer"
+    document = _DOCUMENT.replace("        *[ Rl-Item ]\n", "")
+    document = document.replace("        *[ Rl-Item2 ]\n", "")
+    document = document.replace("equals count(Rl-Item)", "range 1")
+    document = document.replace("absent-if count(Rl-Item2) = 0", "range 1")
+    assert last in document
+    document = document.replace(last, last.replace("\n\n", f"\n{printed}\n", 1))
+    wire = {"N": _u32(11, 1), "I": _ITEM, "2": _u32(21, 1)}
+    wire |= {"A": _u32(1, 1), "B": _u64(2, 1)}
+    whole = _rlr(*(wire[each] for each in held + lost))
+    rules = plugin_rules.write_rules(tmp_path, document, 16777990)
+    messages = [
+        whole[: -len(wire[lost])],
+        whole[:-4],
+        _rlr(*(wire[each] for each in held), b"bad!"),
+        # The same AVPs, all the message holds.
+        _rlr(*(wire[each] for each in held)),
+    ]
+    judged = plugin_rules.judge(lua, rules, tmp_path, messages)
+    body = ("avp-missing", "avp-occurrences", "avp-position")
+    for found in judged[:3]:
+        said = {rule for _, rule, *_ in found.findings if rule in body}
+        assert said == ({problem} if problem else set()), found.findings
+        # The framing itself is still said.
+        assert any(rule in _FRAMING for _, rule, *_ in found.findings)
+    assert any(rule in body for _, rule, *_ in judged[3].findings)
+
+
+_FRAMING = ("header-length", "avp-length", "avp-truncated")
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_a_message_held_in_part_may_hold_what_its_wildcard_needs(lua, tmp_path):
+    # `2*{ AVP }`, one read; and a grouped AVP's body, read whole or not
+    # framing, of a message held in part or whole.
+    document = _DOCUMENT.replace(
+        "        *[ Rl-Item2 ]\n        *[ AVP ]", "        2*{ AVP }"
+    ).replace("absent-if count(Rl-Item2) = 0", "range 1")
+    document = document.replace("        [ Rl-V ]\n", "        { Rl-V }\n")
+    document = document.replace("equals count(Rl-Item)", "range 1")
+    rules = plugin_rules.write_rules(tmp_path, document, 16777990)
+    one, group = _u32(21, 1), _avp(15, _u32(1, 1))
+    whole = _rlr(_g(_U32.pack(1)), one, one)
+    cut, short, empty, unframed = plugin_rules.judge(
+        lua,
+        rules,
+        tmp_path,
+        [
+            whole[: -len(one)],
+            _rlr(_g(_U32.pack(1)), one),
+            # Every octet of the grouped AVP is read: what it lacks it lacks.
+            _rlr(group, one, one)[: -len(one)],
+            # Its own payload does not frame.
+            _rlr(_avp(15, b"bad!"), one, one),
+        ],
+    )
+
+    def missing(found: plugin_rules.Judged) -> list[tuple[str, str]]:
+        return [(p, t) for _, rule, p, t in found.findings if rule == "avp-missing"]
+
+    assert missing(cut) == []
+    assert missing(short) == [("RLR", "1 unlisted AVP, * [ AVP ] needs 2")]
+    assert missing(empty) == [("Rl-G", "missing Rl-V")]
+    assert missing(unframed) == []
+    assert [rule for s, rule, *_ in unframed.findings if s == "error"] == [
+        "avp-truncated"
+    ]
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_a_relayed_message_held_in_part_may_name_its_application(lua, tmp_path):
+    # Its Auth-Application-Id, which says whose command it is, is in the
+    # octets lost.
+    rules = plugin_rules.write_rules(tmp_path, _DOCUMENT, 16777990)
+    auth = plugin_rules.avp(258, _U32.pack(16777990), vendor=None)
+    whole = _rlr(auth, application=0xFFFFFFFF)
+    found = plugin_rules.judge(
+        lua,
+        rules,
+        tmp_path,
+        [whole, whole[: -len(auth)], _rlr(application=0xFFFFFFFF)],
+    )
+    assert found[0].document == "TS29.990"
+    assert [rule for _, rule, *_ in found[1].findings] == ["header-length"]
+    assert [rule for _, rule, *_ in found[2].findings] == ["unknown-command"]
+
+
 # An Rl-V that is Grouped, so that a grouped AVP's value holds another's.
 _NESTED = (
     _DOCUMENT.replace(
@@ -1641,12 +1751,17 @@ Rl-V ::= < AVP header: 16 10415 >
 
 
 def _nested(payload: bytes, framed: bool = True) -> constraints.Avp:
-    """An Rl-G holding a Grouped Rl-V of `payload`."""
+    """An Rl-G holding a Grouped Rl-V of `payload`, an Rl-A where it frames."""
+    held = (
+        (constraints.Avp("Rl-A", DataType.UNSIGNED32, payload[-4:]),) if framed else ()
+    )
     return constraints.Avp(
         "Rl-G",
         DataType.GROUPED,
         _avp(16, payload),
-        members=(constraints.Avp("Rl-V", DataType.GROUPED, payload, framed=framed),),
+        members=(
+            constraints.Avp("Rl-V", DataType.GROUPED, payload, held, framed=framed),
+        ),
     )
 
 
@@ -1729,11 +1844,13 @@ def test_a_unique_rule_reads_a_grouped_value_that_frames(lua, tmp_path):
     ):
         pdu = _rlr(*(_avp(15, _avp(16, payload)) for _ in range(2)))
         (found,) = plugin_rules.judge(lua, rules, tmp_path, [pdu])
-        members = (
-            (constraints.Avp("Rl-G", DataType.GROUPED, b"bad!", framed=False),)
-            if framed is None
-            else ()
-        )
+        members = {
+            _u32(1, 1): (constraints.Avp("Rl-A", DataType.UNSIGNED32, _U32.pack(1)),),
+            _avp(15, b"bad!"): (
+                constraints.Avp("Rl-G", DataType.GROUPED, b"bad!", framed=False),
+            ),
+            failed: (constraints.Avp("Failed-AVP", DataType.GROUPED, failed[8:]),),
+        }.get(payload, ())
         value = constraints.Avp(
             "Rl-V", DataType.GROUPED, payload, members, framed=framed is not False
         )
@@ -1744,6 +1861,104 @@ def test_a_unique_rule_reads_a_grouped_value_that_frames(lua, tmp_path):
         else:
             assert python.holds is None
             assert found.notes() == []
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_a_grouped_value_holding_an_avp_of_no_known_type_is_not_compared(lua, tmp_path):
+    # AVP 999, which no document defines, may be Grouped and not frame; Python
+    # has it with no type, or the group by its octets alone, so that what is
+    # in it is not known either. An empty group is a value.
+    document = _NESTED.replace(
+        "equals count(request/Rl-Item)", "excludes not Rl-G = request/Rl-G"
+    )
+    unknown = _avp(999, b"\0\0\0\1")
+
+    def known(data_type: DataType | None) -> constraints.Avp:
+        return constraints.Avp(
+            "Rl-G",
+            DataType.GROUPED,
+            unknown,
+            (constraints.Avp("AVP 999", data_type, b"\0\0\0\1"),),
+        )
+
+    inner = _avp(16, b"bad!")
+    plain = constraints.Avp("Rl-G", DataType.GROUPED, inner)
+    empty = constraints.Avp("Rl-G", DataType.GROUPED)
+    one = _nested(_u32(1, 1))
+    note = ("constraint-excludes", "Rl-N", "not allowed with not Rl-G = request/Rl-G")
+
+    def case(mine, theirs, said):
+        (a, python), (b, asked) = mine, theirs
+        pair = (_rla(_u32(11, 1), _avp(15, a)), _rlr(_avp(15, b)))
+        return pair, [_N1, python], [asked], said
+
+    held = (_avp(16, _u32(1, 1)), one)
+    _holds_both(
+        lua,
+        tmp_path,
+        document,
+        "Rl-N",
+        [
+            case(held, (unknown, known(None)), None),
+            case((unknown, known(None)), (unknown, known(None)), None),
+            # The outer payload alone splits into an AVP, of which nothing
+            # says that it frames.
+            case(held, (inner, plain), None),
+            case(held, (inner, _nested(b"bad!", False)), None),
+            case(held, (b"", empty), note),
+            case((b"", empty), (b"", empty), None),
+        ],
+        index=1,
+    )
+    # Two copies of an undescribed payload are not known to be one value, and
+    # members that are not those the payload frames do not describe it.
+    other = constraints.Avp(
+        "Rl-G",
+        DataType.GROUPED,
+        inner,
+        (constraints.Avp("Rl-V", DataType.UNSIGNED32, b"\0\0\0\1"),),
+    )
+    for value in (plain, other, known(None)):
+        wrapper = constraints.Avp("Wrapper", DataType.GROUPED, members=(value,))
+        assert constraints.unique("Rl-G", [wrapper, wrapper]).holds is None
+    wrapper = constraints.Avp(
+        "Wrapper", DataType.GROUPED, members=(known(DataType.UNSIGNED32),)
+    )
+    assert constraints.unique("Rl-G", [wrapper, wrapper]).holds is False
+
+
+def test_python_reads_no_member_of_a_payload_it_was_given_no_members_of():
+    # A grouped AVP given by its octets alone is not known to lack anything.
+    def check(line: str, group: constraints.Avp) -> bool | None:
+        run = [_N1, group]
+        name = "Rl-G" if line.startswith(("members", "flag")) else "Rl-N"
+        return constraints.holds(_rule(line), name, run).holds
+
+    opaque = constraints.Avp("Rl-G", DataType.GROUPED, _u32(16, 1), flags=0x40)
+    typed = constraints.Avp(
+        "Rl-G",
+        DataType.GROUPED,
+        _u32(16, 1),
+        (constraints.Avp("Rl-V", DataType.UNSIGNED32, _U32.pack(1), flags=0x40),),
+        flags=0x40,
+    )
+    empty = constraints.Avp("Rl-G", DataType.GROUPED, flags=0x40)
+    for line, of_typed, of_empty in (
+        ("requires Rl-G/Rl-V", True, False),
+        ("excludes not Rl-G/Rl-V", True, False),
+        ("excludes count(Rl-G/Rl-V) = 0", True, False),
+        ("requires Rl-G[Rl-V = 1]", True, False),
+        ("excludes not Rl-G[Rl-V = 1]", True, False),
+        ("members total 1..2", True, False),
+        ("flag M set deep", True, True),
+    ):
+        assert check(line, opaque) is None, line
+        assert check(line, typed) is of_typed, line
+        assert check(line, empty) is of_empty, line
+    # Nor is a `unique` member of a group not known to hold it once.
+    rule = [constraints.Avp("W", DataType.GROUPED, _u32(16, 1))] * 2
+    assert constraints.unique("Rl-V", rule).holds is None
 
 
 # Rl-B, which the request admits through its `* [ AVP ]` alone, the answer
@@ -1798,6 +2013,41 @@ def test_a_first_name_the_body_admits_alone_is_read_in_the_plugin(
         assert bool(found.notes()) is breach, (case, found.findings)
         python = constraints.holds(rule, "Rl-A", run)
         assert (python.holds is False) is breach, (case, python)
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_a_first_name_the_request_admits_alone_is_linted_as_it_is_read(lua, tmp_path):
+    # Rl-Item, which the answer's rule counts, admitted by the request's
+    # `* [ AVP ]` alone: clean, and held by both checkers. A request with no
+    # `* [ AVP ]` holds none.
+    open_request = _DOCUMENT.replace("        *[ Rl-Item ]\n", "").replace(
+        "equals count(Rl-Item)", "range 1"
+    )
+    _clean(open_request)
+    _holds_both(
+        lua,
+        tmp_path,
+        open_request,
+        "Rl-N",
+        [
+            ((_rla(_u32(11, 1)), _rlr(_ITEM)), [_N1], [_ITEM1], None),
+            (
+                (_rla(_u32(11, 1)), _rlr()),
+                [_N1],
+                [],
+                (
+                    "constraint-equals",
+                    "Rl-N",
+                    "not the value of count(request/Rl-Item)",
+                ),
+            ),
+        ],
+        index=1,
+    )
+    closed = open_request.replace("        *[ Rl-Item2 ]\n        *[ AVP ]\n", "")
+    said = [f.message for f in lint(parser.parse(closed))]
+    assert any("which the body of the request does not hold" in m for m in said), said
 
 
 def test_vectors_hold_a_first_name_the_body_admits_alone(tmp_path):

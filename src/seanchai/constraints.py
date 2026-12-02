@@ -517,10 +517,13 @@ class Avp:
     result codes and bits are named by, which a condition may name.
     `framed` is False for a grouped AVP whose payload does not frame as
     AVPs: what `members` holds of it is not all it may hold. A path reads a
-    grouped AVP's `members`; comparing its value needs its `payload` too,
-    and that it frames to full depth (`framed`, of it and of each grouped
-    member). `flags` is its header's flags octet, which a `flag` rule
-    reads."""
+    grouped AVP's `members`, those its `payload` frames, in order, each with
+    its own payload, or where no `payload` is given all it holds; members
+    other than the payload's, or none of a payload that is not empty, leave
+    what it holds unknown. Comparing its value needs its `payload` too, and
+    that it frames to full depth: `framed`, and each member's type, of it
+    and of each grouped member. `flags` is its header's flags octet, which
+    a `flag` rule reads."""
 
     name: str
     data_type: ast.DataType | None = None
@@ -610,7 +613,8 @@ def _reached(
     whether it may name more: the request, the message or the scope is not
     `complete`, a grouped AVP it passes through does not frame (none of its
     members is read, not even those before the octets that do not frame),
-    or a selector cannot tell of an instance.
+    or its members are not those its payload holds (`_inside`), or a
+    selector cannot tell of an instance.
     Failed-AVP is never read into."""
     unknown = False
     if reference.root is ast.Root.REQUEST:
@@ -632,9 +636,9 @@ def _reached(
     selected = {each.step: each.tests for each in reference.where}
     for depth, name in enumerate(reference.path):
         if depth:
-            found = [avp for avp in found if avp.name != _FAILED_AVP]
-            unknown = unknown or any(not avp.framed for avp in found)
-            found = [member for avp in found if avp.framed for member in avp.members]
+            inside = [_inside(avp) for avp in found if avp.name != _FAILED_AVP]
+            unknown = unknown or None in inside
+            found = [member for members in inside for member in members or ()]
         found = [avp for avp in found if avp.name == name]
         if depth in selected:
             # The instances a selector keeps; one it cannot tell of leaves
@@ -652,12 +656,14 @@ def _reached(
 def _selected(avp: Avp, tests: Sequence[ast.Condition]) -> bool | None:
     """Whether a selector keeps an instance: each test, a condition on its
     members, holds (True), one does not (False), or None where none fails
-    and one cannot be read, or its payload does not frame."""
-    if not avp.framed or avp.name == _FAILED_AVP:
+    and one cannot be read, or its payload does not frame or its members are
+    not known (`_inside`)."""
+    inside = None if avp.name == _FAILED_AVP else _inside(avp)
+    if inside is None:
         return None
     met: bool | None = True
     for test in tests:
-        found = _condition_holds(test, avp.members, None)
+        found = _condition_holds(test, inside, None)
         if found is not None and test.negated:
             found = not found
         if found is False:
@@ -1017,19 +1023,21 @@ def unique(avp: str, groups: Scope) -> Check:
     path's every grouped AVP framing, as the plugin does). No instance of
     `avp` in one holds a value an instance in an earlier one holds, each
     read as its type octet for octet (`same_value`); instances in one group
-    are not compared. A group whose payload does not frame, or a value not
-    readable as its type, is not read, leaving it unknown where nothing read
+    are not compared. A group whose payload does not frame or whose members
+    are not known (`_inside`), or a value not readable as its type, is not
+    read, leaving it unknown where nothing read
     breaks it, as groups of a `Run` not `complete` do. The plugin's core
     reads it so (`check_unique`)."""
     seen: list[Avp] = []
     run = _run(groups, None)
     unknown = not run.complete
     for group in run.avps:
-        if not group.framed:
+        inside = _inside(group)
+        if inside is None:
             unknown = True
             continue
         here = []
-        for member in group.members:
+        for member in inside:
             if member.name != avp:
                 continue
             if not _read(member):
@@ -1088,7 +1096,9 @@ def _holds_of(
                 return Check(True)
             if met is None:
                 return Check(None)
-            problem = _flag_problem(rule, subject, subject.name)
+            problem, unknown = _flag_problem(rule, subject, subject.name)
+            if problem is None and unknown:
+                return Check(None)
             return Check(problem is None, problem)
         case ast.MembersTotalRule():
             if subject is None:
@@ -1101,10 +1111,11 @@ def _holds_of(
             if met is False:
                 return Check(True)
             # Of a Grouped AVP alone; one whose payload does not frame may
-            # hold more than was read.
-            if subject.data_type is not ast.DataType.GROUPED or not subject.framed:
+            # hold more than was read, and one of no known members any number.
+            inside = _inside(subject)
+            if subject.data_type is not ast.DataType.GROUPED or inside is None:
                 return Check(None)
-            count = len(subject.members)
+            count = len(inside)
             if _within(count, rule.low, rule.high):
                 return Check(True)
             if met is None:
@@ -1335,24 +1346,51 @@ def readable(data_type: ast.DataType, payload: bytes) -> bool:
     if size is not None:
         return len(payload) == size
     if data_type is ast.DataType.GROUPED:
-        return _frames(payload)
+        return _split(payload) is not None
     return data_type is not ast.DataType.ADDRESS or len(payload) >= 2
 
 
-def _frames(payload: bytes) -> bool:
-    """Whether a payload splits into AVPs, each padded, as RFC 6733 section 4
-    lays them out."""
+def _split(payload: bytes) -> list[bytes] | None:
+    """The data of each AVP a payload splits into, each padded, as RFC 6733
+    section 4 lays them out; None where it does not."""
+    found = []
     at = 0
     while at < len(payload):
         if len(payload) - at < 8:
-            return False
+            return None
         length = int.from_bytes(payload[at + 5 : at + 8], "big")
-        if length < (12 if payload[at + 4] & 0x80 else 8):
-            return False
+        header = 12 if payload[at + 4] & 0x80 else 8
+        if length < header:
+            return None
+        found.append(payload[at + header : at + length])
         at += length + -length % 4
         if at > len(payload):
-            return False
-    return True
+            return None
+    return found
+
+
+def _inside(avp: Avp) -> Sequence[Avp] | None:
+    """The AVPs a grouped AVP holds, each with its payload: its `members`,
+    where its payload frames those, in order, or it was given by them alone;
+    None where what it holds is not known: its payload does not frame, or
+    it was given other members than its payload's (none of one that is not
+    empty among them)."""
+    if not avp.framed:
+        return None
+    if not avp.payload or avp.data_type not in (None, ast.DataType.GROUPED):
+        return avp.members
+    parts = _split(avp.payload)
+    if parts is None or len(parts) != len(avp.members):
+        return None
+    inside = []
+    for member, part in zip(avp.members, parts, strict=True):
+        if member.payload != part:
+            if member.payload or not member.members:
+                return None
+            # Given by its members alone, its octets in this one's payload.
+            member = dataclasses.replace(member, payload=part)
+        inside.append(member)
+    return inside
 
 
 # How many grouped AVPs deep a value is read, as the plugin's core does.
@@ -1362,22 +1400,22 @@ _MAX_DEPTH = 32
 def _read(avp: Avp, depth: int = 0) -> bool:
     """Whether an AVP's value can be read (`readable`), to compare it: a
     grouped AVP's framing to full depth, its own payload and each grouped
-    member's, but Failed-AVP's own alone, which is never read into; one
-    given by its `members` alone holds no octets to compare."""
+    member's, every member given with its type (`_inside`), but
+    Failed-AVP's own alone, which is never read into; one given by its
+    `members` alone holds no octets to compare."""
     if avp.data_type is None or not readable(avp.data_type, avp.payload):
         return False
     if avp.data_type is not ast.DataType.GROUPED:
         return True
-    if (
-        not avp.framed
-        or depth >= _MAX_DEPTH
-        or (not depth and avp.members and not avp.payload)
-    ):
+    if not avp.framed or depth >= _MAX_DEPTH or (avp.members and not avp.payload):
         return False
-    return avp.name == _FAILED_AVP or all(
-        _read(member, depth + 1)
-        for member in avp.members
-        if member.data_type is ast.DataType.GROUPED
+    if avp.name == _FAILED_AVP:
+        return True
+    inside = _inside(avp)
+    return inside is not None and all(
+        member.data_type is not None
+        and (member.data_type is not ast.DataType.GROUPED or _read(member, depth + 1))
+        for member in inside
     )
 
 
@@ -1427,21 +1465,26 @@ def _related(
     return Check(None) if unknown else Check(True)
 
 
-def _flag_problem(rule: ast.FlagRule, avp: Avp, path: str) -> str | None:
+def _flag_problem(rule: ast.FlagRule, avp: Avp, path: str) -> tuple[str | None, bool]:
     """Why `avp`, at `path`, breaks a flag rule: its M flag, and with `deep`
     those of the AVPs framed inside it, down through each grouped member a
     caller typed (`members`), not into Failed-AVP nor a grouped AVP that
-    does not frame; None where none does."""
+    does not frame; None where none does. And whether an AVP inside may
+    break it that is not known: of a payload given without its members
+    (`_inside`)."""
     if bool(avp.flags & _M) != rule.set:
         said = "clear, must be set" if rule.set else "set, must be clear"
-        return f"{path}: M flag {said}"
+        return f"{path}: M flag {said}", False
     if not rule.deep or not avp.framed or avp.name == _FAILED_AVP:
-        return None
-    for member in avp.members:
-        problem = _flag_problem(rule, member, f"{path} > {member.name}")
+        return None, False
+    inside = _inside(avp)
+    unknown = inside is None
+    for member in inside or ():
+        problem, hidden = _flag_problem(rule, member, f"{path} > {member.name}")
         if problem is not None:
-            return problem
-    return None
+            return problem, False
+        unknown = unknown or hidden
+    return None, unknown
 
 
 def _values_reason(rule: ast.ValuesRule, subject: Avp, said: str) -> str:

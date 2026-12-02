@@ -149,7 +149,11 @@ AVP's own members through a path. A scope's AVP is a member its body prints or
 one its `* [ AVP ]` admits, so a block may hold a command to a sentence about an
 AVP its ABNF leaves to the wildcard; `absent` says such an AVP is never sent
 there. A member of a grouped AVP the command holds is the grouped AVP's scope,
-not the command's.
+not the command's. An AVP another application's command admits through its
+`* [ AVP ]` is not one the document reads: its rules with no scope or within a
+grouped AVP do not hold there, nor its AVP table's on the M bit, but those of a
+document that prints no command and RFC 6733's do
+([wireshark-plugin.md](wireshark-plugin.md#optional-avps)).
 
 A name may be a path through grouped AVPs, `/` between the names, relative
 to the block's scope: `MIP6-Agent-Info/MIP-Home-Agent-Host` tests the
@@ -243,8 +247,10 @@ its header's length says, what is not found in it is not known to be absent,
 and no count over it is known. A `present`, `present-if`, `requires` or `not`
 resting on that is not checked, nor an `occurs` with too few; what is read
 there, a value, a member not allowed or instances past an `occurs` bound,
-still breaks a rule. The structural findings, on the framing, the length and
-what the command's ABNF requires, are reported as ever.
+still breaks a rule. So the plugin reads the ABNF of such a message, and of a
+grouped AVP whose payload does not frame: no AVP is said to be missing or to
+occur too few times there, nor to stand too near the end of what was read. The
+findings on the framing and the length are reported as ever.
 
 A `bits` rule numbers bits as the AVP's bit table does, bit 0 the least
 significant; an OctetString's bits are those of its octets read as one
@@ -311,8 +317,9 @@ the AVP or the target is absent, the rule holds; a target value proven to
 break it is a note, whatever else cannot be read; a value that cannot be
 read (an integer, Float or Time of another length than its type's, an
 Address shorter than its family, a Grouped AVP whose payload, or that of a
-Grouped AVP at any depth in it, does not frame as AVPs, but what a Failed-AVP
-holds) otherwise leaves it unchecked, octets compared or not. A condition
+Grouped AVP at any depth in it, does not frame as AVPs, or holds an AVP of
+unknown type, which may be one, but what a Failed-AVP holds) otherwise leaves
+it unchecked, octets compared or not. A condition
 `X = Y` and `unique` read the values they compare alike. How two values
 compare follows their types:
 
@@ -406,8 +413,10 @@ over it known, though a value read there may prove a rule broken. The message
 checked says so too: `Message` has `complete`, and a scope that is such a
 message's top level is a `Run` of its AVPs and `complete` (the message's own
 `avps` given as the scope are as complete as it). An `Avp` of type Grouped is
-compared by its `payload`, with its `members` and their `framed` telling that
-it frames to full depth. A `bits` rule
+compared by its `payload`, with its `members`, their types and their `framed`
+telling that it frames to full depth: one given by its octets alone, but an
+empty one, is not known to, nor what it holds, so that a path through it, a
+`members total` and a `deep` flag rule on it are None. A `bits` rule
 holds of an unsigned integer's payload or an OctetString's (`bits_value`,
 `bits_problem`). `unique(avp, groups)` tells whether a `unique` rule on the AVP
 named `avp` holds of `groups`, the grouped AVPs its scope names beside each

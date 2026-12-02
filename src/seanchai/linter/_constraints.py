@@ -1158,7 +1158,11 @@ def _constraints(
             if first not in held:
                 continue
             if reference.root is ast.Root.REQUEST:
-                if request is not None and first not in {r.name for r in request}:
+                # One its `* [ AVP ]` admits is read as one it lists, as a
+                # sibling is.
+                if request is not None and not {first, "AVP"} & {
+                    r.name for r in request
+                }:
                     found(
                         "constraint-not-member",
                         block,

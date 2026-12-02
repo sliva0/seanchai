@@ -315,7 +315,7 @@ class Places:
         source = reused.source
         return self._cite(entry, source.section, source.page, reused.table)
 
-    def table(self, table: dictionary.ValueTable) -> int | None:
+    def table(self, table: dictionary.ValueTable | model.ValueTable) -> int | None:
         """A value table, as its block's clause, page and label."""
         document = table.reference
         if table.version is not None:
@@ -482,11 +482,34 @@ def _avp_citations(avp: dictionary.Avp, places: Places) -> list[str]:
     return [*_cited("at", at), *([f"flags_at={{{letters}}}"] if cited else [])]
 
 
+def _applications(resolved: model.Model) -> Callable[[dictionary.Avp], list[str]]:
+    """What tells whose messages a reading's flag rules and interpreted rules
+    hold in, for an AVP a body admits only through its `* [ AVP ]`
+    (`dictionary.rule_applications`): `apps={[id]=true, ...}`, or
+    `open=true` for a document of no application; nothing for the base
+    protocol's own AVPs, which are every application's."""
+    held = dictionary.rule_applications(resolved)
+    numbers = {
+        dictionary.avp_id(resolved, avp): held(avp)
+        for avp in dictionary.every_reading(resolved)
+    }
+
+    def written(avp: dictionary.Avp) -> list[str]:
+        found = numbers.get(avp.id)
+        if found:
+            return [f"apps={{{','.join(f'[{each}]=true' for each in sorted(found))}}}"]
+        base = avp.read_through.partition(" V")[0] == ast.BASE_PROTOCOL
+        return [] if base else ["open=true"]
+
+    return written
+
+
 def _avp(
     avp: dictionary.Avp,
     places: Places,
     names: _Names,
     constraints: dict[str, list[dictionary.Constraint]],
+    applications: Callable[[dictionary.Avp], list[str]],
 ) -> str:
     rules = avp.flag_rules
     parts = [
@@ -502,6 +525,7 @@ def _avp(
         f"application={_flag_letters(rules.application_defined)}"
         "}",
         *_avp_citations(avp, places),
+        *applications(avp),
     ]
     if avp.kind == "grouped":
         parts.append(f"members={_body(avp.members)}")
@@ -550,12 +574,22 @@ class _Names:
     give a name or a reading, and an integer AVP's values its `values`
     tables name (TS 29.336's Monitoring-Type, an Unsigned32)."""
 
-    def __init__(self, built: dictionary.Dictionary) -> None:
+    def __init__(self, built: dictionary.Dictionary, resolved: model.Model) -> None:
         self.built = built
+        self.resolved = resolved
+        # The document whose rules are being written, its reference and
+        # version.
+        self.document: tuple[str, str | None] = ("", None)
         self.avps = {avp.id: avp for avp in built.avps}
         # The element registry's entries the rules name, numbered as met.
         self.elements: dict[elements.Element, int] = {}
         self.codes: dict[str, dict[str, int]] = defaultdict(dict)
+        # And a document's own, by its reference and version, which its rules
+        # mean first (TS 29.338's DIAMETER_ERROR_ABSENT_USER is 5550, TS
+        # 29.173's 4201).
+        self.codes_of: dict[tuple[str, str | None, str], dict[str, int]] = defaultdict(
+            dict
+        )
         self.bits: dict[str, dict[str, int]] = defaultdict(dict)
         # By identity, vendor and code, as the tables name the AVP.
         self.named: dict[str, dict[str, int]] = defaultdict(dict)
@@ -563,6 +597,9 @@ class _Names:
             if table.kind.value == "result-codes":
                 for row in table.rows:
                     self.codes[table.avp].setdefault(row.name, row.value)
+                    self.codes_of[table.reference, table.version, table.avp].setdefault(
+                        row.name, row.value
+                    )
             elif table.kind.value == "bits":
                 for identifier in table.avp_ids:
                     for row in table.rows:
@@ -590,15 +627,21 @@ class _Names:
                 is not None
             ):
                 return found
-        return self.codes.get(name, {}).get(value)
+        own = self.codes_of.get((*self.document, name), {}).get(value)
+        return self.codes.get(name, {}).get(value) if own is None else own
 
-    def admit(self, *documents: str) -> Callable[[str], str | None]:
-        """What a body's `* [ AVP ]` admits by a name: the reading the output
-        holds that the first of `documents` with one means
-        (`dictionary.admitted_reading`), as the vectors read it."""
+    def admit(self, *documents: tuple[str, str | None]) -> Callable[[str], str | None]:
+        """What a body's `* [ AVP ]` admits by a name: the reading the first of
+        `documents`, each with its version, to mean one means, of the whole
+        corpus whatever the output is limited to
+        (`dictionary.admitted_avp`), which the dictionary holds."""
 
         def admit(name: str) -> str | None:
-            return dictionary.admitted_reading(self.avps.values(), name, documents)
+            found = dictionary.admitted_avp(self.resolved, name, documents)
+            if found is None:
+                return None
+            identifier = dictionary.avp_id(self.resolved, found)
+            return identifier if identifier in self.avps else None
 
         return admit
 
@@ -708,12 +751,13 @@ def _constraint(
     nothing of, a `default` and `text-only` are left out: what the plugin
     cannot check it does not report. None for a constraint left with no
     rule."""
+    names.document = (constraint.reference, constraint.version)
     if subject is None and constraint.avp in siblings:
         subject = names.avps.get(siblings[constraint.avp])
     if top is None:
         top = _top_names(constraint, names)
     if admit is None:
-        admit = names.admit(constraint.reference)
+        admit = names.admit((constraint.reference, constraint.version))
     # The members the scope's body lists by name; none for a block with no
     # scope.
     printed = set(siblings) if named is None else named
@@ -960,8 +1004,8 @@ def _wild(members: Iterable[dictionary.Member]) -> bool:
 
 def _top_names(constraint: dictionary.Constraint, names: _Names) -> dict[str, str]:
     """A reading of each name a `@message/` path of the constraint starts
-    at, of the top level of a message the plugin does not know: its own
-    document's first, as `_admitted` reads a member the scope's body
+    at, of the top level of a message the plugin does not know: what its own
+    document means by it, as `_admitted` reads a member the scope's body
     leaves to `* [ AVP ]`."""
     found: dict[str, str] = {}
     for reading in constraint.readings:
@@ -982,16 +1026,11 @@ def _top_names(constraint: dictionary.Constraint, names: _Names) -> dict[str, st
             for reference in references:
                 if reference.root != ast.Root.MESSAGE or reference.path[0] in found:
                     continue
-                named = sorted(
-                    (
-                        avp
-                        for avp in names.avps.values()
-                        if avp.name == reference.path[0]
-                    ),
-                    key=lambda avp: avp.defined_in != constraint.reference,
+                named = names.admit((constraint.reference, constraint.version))(
+                    reference.path[0]
                 )
-                if named:
-                    found[reference.path[0]] = named[0].id
+                if named is not None:
+                    found[reference.path[0]] = named
     return found
 
 
@@ -1039,21 +1078,20 @@ def _admitted_id(constraint: dictionary.Constraint, names: _Names) -> str | None
     command's, its AVP's reading the dictionary's."""
     if constraint.within is None or constraint.within_path:
         return constraint.avp_ids[0] if constraint.avp_ids else None
-    return names.admit(constraint.reference)(constraint.avp)
+    return names.admit((constraint.reference, constraint.version))(constraint.avp)
 
 
 def _admitted(constraint: dictionary.Constraint, names: _Names) -> list[str]:
     """`s`, the identity of the AVP a scoped constraint is on where the
     scope's body admits it only through `* [ AVP ]` (`_admitted_id`), and
-    `a`, its reading, where the constraint's readings are its own: a
-    command's."""
+    its reading, `a` where the constraint is a command's, else `ar`."""
     found = _admitted_id(constraint, names)
     if found is None:
         return []
     identity = [f"s={lua_string(found.partition('@')[0])}"]
     if constraint.within is None or constraint.within_path:
         return [*identity, f"a={lua_string(found)}"]
-    return identity
+    return [*identity, f"ar={lua_string(found)}"]
 
 
 def _relation(
@@ -1542,13 +1580,13 @@ def _scoped(
     members: Iterable[dictionary.Member],
     requests: Mapping[str, Iterable[dictionary.Member]] | None = None,
     needed: set[str] | None = None,
-    document: str | None = None,
+    document: tuple[str, str | None] | None = None,
 ) -> str | None:
     """Constraints on members, as `{[name]={...}}`, or None for none.
     `requests` gives the request prints an answer's constraints may read,
     by clause, and `needed` collects the request's identities they read.
-    `document` is the command's, whose reading of a name a `* [ AVP ]` admits
-    comes before the block's own document's."""
+    `document` is the command's, with its version, whose reading of a name a
+    `* [ AVP ]` admits comes before the block's own document's."""
     members = list(members)
     siblings = {member.name: member.avp for member in members if member.avp is not None}
     by_name: dict[str, list[str]] = defaultdict(list)
@@ -1566,7 +1604,9 @@ def _scoped(
             siblings,
             request=request,
             needed=needed,
-            admit=names.admit(*([document] if document else []), each.reference),
+            admit=names.admit(
+                *([document] if document else []), (each.reference, each.version)
+            ),
             wild=frozenset(
                 root
                 for root, body in ((None, members), (ast.Root.REQUEST, printed or ()))
@@ -1623,6 +1663,46 @@ def versions(built: dictionary.Dictionary) -> str:
     return f"seanchai {built.seanchai_version}, corpus {corpus_version}"
 
 
+def _number_tables(
+    built: dictionary.Dictionary, resolved: model.Model
+) -> list[tuple[dictionary.ValueTable | model.ValueTable, list[str]]]:
+    """The tables naming the bits of a bit mask and the values of an integer
+    AVP, each with the identities it numbers of those `built` holds: its own,
+    and every other document's, so that an output of one application knows
+    the bits the whole corpus names (RFC 8581's of RFC 7683's
+    OC-Feature-Vector). In the dictionary's order."""
+    kinds = (ast.ValueKind.BITS, ast.ValueKind.VALUES)
+    held = {avp.id.partition("@")[0] for avp in built.avps}
+    found: list[tuple[dictionary.ValueTable | model.ValueTable, list[str]]] = []
+    seen = set()
+    for table in built.value_tables:
+        if table.kind in kinds:
+            seen.add((table.reference, table.version, table.section, table.avp))
+            found.append(
+                (
+                    table,
+                    list(dict.fromkeys(e.partition("@")[0] for e in table.avp_ids)),
+                )
+            )
+    for table in resolved.value_tables():
+        if (
+            table.kind not in kinds
+            or (table.reference, table.version, table.section, table.avp) in seen
+        ):
+            continue
+        avp = resolved.resolve(table.reference, table.avp, version=table.version)
+        if avp is not None and f"{avp.vendor_id}:{avp.code}" in held:
+            found.append((table, [f"{avp.vendor_id}:{avp.code}"]))
+    return sorted(
+        found,
+        key=lambda each: (
+            each[0].reference,
+            each[0].version or "",
+            ast.section_sort_key(each[0].section),
+        ),
+    )
+
+
 def rules_chunk(
     built: dictionary.Dictionary,
     resolved: model.Model,
@@ -1650,13 +1730,15 @@ def rules_chunk(
         "local docs, cites, base, elements, requests = {}, {}, {}, {}, {}",
     ]
     readings: dict[str, list[str]] = defaultdict(list)
-    names = _Names(built)
+    names = _Names(built, resolved)
+    applications = _applications(resolved)
     carried: dict[str, list[dictionary.Constraint]] = defaultdict(list)
     for each in built.constraints:
         for identifier in each.avp_ids:
             carried[identifier].append(each)
     for avp in built.avps:
-        lines.append(f"avps[{lua_string(avp.id)}]={_avp(avp, places, names, carried)}")
+        written = _avp(avp, places, names, carried, applications)
+        lines.append(f"avps[{lua_string(avp.id)}]={written}")
         readings[f"{avp.vendor_id}:{avp.code}"].append(avp.id)
     # The core looks a reading up by identity too, where a body does not name
     # it: the defining one, or failing that in the output, the first.
@@ -1699,7 +1781,7 @@ def rules_chunk(
                 command.members,
                 prints,
                 needed,
-                command.defined_in,
+                (command.defined_in, application.version),
             )
             pathed = _pathed(
                 [each for each in command.constraints if each.within_path],
@@ -1734,7 +1816,7 @@ def rules_chunk(
             places,
             names,
             answer.members,
-            document=answer.read_through,
+            document=(answer.read_through, answer.version),
         )
         if scoped is not None:
             fields.append(f"cons={scoped}")
@@ -1748,22 +1830,18 @@ def rules_chunk(
         if table.kind.value == "result-codes":
             for row in table.rows:
                 codes[table.vendor_id].setdefault(row.value, row.name)
-        elif table.kind.value == "bits":
-            # Every reading met carrying the table: the mask is the identity's.
-            for identity in dict.fromkeys(
-                each.partition("@")[0] for each in table.avp_ids
-            ):
-                masks[identity].update(row.value for row in table.rows)
-                if (at := places.table(table)) is not None:
-                    masks_at.setdefault(identity, at)
-        elif table.kind.value == "values":
-            # An integer AVP's values a table names, as a bit mask's bits.
-            for identity in dict.fromkeys(
-                each.partition("@")[0] for each in table.avp_ids
-            ):
-                valued[identity].update(row.value for row in table.rows)
-                if (at := places.table(table)) is not None:
-                    valued_at.setdefault(identity, at)
+    for table, identities in _number_tables(built, resolved):
+        # A bit mask's bits, or an integer AVP's values a table names: those
+        # of the identity, whichever document's table names them.
+        numbers, at_of = (
+            (masks, masks_at)
+            if table.kind is ast.ValueKind.BITS
+            else (valued, valued_at)
+        )
+        for identity in identities:
+            numbers[identity].update(row.value for row in table.rows)
+            if (at := places.table(table)) is not None:
+                at_of.setdefault(identity, at)
     for vendor, named in sorted(codes.items()):
         entries = ",".join(
             f"[{value}]={lua_string(name)}" for value, name in sorted(named.items())
