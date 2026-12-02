@@ -1278,6 +1278,102 @@ local function members_text(reading, ids)
   return string.format("%s, %s and %d more", named[1], named[2], #named - 2), all
 end
 
+-- Whether octets `a` order before octets `b` of the same length, unsigned.
+local function octets_less(a, b)
+  for i = 1, #a do
+    local x, y = string.byte(a, i), string.byte(b, i)
+    if x ~= y then
+      return x < y
+    end
+  end
+  return false
+end
+
+-- Whether data of `kind` can be read as a value of its type: a fixed-size
+-- type's of its size, an Address's of its 2-octet family at least; every
+-- other type's octets are its value.
+local function readable(kind, data)
+  local size = FIXED_SIZE[kind]
+  if size then
+    return #data == size
+  end
+  return kind ~= "Address" or #data >= 2
+end
+
+-- Whether `mine` stands to `theirs` as `word` says, `less` ordering them.
+local function related(word, mine, theirs, less)
+  if word == "equals" then
+    return mine == theirs
+  elseif word == "differs" then
+    return mine ~= theirs
+  elseif word == "at-most" then
+    return not less(theirs, mine)
+  elseif word == "at-least" then
+    return not less(mine, theirs)
+  end
+  return less(mine, theirs)
+end
+
+-- Whether the AVP's `data` of type `kind` stands to one target as a relation
+-- says, compared as `ty` (nil: octets; `int`, `time`, `addr`): a target is
+-- `{key=}`, a header number's or a count's, or `{data=, kind=}`, an AVP's.
+-- nil where a value cannot be read, or Addresses differ in family or length.
+local function relation_holds(rule, data, kind, target)
+  local ty = rule.ty
+  if not ty then
+    -- Two values of one type, octet for octet, each read: an integer, a
+    -- Float or a Time of its length, an Address holding its family.
+    if kind == nil or target.kind ~= kind or not readable(kind, data)
+      or not readable(kind, target.data) then
+      return nil
+    end
+    local same = data == target.data
+    if rule.k == "equals" then
+      return same
+    end
+    return not same
+  elseif ty == "addr" then
+    local theirs = target.data
+    if #data < 2 or #data ~= #theirs or data:sub(1, 2) ~= theirs:sub(1, 2) then
+      return nil
+    end
+    return related(rule.k, data:sub(3), theirs:sub(3), octets_less)
+  end
+  local mine, theirs
+  if ty == "time" then
+    mine, theirs = time_key(data), target.data and time_key(target.data)
+  else
+    mine = integer_value(kind, data)
+    theirs = target.key or (target.kind and integer_value(target.kind, target.data))
+  end
+  if mine == nil or theirs == nil then
+    return nil
+  end
+  return related(rule.k, mine, theirs, ikey_less)
+end
+
+-- The integer types, which two AVPs of compare as integers, whatever their
+-- widths (`constraints.relation_type`).
+local INTEGER_TYPES = {
+  Integer32 = true, Integer64 = true, Unsigned32 = true, Unsigned64 = true,
+}
+
+-- Whether AVP data `data` of type `kind` holds the same value as `other` of
+-- type `other_kind`, as a condition `X = Y` reads it and an equals rule
+-- does: of one type, octet for octet, each readable as that type; of two
+-- integer types, as integers; nil where a value cannot be read, or for two
+-- other types or one not known, which compare nothing.
+local function same_value(kind, data, other_kind, other)
+  if kind ~= nil and kind == other_kind then
+    return relation_holds({ k = "equals" }, data, kind,
+      { data = other, kind = other_kind })
+  elseif INTEGER_TYPES[kind] and INTEGER_TYPES[other_kind] then
+    return relation_holds({ k = "equals", ty = "int" }, data, kind,
+      { data = other, kind = other_kind })
+  end
+  return nil
+end
+
 -- Whether `findings`, what `parse_avps` found splitting a run, hold an error:
 -- the run does not frame as AVPs, so it may hold more than was read.
 local function unframed(findings)
@@ -1455,9 +1551,9 @@ end
 
 -- Whether a predicate's condition holds of a run's AVPs: true, false, or nil
 -- where a value it tests cannot be read. A value read from another AVP (`r`)
--- holds where the two have the same octets; one of several (`vs`, numbers,
--- and `rs`, ranges `{low, high}`) where any of them is met, as an "or" of
--- tests of each would.
+-- holds where the two hold the same value (`same_value`); one of several
+-- (`vs`, numbers, and `rs`, ranges `{low, high}`) where any of them is met,
+-- as an "or" of tests of each would.
 condition_holds = function(ctx, held, condition)
   if condition.h then
     return header_holds(ctx, condition)
@@ -1478,15 +1574,24 @@ condition_holds = function(ctx, held, condition)
     return false
   end
   if condition.r then
+    -- The same value as one the other path names, each read as its type;
+    -- one not read leaves the rest unknown.
     local others, hidden = term_data(ctx, held, condition.r)
+    local mine = ctx.rules.avps[condition.l or condition.avp]
+    local theirs = ctx.rules.avps[condition.r.l or condition.r.avp]
+    unknown = unknown or hidden
     for _, other in ipairs(others) do
       for _, data in ipairs(list) do
-        if data == other then
+        local same = same_value(mine and mine.type, data, theirs and theirs.type,
+          other)
+        if same then
           return true
+        elseif same == nil then
+          unknown = true
         end
       end
     end
-    if unknown or hidden then
+    if unknown then
       return nil
     end
     return false
@@ -1590,80 +1695,6 @@ local RELATIONS = {
   ["at-most"] = "above the value of ", ["at-least"] = "below the value of ",
   below = "not below the value of ",
 }
-
--- Whether octets `a` order before octets `b` of the same length, unsigned.
-local function octets_less(a, b)
-  for i = 1, #a do
-    local x, y = string.byte(a, i), string.byte(b, i)
-    if x ~= y then
-      return x < y
-    end
-  end
-  return false
-end
-
--- Whether data of `kind` can be read as a value of its type: a fixed-size
--- type's of its size, an Address's of its 2-octet family at least; every
--- other type's octets are its value.
-local function readable(kind, data)
-  local size = FIXED_SIZE[kind]
-  if size then
-    return #data == size
-  end
-  return kind ~= "Address" or #data >= 2
-end
-
--- Whether `mine` stands to `theirs` as `word` says, `less` ordering them.
-local function related(word, mine, theirs, less)
-  if word == "equals" then
-    return mine == theirs
-  elseif word == "differs" then
-    return mine ~= theirs
-  elseif word == "at-most" then
-    return not less(theirs, mine)
-  elseif word == "at-least" then
-    return not less(mine, theirs)
-  end
-  return less(mine, theirs)
-end
-
--- Whether the AVP's `data` of type `kind` stands to one target as a relation
--- says, compared as `ty` (nil: octets; `int`, `time`, `addr`): a target is
--- `{key=}`, a header number's or a count's, or `{data=, kind=}`, an AVP's.
--- nil where a value cannot be read, or Addresses differ in family or length.
-local function relation_holds(rule, data, kind, target)
-  local ty = rule.ty
-  if not ty then
-    -- Two values of one type, octet for octet, each read: an integer, a
-    -- Float or a Time of its length, an Address holding its family.
-    if kind == nil or target.kind ~= kind or not readable(kind, data)
-      or not readable(kind, target.data) then
-      return nil
-    end
-    local same = data == target.data
-    if rule.k == "equals" then
-      return same
-    end
-    return not same
-  elseif ty == "addr" then
-    local theirs = target.data
-    if #data < 2 or #data ~= #theirs or data:sub(1, 2) ~= theirs:sub(1, 2) then
-      return nil
-    end
-    return related(rule.k, data:sub(3), theirs:sub(3), octets_less)
-  end
-  local mine, theirs
-  if ty == "time" then
-    mine, theirs = time_key(data), target.data and time_key(target.data)
-  else
-    mine = integer_value(kind, data)
-    theirs = target.key or (target.kind and integer_value(target.kind, target.data))
-  end
-  if mine == nil or theirs == nil then
-    return nil
-  end
-  return related(rule.k, mine, theirs, ikey_less)
-end
 
 -- What breaks an equals or other relation rule on `subject`, of identity
 -- `identity`, in the run whose AVPs by identity are `held`: against every

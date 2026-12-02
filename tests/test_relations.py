@@ -1162,6 +1162,82 @@ def test_a_guard_no_value_of_its_type_meets_is_refused_and_skipped(tmp_path):
     )
 
 
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_a_condition_comparing_two_values_reads_each_as_its_type(lua, tmp_path):
+    # `X = Y` holds where the two hold one value, each read as its type, as
+    # `equals` reads them: a value not read, on either side, leaves it
+    # unknown, and so the rule unchecked, whatever its octets.
+    document = _DOCUMENT.replace(
+        "equals count(request/Rl-Item)", "excludes not Rl-N = request/Rl-G/Rl-V"
+    )
+    said = (
+        "constraint-excludes",
+        "Rl-N",
+        "not allowed with not Rl-N = request/Rl-G/Rl-V",
+    )
+    short = _a("Rl-V", DataType.UNSIGNED32, b"x")
+    _holds_both(
+        lua,
+        tmp_path,
+        document,
+        "Rl-N",
+        [
+            (
+                (_rla(_u32(11, 1)), _rlr(_avp(15, _avp(16, b"x")))),
+                [_N1],
+                [_rlg(short)],
+                None,
+            ),
+            ((_rla(_u32(11, 1)), _rlr(_g(_U32.pack(1)))), [_N1], [_rlg(_V)], None),
+            ((_rla(_u32(11, 1)), _rlr(_g(_U32.pack(2)))), [_N1], [_rlg(_V2)], said),
+            # The answer's own value not read.
+            (
+                (_rla(_avp(11, b"\0\1")), _rlr(_g(_U32.pack(1)))),
+                [_a("Rl-N", DataType.UNSIGNED32, b"\0\1")],
+                [_rlg(_V)],
+                None,
+            ),
+            # Of several, one the same is enough; none, with one not read,
+            # leaves it unknown.
+            (
+                (_rla(_u32(11, 1)), _rlr(_avp(15, _avp(16, b"x")), _g(_U32.pack(1)))),
+                [_N1],
+                [_rlg(short), _rlg(_V)],
+                None,
+            ),
+            (
+                (_rla(_u32(11, 1)), _rlr(_avp(15, _avp(16, b"x")), _g(_U32.pack(2)))),
+                [_N1],
+                [_rlg(short), _rlg(_V2)],
+                None,
+            ),
+        ],
+        index=1,
+    )
+    # Two integer types compare as integers.
+    document = _DOCUMENT.replace(
+        "equals count(request/Rl-Item)", "excludes Rl-N = request/Rl-B"
+    )
+    b = [_a("Rl-B", DataType.UNSIGNED64, _U64.pack(n)) for n in (1, 2)]
+    _holds_both(
+        lua,
+        tmp_path,
+        document,
+        "Rl-N",
+        [
+            (
+                (_rla(_u32(11, 1)), _rlr(_u64(2, 1))),
+                [_N1],
+                [b[0]],
+                ("constraint-excludes", "Rl-N", "not allowed with Rl-N = request/Rl-B"),
+            ),
+            ((_rla(_u32(11, 1)), _rlr(_u64(2, 2))), [_N1], [b[1]], None),
+        ],
+        index=1,
+    )
+
+
 def _request(*avps: bytes, hop: int) -> bytes:
     return plugin_rules.message(
         9,
@@ -1282,3 +1358,14 @@ def test_the_plugin_keeps_requests_within_a_byte_budget(lua, tmp_path):
     kept, cost, _ = map(int, shown[1][1:])
     assert kept < 300 and cost <= 64 * 2**20
     assert int(shown[2][1]) - int(shown[0][1]) < 65 * 2**10
+
+
+def test_vectors_hold_a_condition_comparing_two_values(tmp_path):
+    # Built and broken as both checkers read `X = request/Y`.
+    document = _DOCUMENT.replace(
+        "equals count(request/Rl-Item)", "excludes not Rl-N = request/Rl-G/Rl-V"
+    )
+    found, _ = plugin_rules.judge_vectors(tmp_path, document)
+    assert "16777990/RLA/negative/constraint-excludes/Rl-N/6.1.2" in {
+        v.id for v in found.vectors
+    }

@@ -807,11 +807,17 @@ def _condition_holds(
     if not found:
         return None if unknown else False
     if isinstance(condition.value, ast.Reference):
+        # The same value as one the other path names, each read as its
+        # type; one not read leaves the rest unknown.
         reached, hidden = _reached(condition.value, scope, request, message)
-        others = {avp.payload for avp in reached}
-        if any(avp.payload in others for avp in found):
-            return True
-        return None if unknown or hidden else False
+        unknown = unknown or hidden
+        for avp in found:
+            for other in reached:
+                same = same_value(avp, other)
+                if same:
+                    return True
+                unknown = unknown or same is None
+        return None if unknown else False
     if condition.value is None and condition.bit is None and not condition.values:
         return True
     for avp in found:
@@ -1195,6 +1201,16 @@ def compared(word: str, how: str, subject: Avp, target: Avp | int) -> bool | Non
         case "at-least":
             return mine >= theirs
     return mine < theirs
+
+
+def same_value(one: Avp, other: Avp) -> bool | None:
+    """Whether two AVPs hold the same value, as a condition `X = Y` reads
+    it and an `equals` rule does (`relation_type`, `compared`): of one type,
+    octet for octet, each readable as that type; of two integer types, as
+    integers; None where a value cannot be read, or for two other types or
+    one not known, which compare nothing."""
+    how = relation_type("equals", one.data_type, other.data_type)
+    return None if how is None else compared("equals", how, one, other)
 
 
 # The octets each fixed-size type's value is (RFC 6733 sections 4.2, 4.3).

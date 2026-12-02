@@ -182,8 +182,11 @@ answers` block, which names none, reads the one print of the answer's
 interface clause there, STa's DEA its clause 5's DER. A condition may
 test it as it tests a sibling (`absent-if request/Emergency-Services bit
 Emergency-Indication`), or compare a sibling's value with it
-(`Result-Code = request/Result-Code`), and `equals` holds the AVP to it. Of
-the request's members of a name, any one meeting the condition does. A rule
+(`Result-Code = request/Result-Code`), the two read as `equals` reads
+them: of one type octet for octet, each readable as that type, of two
+integer types as integers, and not known where a value cannot be read or
+the types compare nothing; and `equals` holds the AVP to it. Of the
+request's members of a name, any one meeting the condition does. A rule
 reading the request is checked only where the request is at hand: what
 reads the answer alone reports it unchecked, never broken. A rule across
 more than one exchange (an earlier answer, a session's state) has no form:

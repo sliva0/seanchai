@@ -686,6 +686,11 @@ class _Avp:
         )
 
 
+def _checked(node: _Avp) -> constraints.Avp:
+    """A built AVP as the checkers read its value: its type and data."""
+    return constraints.Avp(node.avp.name, node.avp.data_type, node.data())
+
+
 def _flags(avp: dictionary.Avp) -> int:
     rules = avp.flag_rules
     flags = 0
@@ -1755,8 +1760,14 @@ class _Builder:
         if not found:
             return False
         if isinstance(condition.value, dictionary.Reference):
-            others = {n.payload for n in self.reached(nodes, condition.value, request)}
-            return any(n.payload in others for n in found)
+            # The same value, each read as its type, as the checkers read it
+            # (`constraints.same_value`); one not read is no match.
+            others = self.reached(nodes, condition.value, request)
+            return any(
+                constraints.same_value(_checked(n), _checked(other)) is True
+                for n in found
+                for other in others
+            )
         if condition.value is None and condition.bit is None and not condition.values:
             return True
         literals = condition.values or (
@@ -5600,7 +5611,12 @@ class _Negatives:
             return False
         if isinstance(condition.value, dictionary.Reference):
             assert reach is not None
-            held = [n.payload for n in reach(condition.value) if n.payload is not None]
+            # A value of the AVP's own type, which its octets are.
+            held = [
+                n.payload
+                for n in reach(condition.value)
+                if n.payload is not None and n.avp.data_type == node.avp.data_type
+            ]
             if not held or node.payload is None:
                 return False
             if not self.keeps_rules(node, scope or self.scope, held[0]):
@@ -5808,12 +5824,21 @@ class _Negatives:
             node = next((n for n in nodes if n.avp.name == condition.avp), None)
             if node is None or node.payload is None:
                 return node is None
-            held = {n.payload for n in reach(condition.value)}
+            # A value each the other path names is read to differ from.
+            held = [_checked(n) for n in reach(condition.value)]
             other = next(
                 (
                     each
                     for each in _variants(node.avp, node.payload)
-                    if each not in held and self.keeps_rules(node, scope, each)
+                    if all(
+                        constraints.same_value(
+                            constraints.Avp(node.avp.name, node.avp.data_type, each),
+                            target,
+                        )
+                        is False
+                        for target in held
+                    )
+                    and self.keeps_rules(node, scope, each)
                 ),
                 None,
             )

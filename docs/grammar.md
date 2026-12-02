@@ -957,8 +957,8 @@ them (TS 29.272 clauses 7.3.35 and 5.2.2.2.1):
   `excludes` (none holds when it is present). A condition is a sibling's
   presence, or the request's member's, its value, a number or a name its
   values or result codes give it, or the value of a member of the request
-  (`Result-Code = request/Result-Code`, octet for octet), one of several
-  values, numbers, names or ranges of numbers (`Result-Code in
+  (`Result-Code = request/Result-Code`, read as `equals` reads it), one of
+  several values, numbers, names or ranges of numbers (`Result-Code in
   DIAMETER_SUCCESS, DIAMETER_LIMITED_SUCCESS, 5000..5999`), which holds as
   the `=` of each joined by `or` would, a range's each number among them,
   or a bit, by number or by its bit table's name, a Feature-List's by
