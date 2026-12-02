@@ -1,11 +1,11 @@
-"""What the Wireshark plugin's rules of one application hold, and what they
-hold an application's messages to: a build limited to an application
-(`--application`) carries the rules the whole build has for its messages, and
-a document's rules hold in its own applications' messages alone, also on an
-AVP another's command admits only through its `* [ AVP ]`."""
+"""Whose messages an application's rules hold in, and of which AVPs: a
+document's rules hold in its own applications' messages, those on what an AVP
+is wherever a `* [ AVP ]` admits it, each on an AVP's vendor and code and never
+its name, and a build limited to an application (`--application`) says of its
+messages what the whole build does. The corpus's builds are
+test_application_builds.py's."""
 
 import shutil
-import subprocess
 from pathlib import Path
 
 import plugin_rules
@@ -15,204 +15,9 @@ from seanchai_corpus import CORPUS_DIR
 
 from seanchai import constraints, wireshark
 from seanchai.cli import main
-from seanchai.corpus import Corpus
 from seanchai.dad import parser
 from seanchai.dad.ast import DataType
 from seanchai.linter import lint
-
-# What the rules RULES hold of the messages of each application listed, one
-# line a fact: each candidate command with its rules, the answer-message it
-# takes, every reading its bodies, and the AVPs its rules admit, reach, with
-# their rules but those of another application, and the bits and values named
-# of each. Citations are written as document, clause and page, elements in
-# full: their numbers are each build's own.
-_FACTS = r"""
-local rules = dofile(arg[1])
-local function cite(n)
-  local c = rules.cites[n]
-  return rules.docs[c[1]][1] .. ":" .. tostring(c[2]) .. ":" .. tostring(c[3])
-end
-local function text(v)
-  if type(v) ~= "table" then
-    return (tostring(v):gsub("[^%g ]", function(c)
-      return string.format("\\%d", c:byte()) end))
-  end
-  local keys, out = {}, {}
-  for key in pairs(v) do keys[#keys + 1] = key end
-  table.sort(keys, function(a, b)
-    if type(a) == type(b) then return a < b end
-    return type(a) == "number"
-  end)
-  for _, key in ipairs(keys) do
-    local value = v[key]
-    if key == "at" or (key == "flags_at" and type(value) == "number") then
-      value = cite(value)
-    elseif key == "flags_at" then
-      value = (value.M and "M" .. cite(value.M) or "")
-        .. (value.P and "P" .. cite(value.P) or "")
-        .. (value.V and "V" .. cite(value.V) or "")
-    elseif key == "e" and v.k == "element" then
-      value = text(rules.elements[value])
-    else
-      value = text(value)
-    end
-    out[#out + 1] = tostring(key) .. "=" .. value
-  end
-  return "{" .. table.concat(out, ",") .. "}"
-end
-for application in io.lines(arg[2]) do
-  local out, seen = {}, {}
-  local walk
-  local function here(list)
-    local kept = {}
-    for _, each in ipairs(list or {}) do
-      if each.app == nil or tostring(each.app) == application then
-        kept[#kept + 1] = each
-      end
-    end
-    return kept
-  end
-  -- The readings the rules of `list` admit, and the operands they name.
-  local function admitted(value)
-    if type(value) ~= "table" then return end
-    if type(value.a) == "string" then walk(value.a) end
-    if type(value.ar) == "string" then walk(value.ar) end
-    for _, key in ipairs({ "avp", "l", "i" }) do
-      if type(value[key]) == "string" and not rules.avps[value[key]] then
-        out[#out + 1] = "unknown operand " .. value[key]
-      end
-    end
-    for _, each in pairs(value) do admitted(each) end
-  end
-  walk = function(id)
-    if seen[id] then return end
-    seen[id] = true
-    local avp = rules.avps[id]
-    if not avp then
-      out[#out + 1] = "missing " .. id
-      return
-    end
-    local plain = {}
-    for key, value in pairs(avp) do
-      if key ~= "cons" and key ~= "member_cons" then plain[key] = value end
-    end
-    out[#out + 1] = "avp " .. id .. " " .. text(plain)
-    local own = here(avp.cons)
-    if #own > 0 then out[#out + 1] = "rules " .. id .. " " .. text(own) end
-    admitted(own)
-    for name, list in pairs(avp.member_cons or {}) do
-      local kept = here(list)
-      if #kept > 0 then
-        out[#out + 1] = "within " .. id .. " " .. name .. " " .. text(kept)
-      end
-      admitted(kept)
-    end
-    local identity = id:match("^[^@]+")
-    for _, key in ipairs({ "bits", "values" }) do
-      if rules[key][identity] then
-        local at = rules[key .. "_at"][identity]
-        out[#out + 1] = key .. " " .. identity .. " " .. text(rules[key][identity])
-          .. " " .. (at and cite(at) or "-")
-      end
-    end
-    for _, member in ipairs(avp.members or {}) do
-      if member.id then walk(member.id) end
-    end
-  end
-  for key, candidates in pairs(rules.commands) do
-    if key:match("^([^:]*):") == application then
-      for index, each in ipairs(candidates) do
-        out[#out + 1] = "command " .. key .. " " .. index .. " " .. text(each)
-        local bodies = { each, rules.answers[each.answer or ""] }
-        out[#out + 1] = "answer " .. text(bodies[2] or {})
-        for _, body in ipairs(bodies) do
-          admitted(body.cons)
-          admitted(body.wcons)
-          for _, member in ipairs(body.members) do
-            if member.id then walk(member.id) end
-          end
-        end
-      end
-    end
-  end
-  for key, list in pairs(rules.requests) do
-    if key:match("^([^:]*):") == application then
-      out[#out + 1] = "requests " .. key .. " " .. text(list)
-    end
-  end
-  -- Those a rule holds on wherever a `* [ AVP ]` of the application's admits
-  -- them: its own documents', and those of no application.
-  local ids = {}
-  for id, avp in pairs(rules.avps) do
-    local applies = not avp.apps or avp.apps[tonumber(application)]
-    local any = applies and avp.cons and #avp.cons > 0
-    for _, list in pairs(avp.member_cons or {}) do
-      for _, each in ipairs(list) do
-        any = any or tostring(each.app) == application or (applies and not each.app)
-      end
-    end
-    if any then ids[#ids + 1] = id end
-  end
-  for _, id in ipairs(ids) do walk(id) end
-  table.sort(out)
-  io.write("= ", application, "\n", table.concat(out, "\n"), "\n")
-end
-"""
-
-
-def _facts(tmp_path: Path, rules: Path, applications: list[int]) -> dict[int, set[str]]:
-    script = tmp_path / "facts.lua"
-    script.write_text(_FACTS, "utf-8")
-    listed = tmp_path / "applications.txt"
-    listed.write_text("".join(f"{each}\n" for each in applications))
-    done = subprocess.run(
-        [plugin_rules.LUAS[-1], str(script), str(rules), str(listed)],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-    found: dict[int, set[str]] = {}
-    held: set[str] = set()
-    for line in done.stdout.splitlines():
-        if line.startswith("= "):
-            held = found.setdefault(int(line[2:]), set())
-        else:
-            held.add(line)
-    return found
-
-
-@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
-def test_an_applications_rules_are_those_the_whole_build_holds_for_it(tmp_path):
-    # Over the corpus: every application, its own build against the whole.
-    books = Corpus.installed()
-    whole = tmp_path / "whole.lua"
-    whole.write_text(
-        wireshark.generate(books, rules_only=True).text, "utf-8", newline="\n"
-    )
-    applications = sorted(
-        {
-            int(key)
-            for line in whole.read_text("utf-8").splitlines()
-            if line.startswith('commands["')
-            and (key := line[10:].partition(":")[0]).isdigit()
-        }
-    )
-    assert len(applications) > 60
-    expected = _facts(tmp_path, whole, applications)
-    for application in applications:
-        one = tmp_path / "one.lua"
-        one.write_text(
-            wireshark.generate(
-                books, application_ids=[application], rules_only=True
-            ).text,
-            "utf-8",
-            newline="\n",
-        )
-        (held,) = _facts(tmp_path, one, [application]).values()
-        assert held == expected[application], (
-            application,
-            [each[:300] for each in sorted(held ^ expected[application])][:6],
-        )
 
 
 def _block(avp: str, line: str, scope: str = "", section: str = "6.2") -> str:
@@ -349,6 +154,37 @@ def test_an_applications_flag_rules_hold_in_its_messages_alone(lua, tmp_path):
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
 @pytest.mark.parametrize(
+    "table", ["V M P", "V M,P -", "M,V - P", "M,P,V - -", "V - M,P"]
+)
+def test_a_foreign_tables_flag_rules_neither_make_nor_hide_a_finding(
+    lua, tmp_path, table
+):
+    # RFC 6733 sections 2.3 and 4.1. Whatever another application's table says
+    # of an AVP's M and P bits, at the top level and inside a grouped AVP: M
+    # set or clear is nothing to warn of, a P bit RFC 6733's warning.
+    must, may, must_not = table.split()
+    home = _HOME.replace(
+        "Unsigned32    M,V    -     P", f"Unsigned32    {must}    {may}     {must_not}"
+    )
+    for options in ((), ("--application", str(_THERE))):
+        rules = _away_rules(tmp_path, home, _AWAY, *options)
+        cases = [
+            _request(11, _THERE, held)
+            for flags in (0, _M, 0x20, _M | 0x20)
+            for avp in (_u32(2, 1, flags),)
+            for held in (avp, plugin_rules.avp(1, avp, flags=0))
+        ]
+        said = [
+            [(rule, path) for _, rule, path, _ in found.findings]
+            for found in plugin_rules.judge(lua, rules, tmp_path, cases)
+        ]
+        warned = [[("flag-p", "Ow-A")], [("flag-p", "Ow-G > Ow-A")]]
+        assert said == [[], []] * 2 + warned * 2, options
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+@pytest.mark.parametrize(
     ("avp", "line", "within", "held"),
     [
         # Each kind, with no scope and within a grouped AVP.
@@ -358,6 +194,11 @@ def test_an_applications_flag_rules_hold_in_its_messages_alone(lua, tmp_path):
         ("Ow-A", "values 2, 3", "", b"A"),
         ("Ow-A", "length 5 octets", "", b"A"),
         ("Ow-A", "bits clear 0", "", b"A"),
+        ("Ow-A", "encoding digits", "", b"A"),
+        ("Ow-A", "range 2..3 if Ow-A = 1", "", b"A"),
+        ("Ow-A", "range 2..3 if @message/Session-Id", "", b"A"),
+        ("Ow-A", "range 2..3 if @header/R", "", b"A"),
+        ("Ow-A", "differs count(Ow-A)", "", b"A"),
         ("Ow-A", "flag M set", "", b"A"),
         ("Ow-G", "members at-least-one Ow-B", "", b"GA"),
         ("Ow-G", "members total 2..3", "", b"GA"),
@@ -377,11 +218,22 @@ def test_an_applications_flag_rules_hold_in_its_messages_alone(lua, tmp_path):
         ("Ow-A", "unique", "Ow-G", b"GAGA"),
     ],
 )
-def test_an_applications_interpreted_rules_hold_in_its_messages_alone(
+def test_which_of_an_applications_interpreted_rules_hold_in_others_messages(
     lua, tmp_path, avp, line, within, held
 ):
+    # Of an AVP another's command admits through its `* [ AVP ]`: a block with
+    # no scope says what the AVP's own value is wherever it goes; all else is
+    # the application's.
+    general = not within and (
+        line.split()[0] in {"range", "exclude", "values", "length", "bits", "encoding"}
+        and "@" not in line
+    )
     scope = f"; Within: {within}\n" if within else ""
     home = _FREE.replace("[ Ow-G ]", "*[ Ow-G ]") + _block(avp, line, scope)
+    if not within:
+        # What Python says of the rule, by the one definition there is.
+        rule = plugin_rules.rule(home, avp)
+        assert constraints.general(rule) is general
     rules = _away_rules(tmp_path, home, _AWAY)
     avps = {
         b"A": [_u32(2, 1)],
@@ -395,8 +247,25 @@ def test_an_applications_interpreted_rules_hold_in_its_messages_alone(
     here, there, other = plugin_rules.judge(lua, rules, tmp_path, cases)
     kind = "-".join(line.split()[: 2 if line.startswith("members total") else 1])
     assert [rule for rule, *_ in here.notes()] == [f"constraint-{kind}"], here.findings
-    assert there.findings == []
-    assert other.findings == []
+    assert there.findings == (here.findings if general else [])
+    assert other.findings == there.findings
+    if general:
+        # Inside a grouped AVP of the same application alike.
+        inside = plugin_rules.avp(1, avps[0], flags=0)
+        (deep,) = plugin_rules.judge(
+            lua, rules, tmp_path, [_request(11, _THERE, inside)]
+        )
+        assert [(r, p) for r, p, _ in deep.notes()] == [
+            (f"constraint-{kind}", "Ow-G > Ow-A")
+        ]
+    for application, code in ((_HERE, 9), (_THERE, 11), (_OTHER, 10)):
+        own = _away_rules(tmp_path, home, _AWAY, "--application", str(application))
+        (alone,) = plugin_rules.judge(
+            lua, own, tmp_path, [_request(code, application, *avps)]
+        )
+        whole = {_HERE: here, _THERE: there, _OTHER: other}[application]
+        assert alone.findings == whole.findings
+        assert alone.unchecked == whole.unchecked
     if within:
         # Read for the other application: there, and not at home.
         told = home.replace(scope, f"{scope}; Application-ID: {_OTHER}\n")
@@ -438,27 +307,353 @@ Ow-A              TS29.990   MUST-NOT
 
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
-def test_an_avp_of_no_application_is_optional_where_a_wildcard_admits_it(lua, tmp_path):
-    # TS 29.990 printing no command, as RFC 7683 and RFC 5580: what its table
-    # and prose forbid holds in every message, but an M bit its table sets is
-    # not asked of an AVP a `* [ AVP ]` admits (RFC 6733 section 2.3). RFC
-    # 6733's own AVPs are every application's.
+@pytest.mark.parametrize("reached", [False, True])
+def test_an_avp_of_no_application_is_optional_where_a_wildcard_admits_it(
+    lua, tmp_path, reached
+):
+    # TS 29.990 printing no command, as RFC 7683 and RFC 5580: what its prose
+    # says holds in every message, its presence rules too, also where another
+    # application's command lists the AVP (`reached`); but no M bit rule, of
+    # its table or prose, is asked of an AVP a `* [ AVP ]` admits (RFC 6733
+    # section 2.3), nor RFC 6733's own.
     start = _HOME.index("\n\n; Type: Message")
     home = _HOME[:start] + _HOME[_HOME.index("\n\n; Type: Grouped AVP") :]
-    home += _block("Ow-A", "range 2..3") + _block("Ow-B", "flag M set")
-    rules = _away_rules(tmp_path, home, _AWAY)
-    user = plugin_rules.avp(1, b"someone", vendor=None, flags=0)
-    (found,) = plugin_rules.judge(
-        lua,
-        rules,
-        tmp_path,
-        [_request(11, _THERE, _u32(2, 1), _u32(3, 1), _u32(3, 1, _M), user)],
+    home = home.replace("10415>\n        [ Ow-A ]", "10415>\n        *[ Ow-A ]")
+    home += (
+        _block("Ow-A", "range 2..3")
+        + _block("Ow-B", "flag M set")
+        + _block("Ow-B", "present-if Ow-A", "; Within: Ow-G\n")
+        + _block("Ow-A", "exclude 2", "; Within: Ow-G\n")
     )
-    assert [(rule, path) for _, rule, path, _ in found.findings] == [
-        ("constraint-range", "Ow-A"),
-        ("flag-must-not", "Ow-B[2]"),
-        ("flag-must", "User-Name"),
+    away = _AWAY
+    if reached:
+        away += (
+            _command("Other-Own-Request", "6.1.2", 12, _OTHER, "[ Ow-G ]", "[ Ow-B ]")
+            + """
+
+; Type: Reused AVPs
+; Section: 6.3
+; Columns: Name   From
+Ow-G              TS29.990
+Ow-A              TS29.990
+Ow-B              TS29.990
+"""
+        )
+    user = plugin_rules.avp(1, b"someone", vendor=None, flags=0)
+    group = plugin_rules.avp(1, _u32(2, 2), flags=0)
+    for options in ((), ("--application", str(_THERE))):
+        rules = _away_rules(tmp_path, home, away, *options)
+        (found,) = plugin_rules.judge(
+            lua,
+            rules,
+            tmp_path,
+            [_request(11, _THERE, _u32(2, 1), _u32(3, 1), _u32(3, 1, _M), user, group)],
+        )
+        assert sorted((rule, path) for _, rule, path, _ in found.findings) == [
+            ("constraint-exclude", "Ow-G > Ow-A"),
+            ("constraint-present-if", "Ow-G"),
+            ("constraint-range", "Ow-A"),
+        ], options
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_the_base_protocols_table_asks_no_m_bit_of_an_optional_avp(lua, tmp_path):
+    # RFC 6733 sections 1.3 and 2.3: Session-Timeout (27), M in section 4.5's
+    # table, and Vendor-Specific-Application-Id (260), its members too, where
+    # the command's `* [ AVP ]` alone admits them; a listed Origin-Realm's M
+    # bit is asked all the same, and what RFC 6733's prose says of the value.
+    inner = plugin_rules.avp(266, plugin_rules.u32(10415), vendor=None, flags=0)
+    inner += plugin_rules.avp(258, plugin_rules.u32(_THERE), vendor=None, flags=0)
+    optional = [
+        plugin_rules.avp(27, plugin_rules.u32(60), vendor=None, flags=0),
+        plugin_rules.avp(260, inner, vendor=None, flags=0),
     ]
+    head = [
+        plugin_rules.avp(263, b"client.example.com;1;1", vendor=None),
+        plugin_rules.avp(277, plugin_rules.u32(1), vendor=None),
+        plugin_rules.avp(264, b"client.example.com", vendor=None),
+        plugin_rules.avp(296, b"example.com", vendor=None, flags=0),
+        plugin_rules.avp(283, b"example.com", vendor=None),
+    ]
+    listed = plugin_rules.message(
+        11, plugin_rules.R | plugin_rules.P, _THERE, *head, *optional
+    )
+    zero = plugin_rules.avp(265, plugin_rules.u32(0), vendor=None, flags=0)
+    for options in ((), ("--application", str(_THERE))):
+        rules = _away_rules(tmp_path, _FREE, _AWAY, *options)
+        clean, asked, value = plugin_rules.judge(
+            lua,
+            rules,
+            tmp_path,
+            [_request(11, _THERE, *optional), listed, _request(11, _THERE, zero)],
+        )
+        assert clean.findings == []
+        assert [(rule, path) for _, rule, path, _ in asked.findings] == [
+            ("flag-must", "Origin-Realm")
+        ]
+        assert [(rule, path) for _, rule, path, _ in value.findings] == [
+            ("constraint-exclude", "Supported-Vendor-Id")
+        ]
+
+
+_EXTENSION = """
+
+; Type: AVP Table
+; Section: 6.2
+; Columns: Name        Code   Section   Type          Must   May   M.not
+Away-Extension         77     6.2.1     Unsigned32    V      M     -
+Away-Group             78     6.2.2     Grouped       V      M     -
+
+
+; Type: Grouped AVP
+; Name: Away-Group
+; Section: 6.2.2
+Away-Group ::= < AVP header: 78 10415 >
+        [ Away-Extension ]
+        *[ AVP ]
+"""
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+@pytest.mark.parametrize("deep", [False, True])
+@pytest.mark.parametrize(
+    ("line", "scope", "broken"),
+    [
+        # Each rule comparing a Grouped value, on two Ow-G beside each other,
+        # or on the top level's Ow-A: whether the octets agree or differ.
+        ("unique", "; Within: Ow-G\n", "same"),
+        ("unique", "; Command: Home-Own-Request\n; Within: Ow-G\n", "same"),
+        ("equals @message/Ow-A", "; Within: Ow-G\n", "other"),
+        ("excludes Ow-A = @message/Ow-A", "; Within: Ow-G\n", "same"),
+        ("requires Ow-A = @message/Ow-A", "; Within: Ow-G\n", "other"),
+    ],
+)
+def test_a_grouped_value_is_compared_whatever_application_types_its_content(
+    lua, tmp_path, line, scope, broken, deep
+):
+    # Ow-A holds through its `*[ AVP ]` an AVP another application's table
+    # types, here alone, there within that application's grouped AVP: that it
+    # frames is the corpus's to say in either build.
+    home = (
+        _FREE.replace("[ Ow-G ]", "*[ Ow-G ]")
+        .replace("6.2.2     Unsigned32", "6.2.2     Grouped   ")
+        .replace("        [ Ow-B ]\n", "        *[ AVP ]\n")
+        + "\n\n; Type: Grouped AVP\n; Name: Ow-A\n; Section: 6.2.2\n"
+        "Ow-A ::= < AVP header: 2 10415 >\n        *[ AVP ]\n"
+        + _block("Ow-A", line, scope)
+    )
+    away = _AWAY + _EXTENSION
+    assert [e.rule for e in lint(parser.parse(home)) if "constraint" in e.rule] == []
+
+    def value(number: int) -> bytes:
+        held = _u32(77, number)
+        return plugin_rules.avp(78, held, flags=0) if deep else held
+
+    def message(first: int, second: int) -> bytes:
+        one = plugin_rules.avp(2, value(first), flags=0)
+        two = plugin_rules.avp(2, value(second), flags=0)
+        if line == "unique":
+            return _request(
+                9,
+                _HERE,
+                plugin_rules.avp(1, one, flags=0),
+                plugin_rules.avp(1, two, flags=0),
+            )
+        return _request(9, _HERE, one, plugin_rules.avp(1, two, flags=0))
+
+    cases = [message(1, 1), message(1, 2)]
+    told = [
+        plugin_rules.judge(
+            lua, _away_rules(tmp_path, home, away, *options), tmp_path, cases
+        )
+        for options in ((), ("--application", str(_HERE)))
+    ]
+    for same, other in told:
+        bad, good = (same, other) if broken == "same" else (other, same)
+        assert [rule for _, rule, *_ in bad.findings] == [
+            f"constraint-{line.split()[0]}"
+        ]
+        assert good.findings == []
+
+
+_SAME_NAME = """
+
+; Type: AVP Table
+; Section: 6.2
+; Columns: Name   Code   Section   Type          Must   May   M.not
+Ow-A              77     6.2.1     Unsigned32    V      M     -
+"""
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+@pytest.mark.parametrize("scope", ["command", "path", "within", "messages"])
+@pytest.mark.parametrize(
+    "line",
+    [
+        *("range 2..3", "exclude 1", "values 2, 3", "length 5 octets"),
+        *("bits clear 0", "encoding digits", "absent", "occurs 2..3", "flag M set"),
+        *("excludes Ow-A", "excludes Session-Id", "differs count(Ow-A)"),
+        *("range 2..3 if Ow-A", "values 2, 3 if Ow-A = 1", "requires Ow-B"),
+    ],
+)
+def test_a_rule_holds_of_an_avps_code_and_vendor_never_its_name(
+    lua, tmp_path, line, scope
+):
+    # TS 29.991 names its AVP 77 Ow-A as TS 29.990 names its AVP 2: a rule of
+    # TS 29.990 on Ow-A, which the body admits only through its `* [ AVP ]`,
+    # is on 2 alone, whichever of them is sent.
+    home = _FREE.replace("    [ Ow-A ]\n        *[ AVP ]", "    *[ AVP ]")
+    home = home.replace("        [ Ow-A ]\n        [ Ow-B ]\n", "        *[ AVP ]\n")
+    extension = _SAME_NAME
+    if line.startswith(("length", "encoding")):
+        home = home.replace("6.2.2     Unsigned32 ", "6.2.2     OctetString")
+        extension = extension.replace("Unsigned32 ", "OctetString")
+    inside = scope in ("path", "within")
+    if not inside:
+        line = line.replace("requires Ow-B", "requires Ow-G")
+    elif "Session-Id" in line:
+        line = "excludes @message/Session-Id"
+    home += _block(
+        "Ow-A",
+        line,
+        {
+            "command": "; Command: Home-Own-Request\n",
+            "path": "; Command: Home-Own-Request\n; Within: Ow-G\n",
+            "within": "; Within: Ow-G\n",
+            "messages": "; Messages: requests\n",
+        }[scope],
+    )
+    assert [e.rule for e in lint(parser.parse(home)) if "constraint" in e.rule] == []
+
+    def sent(*avps: bytes) -> bytes:
+        if inside:
+            return _request(9, _HERE, plugin_rules.avp(1, b"".join(avps), flags=0))
+        return _request(9, _HERE, *avps)
+
+    own, foreign = _u32(2, 1), _u32(77, 1)
+    for options in ((), ("--application", str(_HERE))):
+        rules = _away_rules(tmp_path, home, _AWAY + extension, *options)
+        neither, theirs, ours, both = plugin_rules.judge(
+            lua,
+            rules,
+            tmp_path,
+            [sent(), sent(foreign), sent(own), sent(foreign, own)],
+        )
+        # The other's is as none, and beside its own nothing more.
+        kind = f"constraint-{line.split()[0]}"
+        assert [rule for rule, *_ in ours.notes()] == [kind], options
+        assert both.findings == ours.findings, options
+        assert theirs.findings == neither.findings, options
+        assert neither.findings == [] or kind == "constraint-occurs", options
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+@pytest.mark.parametrize(
+    "line",
+    [
+        "absent-if Ow-A",
+        "absent-if Ow-A = 1",
+        "absent-if count(Ow-A) = 1",
+        "absent-if @message/Ow-A",
+        "absent-if Ow-G/Ow-A",
+        "absent-if Ow-G[Ow-A]",
+        "absent-if Ow-G[Ow-A = 1]",
+        "absent-if Session-Id and Ow-A in 1, 2",
+    ],
+)
+def test_an_operand_is_an_avps_code_and_vendor_never_its_name(lua, tmp_path, line):
+    home = _FREE.replace("    [ Ow-A ]\n        *[ AVP ]", "    *[ AVP ]")
+    home = home.replace("        [ Ow-A ]\n        [ Ow-B ]\n", "        *[ AVP ]\n")
+    top = "@message" in line
+    home += _block(
+        "Ow-B", line, "; Within: Ow-G\n" if top else "; Command: Home-Own-Request\n"
+    )
+    grouped = "Ow-G" in line
+    b = _u32(3, 1)
+    sent = [
+        _request(
+            9,
+            _HERE,
+            plugin_rules.avp(1, held, flags=0) if grouped else held,
+            plugin_rules.avp(1, b, flags=0) if top else b,
+        )
+        for held in (_u32(2, 1), _u32(77, 1))
+    ]
+    for options in ((), ("--application", str(_HERE))):
+        rules = _away_rules(tmp_path, home, _AWAY + _SAME_NAME, *options)
+        own, other = plugin_rules.judge(lua, rules, tmp_path, sent)
+        assert [rule for rule, *_ in own.notes()] == ["constraint-absent-if"], options
+        assert other.findings == [], options
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+@pytest.mark.parametrize("listed", [True, False])
+def test_a_rule_of_every_message_is_on_the_avp_its_own_document_means(
+    lua, tmp_path, listed
+):
+    # TS 29.991 is built on TS 29.990, whose rule holds in every request, and
+    # prints an Ow-A of its own: the rule is on TS 29.990's AVP 2, which its
+    # command admits where it lists its own 77, or does not.
+    home = _FREE + _block("Ow-A", "absent", "; Messages: requests\n")
+    away = _AWAY.replace("; Bases: RFC6733", "; Bases: TS29.990, RFC6733")
+    if listed:
+        away = away.replace("        *[ AVP ]", "        [ Ow-A ]\n        *[ AVP ]")
+    for options in ((), ("--application", str(_THERE))):
+        rules = _away_rules(tmp_path, home, away + _SAME_NAME, *options)
+        own, theirs = plugin_rules.judge(
+            lua,
+            rules,
+            tmp_path,
+            [_request(11, _THERE, _u32(77, 1)), _request(11, _THERE, _u32(2, 1))],
+        )
+        assert own.findings == []
+        assert [rule for rule, *_ in theirs.notes()] == (
+            [] if listed else ["constraint-absent"]
+        )
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_a_grouped_avps_rule_is_not_carried_to_anothers_member_of_the_name(
+    lua, tmp_path
+):
+    # TS 29.991 prints TS 29.990's Ow-G again with an Ow-A of its own in it:
+    # TS 29.990's rule within Ow-G on Ow-A is not on that one; on Ow-B, which
+    # both mean alike, it is.
+    home = _FREE + _block("Ow-A", "exclude 1", "; Within: Ow-G\n")
+    home += _block("Ow-B", "exclude 1", "; Within: Ow-G\n")
+    away = (
+        _AWAY.replace("; Bases: RFC6733", "; Bases: TS29.990, RFC6733").replace(
+            "        *[ AVP ]", "        [ Ow-G ]\n        *[ AVP ]"
+        )
+        + _SAME_NAME
+        + "Ow-G              1      6.2.2     Grouped       V      M     -\n"
+        + """
+
+; Type: Grouped AVP
+; Name: Ow-G
+; Section: 6.2.2
+Ow-G ::= < AVP header: 1 10415 >
+        [ Ow-A ]
+        [ Ow-B ]
+"""
+    )
+    for options in ((), ("--application", str(_THERE))):
+        rules = _away_rules(tmp_path, home, away, *options)
+        (found,) = plugin_rules.judge(
+            lua,
+            rules,
+            tmp_path,
+            [_request(11, _THERE, plugin_rules.avp(1, _u32(77, 1) + _u32(3, 1)))],
+        )
+        assert [(r, p) for r, p, _ in found.notes()] == [
+            ("constraint-exclude", "Ow-G > Ow-B")
+        ]
 
 
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
@@ -561,9 +756,7 @@ Ow_ABSENT = {} ; 6.4.1
 def whole_rules(tmp_path_factory) -> Path:
     """The plugin's rules of the whole corpus."""
     out = tmp_path_factory.mktemp("whole") / "rules.lua"
-    out.write_text(
-        wireshark.generate(Corpus.installed(), rules_only=True).text, "utf-8"
-    )
+    out.write_text(wireshark.generate(rules_only=True).text, "utf-8")
     return out
 
 
@@ -625,6 +818,64 @@ def test_the_corpus_reads_an_interfaces_rules_for_it_alone(lua, tmp_path, whole_
         [],
         [("constraint-requires", "User-Identifier > Type-Of-External-Identifier")],
     ]
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_an_extension_is_held_to_what_its_document_says_it_is(
+    lua, tmp_path, whole_rules
+):
+    # In an S6c SRR, which admits each through its `* [ AVP ]`, in both
+    # builds: RFC 7683 section 7.2 reserves zero of OC-Feature-Vector, though
+    # other applications' commands list it; TS 29.272 clause 7.3.59's Kc is 8
+    # octets wherever it goes; RFC 6733's Session-Binding and Multi-Round-Time-Out,
+    # M in its table, are optional here (section 2.3). TS 29.272 clause
+    # 7.3.37's QCI "cannot be sent over S6a/S6d", which S6c is not.
+    def feature(value: int) -> bytes:
+        held = plugin_rules.avp(622, value.to_bytes(8, "big"), vendor=None, flags=0)
+        return plugin_rules.avp(621, held, vendor=None, flags=0)
+
+    def sent(*avps: bytes) -> bytes:
+        return plugin_rules.message(
+            8388647,
+            plugin_rules.R | plugin_rules.P,
+            16777312,
+            *plugin_rules.base(),
+            *avps,
+        )
+
+    timeout = [
+        plugin_rules.avp(code, plugin_rules.u32(1), vendor=None, flags=0)
+        for code in (272, 270)
+    ]
+    priority = plugin_rules.avp(1034, _u32(1046, 1), flags=0)
+    qos = plugin_rules.avp(1431, _u32(1028, 1) + priority, flags=0)
+    cases = [sent()] + [
+        sent(each)
+        for each in (
+            feature(1),
+            plugin_rules.avp(1453, b"12345678", flags=0),
+            *timeout,
+            qos,
+            feature(0),
+            plugin_rules.avp(1453, b"x", flags=0),
+        )
+    ]
+    own = tmp_path / "s6c.lua"
+    own.write_text(
+        wireshark.generate(application_ids=[16777312], rules_only=True).text, "utf-8"
+    )
+    for rules in (whole_rules, own):
+        bare, *judged = plugin_rules.judge(lua, rules, tmp_path, cases)
+        added = [
+            [found[1:3] for found in each.findings if found not in bare.findings]
+            for each in judged
+        ]
+        assert added[:5] == [[]] * 5
+        assert added[5:] == [
+            [("constraint-exclude", "OC-Supported-Features > OC-Feature-Vector")],
+            [("constraint-length", "Kc")],
+        ]
 
 
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")

@@ -11,7 +11,7 @@ consumers.
 from __future__ import annotations
 
 import difflib
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import replace
 from pathlib import Path
 
@@ -44,6 +44,19 @@ from ._view import _folded, _View
 # Marks a resolution stack entry as an `Alias` being followed, beside the
 # `(path, name)` entries of the names being resolved.
 _ALIASED = object()
+
+
+def _names_beside(
+    constraint: Constraint, roots: Iterable[ast.Root | None] = (None,)
+) -> set[str]:
+    """The name `constraint` is on and those its rules' paths from `roots`
+    start at, its own siblings where not given."""
+    return {constraint.avp} | {
+        reference.path[0]
+        for rule in constraint.rules
+        for reference in ast.references_of(rule)
+        if reference.root in roots
+    }
 
 
 class _Resolver:
@@ -464,9 +477,55 @@ class _Resolver:
                 for each in other.constraints
                 if each.within == printed.name and each.command is None
             ]
-            found.extend(each for each in theirs if each.avp not in seen)
+            found.extend(
+                each
+                for each in theirs
+                if each.avp not in seen and self._same_named(view, printed, other, each)
+            )
             seen.update(each.avp for each in theirs)
         return tuple(found)
+
+    def _same_named(
+        self,
+        view: _View,
+        printed: ast.GroupedAvp,
+        other: _View,
+        constraint: Constraint,
+    ) -> bool:
+        """Whether the AVPs `constraint`, a block of `other` within the AVP
+        `view` prints again as `printed`, is on and reads beside it are, where
+        `printed` lists their names, the ones `other` means: a rule is on an
+        AVP's vendor and code, which a name alone does not tell."""
+        listed = {each.name for each in printed.avps}
+        return all(
+            mine is None or theirs is None or mine == theirs
+            for name in listed & _names_beside(constraint)
+            for mine in [self._printed_identity(view, name)]
+            for theirs in [self._printed_identity(other, name)]
+        )
+
+    def _printed_identity(
+        self, view: _View, name: str, seen: tuple[Path, ...] = ()
+    ) -> tuple[int, int] | None:
+        """The vendor and code `view` gives `name`, from its definition, its
+        table, or the documents it re-uses the name from or is built on; None
+        where none prints them. It resolves no body, so it may be asked while
+        one is being resolved."""
+        definition = view.defined.get(name)
+        if definition is not None and definition.code is not None:
+            return (definition.vendor_id or ast.IETF_VENDOR, definition.code)
+        for row in view.tabled.get(name, ())[:1]:
+            found = self._from_row(view, name, row, None)
+            if found.vendor_id is not None and found.code is not None:
+                return (found.vendor_id, found.code)
+        origin = view.reused.get(name)
+        for reference in (*filter(None, [origin]), *view.entry.spec.bases):
+            cited, _ = self._cited(view, reference)
+            if cited is not None and cited.entry.path not in (*seen, view.entry.path):
+                theirs = self._printed_identity(cited, name, (*seen, view.entry.path))
+                if theirs is not None:
+                    return theirs
+        return None
 
     def _own_flags(self, view: _View, name: str) -> ast.AvpFlagRules | None:
         """The flag rules `view`'s AVP-table rows state for a name it

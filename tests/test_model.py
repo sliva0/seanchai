@@ -14,7 +14,7 @@ import json
 import pytest
 from conftest import _ROOT
 
-from seanchai import corpus, model
+from seanchai import corpus, dictionary, model
 from seanchai.dad import ast
 from seanchai.model import AvpFlag, FlagRules
 
@@ -888,6 +888,67 @@ def test_a_corpus_wide_reading_carries_its_read_through_documents_tables(built):
         own = built.resolve(reference, avp.name, version=version or None)
         assert own is not None, avp
         assert own.value_tables == avp.value_tables, avp
+
+
+def test_equal_readings_carry_equal_rules(built):
+    """Equality leaves a reading's rules out, so what is kept by a reading, a
+    cache or a collection, may stand for any equal one: the corpus-wide
+    listing, each document's, and every command and answer-message at any
+    depth give a reading with the same interpreted rules. TS 29.273's
+    SIP-Auth-Data-Item, its flags TS 29.229's table's, keeps TS 29.273's."""
+
+    def rules(avp: model.Avp) -> tuple:
+        inner = avp.member_constraints if isinstance(avp, model.Grouped) else ()
+        return avp.constraints, inner
+
+    held: dict[model.Avp, dict[tuple, str]] = {}
+    for where, avps in (
+        ("corpus", built.avps()),
+        *((reference, built.avps(reference)) for reference in built.references()),
+        *(
+            (
+                f"{application.reference} {message.name}",
+                [member.avp for member in message.walk() if member.avp is not None],
+            )
+            for application in built.applications()
+            for message in application.messages
+        ),
+        *(
+            (f"{reference} answer", [m.avp for m in answer.walk() if m.avp is not None])
+            for reference in built.references()
+            if (answer := built.answer_message(reference)) is not None
+        ),
+    ):
+        for avp in avps:
+            held.setdefault(avp, {}).setdefault(rules(avp), where)
+    differing = {
+        (avp.name, avp.read_through, avp.document): list(found.values())
+        for avp, found in held.items()
+        if len(found) > 1
+    }
+    assert differing == {}
+    (item,) = [
+        avp
+        for avp in built.readings((10415, 612))
+        if avp.defined_in == "TS29.273" and isinstance(avp, model.Grouped)
+    ]
+    assert {each.reference for each in item.member_constraints} == {
+        "TS29.229",
+        "TS29.273",
+    }
+    # And of a dictionary, of the corpus and of SWx alone, which leaves out
+    # what is read for Cx's messages.
+    for ids in ((), (16777265,)):
+        carried = {
+            (each.reference, each.section, each.avp)
+            for each in dictionary.build(built, application_ids=ids).constraints
+            if dictionary.avp_id(built, item) in each.avp_ids
+        }
+        assert carried == {
+            (each.reference, each.section, each.avp)
+            for each in item.member_constraints
+            if not ids or each.application_id in (None, *ids)
+        }
 
 
 def test_value_tables_filter_by_document_avp_and_kind(built):

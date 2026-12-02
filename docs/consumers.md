@@ -313,10 +313,9 @@ conflicts[]        vendor_id, code, defining, fields, obsolete,
   document's reading or a grouped AVP's block's own (RFC 6733's
   Redirect-Host-Usage, which its rules on every answer read), the one a
   `@message/` path starts at too, and the rules on each such AVP and its
-  members. `dictionary.build(..., admitted_rules=True)`, which the Wireshark
-  plugin is built from, also has an output of some applications hold each AVP
-  a rule holds on wherever their messages' `* [ AVP ]` admits it, and the
-  defining reading of every AVP.
+  members. A dictionary of some applications holds what their commands reach
+  alone: the Wireshark plugin of an application is written from the whole
+  corpus's.
   A command's constraint with both `command` and `within` holds on a path
   within it: `within_path` names the grouped AVPs from the command's top
   level down to `within`, the last, and `avp_ids` the AVP's readings as a
@@ -1489,10 +1488,13 @@ reads the term unknown where one cannot be told. A term on the request is
 written as a sibling's, `{avp=identity, p={...}, l=identity, w=..., q=true}`,
 and read in the octets the core keeps of the request (`request_values`,
 `{pdu=octets, top={[identity]={avp, ...}}, unframed=true where its top level
-does not frame or the octets given are fewer than its header's length}`),
-its first identity listed in the rules' `requests` for the request's
-`app:code`. A store may keep `pdu` and `unframed` alone and give the core
-`request_read(pdu, unframed)`, which reads `top` again; the plugin does.
+does not frame or the octets given are fewer than its header's length,
+application=whose}`), its first identity listed in the rules' `requests` for
+the request's `app:code`. An answer of another application than `application`
+does not read it, and a relayed request whose application is not known is not
+kept. A store may keep `pdu`, `unframed` and `application` alone and give the
+core `request_read(pdu, unframed, application)`, which reads `top` again; the
+plugin does.
 The core compares integers and Times as keys and Addresses octet by octet,
 and two values of one type octet for octet only where each is readable as
 its type: a fixed-size type's of its size, an Address's holding its family, a
@@ -1534,19 +1536,23 @@ themselves, the `ids` name. The core holds every instance of a `unique`
 rule's member (`i`, also one the body admits only through `* [ AVP ]`) in
 one grouped AVP against every one in those before it, never against those
 beside it, comparing the octets of values readable as their type and skipping
-the others, as `constraints.unique` does. An entry's constraint on an AVP its
-last grouped AVP admits only through `* [ AVP ]` carries `s` and `a` as a
-command's.
+the others, as `constraints.unique` does. A scoped
+constraint carries `s`, the identity of the AVP it is on, which alone the core
+tells its AVP by, its name being a finding's word for it.
 
-A reading carries `apps={[id]=true, ...}`, the applications whose commands
-reach it, or where none does, those of the document it is read through, or
-`open=true` where that document has none; the base protocol's AVPs carry
-neither. The core holds an AVP a body admits only through `* [ AVP ]`, and
-what is inside it, to its document's rules as these say
-([wireshark-plugin.md](wireshark-plugin.md#optional-avps)). The constraint of a
-block within a grouped AVP on an AVP the grouped body admits only so carries
-`s`, its identity, and `ar`, the reading the block's document gives it, where
-a command's carries `a`.
+An AVP a body admits only through `* [ AVP ]` is held, with what is inside it,
+to its reading's rules as these say
+([wireshark-plugin.md](wireshark-plugin.md#optional-avps)): a reading carries
+`apps={[id]=true, ...}`, the applications whose commands reach it, or where none
+does, those of the document it is read through, and the base protocol's AVPs
+none; `applications[document]={[id]=true, ...}` are those of each document
+printing a command; of a reading's constraints, its own and its members', `o`
+marks one of a document printing none, or RFC 6733, whose rules but `flag` hold
+in any application's message, and `g=true` a rule of another's that does
+(`constraints.general`). The constraint of a block on a command on an AVP its
+body admits only so carries `a`, the reading the command's document gives it,
+and that of a block within a grouped AVP or on every message `ar`, the
+documents'.
 
 A list's items are `v`, the numbers' keys (a condition's `vs`), `rs`, ranges
 `{low, high}` of keys, `high` nil for no bound, or `x`, octet literals, each

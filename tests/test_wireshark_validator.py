@@ -730,7 +730,9 @@ def whole() -> tuple[corpus.Corpus, generator.Places, str]:
     books = corpus.Corpus.installed()
     built_model = model.Model.build(books)
     places = generator.Places(books)
-    rules = generator.rules_chunk(dictionary.build(built_model), built_model, places)
+    rules = generator.rules_chunk(
+        dictionary.build(built_model), built_model, places
+    ).text
     return books, places, rules
 
 

@@ -1731,6 +1731,143 @@ def test_a_relayed_message_held_in_part_may_name_its_application(lua, tmp_path):
     assert [rule for _, rule, *_ in found[2].findings] == ["unknown-command"]
 
 
+_BASE = {
+    name: plugin_rules.avp(code, _U32.pack(value), vendor=None)
+    for name, code, value in (
+        ("vendor", 266, 10415),
+        ("auth", 258, 16777990),
+        ("other", 258, 16777991),
+    )
+}
+
+
+def _vendor_specific(tail: bytes = b"", named: str = "auth") -> bytes:
+    return plugin_rules.avp(260, _BASE["vendor"] + _BASE[named] + tail, vendor=None)
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+@pytest.mark.parametrize("held", ["whole", "cut", "inside"])
+@pytest.mark.parametrize("options", [("--application", "16777990"), ()])
+def test_a_relayed_messages_application_is_read_where_it_frames(
+    lua, tmp_path, held, options
+):
+    """What names a relayed message's application, at its top level or in a
+    Vendor-Specific-Application-Id that frames, whole or in a capture cut after
+    it; never in one whose payload does not frame, nor in an AVP too short,
+    which say only what does not frame."""
+    document = _DOCUMENT.replace("equals count(Rl-Item)", "equals count(Rl-N)")
+    rules = plugin_rules.write_rules(tmp_path, document, 16777990)
+    if not options:
+        rules = tmp_path / "whole.lua"
+        corpus = ["--corpus", str(tmp_path / "corpus")]
+        done = CliRunner().invoke(
+            main, ["wireshark-plugin", *corpus, "--rules-only", "-o", str(rules)]
+        )
+        assert done.exit_code == 0, done.output
+    bad = _vendor_specific(b"bad!")
+    short = plugin_rules.avp(258, b"\0\0\1", vendor=None)
+    inner = plugin_rules.avp(260, _BASE["vendor"] + short, vendor=None)
+    past = bytearray(_vendor_specific())
+    # Its Auth-Application-Id longer than what holds it.
+    past[-5] = 60
+    read = [(_BASE["auth"],), (_vendor_specific(),), (bad, _BASE["auth"])]
+    unread = [(bad,), (bytes(past),), (bad, bad), (inner,), (short,)]
+
+    def sent(*avps: bytes) -> bytes:
+        whole = _rlr(_u32(11, 2), *avps, _ITEM, application=0xFFFFFFFF)
+        lost = {"whole": 0, "cut": len(_ITEM), "inside": 2}[held]
+        return whole[: len(whole) - lost]
+
+    judged = plugin_rules.judge(
+        lua, rules, tmp_path, [sent(*each) for each in (*read, *unread)]
+    )
+    for found in judged[: len(read)]:
+        assert found.document == "TS29.990"
+        assert [(r, p) for r, p, _ in found.notes()] == [("constraint-equals", "Rl-N")]
+    framing = {"header-length", "avp-length", "avp-truncated"}
+    for found, avps in zip(judged[len(read) :], unread, strict=True):
+        assert found.document == "-", avps
+        assert {rule for _, rule, *_ in found.findings} <= framing, avps
+    (one, _, two, *_) = judged[len(read) :]
+    name = "Vendor-Specific-Application-Id"
+    assert [p for _, r, p, _ in one.findings if r == "avp-truncated"] == [name]
+    assert [p for _, r, p, _ in two.findings if r == "avp-truncated"] == [
+        f"{name}[1]",
+        f"{name}[2]",
+    ]
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_a_relayed_request_is_read_where_its_application_is_the_answers(lua, tmp_path):
+    """An answer's rules on its request, both relayed: one whose application
+    is not known, or is another's, was not kept for these rules, and leaves
+    them unchecked rather than its AVPs absent."""
+    rules = plugin_rules.write_rules(tmp_path, _DOCUMENT, 16777990)
+    relay = 0xFFFFFFFF
+
+    def asked(*avps: bytes) -> bytes:
+        return _rlr(*avps, _ITEM, _ITEM, application=relay)
+
+    def answer(number: int) -> bytes:
+        return plugin_rules.message(
+            9,
+            plugin_rules.P,
+            relay,
+            *plugin_rules.base(realm=False),
+            _BASE["auth"],
+            _u32(11, number),
+        )
+
+    known = [asked(_BASE["auth"]), asked(_vendor_specific())]
+    unknown = [
+        asked(_vendor_specific(b"bad!")),
+        asked(_BASE["other"]),
+        asked(_vendor_specific(named="other")),
+        asked(),
+    ]
+    for number, notes in ((2, []), (3, ["constraint-equals"])):
+        judged = plugin_rules.judge(
+            lua,
+            rules,
+            tmp_path,
+            [(answer(number), each) for each in (*known, *unknown)],
+        )
+        for found in judged[: len(known)]:
+            assert [rule for rule, *_ in found.notes()] == notes
+            assert found.unchecked == 0
+        for found in judged[len(known) :]:
+            assert found.notes() == []
+            assert found.unchecked > 0
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_the_e_bit_is_held_to_the_messages_own_result_code(lua, tmp_path):
+    # A Result-Code some grouped AVP holds, framing or not, is not it.
+    rules = plugin_rules.write_rules(tmp_path, _DOCUMENT, 16777990)
+    code = plugin_rules.avp(268, _U32.pack(3002), vendor=None)
+    host = plugin_rules.avp(280, b"proxy.example.com", vendor=None)
+    state = plugin_rules.avp(33, b"state", vendor=None)
+    proxy = plugin_rules.avp(284, host + state + code, vendor=None)
+    broken = plugin_rules.avp(284, host + state + code + b"bad!", vendor=None)
+    head = plugin_rules.base(realm=False)[:-1]
+    top, inside, unframed = plugin_rules.judge(
+        lua,
+        rules,
+        tmp_path,
+        [
+            plugin_rules.message(9, plugin_rules.P, 16777990, *head, code),
+            _rla(proxy),
+            _rla(broken),
+        ],
+    )
+    assert "e-bit-missing" in {rule for _, rule, *_ in top.findings}
+    for found in (inside, unframed):
+        assert "e-bit-missing" not in {rule for _, rule, *_ in found.findings}
+
+
 # An Rl-V that is Grouped, so that a grouped AVP's value holds another's.
 _NESTED = (
     _DOCUMENT.replace(

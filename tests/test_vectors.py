@@ -239,6 +239,11 @@ end
 """
 
 
+# An application id, None for the commands printing none, or an obsoleted
+# document's reference.
+type _Key = int | str | None
+
+
 @dataclasses.dataclass(frozen=True)
 class _Kept:
     """What the plugin's test reads of a vector."""
@@ -251,12 +256,13 @@ class _Kept:
 @dataclasses.dataclass(frozen=True)
 class _Checked:
     """Every application's vectors, as lines the runner reads, and the
-    plugin's rules: the whole corpus's, and each application's own."""
+    plugin's rules: the whole corpus's, and each application's own; and
+    beside the applications each obsoleted document's, by its reference."""
 
-    kept: dict[int | None, list[_Kept]]
+    kept: dict[_Key, list[_Kept]]
     rules: Path
-    own_rules: dict[int | None, Path]
-    lines: dict[int | None, Path]
+    own_rules: dict[_Key, Path]
+    lines: dict[_Key, Path]
     runner: Path
     # The negatives another print of the command accepts (`vectors.build`'s
     # `elsewhere`), read with no document pinned, and their applications.
@@ -268,16 +274,17 @@ class _Checked:
 @pytest.fixture(scope="module")
 def checked(built, tmp_path_factory) -> _Checked:
     """The vectors of every application the corpus holds, so of every
-    document with interpreted rules, but an obsoleted document's, which the
-    plugin holds to the newer one, and the plugin's rules for them, from the
-    whole dictionary and from each application's; of each vector only what
-    the test reads is kept."""
+    document with interpreted rules, and the plugin's rules for them, the
+    whole corpus's and each application's; an obsoleted document's, which
+    that plugin holds to the newer one (RFC 4005's to RFC 7155), with the
+    rules of a plugin of that document (`--document`); of each vector only
+    what the test reads is kept."""
     books, model = built
     work = tmp_path_factory.mktemp("vectors")
     whole = dictionary.build(model, corpus_version=books.version)
     places = generator.Places(books)
     rules = work / "rules.lua"
-    rules.write_text(generator.rules_chunk(whole, model, places), "utf-8")
+    rules.write_text(generator.rules_chunk(whole, model, places).text, "utf-8")
     obsolete = {r for r in model.references() if model.obsoleted_by(r)}
     # Each interpreted document's applications are among them.
     assert {each.application_id for each in whole.applications} >= {
@@ -314,17 +321,29 @@ def checked(built, tmp_path_factory) -> _Checked:
             )
         )
         own = work / f"rules-{key}.lua"
-        own.write_text(generator.rules_chunk(part, model, places), "utf-8")
+        selected = () if key is None else (key,)
+        own.write_text(
+            generator.rules_chunk(whole, model, places, application_ids=selected).text,
+            "utf-8",
+        )
         checked.own_rules[key] = own
         kept = checked.kept[key] = []
         lines = checked.lines[key] = work / f"vectors-{key}.txt"
         elsewhere: list[vectors.Vector] = []
         with lines.open("w") as out:
             for v in vectors.build(part, pages, elsewhere=elsewhere).vectors:
-                if v.document in obsolete:
-                    continue
                 request = v.request.octets if v.request else ""
-                out.write(f"{v.document}\t{v.octets}\t{request}\n")
+                line = f"{v.document}\t{v.octets}\t{request}\n"
+                if v.document in obsolete:
+                    checked.kept.setdefault(v.document, []).append(
+                        _Kept(v.id, v.document, v.expected)
+                    )
+                    theirs = work / f"vectors-{v.document}.txt"
+                    checked.lines[v.document] = theirs
+                    with theirs.open("a") as beside:
+                        beside.write(line)
+                    continue
+                out.write(line)
                 kept.append(_Kept(v.id, v.document, v.expected))
         with checked.elsewhere_lines.open("a") as out:
             for v in elsewhere:
@@ -336,16 +355,22 @@ def checked(built, tmp_path_factory) -> _Checked:
                 checked.elsewhere_applications.append(v.application_id)
         del part
         gc.collect()
+    for reference in sorted(obsolete & {str(key) for key in checked.kept}):
+        own = checked.own_rules[reference] = work / f"rules-{reference}.lua"
+        own.write_text(
+            generator.rules_chunk(whole, model, places, documents=(reference,)).text,
+            "utf-8",
+        )
     return checked
 
 
 # What each Lua reported of the vectors, by the Lua, the rules and the
 # applications' keys: every one must report the same, in the same order.
-_OUTPUTS: dict[tuple[str, str, tuple[int | None, ...]], str] = {}
+_OUTPUTS: dict[tuple[str, str, tuple[_Key, ...]], str] = {}
 
 
 def _judged(
-    lua: str, checked: _Checked, rules: Path, keys: Sequence[int | None]
+    lua: str, checked: _Checked, rules: Path, keys: Sequence[_Key]
 ) -> tuple[int, int, list[tuple[str, list[tuple[str, str]], list[str]]]]:
     """How many of the vectors of the applications `keys` the core read,
     how many it held to another document's definition, and those it reports
@@ -398,14 +423,31 @@ def _judged(
 @pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", LUAS)
 def test_the_plugin_reports_exactly_what_each_vector_expects(lua, checked):
-    count, held, wrong = _judged(lua, checked, checked.rules, list(checked.kept))
+    applications = [key for key in checked.kept if not isinstance(key, str)]
+    count, held, wrong = _judged(lua, checked, checked.rules, applications)
     assert not wrong, wrong[:5]
     assert held < count / 50
     # Each finding of every vector in one order, in every Lua so far: no
     # order rests on `pairs`.
-    keys = (str(checked.rules), tuple(checked.kept))
+    keys = (str(checked.rules), tuple(applications))
     outputs = {each for (_, *key), each in _OUTPUTS.items() if tuple(key) == keys}
     assert len(outputs) == 1
+
+
+@pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", LUAS)
+def test_an_obsoleted_documents_vectors_are_held_to_its_own_rules(lua, checked):
+    """RFC 4005's and 4006's, of which the whole corpus's plugin holds the
+    commands to RFC 7155 and 8506, their own profile another."""
+    documents = [key for key in checked.kept if isinstance(key, str)]
+    assert {"RFC4005", "RFC4006"} <= set(documents)
+    for document in documents:
+        count, held, wrong = _judged(
+            lua, checked, checked.own_rules[document], [document]
+        )
+        assert not wrong, wrong[:5]
+        assert count > 50
+        assert held == 0
 
 
 @pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
@@ -2037,7 +2079,13 @@ def test_a_result_code_of_a_document_its_application_is_built_on_is_named(
         return
     rules = tmp_path / "r.lua"
     rules.write_text(
-        generator.rules_chunk(part, model, generator.Places(books)), "utf-8"
+        generator.rules_chunk(
+            dictionary.build(model),
+            model,
+            generator.Places(books),
+            application_ids=part.application_ids,
+        ).text,
+        "utf-8",
     )
     lines = tmp_path / "lines.txt"
     lines.write_text(f"{negative.document}\t{negative.octets}\t\n")

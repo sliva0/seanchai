@@ -150,10 +150,15 @@ one its `* [ AVP ]` admits, so a block may hold a command to a sentence about an
 AVP its ABNF leaves to the wildcard; `absent` says such an AVP is never sent
 there. A member of a grouped AVP the command holds is the grouped AVP's scope,
 not the command's. An AVP another application's command admits through its
-`* [ AVP ]` is not one the document reads: its rules with no scope or within a
-grouped AVP do not hold there, nor its AVP table's on the M bit, but those of a
-document that prints no command and RFC 6733's do
-([wireshark-plugin.md](wireshark-plugin.md#optional-avps)).
+`* [ AVP ]` is not one the document reads: of its rules hold there those with
+no scope on the AVP's own value, of an AVP the document defines, and no other,
+nor its AVP table's on the M bit; so a block with no scope says what a value is
+wherever the AVP goes, and one an interface states is given its
+`; Application-ID:`. The rules of a document that prints no command and RFC
+6733's hold there but for the M bit
+([wireshark-plugin.md](wireshark-plugin.md#optional-avps)). A name in a block is
+an AVP, by code and vendor, and not another AVP another document gives the
+name ([wireshark-plugin.md](wireshark-plugin.md#which-avp-a-rule-is-on)).
 
 A name may be a path through grouped AVPs, `/` between the names, relative
 to the block's scope: `MIP6-Agent-Info/MIP-Home-Agent-Host` tests the
@@ -800,10 +805,11 @@ AVPs; not on Gn reached otherwise, nor in another print of Gn. In every
 scope, a step, the AVP, or a sibling, top-level or request AVP the rules
 read, at any step of their paths and in their selectors' tests, that a body
 admits only through its `* [ AVP ]` is read as one the body lists: in a
-command's block, or a `; Messages:` one, as the reading the command's
-document gives its name, within a grouped AVP as the one the block's own
-document gives it, as the dictionary holds it (`avp_ids`, and the readings
-held) and the plugin and Python read it. So RFC 6733 section 7.6's
+command's block, or a `; Messages:` one, as the AVP the block's document means
+by the name, else the command's, in the reading the command's document gives
+that AVP, within a grouped AVP as the one the block's own document gives it, as
+the dictionary holds it (`avp_ids`, and the readings held) and the plugin and
+Python read it. So RFC 6733 section 7.6's
 `present-if not Experimental-Result` on Result-Code holds in every answer
 whose body lists either or admits it so. Where a command's body has no
 `* [ AVP ]` and does not list an AVP a `; Messages:` rule reads, no message

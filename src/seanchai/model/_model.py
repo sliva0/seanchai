@@ -15,7 +15,7 @@ from pathlib import Path
 from .. import corpus, oracle
 from ..dad import ast
 from ._errors import IncompleteCorpusError, ModelError, StaleHoleRecordError
-from ._resolution import _Resolver
+from ._resolution import _names_beside, _Resolver
 from ._types import (
     Alias,
     Allocation,
@@ -720,11 +720,19 @@ class Model(_Resolver):
         requesting = ast.CommandFlag.REQUEST in message.flags
         # A block on a path within the command reads no top-level AVP.
         read = {mine.avp for mine in (*own, *companion) if not mine.within_path}
+        requested = [
+            avp
+            for each in view.messages
+            if ast.CommandFlag.REQUEST in each.flags
+            and each.command_code == message.command_code
+            for avp in each.avps
+        ]
         wide = [
             each
             for each in self._message_wide(view, ())
             if each.messages == ("requests" if requesting else "answers")
             and each.avp not in read
+            and self._means(view, each, message.avps, requested)
         ]
         if not wide and not any(each.reads_request for each in companion):
             return own + companion
@@ -831,9 +839,40 @@ class Model(_Resolver):
             constraints=tuple(
                 each
                 for each in self._message_wide(view, ())
-                if each.messages == "answers" and not each.reads_request
+                if each.messages == "answers"
+                and not each.reads_request
+                and self._means(view, each, block.avps)
             ),
         )
+
+    def _means(
+        self,
+        view: _View,
+        constraint: Constraint,
+        body: Iterable[ast.AvpRule],
+        requested: Iterable[ast.AvpRule] = (),
+    ) -> bool:
+        """Whether the AVPs `constraint`, a `; Messages:` block, is on and
+        reads are, where `view`'s `body`, or the request's, `requested`, lists
+        their names, the ones its own document means: a rule is on an AVP's
+        vendor and code, which a name alone does not tell, and it is not
+        carried to a message listing another AVP by the name."""
+        siblings = _names_beside(constraint, (None, ast.Root.MESSAGE))
+        asked = _names_beside(constraint, (ast.Root.REQUEST,)) - {constraint.avp}
+        for name in ({each.name for each in body} & siblings) | (
+            {each.name for each in requested} & asked
+        ):
+            mine = self._final(view, name)
+            theirs = self.resolve(
+                constraint.reference, name, version=constraint.version
+            )
+            if (
+                isinstance(mine, Avp)
+                and theirs is not None
+                and mine.identity != theirs.identity
+            ):
+                return False
+        return True
 
     def _answering(
         self, view: _View, seen: tuple[Path, ...]
@@ -1419,8 +1458,16 @@ class Model(_Resolver):
         reads RFC 6733's `Result-Code` with its own codes; the reading names
         RFC 6733, so it carries RFC 6733's.
         """
-        view = self._by_document.get(avp.read_through)
-        own = None if view is None else self._final(view, avp.name)
+        own = None
+        for document in (avp.read_through, avp.document):
+            view = self._by_document.get(document)
+            found = None if view is None else self._final(view, avp.name)
+            # Another reading of the name carries its own document's rules:
+            # TS 29.273's SIP-Auth-Data-Item, its flags TS 29.229's table's, is
+            # not TS 29.229's.
+            if found == avp:
+                own = found
+                break
         if not isinstance(own, Avp) or (
             own.value_tables == avp.value_tables
             and own.constraints == avp.constraints

@@ -25,7 +25,7 @@ checks) and `plugin.lua` (the Wireshark side), which come with the library in
 | Option | Effect |
 |---|---|
 | `-o FILE` | the file to write |
-| `--application ID` | only this application id's commands; repeatable |
+| `--application ID` | only this application id's commands, and those printing no id; repeatable ([below](#one-applications-plugin)) |
 | `--document REF` | only this document's commands; repeatable |
 | `--corpus DIR` | read another corpus than the installed one; repeatable |
 | `--explorer URL` | the default of the `seanchai.explorer_url` preference, `https://sliva0.github.io/seanchai-explorer/` by default; `''` for none |
@@ -64,7 +64,8 @@ Wireshark's own dictionary and decoding play no part. Section numbers are RFC
   missing, too few of one, or too near the end of what was read to be the
   body's last. An AVP too many, or out of place by what was read, is still
   an error, and so is the framing itself. A relayed message held so whose
-  application-id AVP was not read is held to no command.
+  application-id AVP was not read, or is in a Vendor-Specific-Application-Id
+  whose payload does not frame, is held to no command.
 - Grouped AVPs: the same, against the members of the reading the command's
   document means, at any depth. `Failed-AVP` is checked only for its
   `1* { AVP }`, since section 7.5 lets it hold the failed AVP as received.
@@ -91,12 +92,11 @@ Wireshark's own dictionary and decoding play no part. Section numbers are RFC
 - Values: an Enumerated value the reading defines or leaves to vendors, and not
   one it reserves or voids, where the corpus holds its values (RFC 5777's
   `Treatment-Action` is typed Enumerated by a table, its values unread); a
-  Result-Code some document defines, a plugin of one application those of the
-  documents its reading reaches, of its document's `; Bases:` among them (S6b's
-  RFC 5778 2009); bits some document names; an Unsigned32
+  Result-Code some document defines; bits some document names; an Unsigned32
   value some document's `values` table names, a note, since no clause says its
   table holds every value (TS 29.272 leaves Group-Service-Id above 1000 to the
-  home operator); the E bit set on a protocol error (3xxx), clear on a transient
+  home operator); the E bit, by the Result-Code of the message's top level, set
+  on a protocol error (3xxx), clear on a transient
   failure (4xxx), success or informational code, and either way on a permanent
   failure (5xxx), which section 7.1.5 lets an `<answer-message>` with the E bit
   carry. A code missing from a command's table of result codes (TS 29.228's,
@@ -164,40 +164,69 @@ Wireshark's own dictionary and decoding play no part. Section numbers are RFC
 ### Optional AVPs
 
 An implementation may add any AVP a command's `* [ AVP ]` admits, its M bit
-clear (RFC 6733 section 2.3), and the M bit is set by the rules of "the
-application specification that introduces or reuses this AVP" (section 4.1).
-So a document's flag rules and interpreted rules hold in its own
-applications' messages alone. Of an AVP a `* [ AVP ]` admits, and of every
-AVP inside it, at any depth:
+clear (RFC 6733 sections 1.3 and 2.3), and the M bit is set by the rules of
+"the application specification that introduces or reuses this AVP" (section
+4.1). So what an application's documents ask of an AVP holds in its own
+messages, and in any other's only what the AVP is wherever it goes. Of an AVP a
+`* [ AVP ]` admits, and of every AVP inside it, at any depth:
 
+- Its type, its Enumerated values, its Grouped AVP rule and its V bit hold
+  always.
 - A reading the message's application reaches in some command, or where no
   command reaches it, one of a document of that application, is held to all
-  its rules, as a listed AVP is. So are RFC 6733's own AVPs, which are every
-  application's.
-- A reading of other applications alone is held to its type, its Enumerated
-  values, its Grouped AVP rule and its V bit, and not to its document's M or P
-  bit rules (a P bit set is RFC 6733's warning) nor its interpreted rules, with
-  no scope or within a grouped AVP, but those read for the message's own
-  application (`; Application-ID:`). An MME's LCS-Capabilities-Sets in a T4
-  request may have its M bit clear, though TS 29.173 sets it over SLh.
-- A reading of a document that prints no command (RFC 5580, RFC 7683) is held
-  to all its rules but those setting the M bit.
+  its interpreted rules, as a listed AVP is.
+- Of any other reading hold the interpreted rules of RFC 6733 and of documents
+  that print no command (RFC 5580, RFC 7683), whichever applications list the
+  AVP: RFC 7683 reserves the value zero of an OC-Feature-Vector in an S6c
+  message as in any. And of another application's document its general rules
+  (`constraints.general`): in a block with no scope, on an AVP that document
+  defines, saying what the AVP's own value is (a length, a range, an excluded
+  value, an encoding or element, a bits or a values rule) with no condition on
+  the message around it. TS 29.272's Kc is 8 octets in an S6c message too.
+- Nothing else another application's document says holds: not whether the AVP
+  or its members are present, how many, or how they relate, nor a block within
+  a grouped AVP, which may say what its interface sends in it (TS 29.272
+  clause 7.3.37's QCI "cannot be sent over S6a/S6d"), but those read for the
+  message's own application (`; Application-ID:`). An MME's
+  LCS-Capabilities-Sets in a T4 request may be there, though TS 29.173 keeps it
+  out over SLh.
+- An M bit, set or clear, is asked by the message's application alone: where
+  its commands reach the reading and one of its documents states the flag
+  rules or defines the AVP. RFC 6733's table, that of a document printing no
+  command and another application's ask none, nor does a `flag` rule of
+  theirs. A P bit likewise, and where none is asked one set is RFC 6733's
+  warning (section 4.1), whatever another table allows.
 - A rule the command or the grouped AVP holding the AVP has on it holds
-  whichever it is, and an AVP its command's document has a rule on in that
-  command is held to that document's reading in full.
+  whichever it is, and an AVP its command's document has a rule on in a block
+  on that command is held to that document's reading in full, but RFC 6733's.
+
+### Which AVP a rule is on
+
+A rule is on an AVP's code and vendor, and reads AVPs by theirs: two documents
+may give one name to two AVPs (TS 29.229's SIP-Auth-Data-Item and RFC 4740's),
+and a name is only what a finding calls it. What a block's name means is the
+member the command, or the grouped AVP its document reads, lists by it, else
+what the block's own document means, else the command's, else the one AVP of
+the name in the corpus; a name that may be several is left out. A block holding
+in every message, or within a grouped AVP another document prints too, is not
+carried to a body listing another AVP by a name it uses.
 
 ### One application's plugin
 
-A plugin of one application (`--application`) holds that application's
-messages to the rules the whole corpus's does: those of its commands and their
-`<answer-message>`s, of every AVP they reach at any depth, and those on an AVP
-only a `* [ AVP ]` admits, its documents' and those of documents of no
-application; and it names the same bits and values of an AVP. A name a rule
+A plugin of one application (`--application`) says of that application's
+messages exactly what the whole corpus's says: the same findings, candidates,
+other readings and rules unchecked. Its rules are the whole corpus's with the
+other applications' commands left out, not those of a smaller corpus: beside the
+application's commands it holds those printing no id, which answer for any, and
+of the AVPs every one the corpus knows, since a `* [ AVP ]` admits any, with
+every reading the application's messages may be held to, the bits, values and
+result codes of all, about 40% of the whole rules' size. A name a rule
 reads is the whole corpus's reading of it either way, and a result code's name
 in a rule the number its own document gives it: DIAMETER_ERROR_ABSENT_USER is
-5550 in TS 29.338, 4201 in TS 29.173. Beyond those it knows fewer AVPs, so that
-another application's, which a `* [ AVP ]` admits, is an unknown AVP, and fewer
-Result-Codes (above).
+5550 in TS 29.338, 4201 in TS 29.173. A plugin of one document (`--document`)
+holds that document's commands alone beside the same AVPs, so that an obsoleted
+document's are held to it (RFC 4006's, which the whole corpus's plugin holds to
+RFC 8506).
 
 It cannot check what the documents say only in prose and no one has read as
 a constraint, what depends on negotiated features, or anything across more
@@ -325,7 +354,8 @@ A message is looked up by application id, command code and R bit. If no
 document defines the command under that id, definitions that print no id
 answer for it, such as RFC 6733's STR, ASR and RAR. A relayed message
 (0xffffffff) is looked up under the application its `Auth-Application-Id`,
-`Acct-Application-Id` or `Vendor-Specific-Application-Id` names.
+`Acct-Application-Id` or `Vendor-Specific-Application-Id` names, the last where
+its payload frames.
 
 Where several documents define one command under one id (TS 32.299, RFC 8506
 and OMA's charging document all print CCR in application 4), or one document
@@ -557,4 +587,10 @@ findings, their octets and fields, and its Chat expert info, under each Lua
 and tshark, the message held to TS 29.273's print before another document's
 printing the command alike with no interpreted rules and to that one after
 it, and a Cx UAR breaking TS 29.229's clause 5.3 held to TS 29.229 under
-tshark. Both skip what is not installed.
+tshark. The vectors of an obsoleted document are held to a plugin of that
+document (`--document`). `tests/test_application_builds.py` holds each
+application's own build to say of every vector of it, and of messages holding
+every AVP the corpus defines, all the whole corpus's says, under each Lua;
+`tests/test_application_rules.py` holds what is said of an AVP a `* [ AVP ]`
+admits, by its code and vendor, kind of rule by kind. All skip what is not
+installed.

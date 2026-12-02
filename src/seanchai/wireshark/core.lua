@@ -14,6 +14,9 @@
 --   cites[n]        a place in one: document number, clause, page or false,
 --                   the table's label or false, and true for a clause the
 --                   corpus places nothing in, which the explorer cannot show
+--   applications[document]  the application ids of a document printing
+--                   commands, as {[id]=true}; any other's AVPs, and RFC 6733's,
+--                   are for any application to carry
 --   requests[key]   for a request's "app:code", the paths its answer's rules
 --                   read, identities joined by "/" (`M.request_values`)
 --   base[kind]      the RFC 6733 sections the header and format checks cite
@@ -21,6 +24,8 @@
 --                   writes it; the plugin passes its preference instead)
 -- A member is {id, name, presence, min, max}, max -1 for unbounded, and a
 -- body carries `wildcard`, the `* [ AVP ]` line's {min, max}, where it has one.
+-- An AVP is its identity, "vendor:code", wherever a rule is on one or reads
+-- one; its name is only what a finding calls it, two AVPs sharing some.
 -- A reading's `at`, a command's and an answer's `at`, and
 -- `bits_at[identity]` and `values_at[identity]` are numbers into `cites`:
 -- where the rule is written. A
@@ -36,6 +41,8 @@ local RELAY = 4294967295
 local FAILED_AVP = 279
 local BASE_VENDOR = 0
 local MAX_DEPTH = 32
+-- Failed-AVP, Result-Code and Experimental-Result-Code, as identities.
+local FAILED_IDENTITY, RESULT_CODE, EXPERIMENTAL_CODE = "0:279", "0:268", "0:298"
 
 -- Reading big-endian numbers off a string, 1-based offsets.
 
@@ -481,23 +488,42 @@ local function data_text(pdu, avp)
   return pdu:sub(avp.data + 1, avp.data + avp.size)
 end
 
--- The readings of each identity, its own id's first, then by id.
+-- Whether name `a` orders before name `b`, octet by octet, a prefix first:
+-- the order `_rules.py` writes names in, the same in every Lua (`<` on
+-- strings reads the locale).
+local function name_less(a, b)
+  for i = 1, math.min(#a, #b) do
+    local x, y = string.byte(a, i), string.byte(b, i)
+    if x ~= y then
+      return x < y
+    end
+  end
+  return #a < #b
+end
+
+-- The readings of each identity, its own id's first, then by id, and each
+-- reading's identity, by the reading.
 local indexed = setmetatable({}, { __mode = "k" })
-local function readings_of(rules, identity)
+local function index_of(rules)
   local index = indexed[rules]
   if not index then
-    index = {}
-    for id in pairs(rules.avps) do
+    index = { ids = {}, identities = {} }
+    for id, reading in pairs(rules.avps) do
       local key = id:match("^[^@]+")
-      index[key] = index[key] or {}
-      index[key][#index[key] + 1] = id
+      index.ids[key] = index.ids[key] or {}
+      index.ids[key][#index.ids[key] + 1] = id
+      index.identities[reading] = key
     end
-    for _, ids in pairs(index) do
-      table.sort(ids)
+    for _, ids in pairs(index.ids) do
+      table.sort(ids, name_less)
     end
     indexed[rules] = index
   end
-  return index[identity] or {}
+  return index
+end
+
+local function readings_of(rules, identity)
+  return index_of(rules).ids[identity] or {}
 end
 
 -- The reading of an AVP no body lists, which a `* [ AVP ]` admits, in a
@@ -518,33 +544,45 @@ local function admitted_reading(ctx, identity)
   return other or ctx.rules.avps[identity]
 end
 
--- How the flag rules and interpreted rules of `reading`'s document hold of an
--- AVP a `* [ AVP ]` admits, or one inside such an AVP: nil where they do, the
--- reading being of the message's application (`apps`) or the base
--- protocol's; "foreign" where it is of others, whose rules hold in their
--- messages alone (RFC 6733 section 4.1: the M bit is as the application
--- that introduces or reuses the AVP sets it); "open" where its document has
--- no application, so that its rules hold in any message, but not one setting
--- the M bit, an optional AVP being sent without it (section 2.3). What an
--- application or command states of the AVP itself holds whichever it is, and
--- so do the AVP's type, values and members.
-local function optional(ctx, reading)
-  if reading.apps then
-    return not reading.apps[ctx.application] and "foreign" or nil
-  end
-  return reading.open and "open" or nil
+-- Whether a reading, of an AVP a `* [ AVP ]` admits or one inside such an AVP,
+-- is none of the message's application (`apps`): an optional AVP there (RFC
+-- 6733 sections 1.3 and 2.3), of which holds what it is wherever it goes, and
+-- nothing another application asks of it (`loose_cons`).
+local function foreign(ctx, reading)
+  return not (reading.apps and reading.apps[ctx.application])
 end
 
--- `cons` without its rules setting the M bit.
-local function unset(cons)
+-- Whether such an AVP's M and P bits, and the M flag rules read for it, are
+-- asked as its reading says: where the reading is the message's
+-- application's, and a document of that application states the rules or
+-- defines the AVP (section 4.1: "the application specification that
+-- introduces or reuses this AVP"). RFC 6733's own table, or that of a
+-- document of no application or of another's, is none of it.
+local function asked_flags(ctx, reading)
+  if foreign(ctx, reading) then
+    return false
+  end
+  for _, document in ipairs({ reading.read_through, reading.defined_in }) do
+    local held = ctx.rules.applications[document:match("^%S+")]
+    if held and held[ctx.application] then
+      return true
+    end
+  end
+  return false
+end
+
+-- `cons` with the rules `keep` says; nil for none.
+local function kept_rules(cons, keep)
   local rules = {}
   for _, rule in ipairs(cons.rules) do
-    if not (rule.k == "flag" and rule.set) then
+    if keep(rule) then
       rules[#rules + 1] = rule
     end
   end
   if #rules == #cons.rules then
     return cons
+  elseif #rules == 0 then
+    return nil
   end
   local kept = {}
   for key, value in pairs(cons) do
@@ -554,24 +592,56 @@ local function unset(cons)
   return kept
 end
 
--- A reading's own constraints, as `how` says they hold (`optional`).
-local function own_cons(reading, how)
+local function no_flag(rule)
+  return rule.k ~= "flag"
+end
+
+local function general(rule)
+  return rule.g == true
+end
+
+-- What of `cons`, one of a reading's own constraints or of a grouped
+-- reading's for its members, holds of an AVP only a `* [ AVP ]` admits, or
+-- inside one: all of one read for the message's application (`app`) or of a
+-- listed AVP (`how` nil); of another application's reading, all but its
+-- M flag rules where its document is no application's (`o`), else the rules
+-- saying what the AVP's value is wherever it goes (`g`). Where the reading's
+-- flags are not asked, no M flag rule. nil for nothing.
+local function loose_cons(ctx, cons, how)
+  if how == nil or (cons.app ~= nil and cons.app == ctx.application) then
+    return cons
+  elseif how.foreign and not cons.o then
+    return kept_rules(cons, general)
+  elseif not how.flags then
+    return kept_rules(cons, no_flag)
+  end
+  return cons
+end
+
+-- How a reading's rules hold of an AVP a `* [ AVP ]` admits, or inside one:
+-- whether it is another application's, and whether its flags are asked.
+local function holding(ctx, reading)
+  return { foreign = foreign(ctx, reading), flags = asked_flags(ctx, reading) }
+end
+
+-- A reading's own constraints, as `how` says they hold (`holding`), nil for a
+-- listed AVP, of which all do.
+local function own_cons(ctx, reading, how)
   if not reading.cons or not how then
     return reading.cons or {}
   end
   local kept = {}
-  for _, cons in ipairs(how == "open" and reading.cons or {}) do
-    kept[#kept + 1] = unset(cons)
+  for _, cons in ipairs(reading.cons) do
+    kept[#kept + 1] = loose_cons(ctx, cons, how)
   end
   return kept
 end
 
--- The constraints a grouped reading holds for its members in a message of
--- application `application`: those read for another application's messages
--- (`app`, TS 29.273's Feature-List-ID within Supported-Features for each of
--- its applications) left out, and as `how` says they hold (`optional`), those
--- read for this one whichever it says.
-local function member_cons(reading, application, how)
+-- The constraints a grouped reading holds for its members in the message:
+-- those read for another application's messages (`app`, TS 29.273's
+-- Feature-List-ID within Supported-Features for each of its applications) left
+-- out, and as `how` says they hold (`holding`).
+local function member_cons(ctx, reading, how)
   local all = reading.member_cons
   if not all then
     return nil
@@ -580,10 +650,8 @@ local function member_cons(reading, application, how)
   for name, list in pairs(all) do
     local kept = {}
     for _, cons in ipairs(list) do
-      if cons.app == application and application ~= nil then
-        kept[#kept + 1] = cons
-      elseif cons.app == nil and how ~= "foreign" then
-        kept[#kept + 1] = how and unset(cons) or cons
+      if cons.app == nil or cons.app == ctx.application then
+        kept[#kept + 1] = loose_cons(ctx, cons, how)
       end
     end
     if #kept > 0 then
@@ -611,9 +679,11 @@ end
 -- `q=true` where it names an AVP of the request the answer answers, and so
 -- does a rule reading one. An absent rule's AVP is never present, a present
 -- rule's always is in its scope; a scoped constraint's `s` is its AVP's
--- identity where the body admits it only through `* [ AVP ]`, and a grouped
--- reading's `app` the application whose messages it holds in, where it
--- holds in one only. Every finding is a note marked `interpreted`, citing
+-- identity, with `a` or `ar` the reading it was read for where the body admits
+-- the AVP only through `* [ AVP ]`, and a grouped reading's `app` the
+-- application whose messages it holds in, where it holds in one only. The `o`
+-- of a reading's constraint and the `g` of its rules say what of it holds
+-- where a `* [ AVP ]` admits the AVP (`loose_cons`). Every finding is a note marked `interpreted`, citing
 -- its clause. Every integer a rule compares a value with (a range's `lo` and
 -- `hi`, exclude's and a values rule's `v`, a condition's `v`, `vs` and `rs`,
 -- an element's `integer` bounds) is its key (`ikey_less`); a length's, an
@@ -997,19 +1067,6 @@ local function ikey_less(a, b)
     end
   end
   return false
-end
-
--- Whether name `a` orders before name `b`, octet by octet, a prefix first:
--- the order `_rules.py` writes names in, the same in every Lua (`<` on
--- strings reads the locale).
-local function name_less(a, b)
-  for i = 1, math.min(#a, #b) do
-    local x, y = string.byte(a, i), string.byte(b, i)
-    if x ~= y then
-      return x < y
-    end
-  end
-  return #a < #b
 end
 
 -- The keys of a table keyed by name, in `name_less` order: what is reported
@@ -1411,7 +1468,7 @@ local function frames(rules, reading, data, depth)
   local members = parse_avps(data, 0, #data, framing)
   if unframed(framing) then
     return false
-  elseif reading.name == "Failed-AVP" then
+  elseif index_of(rules).identities[reading] == FAILED_IDENTITY then
     return true
   end
   for _, member in ipairs(members) do
@@ -2044,9 +2101,9 @@ end
 -- Checks one AVP's data against its reading's constraints and `scoped`,
 -- those its command or grouped AVP holds for it. `path` names the AVP, and
 -- `run` is the run holding it, its siblings, which a scope's conditions read;
--- `how` is how the reading's own hold (`optional`).
+-- `how` is how the reading's own hold (`holding`).
 local function check_constraints(ctx, avp, reading, path, scoped, run, how)
-  local lists = { own_cons(reading, how), scoped or {} }
+  local lists = { own_cons(ctx, reading, how), scoped or {} }
   local data = data_text(ctx.pdu, avp)
   local identity = avp.vendor .. ":" .. avp.code
   -- What a value rule's conditions after `if` read: with no scope paths
@@ -2211,7 +2268,7 @@ local function check_constraints(ctx, avp, reading, path, scoped, run, how)
 end
 
 -- Checks the predicates `scoped` (constraints by member name) states of a
--- run of AVPs: `identities` gives each name's identity in the body. `path`
+-- run of AVPs, each constraint on the AVPs of its identity (`s`). `path`
 -- names what holds the run, nil for the message, `here` names it either way,
 -- and `anchor` is its octets, for a member missing from it.
 -- Whether a term reads what one instance of the AVP of `identity` holds
@@ -2241,7 +2298,7 @@ local function binds(rule, identity)
   return false
 end
 
-local function check_predicates(ctx, scoped, identities, avps, path, here, anchor)
+local function check_predicates(ctx, scoped, avps, path, here, anchor)
   if not scoped then
     return
   end
@@ -2259,7 +2316,7 @@ local function check_predicates(ctx, scoped, identities, avps, path, here, ancho
     local list = scoped[name]
     for _, cons in ipairs(list) do
       -- A member the body names, or one only its `* [ AVP ]` admits.
-      local identity = identities[name] or cons.s
+      local identity = cons.s
       local subjects = identity and held[identity] or {}
       for _, rule in ipairs(cons.rules) do
         if rule.k == "absent" then
@@ -2411,7 +2468,7 @@ local function check_unique(ctx, grouped, framed)
   local seen = {}
   for _, entry in ipairs(grouped) do
     local reading = entry.reading
-    local all = member_cons(reading, ctx.application, entry.how) or {}
+    local all = member_cons(ctx, reading, entry.how) or {}
     -- Each a list of the rules on a member's name and what tells its
     -- grouped AVPs apart from another list's: the reading's own, and the
     -- command's on the path to this grouped AVP, where every grouped AVP
@@ -2502,8 +2559,9 @@ end
 local validate_body
 
 -- `path` names the AVP, and `how` is how the reading's rules hold of it
--- (`optional`): another application's say nothing of its M bit, and of a P
--- bit leave what RFC 6733 says; the V bit is the identity's.
+-- (`holding`), nil for a listed AVP: where they do not ask its flags, its M bit
+-- is as the sender sets it, and its P bit RFC 6733's to warn of; the V bit is
+-- the identity's.
 local function check_flags(ctx, avp, reading, path, how)
   local flags = reading.flags
   if not flags then
@@ -2521,9 +2579,7 @@ local function check_flags(ctx, avp, reading, path, how)
   for _, letter in ipairs({ "M", "V", "P" }) do
     local set = has(avp.flags, bits[letter])
     local rule = rule_for(letter)
-    if (how == "foreign" and letter == "M")
-      or (how == "foreign" and letter == "P" and rule ~= "may")
-      or (how == "open" and letter == "M" and rule == "must") then
+    if how and not how.flags and letter ~= "V" then
       rule = nil
     end
     -- Where this bit's rule is written, which its finding names: one place
@@ -2560,7 +2616,7 @@ local function check_flags(ctx, avp, reading, path, how)
 end
 
 -- `path` names the AVP; `how` is how its reading's rules hold, and `loose`
--- whether a `* [ AVP ]` admits it, for what it holds (`optional`).
+-- whether a `* [ AVP ]` admits it, for what it holds (`holding`).
 local function check_data(ctx, avp, reading, path, depth, how, loose)
   local kind = reading.type
   local findings = ctx.findings
@@ -2587,15 +2643,18 @@ local function check_data(ctx, avp, reading, path, depth, how, loose)
     elseif kind == "Unsigned32" then
       local value = u32(pdu, avp.data + 1)
       local identity = avp.vendor .. ":" .. avp.code
-      if reading.name == "Result-Code" then
-        ctx.result_code = value
+      if identity == RESULT_CODE then
+        if depth == 0 then
+          -- The message's own, which its E bit is held to.
+          ctx.result_code = value
+        end
         local names = ctx.rules.result_codes[BASE_VENDOR] or {}
         if not names[value] then
           finding(findings, WARN, "result-code",
             string.format("%d is no code a document defines", value),
             avp.offset, avp.span, path, reading.at, reading.name)
         end
-      elseif reading.name == "Experimental-Result-Code" then
+      elseif identity == EXPERIMENTAL_CODE then
         ctx.experimental_codes[#ctx.experimental_codes + 1] = {
           value = value, offset = avp.offset, length = avp.span, path = path,
           cite = reading.at,
@@ -2733,7 +2792,7 @@ end
 -- (`framed` false), nothing is said of what it lacks, nor of an AVP too far
 -- from its end; what was read of it still breaks a bound or a position.
 -- `how` is how the rules of `owner`, the grouped AVP's reading, hold
--- (`optional`).
+-- (`holding`).
 validate_body = function(ctx, body, avps, path, depth, owner, anchor, framed, how)
   local rules = ctx.rules
   local findings = ctx.findings
@@ -2746,20 +2805,17 @@ validate_body = function(ctx, body, avps, path, depth, owner, anchor, framed, ho
     cite, cite_name = owner.at, owner.name
   end
   local by_identity = {}
-  -- Each member's identity by name, for the predicates' subjects.
-  local identities = {}
   for index, member in ipairs(body) do
     if member.id then
       local identity = member.id:match("^[^@]+")
       by_identity[identity] = by_identity[identity] or { member = member, index = index }
-      identities[member.name] = identities[member.name] or identity
     end
   end
   -- The constraints the grouped AVP, or at the top the command, holds for
   -- its members.
   local scoped
   if owner then
-    scoped = member_cons(owner, ctx.application, how)
+    scoped = member_cons(ctx, owner, how)
     -- The command's rules on a path within it whose grouped AVPs, from the
     -- top level, are those holding this run (`ctx.chain`), every one of
     -- them framing, beside the grouped AVP's own.
@@ -2779,16 +2835,23 @@ validate_body = function(ctx, body, avps, path, depth, owner, anchor, framed, ho
   -- The reading an AVP only `* [ AVP ]` admits is held to, by identity:
   -- the one the scope's rules on it were read for (TS 32.299's CCA, its
   -- Supported-Features, whose Feature-List-ID TS 32.299 sets M), else the
-  -- message's application's (`admitted_reading`). A command's rule on the
-  -- AVP as its own document reads it has that document's rules hold of it.
-  local admits = {}
+  -- message's application's (`admitted_reading`). A command's own rule on the
+  -- AVP as its document reads it has that document's rules hold of it, but
+  -- RFC 6733's, every application's. And the constraints on each identity,
+  -- by name, then in order.
+  local admits, on = {}, {}
   for _, name in ipairs(sorted_names(scoped or {})) do
     for _, cons in ipairs(scoped[name]) do
       local id = cons.a or cons.ar
       if id and rules.avps[id] and not admits[cons.s] then
+        local document = rules.avps[id].read_through:match("^%S+")
         admits[cons.s] = { reading = rules.avps[id],
-          own = cons.a ~= nil
-            and rules.avps[id].read_through:match("^%S+") == ctx.document }
+          own = cons.a ~= nil and document == ctx.document
+            and rules.applications[document] ~= nil }
+      end
+      if cons.s then
+        on[cons.s] = on[cons.s] or {}
+        on[cons.s][#on[cons.s] + 1] = cons
       end
     end
   end
@@ -2822,14 +2885,14 @@ validate_body = function(ctx, body, avps, path, depth, owner, anchor, framed, ho
       reading = rules.avps[slot.member.id]
       name = slot.member.name
       if reading and ctx.loose > 0 then
-        hold = optional(ctx, reading)
+        hold = holding(ctx, reading)
       end
     else
       local admitted = admits[identity]
       reading = admitted and admitted.reading or admitted_reading(ctx, identity)
       loose = not (admitted and admitted.own)
       if reading and (loose or ctx.loose > 0) then
-        hold = optional(ctx, reading)
+        hold = holding(ctx, reading)
       end
       name = avp_label(rules, avp)
       unlisted = unlisted + 1
@@ -2846,8 +2909,7 @@ validate_body = function(ctx, body, avps, path, depth, owner, anchor, framed, ho
     if reading then
       check_flags(ctx, avp, reading, place, hold)
       check_data(ctx, avp, reading, place, depth, hold, loose)
-      check_constraints(ctx, avp, reading, place, scoped and scoped[name], avps,
-        hold)
+      check_constraints(ctx, avp, reading, place, on[identity], avps, hold)
       -- A grouped AVP whose members a unique rule may be on: its reading's,
       -- or the command's on a path to it.
       if reading.member_cons or (ctx.wcons and reading.type == "Grouped") then
@@ -2864,7 +2926,7 @@ validate_body = function(ctx, body, avps, path, depth, owner, anchor, framed, ho
     end
   end
   -- Occurrences.
-  check_predicates(ctx, scoped, identities, avps, path, here, anchor)
+  check_predicates(ctx, scoped, avps, path, here, anchor)
   check_unique(ctx, grouped, framed)
   local wildcard = body.wildcard
   if wildcard and unlisted < wildcard.min then
@@ -3048,22 +3110,48 @@ local function score(findings)
 end
 
 -- The application a relayed message (id 0xffffffff) belongs to, from the
--- application-id AVPs it carries.
-local function relayed_application(pdu, avps)
-  for _, avp in ipairs(avps) do
-    if avp.vendor == 0 and (avp.code == 258 or avp.code == 259) and avp.size == 4 then
+-- application-id AVPs it carries; where none read names one nil, and then what
+-- may hide one, nil where nothing does: the findings of each
+-- Vendor-Specific-Application-Id whose payload does not frame, none of whose
+-- members is read, none for an application-id AVP that is no Unsigned32.
+local function relayed_application(pdu, avps, rules)
+  local hidden
+  local totals, indexes = instances(avps)
+  local function named(avp)
+    if avp.vendor ~= BASE_VENDOR or (avp.code ~= 258 and avp.code ~= 259) then
+      return nil
+    elseif avp.size == 4 then
       return u32(pdu, avp.data + 1)
     end
-    if avp.vendor == 0 and avp.code == 260 then
-      local inner = parse_avps(pdu, avp.data, avp.data + avp.size, {}, nil)
-      for _, each in ipairs(inner) do
-        if each.vendor == 0 and (each.code == 258 or each.code == 259) and each.size == 4 then
-          return u32(pdu, each.data + 1)
+    hidden = hidden or {}
+    return nil
+  end
+  for _, avp in ipairs(avps) do
+    local found = named(avp)
+    if found then
+      return found
+    end
+    if avp.vendor == BASE_VENDOR and avp.code == 260 then
+      local framing = {}
+      local inner = parse_avps(pdu, avp.data, avp.data + avp.size, framing,
+        instance("Vendor-Specific-Application-Id", indexes[avp], totals["0:260"]),
+        rules)
+      if unframed(framing) then
+        hidden = hidden or {}
+        for _, each in ipairs(framing) do
+          hidden[#hidden + 1] = each
+        end
+      else
+        for _, each in ipairs(inner) do
+          found = named(each)
+          if found then
+            return found
+          end
         end
       end
     end
   end
-  return nil
+  return nil, hidden
 end
 
 local function pinned(prefs, candidates)
@@ -3114,8 +3202,10 @@ end
 -- request reads as a sibling path reads the run (`term_data`), and `unframed`
 -- true where the request's top level does not frame as AVPs, or the octets
 -- given are fewer than its header's length (a capture cut short, at an AVP's
--- end too), so that an AVP not read may be one beyond what was. Nil for an
--- answer, a header too short, or a request no rule reads.
+-- end too), so that an AVP not read may be one beyond what was. `application`
+-- is whose answers' rules say what is kept: another's do not read it. Nil for
+-- an answer, a header too short, a request no rule reads, or a relayed one
+-- whose application is not known.
 function M.request_values(rules, pdu)
   if #pdu < 20 or not rules.requests or not has(u8(pdu, 5), CMD_R) then
     return nil
@@ -3125,8 +3215,13 @@ function M.request_values(rules, pdu)
   local framing = {}
   local avps = parse_avps(pdu, 20, math.min(u24(pdu, 2), #pdu), framing, nil,
     rules)
+  local partial = unframed(framing) or cut(u24(pdu, 2), #pdu)
   if application == RELAY then
-    application = relayed_application(pdu, avps) or application
+    local found, hidden = relayed_application(pdu, avps, rules)
+    if not found and (hidden or partial) then
+      return nil
+    end
+    application = found or application
   end
   local wanted, any = {}, false
   for _, key in ipairs({ application .. ":" .. code, "*:" .. code }) do
@@ -3143,20 +3238,19 @@ function M.request_values(rules, pdu)
       parts[#parts + 1] = pdu:sub(avp.offset + 1, avp.offset + avp.span)
     end
   end
-  return M.request_read(table.concat(parts),
-    unframed(framing) or cut(u24(pdu, 2), #pdu))
+  return M.request_read(table.concat(parts), partial, application)
 end
 
--- What `request_values` gives of a request, from its `pdu` and `unframed`
--- alone, which a store may keep in its place: `top` read again.
-function M.request_read(pdu, unframed_)
+-- What `request_values` gives of a request, from its `pdu`, `unframed` and
+-- `application` alone, which a store may keep in its place: `top` read again.
+function M.request_read(pdu, unframed_, application)
   local top = {}
   for _, avp in ipairs(parse_avps(pdu, 0, #pdu, {})) do
     local identity = avp.vendor .. ":" .. avp.code
     top[identity] = top[identity] or {}
     top[identity][#top[identity] + 1] = avp
   end
-  return { pdu = pdu, top = top, unframed = unframed_ }
+  return { pdu = pdu, top = top, unframed = unframed_, application = application }
 end
 
 -- Whether the run `a` ranks ahead of `b`: fewer errors, then fewer warnings,
@@ -3360,12 +3454,20 @@ function M.validate(rules, pdu, prefs, asked)
 
   local looked_up = application
   if application == RELAY then
-    looked_up = relayed_application(pdu, avps) or application
-    if looked_up == RELAY and avps.partial then
+    local found, hidden = relayed_application(pdu, avps, rules)
+    if not found and (hidden or avps.partial) then
       -- The application-id AVP naming its application may be in what was not
-      -- read: whose command it is is not known.
+      -- read, or in what does not frame: whose command it is is not known.
+      for _, each in ipairs(hidden or {}) do
+        header_findings[#header_findings + 1] = each
+      end
       return M.cited(rules, result, prefs)
     end
+    looked_up = found or application
+  end
+  if asked and asked.application ~= looked_up then
+    -- Kept for the rules of another application's answers, not for these.
+    asked = nil
   end
   local candidates, tier = find_candidates(rules, looked_up, code, request)
   result.tier = tier

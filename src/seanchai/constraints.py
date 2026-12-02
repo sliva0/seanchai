@@ -46,6 +46,7 @@ __all__ = [
     "element_problem",
     "feature_bits",
     "feature_list_id",
+    "general",
     "holds",
     "integer_bounds",
     "integer_value",
@@ -512,7 +513,9 @@ _NEEDS_REQUEST = Check(None, "reads the request, which was not given", True)
 
 @dataclasses.dataclass(frozen=True)
 class Avp:
-    """An AVP of a message as `holds` reads it: its name and data type, its
+    """An AVP of a message as `holds` reads it: its name, the one the rule's
+    document gives its code and vendor (an AVP another document names alike
+    is another AVP, and not to be given that name), and data type, its
     payload, and a grouped AVP's `members`, and the numbers its values,
     result codes and bits are named by, which a condition may name.
     `framed` is False for a grouped AVP whose payload does not frame as
@@ -1204,6 +1207,45 @@ def digit_codec[R: _Encoding](
         if held:
             found.add(codec)
     return next(iter(found)) if len(found) == 1 else None
+
+
+class _Rooted(Protocol):
+    """A path or condition as the AST or the dictionary writes it."""
+
+    @property
+    def root(self) -> str | None: ...
+
+
+class _Conditional(Protocol):
+    """A rule as the AST or the dictionary writes it."""
+
+    @property
+    def kind(self) -> str: ...
+
+
+# The kinds saying what an AVP's own value is.
+_OWN_VALUE = frozenset(
+    {"length", "range", "exclude", "encoding", "bits", "values"},
+)
+
+
+def general(rule: _Conditional) -> bool:
+    """Whether `rule`, of a block with no scope on an AVP the block's document
+    defines, says what the AVP's value is wherever the AVP goes, so that it
+    holds also where a `* [ AVP ]` admits the AVP in a message of an
+    application the document knows nothing of: a rule on the AVP's own
+    payload whose conditions, where it has some, read nothing but the AVP.
+    Any other such rule (its presence, its members, its M flag, a relation)
+    may be what the document's own applications ask, and holds in their
+    messages alone. The Wireshark plugin's rules are written by this
+    (docs/wireshark-plugin.md#optional-avps)."""
+    conditions: Iterable[Iterable[_Rooted]] = getattr(rule, "conditions", ())
+    return rule.kind in _OWN_VALUE and all(
+        each.root is None
+        and getattr(getattr(each, "value", None), "root", None) is None
+        for conjunction in conditions
+        for each in conjunction
+    )
 
 
 _INTEGER_TYPES = frozenset(

@@ -181,7 +181,7 @@ local function keep(frame, key, values)
     drop_oldest()
   end
   local entry = { frame = frame, key = key, cost = size, pdu = values.pdu,
-    unframed = values.unframed }
+    unframed = values.unframed, application = values.application }
   kept_by_frame[frame] = kept_by_frame[frame] or {}
   kept_by_frame[frame][key] = entry
   kept_last = kept_last + 1
@@ -327,7 +327,8 @@ function proto.dissector(tvb, pinfo, tree)
       request = kept_for(paired, info.offset, key)
     end
     local result = core.validate(RULES, bytes, prefs,
-      request and core.request_read(request.pdu, request.unframed))
+      request and core.request_read(request.pdu, request.unframed,
+        request.application))
     local subtree = tree:add(proto, range)
     local counts = { error = 0, warn = 0, note = 0 }
     for _, each in ipairs(result.findings) do

@@ -2,12 +2,13 @@
 file holding them with `core.lua` and `plugin.lua`.
 
 The rules are `seanchai dictionary`'s output as a Lua table: every reading of
-every AVP the selected commands reach (type, flag rules, members, values), the
-commands keyed by application id, command code and direction, the
-`<answer-message>` used with the E bit, and the result codes the documents
-name. Beside them, read from the corpus files (`Places`), is where each rule
-is written: every document cited, with its source URL and explorer id, once,
-and each clause, page and table a reading, command or answer-message cites.
+every AVP (type, flag rules, members, values), or with some applications
+selected those a message of theirs may be held to, the commands keyed by
+application id, command code and direction, the `<answer-message>` used with
+the E bit, and the result codes the documents name. Beside them, read from the
+corpus files (`Places`), is where each rule is written: every document cited,
+with its source URL and explorer id, once, and each clause, page and table a
+reading, command or answer-message cites.
 
 Where several documents define one command under one application id, each is
 a candidate and the plugin reports against the best match. A document that a
@@ -18,7 +19,7 @@ not a candidate.
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import NamedTuple
 from urllib.parse import urlparse
@@ -482,26 +483,51 @@ def _avp_citations(avp: dictionary.Avp, places: Places) -> list[str]:
     return [*_cited("at", at), *([f"flags_at={{{letters}}}"] if cited else [])]
 
 
-def _applications(resolved: model.Model) -> Callable[[dictionary.Avp], list[str]]:
-    """What tells whose messages a reading's flag rules and interpreted rules
-    hold in, for an AVP a body admits only through its `* [ AVP ]`
-    (`dictionary.rule_applications`): `apps={[id]=true, ...}`, or
-    `open=true` for a document of no application; nothing for the base
-    protocol's own AVPs, which are every application's."""
-    held = dictionary.rule_applications(resolved)
-    numbers = {
-        dictionary.avp_id(resolved, avp): held(avp)
-        for avp in dictionary.every_reading(resolved)
-    }
+class _Holding:
+    """Whose messages the rules of a reading's document hold in, where a body
+    admits the AVP only through its `* [ AVP ]`."""
 
-    def written(avp: dictionary.Avp) -> list[str]:
-        found = numbers.get(avp.id)
-        if found:
-            return [f"apps={{{','.join(f'[{each}]=true' for each in sorted(found))}}}"]
-        base = avp.read_through.partition(" V")[0] == ast.BASE_PROTOCOL
-        return [] if base else ["open=true"]
+    def __init__(self, resolved: model.Model) -> None:
+        # The documents printing commands, with their application ids; any
+        # other, and RFC 6733, is every application's.
+        self.documents = dictionary.document_applications(resolved)
+        held = dictionary.rule_applications(resolved)
+        self._readings = {
+            dictionary.avp_id(resolved, avp): held(avp)
+            for avp in dictionary.every_reading(resolved)
+        }
 
-    return written
+    def applications(self, identifier: str) -> frozenset[int]:
+        """The applications a reading is of (`dictionary.rule_applications`)."""
+        return self._readings.get(identifier, frozenset())
+
+    def loose(
+        self, avp: dictionary.Avp, constraint: dictionary.Constraint
+    ) -> str | None:
+        """What of a constraint `avp`'s reading carries holds in a message of
+        an application the reading is not of: `open`, all but what it says
+        of the M flag, of a document printing no command or RFC 6733;
+        `general`, its rules on what the AVP's value is wherever it goes
+        (`constraints.general`), of a block with no scope in the document
+        defining the AVP; None, nothing. A block within another application's
+        grouped AVP may say what that application's interface sends in it (TS
+        29.272 clause 7.3.37, "cannot be sent over S6a/S6d")."""
+        if constraint.reference not in self.documents:
+            return "open"
+        if constraint.within is None and constraint.reference == avp.defined_in:
+            return "general"
+        return None
+
+    def lua(self) -> list[str]:
+        """The documents' applications, `applications[document]={[id]=true}`."""
+        return [
+            f"applications[{lua_string(document)}]={_ids(held)}"
+            for document, held in sorted(self.documents.items())
+        ]
+
+
+def _ids(applications: Iterable[int]) -> str:
+    return "{" + ",".join(f"[{each}]=true" for each in sorted(applications)) + "}"
 
 
 def _avp(
@@ -509,9 +535,10 @@ def _avp(
     places: Places,
     names: _Names,
     constraints: dict[str, list[dictionary.Constraint]],
-    applications: Callable[[dictionary.Avp], list[str]],
+    holding: _Holding,
 ) -> str:
     rules = avp.flag_rules
+    applications = holding.applications(avp.id)
     parts = [
         f"name={lua_string(avp.name)}",
         f"type={lua_string(avp.data_type.value)}",
@@ -525,7 +552,7 @@ def _avp(
         f"application={_flag_letters(rules.application_defined)}"
         "}",
         *_avp_citations(avp, places),
-        *applications(avp),
+        *([f"apps={_ids(applications)}"] if applications else []),
     ]
     if avp.kind == "grouped":
         parts.append(f"members={_body(avp.members)}")
@@ -544,17 +571,23 @@ def _avp(
             parts.append("values_open=true")
     # Interpreted constraints: the reading's own, and its members'. With no
     # scope a path starts at the AVP itself.
-    own = _constraints(
-        (
-            each
-            for each in constraints.get(avp.id, ())
-            if each.within is None and each.messages is None
-        ),
-        places,
-        names,
-        {avp.name: avp.id},
-        avp,
-    )
+    own = [
+        found
+        for each in constraints.get(avp.id, ())
+        if each.within is None
+        and each.messages is None
+        and (
+            found := _constraint(
+                each,
+                places,
+                names,
+                {avp.name: avp.id},
+                avp,
+                loose=holding.loose(avp, each),
+            )
+        )
+        is not None
+    ]
     if own:
         parts.append(f"cons={{{','.join(own)}}}")
     members = _scoped(
@@ -562,6 +595,7 @@ def _avp(
         places,
         names,
         avp.members,
+        loose=lambda each: holding.loose(avp, each),
     )
     if members is not None:
         parts.append(f"member_cons={members}")
@@ -631,10 +665,9 @@ class _Names:
         return self.codes.get(name, {}).get(value) if own is None else own
 
     def admit(self, *documents: tuple[str, str | None]) -> Callable[[str], str | None]:
-        """What a body's `* [ AVP ]` admits by a name: the reading the first of
-        `documents`, each with its version, to mean one means, of the whole
-        corpus whatever the output is limited to
-        (`dictionary.admitted_avp`), which the dictionary holds."""
+        """What a body's `* [ AVP ]` admits by a name, as `documents`, each with
+        its version, a command's, then the block's, mean it
+        (`dictionary.admitted_avp`)."""
 
         def admit(name: str) -> str | None:
             found = dictionary.admitted_avp(self.resolved, name, documents)
@@ -708,6 +741,171 @@ def _element(entry: elements.Element) -> str:
     )
 
 
+def _rule(
+    rule: dictionary.Rule,
+    constraint: dictionary.Constraint,
+    names: _Names,
+    terms: _Terms,
+    subject: dictionary.Avp | None,
+) -> str | None:
+    """One rule as `_constraint` writes it, or None where it is left out."""
+    kind = rule.kind
+    # A value rule's conditions after `if`; one whose conditions do
+    # not resolve is left out.
+    guard = (
+        _guard(rule, constraint, terms)
+        if kind in ("length", "range", "exclude", "encoding", "bits")
+        else ""
+    )
+    if guard is None:
+        return None
+    if kind == "length":
+        assert rule.unit is not None
+        return (
+            f"{{k='length',u={lua_string(rule.unit.value)}"
+            f"{_bound('lo', rule.low)}{_bound('hi', rule.high)}{guard}}}"
+        )
+    elif kind == "range":
+        return (
+            f"{{k='range'{_key_bound('lo', rule.low)}"
+            f"{_key_bound('hi', rule.high)}{guard}}}"
+        )
+    elif kind == "exclude":
+        listed = _items(
+            rule.values,
+            None if subject is None else subject.id,
+            constraint.avp,
+            names,
+        )
+        if listed is not None:
+            return f"{{k='exclude'{listed}{guard}}}"
+    elif kind == "encoding":
+        assert rule.codec is not None
+        if rule.codec is not ast.Codec.ELEMENT:
+            return (
+                f"{{k='encoding',codec={lua_string(rule.codec.value)}"
+                f"{_ip_filter(rule.filter)}{guard}}}"
+            )
+        elif (
+            rule.document is not None
+            and (entry := elements.lookup(rule.document, rule.clause, rule.element))
+            is not None
+            and entry.checks
+        ):
+            return f"{{k='element',e={names.element(entry)}{guard}}}"
+    elif kind == "bits":
+        assert rule.relation is not None
+        numbers = ",".join(str(each) for each in rule.bits)
+        return (
+            f"{{k='bits',r={lua_string(rule.relation.value)},b={{{numbers}}}{guard}}}"
+        )
+    elif kind == "default":
+        # What an absent AVP is read as: nothing on the wire breaks it.
+        return None
+    elif kind == "members":
+        assert rule.relation is not None
+        if subject is None:
+            return None
+        held = {
+            member.name: member.avp.partition("@")[0]
+            for member in subject.members
+            if member.avp is not None
+        }
+        if any(name not in held for name in rule.members):
+            return None
+        identities = ",".join(lua_string(held[name]) for name in rule.members)
+        # Where it holds under conditions, those as a predicate's.
+        conditions = _alternatives(rule, constraint, terms)
+        if conditions is None:
+            return None
+        tested = f",c={{{','.join(conditions)}}}" if conditions else ""
+        return (
+            f"{{k='members',r={lua_string(rule.relation.value)},"
+            f"m={{{identities}}}{tested}}}"
+        )
+    elif kind == "members-total":
+        # Where it holds under conditions, those as a predicate's.
+        conditions = _alternatives(rule, constraint, terms)
+        if conditions is not None:
+            tested = f",c={{{','.join(conditions)}}}" if conditions else ""
+            return (
+                f"{{k='members-total'{_bound('lo', rule.low)}"
+                f"{_bound('hi', rule.high)}{tested}}}"
+            )
+    elif kind == "unique":
+        # Checked by the body holding the grouped AVPs the scope names,
+        # on the AVP its body lists or admits through `* [ AVP ]`.
+        sibling = terms.siblings.get(constraint.avp)
+        if sibling is None and None in terms.wild:
+            sibling = terms.admit(constraint.avp)
+        if sibling is not None:
+            return f"{{k='unique',i={lua_string(sibling.partition('@')[0])}}}"
+    elif kind == "absent":
+        return "{k='absent'}"
+    elif kind == "present":
+        # Of a scope's members, which the predicates check.
+        return "{k='present'}"
+    elif kind in ("equals", "differs", "at-most", "at-least", "below"):
+        related = _relation(rule, constraint, terms, subject)
+        if related is not None:
+            return related
+    elif kind == "flag":
+        conditions = _alternatives(rule, constraint, terms)
+        if conditions is not None:
+            reads = any(
+                each.root == ast.Root.REQUEST
+                or (
+                    isinstance(each.value, dictionary.Reference)
+                    and each.value.root == ast.Root.REQUEST
+                )
+                for conjunction in rule.conditions
+                for each in conjunction
+            )
+            tested = f",c={{{','.join(conditions)}}}" if conditions else ""
+            setting = "true" if rule.relation is ast.BitsRelation.SET else "false"
+            return (
+                f"{{k='flag',set={setting}{',deep=true' if rule.deep else ''}"
+                f"{tested}{',q=true' if reads else ''}}}"
+            )
+    elif kind != "text-only":
+        conditions = _alternatives(rule, constraint, terms)
+        listed = (
+            _items(
+                rule.values,
+                None if subject is None else subject.id,
+                constraint.avp,
+                names,
+            )
+            if kind == "values"
+            else ""
+        )
+        if conditions is not None and listed is not None:
+            said = ", ".join(formatter.listed(_ast_item(each)) for each in rule.values)
+            values = (
+                f"{listed},lt={lua_string(said)}"
+                if kind == "values"
+                else f"{_bound('lo', rule.low)}{_bound('hi', rule.high)}"
+                if kind == "occurs"
+                else ""
+            )
+            reads = any(
+                each.root == ast.Root.REQUEST
+                or (
+                    isinstance(each.value, dictionary.Reference)
+                    and each.value.root == ast.Root.REQUEST
+                )
+                for conjunction in rule.conditions
+                for each in conjunction
+            )
+            # An occurs or values rule with no condition holds
+            # always: no `c`.
+            tested = f",c={{{','.join(conditions)}}}" if conditions else ""
+            return (
+                f"{{k={lua_string(kind)}{values}{tested}{',q=true' if reads else ''}}}"
+            )
+    return None
+
+
 def _constraint(
     constraint: dictionary.Constraint,
     places: Places,
@@ -720,6 +918,7 @@ def _constraint(
     named: set[str] | None = None,
     admit: Callable[[str], str | None] | None = None,
     wild: frozenset[ast.Root | None] = frozenset(),
+    loose: str | None = None,
 ) -> str | None:
     """A constraint as `{at=n, rules={...}}`, each rule `{k=kind, ...}`:
     `u`, `lo`, `hi` for a length, `lo` and `hi` for a range, `v` for exclude,
@@ -746,11 +945,14 @@ def _constraint(
     holds, the constraint's own document's first (`names.admit`); a step
     a body admits only through `* [ AVP ]` is read so in every scope, a
     path's first where `wild` names its root, and the AVP itself where it
-    names None. A condition's `t` is as the file spells it. A predicate whose
-    names do not resolve, an `element` the registry does not have or checks
-    nothing of, a `default` and `text-only` are left out: what the plugin
-    cannot check it does not report. None for a constraint left with no
-    rule."""
+    names None. `loose` is `_loose`'s, of a reading's own constraints: `open`
+    writes `o=true`, `general` `g=true` on each of its rules that is
+    (`constraints.general`). A scoped constraint's `s` is the identity of the
+    AVP it is on, which is all the core tells it by. A condition's `t` is as
+    the file spells it. A predicate whose names do not resolve, an `element`
+    the registry does not have or checks nothing of, a `default` and
+    `text-only` are left out: what the plugin cannot check it does not report.
+    None for a constraint left with no rule."""
     names.document = (constraint.reference, constraint.version)
     if subject is None and constraint.avp in siblings:
         subject = names.avps.get(siblings[constraint.avp])
@@ -772,185 +974,22 @@ def _constraint(
     rules = []
     for reading in constraint.readings:
         for rule in reading.rules:
-            kind = rule.kind
-            # A value rule's conditions after `if`; one whose conditions do
-            # not resolve is left out.
-            guard = (
-                _guard(rule, constraint, terms)
-                if kind in ("length", "range", "exclude", "encoding", "bits")
-                else ""
-            )
-            if guard is None:
-                continue
-            if kind == "length":
-                assert rule.unit is not None
-                rules.append(
-                    f"{{k='length',u={lua_string(rule.unit.value)}"
-                    f"{_bound('lo', rule.low)}{_bound('hi', rule.high)}{guard}}}"
-                )
-            elif kind == "range":
-                rules.append(
-                    f"{{k='range'{_key_bound('lo', rule.low)}"
-                    f"{_key_bound('hi', rule.high)}{guard}}}"
-                )
-            elif kind == "exclude":
-                listed = _items(
-                    rule.values,
-                    None if subject is None else subject.id,
-                    constraint.avp,
-                    names,
-                )
-                if listed is not None:
-                    rules.append(f"{{k='exclude'{listed}{guard}}}")
-            elif kind == "encoding":
-                assert rule.codec is not None
-                if rule.codec is not ast.Codec.ELEMENT:
-                    rules.append(
-                        f"{{k='encoding',codec={lua_string(rule.codec.value)}"
-                        f"{_ip_filter(rule.filter)}{guard}}}"
-                    )
-                elif (
-                    rule.document is not None
-                    and (
-                        entry := elements.lookup(
-                            rule.document, rule.clause, rule.element
-                        )
-                    )
-                    is not None
-                    and entry.checks
-                ):
-                    rules.append(f"{{k='element',e={names.element(entry)}{guard}}}")
-            elif kind == "bits":
-                assert rule.relation is not None
-                numbers = ",".join(str(each) for each in rule.bits)
-                rules.append(
-                    f"{{k='bits',r={lua_string(rule.relation.value)},b={{{numbers}}}"
-                    f"{guard}}}"
-                )
-            elif kind == "default":
-                # What an absent AVP is read as: nothing on the wire breaks it.
-                continue
-            elif kind == "members":
-                assert rule.relation is not None
-                if subject is None:
-                    continue
-                held = {
-                    member.name: member.avp.partition("@")[0]
-                    for member in subject.members
-                    if member.avp is not None
-                }
-                if any(name not in held for name in rule.members):
-                    continue
-                identities = ",".join(lua_string(held[name]) for name in rule.members)
-                # Where it holds under conditions, those as a predicate's.
-                conditions = _alternatives(rule, constraint, terms)
-                if conditions is None:
-                    continue
-                tested = f",c={{{','.join(conditions)}}}" if conditions else ""
-                rules.append(
-                    f"{{k='members',r={lua_string(rule.relation.value)},"
-                    f"m={{{identities}}}{tested}}}"
-                )
-            elif kind == "members-total":
-                # Where it holds under conditions, those as a predicate's.
-                conditions = _alternatives(rule, constraint, terms)
-                if conditions is not None:
-                    tested = f",c={{{','.join(conditions)}}}" if conditions else ""
-                    rules.append(
-                        f"{{k='members-total'{_bound('lo', rule.low)}"
-                        f"{_bound('hi', rule.high)}{tested}}}"
-                    )
-            elif kind == "unique":
-                # Checked by the body holding the grouped AVPs the scope names,
-                # on the AVP its body lists or admits through `* [ AVP ]`.
-                sibling = siblings.get(constraint.avp)
-                if sibling is None and None in wild:
-                    sibling = admit(constraint.avp)
-                if sibling is not None:
-                    rules.append(
-                        f"{{k='unique',i={lua_string(sibling.partition('@')[0])}}}"
-                    )
-            elif kind == "absent":
-                rules.append("{k='absent'}")
-            elif kind == "present":
-                # Of a scope's members, which the predicates check.
-                rules.append("{k='present'}")
-            elif kind in ("equals", "differs", "at-most", "at-least", "below"):
-                related = _relation(rule, constraint, terms, subject)
-                if related is not None:
-                    rules.append(related)
-            elif kind == "flag":
-                conditions = _alternatives(rule, constraint, terms)
-                if conditions is not None:
-                    reads = any(
-                        each.root == ast.Root.REQUEST
-                        or (
-                            isinstance(each.value, dictionary.Reference)
-                            and each.value.root == ast.Root.REQUEST
-                        )
-                        for conjunction in rule.conditions
-                        for each in conjunction
-                    )
-                    tested = f",c={{{','.join(conditions)}}}" if conditions else ""
-                    setting = (
-                        "true" if rule.relation is ast.BitsRelation.SET else "false"
-                    )
-                    rules.append(
-                        f"{{k='flag',set={setting}{',deep=true' if rule.deep else ''}"
-                        f"{tested}{',q=true' if reads else ''}}}"
-                    )
-            elif kind != "text-only":
-                conditions = _alternatives(rule, constraint, terms)
-                listed = (
-                    _items(
-                        rule.values,
-                        None if subject is None else subject.id,
-                        constraint.avp,
-                        names,
-                    )
-                    if kind == "values"
-                    else ""
-                )
-                if conditions is not None and listed is not None:
-                    said = ", ".join(
-                        formatter.listed(_ast_item(each)) for each in rule.values
-                    )
-                    values = (
-                        f"{listed},lt={lua_string(said)}"
-                        if kind == "values"
-                        else f"{_bound('lo', rule.low)}{_bound('hi', rule.high)}"
-                        if kind == "occurs"
-                        else ""
-                    )
-                    reads = any(
-                        each.root == ast.Root.REQUEST
-                        or (
-                            isinstance(each.value, dictionary.Reference)
-                            and each.value.root == ast.Root.REQUEST
-                        )
-                        for conjunction in rule.conditions
-                        for each in conjunction
-                    )
-                    # An occurs or values rule with no condition holds
-                    # always: no `c`.
-                    tested = f",c={{{','.join(conditions)}}}" if conditions else ""
-                    rules.append(
-                        f"{{k={lua_string(kind)}{values}{tested}"
-                        f"{',q=true' if reads else ''}}}"
-                    )
+            written = _rule(rule, constraint, names, terms, subject)
+            if written is not None:
+                general = loose == "general" and constraints.general(rule)
+                rules.append(f"{written[:-1]},g=true}}" if general else written)
     if not rules:
         return None
-    # The AVP's identity, where the scope's body admits it only through its
-    # `* [ AVP ]`, so names no member of it, and the reading the constraint
-    # was read for, which the core holds such an AVP to.
-    admitted = (
-        _admitted(constraint, names)
-        if scoped
-        and constraint.avp not in printed
-        and (constraint.command or constraint.within or constraint.messages)
-        and constraint.avp_ids
-        else []
-    )
+    # The identity of the AVP, a member the scope's body prints or one it
+    # admits only through its `* [ AVP ]`; of that the reading the constraint
+    # was read for too, which the core holds it to.
+    scope = constraint.command or constraint.within or constraint.messages
+    identity: list[str] = []
+    if scoped and scope and constraint.avp in printed:
+        listed = siblings[constraint.avp].partition("@")[0]
+        identity = [f"s={lua_string(listed)}"]
+    elif scoped and scope and constraint.avp_ids:
+        identity = _admitted(constraint, names)
     # A grouped AVP's rules read for one application's messages: the core
     # holds them where the message's application is that one.
     application = (
@@ -965,8 +1004,9 @@ def _constraint(
         + ",".join(
             [
                 *_cited("at", places.constraint(constraint)),
-                *admitted,
+                *identity,
                 *application,
+                *(["o=true"] if loose == "open" else []),
                 f"rules={{{','.join(rules)}}}",
             ]
         )
@@ -1084,12 +1124,13 @@ def _admitted_id(constraint: dictionary.Constraint, names: _Names) -> str | None
 def _admitted(constraint: dictionary.Constraint, names: _Names) -> list[str]:
     """`s`, the identity of the AVP a scoped constraint is on where the
     scope's body admits it only through `* [ AVP ]` (`_admitted_id`), and
-    its reading, `a` where the constraint is a command's, else `ar`."""
+    its reading, `a` where the constraint is of a block on the command, else
+    `ar`."""
     found = _admitted_id(constraint, names)
     if found is None:
         return []
     identity = [f"s={lua_string(found.partition('@')[0])}"]
-    if constraint.within is None or constraint.within_path:
+    if constraint.command is not None:
         return [*identity, f"a={lua_string(found)}"]
     return [*identity, f"ar={lua_string(found)}"]
 
@@ -1429,20 +1470,6 @@ def _key_bound(field: str, value: int | None) -> str:
     return "" if value is None else f",{field}={integer_key(value)}"
 
 
-def _constraints(
-    constraints: Iterable[dictionary.Constraint],
-    places: Places,
-    names: _Names,
-    siblings: dict[str, str],
-    subject: dictionary.Avp | None = None,
-) -> list[str]:
-    return [
-        found
-        for each in constraints
-        if (found := _constraint(each, places, names, siblings, subject)) is not None
-    ]
-
-
 def _admitter(
     resolved: model.Model, names: _Names, document: str, version: str | None
 ) -> Callable[[str], str | None]:
@@ -1581,12 +1608,15 @@ def _scoped(
     requests: Mapping[str, Iterable[dictionary.Member]] | None = None,
     needed: set[str] | None = None,
     document: tuple[str, str | None] | None = None,
+    loose: Callable[[dictionary.Constraint], str | None] = lambda each: None,
 ) -> str | None:
     """Constraints on members, as `{[name]={...}}`, or None for none.
     `requests` gives the request prints an answer's constraints may read,
     by clause, and `needed` collects the request's identities they read.
     `document` is the command's, with its version, whose reading of a name a
-    `* [ AVP ]` admits comes before the block's own document's."""
+    `* [ AVP ]` admits comes before the block's own document's where both mean
+    one AVP (`dictionary.admitted_avp`), and `loose` gives each constraint's
+    (`_Holding.loose`)."""
     members = list(members)
     siblings = {member.name: member.avp for member in members if member.avp is not None}
     by_name: dict[str, list[str]] = defaultdict(list)
@@ -1604,6 +1634,8 @@ def _scoped(
             siblings,
             request=request,
             needed=needed,
+            # A body of a `* [ AVP ]` alone lists no name, but is a scope.
+            named=set(siblings),
             admit=names.admit(
                 *([document] if document else []), (each.reference, each.version)
             ),
@@ -1612,6 +1644,7 @@ def _scoped(
                 for root, body in ((None, members), (ast.Root.REQUEST, printed or ()))
                 if _wild(body)
             ),
+            loose=loose(each),
         )
         if found is not None:
             by_name[each.avp].append(found)
@@ -1624,8 +1657,17 @@ def _scoped(
     return "{" + entries + "}"
 
 
-def _candidates(applications: Iterable[dictionary.Application], built: model.Model):
-    """The candidate commands per `app:code:R` key.
+type _Keyed = dict[str, list[tuple[dictionary.Application, dictionary.Command]]]
+
+
+def _candidates(
+    applications: Iterable[dictionary.Application],
+    built: model.Model,
+    application_ids: Sequence[int] = (),
+) -> _Keyed:
+    """The candidate commands per `app:code:R` key, with `application_ids`
+    those under them and those printing no id, which answer for any
+    application's.
 
     An obsoleted document's commands are dropped where the obsoleting document
     defines commands of its own. The documents' commands come in their
@@ -1633,10 +1675,9 @@ def _candidates(applications: Iterable[dictionary.Application], built: model.Mod
     file order: the plugin holds a message fitting two documents' prints
     alike to the first (3GPP2 X.S0013-006 prints Cx's commands as TS 29.229
     does, and TS 29.230's registry allocates 16777216 to TS 29.229)."""
+    applications = list(applications)
     defining = {application.reference for application in applications}
-    keyed: dict[str, list[tuple[dictionary.Application, dictionary.Command]]] = (
-        defaultdict(list)
-    )
+    keyed: _Keyed = defaultdict(list)
     for application in applications:
         # A document the corpus holds because others cite it, which a newer
         # one in the corpus obsoletes: RFC 7155's header says "Obsoletes:
@@ -1647,12 +1688,68 @@ def _candidates(applications: Iterable[dictionary.Application], built: model.Mod
         ):
             continue
         for command in application.commands:
+            if application_ids and command.application_id not in (
+                None,
+                *application_ids,
+            ):
+                continue
             app = "*" if command.application_id is None else str(command.application_id)
             key = f"{app}:{command.command_code}:{1 if command.is_request else 0}"
             keyed[key].append((application, command))
     for entries in keyed.values():
         entries.sort(key=lambda entry: entry[0].precedence)
     return keyed
+
+
+def _reached(
+    built: dictionary.Dictionary,
+    names: _Names,
+    holding: _Holding,
+    carried: Mapping[str, Iterable[dictionary.Constraint]],
+    selected: _Keyed,
+    answers: Iterable[dictionary.AnswerMessage],
+    application_ids: Iterable[int],
+) -> set[str]:
+    """The readings `core.validate` can look up in a message of
+    `application_ids`, so that a plugin of them alone says of it what the whole
+    corpus's says: those the bodies of `selected`, its commands, and of
+    `answers` name; each identity's own, which a `* [ AVP ]` may admit, and
+    every reading of those applications, which it is held to there; the ones
+    the rules of all these were read for (`_admitted`); and what their bodies
+    name."""
+    commands = [command for found in selected.values() for _, command in found]
+    pending = [
+        member.avp
+        for body in (*commands, *answers)
+        for member in body.members
+        if member.avp is not None
+    ]
+    rules = [each for body in (*commands, *answers) for each in body.constraints]
+    wanted = frozenset(application_ids)
+    identities: dict[str, str] = {}
+    for avp in built.avps:
+        # In order, the defining reading first.
+        identities.setdefault(avp.id.partition("@")[0], avp.id)
+        if holding.applications(avp.id) & wanted:
+            pending.append(avp.id)
+    pending += identities.values()
+    kept: set[str] = set()
+    while pending or rules:
+        for each in rules:
+            if (found := _admitted_id(each, names)) is not None:
+                pending.append(found)
+        rules = []
+        for identifier in pending:
+            if identifier not in kept:
+                kept.add(identifier)
+                rules += carried.get(identifier, ())
+        pending = [
+            member.avp
+            for identifier in pending
+            for member in names.avps[identifier].members
+            if member.avp is not None and member.avp not in kept
+        ]
+    return kept
 
 
 def versions(built: dictionary.Dictionary) -> str:
@@ -1664,43 +1761,25 @@ def versions(built: dictionary.Dictionary) -> str:
 
 
 def _number_tables(
-    built: dictionary.Dictionary, resolved: model.Model
-) -> list[tuple[dictionary.ValueTable | model.ValueTable, list[str]]]:
+    built: dictionary.Dictionary,
+) -> Iterable[tuple[dictionary.ValueTable, list[str]]]:
     """The tables naming the bits of a bit mask and the values of an integer
-    AVP, each with the identities it numbers of those `built` holds: its own,
-    and every other document's, so that an output of one application knows
-    the bits the whole corpus names (RFC 8581's of RFC 7683's
-    OC-Feature-Vector). In the dictionary's order."""
-    kinds = (ast.ValueKind.BITS, ast.ValueKind.VALUES)
-    held = {avp.id.partition("@")[0] for avp in built.avps}
-    found: list[tuple[dictionary.ValueTable | model.ValueTable, list[str]]] = []
-    seen = set()
+    AVP, each with the identities it numbers, in the dictionary's order."""
     for table in built.value_tables:
-        if table.kind in kinds:
-            seen.add((table.reference, table.version, table.section, table.avp))
-            found.append(
-                (
-                    table,
-                    list(dict.fromkeys(e.partition("@")[0] for e in table.avp_ids)),
-                )
+        if table.kind in (ast.ValueKind.BITS, ast.ValueKind.VALUES):
+            yield (
+                table,
+                list(dict.fromkeys(e.partition("@")[0] for e in table.avp_ids)),
             )
-    for table in resolved.value_tables():
-        if (
-            table.kind not in kinds
-            or (table.reference, table.version, table.section, table.avp) in seen
-        ):
-            continue
-        avp = resolved.resolve(table.reference, table.avp, version=table.version)
-        if avp is not None and f"{avp.vendor_id}:{avp.code}" in held:
-            found.append((table, [f"{avp.vendor_id}:{avp.code}"]))
-    return sorted(
-        found,
-        key=lambda each: (
-            each[0].reference,
-            each[0].version or "",
-            ast.section_sort_key(each[0].section),
-        ),
-    )
+
+
+class Rules(NamedTuple):
+    """The rules as a Lua chunk, and how many applications' commands and how
+    many AVPs' readings it holds."""
+
+    text: str
+    applications: int
+    avps: int
 
 
 def rules_chunk(
@@ -1708,8 +1787,19 @@ def rules_chunk(
     resolved: model.Model,
     places: Places,
     explorer: str = "",
-) -> str:
+    *,
+    documents: Iterable[str] = (),
+    application_ids: Sequence[int] = (),
+) -> Rules:
     """The rules as a Lua chunk returning the table `core.validate` reads.
+
+    `built` is the whole corpus's dictionary. With `documents` the rules hold
+    those documents' commands alone, and with `application_ids` the ones under
+    these ids, beside them those printing no id, which answer for any
+    application's, and the AVPs a message of these applications may hold
+    (`_reached`): every one the corpus knows, since a `* [ AVP ]` admits any,
+    and of its readings those the message is held to. What such rules say of
+    a message of theirs is what the whole corpus's say.
 
     `explorer` is the explorer site's address, which each reference links to
     at its clause; empty for no such links. The plugin leaves it empty and
@@ -1728,16 +1818,39 @@ def rules_chunk(
         "local avps, commands, answers = {}, {}, {}",
         "local result_codes, bits, bits_at, values, values_at = {}, {}, {}, {}, {}",
         "local docs, cites, base, elements, requests = {}, {}, {}, {}, {}",
+        "local applications = {}",
     ]
     readings: dict[str, list[str]] = defaultdict(list)
     names = _Names(built, resolved)
-    applications = _applications(resolved)
+    holding = _Holding(resolved)
+    lines.extend(holding.lua())
     carried: dict[str, list[dictionary.Constraint]] = defaultdict(list)
     for each in built.constraints:
         for identifier in each.avp_ids:
             carried[identifier].append(each)
-    for avp in built.avps:
-        written = _avp(avp, places, names, carried, applications)
+    wanted = set(documents)
+    chosen = [
+        each for each in built.applications if not wanted or each.reference in wanted
+    ]
+    candidates_of = _candidates(chosen, resolved, application_ids)
+    answering = {
+        command.answer_message
+        for entries in candidates_of.values()
+        for _, command in entries
+    } | {BASE_ANSWER}
+    answers = [
+        each
+        for each in built.answer_messages
+        if not application_ids or each.id in answering
+    ]
+    avps = list(built.avps)
+    if application_ids:
+        kept = _reached(
+            built, names, holding, carried, candidates_of, answers, application_ids
+        )
+        avps = [avp for avp in avps if avp.id in kept]
+    for avp in avps:
+        written = _avp(avp, places, names, carried, holding)
         lines.append(f"avps[{lua_string(avp.id)}]={written}")
         readings[f"{avp.vendor_id}:{avp.code}"].append(avp.id)
     # The core looks a reading up by identity too, where a body does not name
@@ -1748,7 +1861,7 @@ def rules_chunk(
     # The request identities an answer's rules read, by the request's
     # "app:code", which the core keeps of each request it meets.
     requested: dict[str, set[str]] = defaultdict(set)
-    for key, entries in sorted(_candidates(built.applications, resolved).items()):
+    for key, entries in sorted(candidates_of.items()):
         candidates = []
         for application, command in entries:
             fields = [
@@ -1801,7 +1914,7 @@ def rules_chunk(
                 fields.append(f"wcons={pathed}")
             candidates.append("{" + ",".join(fields) + "}")
         lines.append(f"commands[{lua_string(key)}]={{{','.join(candidates)}}}")
-    for answer in built.answer_messages:
+    for answer in answers:
         fields = [
             f"defined_in={lua_string(answer.defined_in)}",
             f"section={lua_string(answer.section)}",
@@ -1830,7 +1943,7 @@ def rules_chunk(
         if table.kind.value == "result-codes":
             for row in table.rows:
                 codes[table.vendor_id].setdefault(row.value, row.name)
-    for table, identities in _number_tables(built, resolved):
+    for table, identities in _number_tables(built):
         # A bit mask's bits, or an integer AVP's values a table names: those
         # of the identity, whichever document's table names them.
         numbers, at_of = (
@@ -1869,9 +1982,19 @@ def rules_chunk(
         "return {avps=avps, commands=commands, answers=answers,"
         " result_codes=result_codes, bits=bits, bits_at=bits_at, values=values,"
         " values_at=values_at, docs=docs,"
-        " elements=elements, requests=requests,"
+        " elements=elements, requests=requests, applications=applications,"
         f" cites=cites, base=base, base_answer={lua_string(BASE_ANSWER)},"
         f" explorer={lua_string(explorer) if explorer else 'nil'},"
         f" corpus={lua_string(versions(built))}}}"
     )
-    return "\n".join(lines) + "\n"
+    return Rules(
+        "\n".join(lines) + "\n",
+        len(
+            [
+                each
+                for each in chosen
+                if not application_ids or each.application_id in application_ids
+            ]
+        ),
+        len(avps),
+    )

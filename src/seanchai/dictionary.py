@@ -906,10 +906,19 @@ class _Builder:
                         for member in answer.avps
                         if member.name == each.avp and member.avp in self.ids
                     ]
-                    # One its `* [ AVP ]` admits, as the document reads it.
+                    # One its `* [ AVP ]` admits, as the documents read it.
                     or [
                         self.ids[avp]
-                        for avp in [self._built.resolve(answer.read_through, each.avp)]
+                        for avp in [
+                            admitted_avp(
+                                self._built,
+                                each.avp,
+                                [
+                                    (answer.read_through, answer.version),
+                                    (each.reference, each.version),
+                                ],
+                            )
+                        ]
                         if avp is not None and avp in self.ids
                     ],
                 )
@@ -948,8 +957,8 @@ class _Builder:
                     ]
                     or [
                         self.ids[avp]
-                        for avp in _admitted(self._built, message)
-                        if avp.name == each.avp and avp in self.ids
+                        for avp in [_admitted_own(self._built, message, each)]
+                        if avp is not None and avp in self.ids
                     ],
                 )
                 for each in message.constraints
@@ -985,6 +994,25 @@ def _path_readings(
         if isinstance(avp, model.Grouped):
             members = avp.members
     return found
+
+
+def _admitted_own(
+    built: model.Model, message: model.Message, constraint: model.Constraint
+) -> model.Avp | None:
+    """The reading of the AVP a command's constraint is on where its body
+    admits it only through `* [ AVP ]`: the AVP the block's document means,
+    the command's where that means none, as the command's reads it
+    (`admitted_avp`); None where neither means one by the name."""
+    documents = [
+        (message.defined_in, message.version),
+        (constraint.reference, constraint.version),
+    ]
+    if all(
+        built.resolve(document, constraint.avp, version=version) is None
+        for document, version in documents
+    ):
+        return None
+    return admitted_avp(built, constraint.avp, documents)
 
 
 def _is_wildcard(member: model.Member) -> bool:
@@ -1032,12 +1060,7 @@ def _admitted(built: model.Model, message: model.Message) -> list[model.Avp]:
             for each in message.constraints
             if each.avp not in names
             and not each.within_path
-            and (
-                avp := built.resolve(
-                    message.defined_in, each.avp, version=message.version
-                )
-            )
-            is not None
+            and (avp := _admitted_own(built, message, each)) is not None
         ]
         + [
             avp
@@ -1053,34 +1076,53 @@ def admitted_reading(
 ) -> str | None:
     """The id of the reading a body's `* [ AVP ]` admits by `name`, among a
     dictionary's `avps`, as the Wireshark plugin's rules and the vectors read
-    an AVP the body does not list: of the first of `documents` (a command's,
-    then the block's) that has one, the reading it reads, else the one it
-    defines; where none has, the first of the name, if every reading of it is
-    of one vendor and code. None where the dictionary holds none, or several
-    and no document says which."""
+    an AVP the body does not list. `documents` are a command's, where there
+    is one, then the block's, whose name it is: the AVP is the one, by vendor
+    and code, the last of them to have a reading of the name means, and the
+    reading the first's of that AVP, the one it reads, else the one it
+    defines. Where none has one, the first of the name, if every reading of
+    it is of one vendor and code. None where the dictionary holds none, or
+    several and no document says which."""
     named = [avp for avp in avps if avp.name == name]
+    found: list[Avp] = []
     for document in documents:
         for field in ("read_through", "defined_in"):
-            for avp in named:
-                if str(getattr(avp, field)).partition(" V")[0] == document:
-                    return avp.id
-    if len({(avp.vendor_id, avp.code) for avp in named}) != 1:
-        return None
-    return named[0].id
+            own = next(
+                (
+                    avp
+                    for avp in named
+                    if str(getattr(avp, field)).partition(" V")[0] == document
+                ),
+                None,
+            )
+            if own is not None:
+                found.append(own)
+                break
+    if not found:
+        if len({(avp.vendor_id, avp.code) for avp in named}) != 1:
+            return None
+        return named[0].id
+    meant = (found[-1].vendor_id, found[-1].code)
+    return next(avp.id for avp in found if (avp.vendor_id, avp.code) == meant)
 
 
 def admitted_avp(
     built: model.Model, name: str, documents: Iterable[tuple[str, str | None]]
 ) -> model.Avp | None:
     """The reading a body's `* [ AVP ]` admits by `name`, of the whole corpus,
-    which `admitted_reading` finds among a dictionary's: what the first of
-    `documents` (each with its version, a command's, then the block's) to
-    mean one means by it (`model.Model.resolve`), else the one AVP of the
-    name; None where it names none, or several and no document says which."""
-    for document, version in documents:
-        found = built.resolve(document, name, version=version)
-        if found is not None:
-            return found
+    which `admitted_reading` finds among a dictionary's: the AVP, by vendor
+    and code, that the last of `documents` (each with its version, a
+    command's, then the block's) to mean one by the name means
+    (`model.Model.resolve`), as the first of them to mean that one reads it;
+    where none means one, the one AVP of the name; None where it names none,
+    or several and no document says which."""
+    found = [
+        avp
+        for document, version in documents
+        if (avp := built.resolve(document, name, version=version)) is not None
+    ]
+    if found:
+        return next(avp for avp in found if avp.identity == found[-1].identity)
     named = built.readings(name)
     if len({avp.identity for avp in named}) != 1:
         return None
@@ -1102,6 +1144,20 @@ def every_reading(built: model.Model) -> dict[model.Avp, None]:
     for reference in built.references():
         found.hold(built.avps(reference))
     return found.readings
+
+
+def document_applications(built: model.Model) -> dict[str, frozenset[int]]:
+    """The application ids of each document printing a command, by its
+    reference, none where no command of it has one. A document it leaves out
+    prints none, its AVPs being for any application to carry (RFC 5580, RFC
+    7683), as RFC 6733's are, which it leaves out too."""
+    found: dict[str, set[int]] = {}
+    for application in built.applications():
+        held = found.setdefault(application.reference, set())
+        if application.application_id is not None:
+            held.add(application.application_id)
+    found.pop(ast.BASE_PROTOCOL, None)
+    return {reference: frozenset(held) for reference, held in found.items()}
 
 
 def rule_applications(
@@ -1800,32 +1856,16 @@ def _marks(
     return tuple(found)
 
 
-def build(
+def selected(
     built: model.Model,
     *,
-    corpus_version: str | None = None,
     documents: Sequence[str] = (),
     application_ids: Sequence[int] = (),
     version: str | None = None,
-    strict: bool = False,
-    admitted_rules: bool = False,
-) -> Dictionary:
-    """Build the dictionary of `built`, limited to `documents` and
-    `application_ids` (all when not given). `version` reads an older held
-    copy of the one document `documents` names.
-
-    AVPs are those the selected commands and their error answers use at any
-    depth; without `application_ids`, also those the selected documents'
-    tables list. Value tables are those of the readings met, and the
-    application's document's own for the names it reaches, a feature list
-    only for its application; without `application_ids`, also every table the
-    documents print. An id no selected document uses raises
-    `model.ModelError`; with `strict`, so does any hole the output would hold
-    (`HoleError`). With `admitted_rules`, an output of some applications also
-    holds each AVP interpreted rules hold on wherever their messages' `* [
-    AVP ]` admits it (`rule_applications`), and the defining reading of each
-    AVP, as the Wireshark plugin's does.
-    """
+) -> tuple[tuple[str, ...], list[model.Application]]:
+    """The documents and applications `build` limits an output to, all when not
+    given: the documents' references, and their applications of those ids. An
+    id none of them uses raises `model.ModelError`."""
     if version is not None and len(documents) != 1:
         raise model.ModelError("version= reads one document: name it, and only it")
     references = tuple(
@@ -1843,6 +1883,34 @@ def build(
             f"no application {', '.join(map(str, unknown))} in"
             f" {', '.join(references)}: `seanchai commands` lists them"
         )
+    return references, applications
+
+
+def build(
+    built: model.Model,
+    *,
+    corpus_version: str | None = None,
+    documents: Sequence[str] = (),
+    application_ids: Sequence[int] = (),
+    version: str | None = None,
+    strict: bool = False,
+) -> Dictionary:
+    """Build the dictionary of `built`, limited to `documents` and
+    `application_ids` (all when not given). `version` reads an older held
+    copy of the one document `documents` names.
+
+    AVPs are those the selected commands and their error answers use at any
+    depth; without `application_ids`, also those the selected documents'
+    tables list. Value tables are those of the readings met, and the
+    application's document's own for the names it reaches, a feature list
+    only for its application; without `application_ids`, also every table the
+    documents print. An id no selected document uses raises
+    `model.ModelError`; with `strict`, so does any hole the output would hold
+    (`HoleError`).
+    """
+    references, applications = selected(
+        built, documents=documents, application_ids=application_ids, version=version
+    )
     builder = _Builder(built)
     tables = _Tables()
     constraints = _Constraints()
@@ -1932,23 +2000,6 @@ def build(
                     constraints.add(each)
             for hole in built.holes(reference, version=version):
                 builder.holes.setdefault(_hole_id(hole), hole)
-    if admitted_rules and application_ids:
-        holding = rule_applications(built)
-        selected = frozenset(application_ids)
-        for avp in every_reading(built):
-            carried = avp.constraints + (
-                avp.member_constraints if isinstance(avp, model.Grouped) else ()
-            )
-            if not carried:
-                continue
-            its = holding(avp)
-            if any(
-                each.application_id in selected
-                if each.within is not None and each.application_id is not None
-                else not its or its & selected
-                for each in carried
-            ):
-                builder.hold((avp,))
     # What the blocks met read that no body reached holds, each block's own
     # document's reading of it, until nothing more is met: the member a block
     # within a grouped AVP names, an extension's AVP the grouped body admits
@@ -1981,16 +2032,6 @@ def build(
             for avp in operands:
                 for table in avp.value_tables:
                     tables.add(table, (avp,))
-        if admitted_rules:
-            # What an AVP of an identity is where a `* [ AVP ]` admits it and
-            # the application reads it nowhere.
-            builder.hold(
-                [
-                    avp
-                    for each in list(builder.readings)
-                    if (avp := built.definition(each.identity)) is not None
-                ]
-            )
         new = [avp for avp in builder.readings if avp not in read]
         for avp in new:
             read[avp] = None

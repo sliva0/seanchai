@@ -26,7 +26,7 @@ from pathlib import Path
 
 from .. import corpus, dictionary, model
 from ..errors import SeanchaiError
-from ._rules import Places, lua_string, rules_chunk, versions
+from ._rules import Places, Rules, lua_string, rules_chunk, versions
 
 __all__ = [
     "EXPLORER",
@@ -80,13 +80,15 @@ def generate(
     """The plugin for `books`, the installed corpus by default.
 
     `documents` and `application_ids` keep only those documents' or
-    application ids' commands, as `seanchai dictionary` does. `explorer` is the
-    explorer site each reference links to, the plugin's default for its
-    `seanchai.explorer_url` preference; empty for no such links. It may not
-    hold a double quote, a backslash or a control character, since the
-    plugin's `EXPLORER_LINE` holds it unescaped. `rules_only` gives the rules
-    alone, a Lua chunk returning the table `core.lua`'s `validate` reads, with
-    `explorer` in it.
+    application ids' commands, as `seanchai dictionary` does, with those
+    printing no id; the AVPs a message of theirs may hold are the corpus's, so
+    that a plugin of some applications says of their messages what the whole
+    corpus's says. `explorer` is the explorer site each reference links to, the
+    plugin's default for its `seanchai.explorer_url` preference; empty for no
+    such links. It may not hold a double quote, a backslash or a control
+    character, since the plugin's `EXPLORER_LINE` holds it unescaped.
+    `rules_only` gives the rules alone, a Lua chunk returning the table
+    `core.lua`'s `validate` reads, with `explorer` in it.
 
     Raises `PluginError` for such an address, and `model.ModelError` for a
     selection the corpus does not hold.
@@ -99,23 +101,26 @@ def generate(
     if books is None:
         books = corpus.Corpus.installed()
     resolved = model.Model.build(books)
-    built = dictionary.build(
-        resolved,
-        corpus_version=books.version,
-        documents=list(documents),
-        application_ids=list(application_ids),
-        admitted_rules=True,
+    documents, application_ids = list(documents), list(application_ids)
+    references, _ = dictionary.selected(
+        resolved, documents=documents, application_ids=application_ids
     )
+    # The whole corpus's whatever is selected, the rules being cut out of it.
+    built = dictionary.build(resolved, corpus_version=books.version)
     said = versions(built)
-    places = Places(books)
-    if rules_only:
-        text = rules_chunk(built, resolved, places, explorer)
-    else:
-        text = _plugin(rules_chunk(built, resolved, places), said, built, explorer)
-    return Plugin(text, said, len(built.applications), len(built.avps))
+    rules = rules_chunk(
+        built,
+        resolved,
+        Places(books),
+        explorer if rules_only else "",
+        documents=references if documents else (),
+        application_ids=application_ids,
+    )
+    text = rules.text if rules_only else _plugin(rules, said, explorer)
+    return Plugin(text, said, rules.applications, rules.avps)
 
 
-def _plugin(rules: str, said: str, built: dictionary.Dictionary, explorer: str) -> str:
+def _plugin(rules: Rules, said: str, explorer: str) -> str:
     """One file for Wireshark's plugin directory: the marked lines, then the
     rules, the core and the glue, each in its own function scope."""
     core = (_HERE / "core.lua").read_text("utf-8")
@@ -125,10 +130,10 @@ def _plugin(rules: str, said: str, built: dictionary.Dictionary, explorer: str) 
         "-- Do not edit it. A tool may rewrite the line marked seanchai:explorer,\n"
         "-- the default of the seanchai.explorer_url preference.\n"
         f"-- seanchai:versions {said}\n"
-        f"-- {len(built.applications)} applications, {len(built.avps)} AVPs\n"
+        f"-- {rules.applications} applications, {rules.avps} AVPs\n"
         f"local EXPLORER = {lua_string(explorer)} -- seanchai:explorer\n\n"
         "local RULES = (function()\n"
-        f"{rules}"
+        f"{rules.text}"
         "end)()\n\n"
         "local core = (function()\n"
         f"{core}"
