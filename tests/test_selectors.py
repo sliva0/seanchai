@@ -486,3 +486,22 @@ def test_the_plugin_reports_a_runs_findings_in_one_order(tmp_path):
         for _ in range(8):
             (found,) = plugin_rules.judge(lua, rules, tmp_path, [_slr()])
             assert found.notes() == expected, lua
+
+
+def test_a_members_total_negative_keeps_its_guard(tmp_path):
+    document = _DOCUMENT.replace(
+        "    occurs 0..1 if Fg[not Fl]", "    members total 1 if Fg[Fl]"
+    )
+    found, _ = plugin_rules.judge_vectors(tmp_path, document)
+    (negative,) = (
+        v
+        for v in found.vectors
+        if v.id == "16777990/SLR/negative/constraint-members-total/Fg/6.1.1"
+    )
+    # An instance its selector keeps, holding a member more than the rule
+    # allows: emptied, it would be one the rule does not hold of.
+    assert any(
+        len(node.children) == 2 and any(c.name == "Fl" for c in node.children)
+        for node in negative.tree
+        if node.name == "Fg"
+    )

@@ -1026,3 +1026,69 @@ def test_the_plugin_holds_section_11_3s_merged_rule(lua, tmp_path):
             ]
         )
         assert notes == expected, (code, application, value, found.findings)
+
+
+def _own(document: str, name: str, line: str, section: str = "6.2") -> str:
+    """`document` and a block with no scope on `name` holding `line`."""
+    return document + (
+        f"\n\n; Type: Interpreted Constraints\n; AVP: {name}\n; Section: {section}\n"
+        f"; Versions: 19.0.0\n> Read.\n    {line}\n"
+    )
+
+
+def test_vectors_hold_a_flag_rule_with_no_scope_after_if(tmp_path):
+    document = _own(_DOCUMENT, "Rl-Item", "flag M set if @header/R")
+    found, _ = plugin_rules.judge_vectors(tmp_path, document)
+    (maximal,) = (v for v in found.vectors if v.id == "16777990/RLR/maximal")
+    items = [node for node in maximal.tree if node.name == "Rl-Item"]
+    assert items and all("M" in node.flags for node in items)
+
+
+def test_vectors_build_an_answers_request_as_the_requests_own(tmp_path):
+    document = _DOCUMENT.replace(
+        "    at-most Rl-B", "    flag M set if @header/R"
+    ).replace("        [ Rl-A ]\n", "        { Rl-A }\n")
+    found, _ = plugin_rules.judge_vectors(tmp_path, document)
+    # Each answer's request, held as a request of its own.
+    asked = [bytes.fromhex(v.request.octets) for v in found.vectors if v.request]
+    assert asked
+    rules = tmp_path / "r.lua"
+    for lua in plugin_rules.LUAS:
+        judged = plugin_rules.judge(lua, rules, tmp_path, asked)
+        assert all(each.notes() == [] for each in judged)
+
+
+def test_vectors_hold_equality_of_two_integer_types_as_integers(tmp_path):
+    document = _DOCUMENT.replace("    at-most Rl-B", "    equals Rl-B")
+    found, _ = plugin_rules.judge_vectors(tmp_path, document)
+    (maximal,) = (v for v in found.vectors if v.id == "16777990/RLR/maximal")
+    (a,) = (node for node in maximal.tree if node.name == "Rl-A")
+    assert a.data is not None and len(bytes.fromhex(a.data)) == 4
+    assert "16777990/RLR/negative/constraint-equals/Rl-A/6.1.1" in {
+        v.id for v in found.vectors
+    }
+
+
+def test_a_negative_breaking_its_own_guard_is_skipped(tmp_path):
+    document = _DOCUMENT.replace("    at-most Rl-B", "    range 2 if Rl-A = 2")
+    found, _ = plugin_rules.judge_vectors(tmp_path, document)
+    ids = {v.id for v in found.vectors}
+    assert "16777990/RLR/negative/constraint-range/Rl-A/6.1.1" not in ids
+    skipped = {(s.command, s.what): s.reason for s in found.skipped}
+    assert skipped[("16777990/RLR", "constraint-range/Rl-A/6.1.1")] == (
+        "the value breaking it fails its conditions"
+    )
+
+
+def test_a_guard_no_value_of_its_type_meets_is_refused_and_skipped(tmp_path):
+    document = _DOCUMENT.replace("    at-most Rl-B", "    range 0 if Rl-B = -1")
+    found = [f"{f.rule}: {f.message}" for f in lint(parser.parse(document))]
+    assert any(
+        "constraint-type-mismatch" in f and "-1 is beyond what Unsigned64 holds" in f
+        for f in found
+    ), found
+    vectors_found, _ = plugin_rules.judge_vectors(tmp_path, document)
+    skipped = {(s.command, s.what): s.reason for s in vectors_found.skipped}
+    assert skipped[("16777990/RLR", "constraint-range/Rl-A/6.1.1")] == (
+        "its conditions cannot be made to hold"
+    )

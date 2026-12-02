@@ -898,6 +898,10 @@ def _number_holds(condition: dictionary.Condition, number: int) -> bool:
     return number == condition.value
 
 
+# Why a negative is skipped whose breaking value makes the rule's own
+# conditions fail, so that it holds there.
+_GUARD_LOST = "the value breaking it fails its conditions"
+
 # The words relating an AVP's value to another's.
 _RELATIONS = ("equals", "differs", "at-most", "at-least", "below")
 # A relation's target value: its type (an AVP's, or `constraints.NUMBER`),
@@ -1470,7 +1474,29 @@ class _Builder:
         self.satisfy(scope, nodes, maximal, request)
         self.vary(nodes, path)
         self.settle(scope, nodes, request)
+        if not path:
+            # The message whole: its blocks with no scope's flag rules after
+            # `if`, which read the header and the top level.
+            self.top = nodes
+            self.guarded_flags(nodes)
         return nodes
+
+    def guarded_flags(self, nodes: Sequence[_Avp]) -> None:
+        """Give each AVP of `nodes`, at any depth, the M flag its blocks
+        with no scope's flag rules after `if` want where their conditions
+        hold, on paths from the AVP itself, the header and the top level
+        (`top`), where its AVP table leaves the flag free."""
+        for node in nodes:
+            for each in self.own.get(node.avp.id, ()):
+                for reading in each.readings:
+                    for rule in reading.rules:
+                        if (
+                            rule.kind == "flag"
+                            and rule.conditions
+                            and self.alternatives([node], rule.conditions)
+                        ):
+                            _set_flag(node, rule)
+            self.guarded_flags(node.children)
 
     def applicable(
         self,
@@ -1623,9 +1649,10 @@ class _Builder:
                                 if not reference.count:
                                     target = ended.data_type
                             mine = siblings.get(name)
-                            if (
-                                _legacy(rule)
-                                or constraints.relation_type(
+                            # Two types the checkers compare, or a subject
+                            # whose reading the body does not name.
+                            if (mine is None and _legacy(rule)) or (
+                                constraints.relation_type(
                                     rule.kind,
                                     None if mine is None else mine.data_type,
                                     target,
@@ -1880,7 +1907,7 @@ class _Builder:
                 )
                 and not (
                     self.equal(nodes, name, rule.reference, request)
-                    if _legacy(rule)
+                    if self.legacy(nodes, name, rule, request)
                     else self.related(nodes, name, rule, request)
                 )
             )
@@ -1999,6 +2026,28 @@ class _Builder:
                 return False
         return True
 
+    def legacy(
+        self,
+        nodes: Sequence[_Avp],
+        name: str,
+        rule: dictionary.Rule,
+        request: Sequence[_Avp] | None = None,
+    ) -> bool:
+        """Whether `rule` is an `equals` of a path (`_legacy`) whose AVPs in
+        `nodes` are of the type of the AVP `name`, held octet for octet: of
+        two integer types they are held as integers, as by the other
+        relations."""
+        if not _legacy(rule):
+            return False
+        assert rule.reference is not None
+        held = next((n for n in nodes if n.avp.name == name), None)
+        if held is None:
+            return True
+        return all(
+            n.avp.data_type == held.avp.data_type
+            for n in self.reached(nodes, rule.reference, request)
+        )
+
     def equal(
         self,
         nodes: Sequence[_Avp],
@@ -2038,7 +2087,7 @@ class _Builder:
             if not broken:
                 return
             for name, kind, each, rule in broken:
-                if kind in _RELATIONS and not _legacy(rule):
+                if kind in _RELATIONS and not self.legacy(nodes, name, rule, request):
                     # The value its target's first asks, kept by the AVP's
                     # value rules: a count's, a header number's, or another
                     # AVP's, equal, or one more or less.
@@ -2721,6 +2770,15 @@ class _Generator:
     ) -> None:
         self.vectors.append(self.vector(message, kind, what, breaks, expected))
 
+    def settled(self, message: _Message) -> None:
+        """`message` as sent: its blocks with no scope's flag rules after
+        `if` held where what was built or broken makes their conditions
+        hold (`_Builder.guarded_flags`)."""
+        top = self.builder.top
+        self.builder.top = message.nodes
+        self.builder.guarded_flags(message.nodes)
+        self.builder.top = top
+
     def vector(
         self,
         message: _Message,
@@ -2729,6 +2787,7 @@ class _Generator:
         breaks: Breaks | None = None,
         expected: Iterable[Expected] = (),
     ) -> Vector:
+        self.settled(message)
         label = self.label(message.application, message.command)
         identifier = f"{label}/{kind}" + (f"/{what}" if what else "")
         identifiers = (_IDENTIFIERS + len(self.vectors)) % 2**32
@@ -2756,10 +2815,9 @@ class _Generator:
             expected=tuple(expected),
         )
 
-    def command(
-        self, application: dictionary.Application, command: dictionary.Command
-    ) -> None:
-        label = self.label(application, command)
+    def enter(self, command: dictionary.Command) -> None:
+        """Build what follows as `command`'s: its header, its rules on paths
+        within it, its top level."""
         self.builder.application = command.application_id
         self.builder.header = _header_of(command)
         self.builder.paths = tuple(c for c in command.constraints if c.within_path)
@@ -2769,12 +2827,19 @@ class _Generator:
             for m in command.members
             if m.avp is not None
         }
+
+    def command(
+        self, application: dictionary.Application, command: dictionary.Command
+    ) -> None:
+        label = self.label(application, command)
         asked = self.request_of(application, command)
         scope = self.scope(command, asked)
         # The request an answer's rules read: the fullest one buildable, so
-        # that what it may carry is there for the rules to read.
+        # that what it may carry is there for the rules to read; built as
+        # the request's own, under its header and its rules.
         request = None
         if asked is not None and scope.request is not None:
+            self.enter(asked)
             for maximal in (True, False):
                 try:
                     request = _Message(
@@ -2783,6 +2848,7 @@ class _Generator:
                     break
                 except _Unbuildable:
                     continue
+        self.enter(command)
         built = {}
         for maximal in (False, True):
             try:
@@ -3658,6 +3724,11 @@ class _Negatives:
         if payload is None:
             return "no value of the AVP breaks it and keeps its other rules"
         target.payload = payload
+        # The rule itself again, its conditions read with the value breaking
+        # it: `range 2 if Rl-A = 2` is never broken.
+        rules = self.builder.applicable(target, scope, run, asked)
+        if rules is None or not any(each is rule for each in rules):
+            return _GUARD_LOST
         if self.builder.broken(scope, run, asked) or (
             not top and self.builder.broken(self.scope, trial.nodes, trial.asked)
         ):
@@ -3914,6 +3985,9 @@ class _Negatives:
             ):
                 return False
             if not self.break_total(target, inner, rule, empty):
+                continue
+            if rule.conditions and not self.builder.members_apply(rule, target, run):
+                # Emptying it, or adding to it, fails its conditions.
                 continue
             others = [
                 other
@@ -4509,7 +4583,12 @@ class _Negatives:
             # An instance of the valid message, to keep the rule beside the
             # one made to break it.
             good = subject[0].copy() if subject else None
-            if rule.kind in _RELATIONS and (not _legacy(rule) or rule.conditions):
+            if rule.kind in _RELATIONS and (
+                not self.builder.legacy(
+                    nodes, name, rule, message.asked if top else None
+                )
+                or rule.conditions
+            ):
                 # Its conditions made to hold, the AVP a value crossing its
                 # target's: another than it echoes, the same it must differ
                 # from, one above, one below.
@@ -4540,6 +4619,11 @@ class _Negatives:
                 if payload is None:
                     return "the subject's value is fixed by another rule"
                 target.payload = payload
+                if not self.builder.breaks(
+                    nodes, name, rule, message.asked if top else None, True
+                ):
+                    # The value crossing its target fails its conditions.
+                    return _GUARD_LOST
             elif rule.kind in ("absent-if", "excludes", "present-if", "present"):
                 if rule.conditions and not all(
                     self.make_hold(nodes, c, scope) for c in rule.conditions[0]
@@ -5120,7 +5204,9 @@ class _Negatives:
             message.nodes[:] = [n for n in message.nodes if n.avp.name != name]
             return True
 
-        if rule.kind in _RELATIONS and not _legacy(rule):
+        if rule.kind in _RELATIONS and not self.builder.legacy(
+            valid.nodes, name, rule, valid.asked
+        ):
             assert rule.reference is not None
             for condition in rule.conditions[0] if rule.conditions else ():
                 held = self.run_of(valid, condition)
@@ -5573,6 +5659,11 @@ class _Negatives:
             and number not in {v.value for v in node.avp.values if v.kind == "value"}
         ):
             # A number the AVP's values do not name, which a checker reports.
+            return False
+        bounds = constraints.integer_bounds(node.avp.data_type)
+        if bounds is not None and not bounds[0] <= number <= bounds[1]:
+            # A number the AVP's type cannot hold (the linter refuses it):
+            # no value meets the condition.
             return False
         node.payload = _integer(node.avp.data_type, number)
         return True

@@ -530,7 +530,16 @@ RFC 6733 section 7.5 lets it hold the failed AVP as received and a checker
 holds it to its `1* { AVP }` alone. Any other interpreted rule no negative
 breaks alone is listed in `skipped` with why: no value of the AVP breaks it
 and keeps its other rules, breaking it breaks another predicate too, its
-conditions cannot be made to hold, and the like.
+conditions cannot be made to hold (a guard testing a number its AVP's type
+cannot hold among them), the value breaking it fails its conditions (`range
+2 if X = 2` on X), and the like. A negative is kept only where the rule it
+breaks still applies once broken: a `members total` rule after `if` is
+broken by emptying its grouped AVP only where its conditions still hold of
+it emptied, else by adding members. A block with no scope's `flag` rule
+after `if` is held in every vector where its conditions hold, reading the
+vector's own header and top level; an answer's request is built as the
+request's own message, under its header and its rules. An `equals` of two
+integer types sets the AVP to the target's number in its own width.
 A `present-if` is broken by its AVP's absence where the body leaves the AVP
 to its `* [ AVP ]` too (RFC 6733 section 7.1.5's Failed-AVP).
 

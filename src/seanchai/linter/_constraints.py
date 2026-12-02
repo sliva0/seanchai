@@ -441,6 +441,21 @@ def _items_problems(
                 yield f"{number} is beyond what {data_type} holds"
 
 
+def _beyond(
+    items: Iterable[ast.Item | ast.ValueRef], data_type: ast.DataType | None
+) -> Iterable[str]:
+    """The numbers among `items` an integer `data_type` cannot hold; none
+    for another type or one not known."""
+    bounds = None if data_type is None else checks.integer_bounds(data_type)
+    if bounds is None:
+        return
+    for each in items:
+        numbers = (each.low, each.high) if isinstance(each, ast.ValueRange) else (each,)
+        for number in numbers:
+            if isinstance(number, int) and not bounds[0] <= number <= bounds[1]:
+                yield f"{number} is beyond what {data_type} holds"
+
+
 def _intersection(
     ranges: Iterable[tuple[int | None, int | None]],
 ) -> tuple[int | None, int | None]:
@@ -1325,14 +1340,18 @@ def _constraints(
                         f"a condition tests the values of {condition.avp}, of"
                         f" type {known.data_type}",
                     )
-                elif known.values is not None:
-                    for listed in condition.values:
-                        if isinstance(listed, str) and listed not in known.values:
-                            found(
-                                "constraint-value-unknown",
-                                block,
-                                f"{condition.avp} names no value {listed!r}",
-                            )
+                else:
+                    if known.values is not None:
+                        for listed in condition.values:
+                            if isinstance(listed, str) and listed not in known.values:
+                                found(
+                                    "constraint-value-unknown",
+                                    block,
+                                    f"{condition.avp} names no value {listed!r}",
+                                )
+                    # A number the type cannot hold, which no value meets.
+                    for problem in _beyond(condition.values, known.data_type):
+                        found("constraint-type-mismatch", block, problem)
             if condition.value is not None and not isinstance(
                 condition.value, ast.Reference
             ):
@@ -1353,6 +1372,9 @@ def _constraints(
                         block,
                         f"{condition.avp} names no value {condition.value!r}",
                     )
+                elif isinstance(condition.value, int):
+                    for problem in _beyond((condition.value,), known.data_type):
+                        found("constraint-type-mismatch", block, problem)
             if condition.bit is not None:
                 width = None if known.data_type is None else _BITS.get(known.data_type)
                 if known.data_type is not None and width is None:

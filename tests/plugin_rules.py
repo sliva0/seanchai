@@ -183,3 +183,48 @@ def judge(
         text=True,
     )
     return [Judged(line) for line in done.stdout.splitlines()]
+
+
+def vectors_of(tmp_path: Path, document: str, application: int = 16777990):
+    """The vectors `seanchai vectors` writes of `document` beside RFC 6733,
+    and the rules the plugin holds them to."""
+    from seanchai import vectors
+
+    corpus = tmp_path / "corpus"
+    corpus.mkdir(exist_ok=True)
+    shutil.copy(CORPUS_DIR / "rfc" / "rfc6733.dad", corpus / "rfc6733.dad")
+    (corpus / "29990-j00.dad").write_text(document, "utf-8")
+    options = ["--corpus", str(corpus), "--application", str(application)]
+    for command in (
+        ["vectors", *options, "-o", str(tmp_path / "v.json")],
+        ["wireshark-plugin", *options, "--rules-only", "-o", str(tmp_path / "r.lua")],
+    ):
+        done = CliRunner().invoke(main, command)
+        assert done.exit_code == 0, (done.output, repr(done.exception))
+    found = vectors.Vectors.model_validate_json((tmp_path / "v.json").read_text())
+    return found, tmp_path / "r.lua"
+
+
+def judge_vectors(tmp_path: Path, document: str):
+    """`vectors_of` `document`, each vector held by the core under every
+    Lua on PATH to exactly what it expects, every Lua reporting the same in
+    the same order; the vectors, and what the last Lua reported of each."""
+    found, rules = vectors_of(tmp_path, document)
+    messages = [
+        (bytes.fromhex(v.octets), bytes.fromhex(v.request.octets))
+        if v.request
+        else bytes.fromhex(v.octets)
+        for v in found.vectors
+    ]
+    outputs = []
+    judged: list[Judged] = []
+    for lua in LUAS:
+        judged = judge(lua, rules, tmp_path, messages)
+        outputs.append([each.findings for each in judged])
+        for vector, each in zip(found.vectors, judged, strict=True):
+            reported = sorted(f"{s} {r}" for s, r, _, _ in each.findings)
+            assert reported == sorted(
+                f"{e.severity} {e.rule}" for e in vector.expected
+            ), (lua, vector.id, each.findings)
+    assert all(each == outputs[0] for each in outputs)
+    return found, judged
