@@ -721,6 +721,41 @@ class _Scope:
     request: _Scope | None = None
 
 
+def _unlisted(scope: _Scope, nodes: Sequence[_Avp]) -> list[_Avp]:
+    """Those of `nodes` the body of `scope` does not list, which its
+    `* [ AVP ]` admits."""
+    listed = {m.name for m in scope.members if m.avp is not None}
+    return [n for n in nodes if n.avp.name not in listed]
+
+
+def _named(node: _Avp, name: str) -> bool:
+    """Whether `node` is the member `name` of what holds it, listed or
+    admitted by its `* [ AVP ]`."""
+    return (node.member.name if node.member else node.avp.name) == name
+
+
+# The rules on an AVP's own value, flags, members, or beside its own kind.
+_ON_VALUE = frozenset(
+    {
+        "length",
+        "range",
+        "exclude",
+        "encoding",
+        "bits",
+        "values",
+        "flag",
+        "unique",
+        "members",
+        "members-total",
+        "equals",
+        "differs",
+        "at-most",
+        "at-least",
+        "below",
+    }
+)
+
+
 def _terms(rule: dictionary.Rule) -> list[dictionary.Condition]:
     """Every condition of a rule's alternatives."""
     return [each for conjunction in rule.conditions for each in conjunction]
@@ -1018,11 +1053,16 @@ class _Builder:
         self.header: tuple[int, int, int] = (0, 0, 0)
         self.top: list[_Avp] = []
         self.top_members: dict[str, dictionary.Avp] = {}
+        self.top_body: tuple[dictionary.Member, ...] = ()
         # Whether a condition on the header kept `make_hold` or `make_fail`
         # from what it was asked.
         self.header_fixed = False
         # The command's constraints on a path within it (`within_path`).
         self.paths: tuple[dictionary.Constraint, ...] = ()
+        # The command's document, and that of the block whose rule is being
+        # built: whose reading of a name a `* [ AVP ]` admits is built.
+        self.document: str | None = None
+        self.block: dictionary.Constraint | None = None
         # A reading's own constraints, and a grouped reading's for its members.
         self.own: dict[str, list[dictionary.Constraint]] = {}
         self.within: dict[str, dict[str, list[dictionary.Constraint]]] = {}
@@ -1087,10 +1127,90 @@ class _Builder:
             # A grouped AVP's constraint's readings are the grouped AVP's:
             # the member's is one of its name the output holds, its
             # document's first (RFC 8581's SourceID within RFC 7683's OC-OLR).
-            named = [a for a in self.avps.values() if a.name == each.avp]
-            named.sort(key=lambda a: a.defined_in != each.reference)
-            return named[0].id if named else None
+            found = self.admit(each.avp, each)
+            return None if found is None else found.id
         return each.avp_ids[0] if each.avp_ids[0] in self.avps else None
+
+    def admit(
+        self, name: str, each: dictionary.Constraint | None
+    ) -> dictionary.Avp | None:
+        """The reading a body's `* [ AVP ]` admits by `name`, as a rule of the
+        block `each` reads it: a command's block, its command's document's,
+        then its own document's (`dictionary.admitted_reading`); of its own AVP
+        the one it was read for (`admitted`)."""
+        if (
+            each is not None
+            and each.avp == name
+            and each.avp_ids
+            and (each.within is None or each.within_path)
+        ):
+            return self.avps.get(each.avp_ids[0])
+        documents = []
+        if self.document is not None and (
+            each is None or each.command or each.messages or each.within_path
+        ):
+            documents.append(self.document)
+        if each is not None:
+            documents.append(each.reference)
+        found = dictionary.admitted_reading(self.avps.values(), name, documents)
+        return None if found is None else self.avps[found]
+
+    def room(self, scope: _Scope, nodes: Sequence[_Avp]) -> int | None:
+        """How many more AVPs `nodes` may hold that the body of `scope` does
+        not list: none without a `* [ AVP ]`, None for no bound."""
+        wildcard = next((m for m in scope.members if m.kind == "wildcard"), None)
+        if wildcard is None:
+            return 0
+        if wildcard.max_occurs is None:
+            return None
+        return max(wildcard.max_occurs - len(_unlisted(scope, nodes)), 0)
+
+    def wildcard_avp(
+        self, scope: _Scope, nodes: Sequence[_Avp], name: str
+    ) -> dictionary.Avp | None:
+        """The reading of `name` to add to `nodes` as an AVP the body of
+        `scope` admits only through its `* [ AVP ]`; None where it lists the
+        name, admits no more, or nothing says what the name means."""
+        if any(m.name == name for m in scope.members) or self.room(scope, nodes) == 0:
+            return None
+        return self.admit(name, self.block)
+
+    def add_pathed(
+        self, scope: _Scope, nodes: list[_Avp], path: tuple[str, ...], maximal: bool
+    ) -> None:
+        """Add to `nodes`, the run within the grouped AVPs `path` names, what
+        the command's rules on paths within it read there and the body admits
+        only through its `* [ AVP ]`: the next step of a path, twice where
+        `unique` holds it apart from those beside it, or the AVP itself where
+        a rule is on its value."""
+        chain = tuple(self.avps[each].name for each in path if each in self.avps)
+        for each in self.paths:
+            steps = (*each.within_path, each.avp)
+            depth = len(chain)
+            if depth >= len(steps) or steps[:depth] != chain:
+                continue
+            name = steps[depth]
+            kinds = {rule.kind for reading in each.readings for rule in reading.rules}
+            if depth == len(steps) - 1 and not kinds & _ON_VALUE:
+                continue
+            if any(m.name == name for m in scope.members) or any(
+                n.avp.name == name for n in nodes
+            ):
+                continue
+            avp = (
+                self.avps.get(each.avp_ids[0] if each.avp_ids else "")
+                if depth == len(steps) - 1
+                else self.admit(name, each)
+            )
+            if avp is None:
+                continue
+            for _ in range(2 if depth == len(steps) - 2 and "unique" in kinds else 1):
+                if self.room(scope, nodes) == 0:
+                    break
+                try:
+                    nodes.append(self.avp(avp, scope, None, maximal, path))
+                except _Unbuildable:
+                    break
 
     def rules_for(
         self, avp: dictionary.Avp, scope: _Scope, name: str
@@ -1381,9 +1501,7 @@ class _Builder:
                     for rule in reading.rules
                 ):
                     continue
-                children = [
-                    c for c in node.children if c.member and c.member.name == name
-                ]
+                children = [c for c in node.children if _named(c, name)]
                 taken = seen.setdefault((node.avp.id, name), set())
                 # Its instances apart from each other too, so that a negative
                 # copying one value from another grouped AVP breaks it once.
@@ -1488,6 +1606,8 @@ class _Builder:
                     if member.min_occurs:
                         raise
                     break
+        if maximal:
+            self.add_pathed(scope, nodes, path, maximal)
         self.satisfy(scope, nodes, maximal, request)
         self.vary(nodes, path)
         self.settle(scope, nodes, request)
@@ -1584,25 +1704,39 @@ class _Builder:
             if m.avp is not None
         }
 
-        # The block whose rules are read: its document, which a step a
-        # body's `* [ AVP ]` admits is read in, as the plugin's rules read it.
-        document = ""
+        # The block whose rules are read, and the reading of its AVP: an AVP
+        # a body's `* [ AVP ]` admits is read as the plugin's rules read it.
+        block: dictionary.Constraint | None = None
+        mine: dictionary.Avp | None = None
+        # Whether each root's first body has its `* [ AVP ]`.
+        wild = {
+            root: any(m.kind == "wildcard" for m in members)
+            for root, members in (
+                (None, scope.members),
+                (ast.Root.REQUEST, scope.request.members if scope.request else ()),
+                (ast.Root.MESSAGE, self.top_body),
+            )
+        }
 
         def admit(name: str) -> dictionary.Avp | None:
-            found = dictionary.admitted_reading(self.avps.values(), name, document)
-            return None if found is None else self.avps.get(found)
+            return self.admit(name, block)
 
         def resolves(reference: dictionary.Reference) -> dictionary.Avp | None:
-            """The reading the path ends at, through each grouped AVP's
-            members, or past its first name one a body admits only through
-            its `* [ AVP ]` (`dictionary.admitted_reading`)."""
+            """The reading the path ends at, each step a member of the body
+            before it, or one its `* [ AVP ]` admits (`admit`)."""
+            root = None if reference.root is None else ast.Root(reference.root)
+            first = reference.path[0]
             found = {
                 None: siblings,
                 ast.Root.REQUEST: asked,
                 ast.Root.MESSAGE: self.top_members,
-            }.get(None if reference.root is None else ast.Root(reference.root), {}).get(
-                reference.path[0]
-            )
+            }.get(root, {}).get(first)
+            if found is None and wild.get(root):
+                found = (
+                    mine
+                    if root is None and block is not None and first == block.avp
+                    else admit(first)
+                )
             for name in reference.path[1:]:
                 if found is None:
                     return None
@@ -1655,7 +1789,10 @@ class _Builder:
 
         for name, held in scope.rules.items():
             for each in held:
-                document = each.reference
+                block = each
+                mine = siblings.get(name)
+                if mine is None:
+                    mine = self.avps.get(self.admitted(scope, None, each) or "")
                 for reading in each.readings:
                     for rule in reading.rules:
                         if _always(rule):
@@ -1679,10 +1816,8 @@ class _Builder:
                                     continue
                                 if not reference.count:
                                     target = ended.data_type
-                            mine = siblings.get(name)
-                            # Two types the checkers compare, or a subject
-                            # whose reading the body does not name.
-                            if (mine is None and _legacy(rule)) or (
+                            # Two types the checkers compare.
+                            if (
                                 constraints.relation_type(
                                     rule.kind,
                                     None if mine is None else mine.data_type,
@@ -1732,11 +1867,10 @@ class _Builder:
                             for c in _terms(rule)
                         ) and (
                             rule.kind != "values"
-                            or name not in siblings
+                            or mine is None
                             or all(
                                 not isinstance(listed, str)
-                                or self.values.number(siblings[name], listed)
-                                is not None
+                                or self.values.number(mine, listed) is not None
                                 for listed in rule.values
                             )
                         ):
@@ -2119,6 +2253,8 @@ class _Builder:
         outside the scope wants, stays where an `excludes` forbids its
         siblings: they go instead."""
         optional = {m.name for m in scope.members if m.min_occurs == 0}
+        if not any(m.kind == "wildcard" and m.min_occurs for m in scope.members):
+            optional |= {n.avp.name for n in _unlisted(scope, nodes)}
         for _ in range(8):
             broken = self.broken_rules(scope, nodes, request)
             if not broken:
@@ -2859,6 +2995,9 @@ class _Generator:
         self.builder.header = _header_of(command)
         self.builder.paths = tuple(c for c in command.constraints if c.within_path)
         self.builder.top = []
+        self.builder.document = command.defined_in
+        self.builder.block = None
+        self.builder.top_body = tuple(command.members)
         self.builder.top_members = {
             m.name: self.builder.avps[m.avp]
             for m in command.members
@@ -3600,6 +3739,7 @@ class _Negatives:
         missed: dict[tuple[str, str, str], str] = {}
         message = self.full()
         for index, (node, scope, run) in enumerate(list(self.each_leaf(message))):
+            self.builder.top = message.nodes
             name = node.member.name if node.member else node.avp.name
             held = [
                 *self.builder.own.get(node.avp.id, ()),
@@ -3636,6 +3776,7 @@ class _Negatives:
                         twins = self.value_twins(held, each, rule)
                         done.update((other, name, rule.kind) for other in twins)
                         trial = message.copy()
+                        self.builder.top = trial.nodes
                         # The copy at the node's own place: another of its
                         # reading and value may sit in another grouped AVP
                         # (TS 29.273's PDN-Type in TWAN-Connectivity-Parameters
@@ -3747,6 +3888,7 @@ class _Negatives:
         """`guarded_vectors`' work on the `index`th AVP of the full message:
         why its negative could not be built, or None once emitted."""
         self.builder.header_fixed = False
+        self.builder.block = each
         trial = self.full()
         target, scope, run = list(self.each_leaf(trial))[index]
         name = target.member.name if target.member else target.avp.name
@@ -3844,6 +3986,7 @@ class _Negatives:
                             continue
                         done.add(key)
                         trial = message.copy()
+                        self.builder.top = trial.nodes
                         copies = [n for n, _ in self.each_node(trial)] + [
                             n for n, _, _ in self.each_grouped(trial)
                         ]
@@ -3931,6 +4074,7 @@ class _Negatives:
             inner = self.inner(node)
             held = [*self.builder.own.get(node.avp.id, ()), *scope.rules.get(name, ())]
             for each in held:
+                self.builder.block = each
                 for reading in each.readings:
                     for rule in reading.rules:
                         key = (each.section, name, rule.kind)
@@ -3945,6 +4089,7 @@ class _Negatives:
                         if rule.kind != "members" or key in done:
                             continue
                         trial = message.copy()
+                        self.builder.top = trial.nodes
                         target, outer, run = list(self.each_grouped(trial))[index]
                         # A rule under conditions, made to hold: on the
                         # siblings, or on a path from the AVP itself.
@@ -3973,6 +4118,7 @@ class _Negatives:
                             )
             for member, rules in inner.rules.items():
                 for each in rules:
+                    self.builder.block = each
                     for reading in each.readings:
                         for rule in reading.rules:
                             key = (each.section, member, rule.kind)
@@ -3983,6 +4129,7 @@ class _Negatives:
                             ):
                                 continue
                             trial = message.copy()
+                            self.builder.top = trial.nodes
                             target, _, run = list(self.each_grouped(trial))[index]
                             if rule.kind == "unique":
                                 broke = self.break_unique(target, run, member)
@@ -4242,16 +4389,11 @@ class _Negatives:
     def break_unique(self, node: _Avp, run: list[_Avp], member: str) -> bool:
         """Give the member `member` of `node` the value another grouped AVP of
         its reading beside it holds."""
-        mine = next(
-            (c for c in node.children if c.member and c.member.name == member), None
-        )
+        mine = next((c for c in node.children if _named(c, member)), None)
         for other in run:
             if other is node or other.avp.id != node.avp.id:
                 continue
-            theirs = next(
-                (c for c in other.children if c.member and c.member.name == member),
-                None,
-            )
+            theirs = next((c for c in other.children if _named(c, member)), None)
             if mine is None or theirs is None or theirs.payload is None:
                 return False
             if mine.payload == theirs.payload:
@@ -4544,6 +4686,7 @@ class _Negatives:
         reads, and nothing else, and emit the vector; why not where it
         cannot."""
         self.builder.top = message.nodes
+        self.builder.block = each
         self.builder.header_fixed = False
         self.unselected = False
         why = self.predicate_broken(message, nodes, scope, name, each, rule)
@@ -4643,12 +4786,15 @@ class _Negatives:
                 # target's: another than it echoes, the same it must differ
                 # from, one above, one below.
                 assert rule.reference is not None
+                if not subject and (placed := self.sibling(nodes, name, scope)):
+                    subject = [placed]
                 if not subject:
                     return "the corpus cannot complete the AVP"
                 if rule.conditions and not all(
                     self.make_hold(nodes, c, scope) for c in rule.conditions[0]
                 ):
                     return "its conditions cannot be made to hold"
+                self.place_target(nodes, scope, rule.reference)
                 targets = self.builder.targets(
                     nodes, rule, message.asked if top else None
                 )
@@ -5070,16 +5216,12 @@ class _Negatives:
             mine = {
                 c.payload
                 for c in good.children
-                if c.member and c.member.name == member and c.payload is not None
+                if _named(c, member) and c.payload is not None
             }
             for other in run:
                 if other is good or other.avp.id != good.avp.id:
                     continue
-                if mine & {
-                    c.payload
-                    for c in other.children
-                    if c.member and c.member.name == member
-                }:
+                if mine & {c.payload for c in other.children if _named(c, member)}:
                     return True
         return False
 
@@ -5114,6 +5256,7 @@ class _Negatives:
         for name, each, rule in self.builder.predicates(self.scope):
             if not _reads_request(rule):
                 continue
+            self.builder.block = each
             sample = None
             if self.elsewhere(each) and (sample := self.sample(each, rule)) is None:
                 continue
@@ -5582,7 +5725,15 @@ class _Negatives:
             count = sum(1 for n in nodes if n.avp.name == name)
             if count < low or (high is not None and count > high):
                 return False
-        return True
+        # What the body does not list, within its `* [ AVP ]`'s bounds.
+        wildcard = next(
+            (m for m in (scope or self.scope).members if m.kind == "wildcard"), None
+        )
+        return (
+            wildcard is None
+            or wildcard.max_occurs is None
+            or len(_unlisted(scope or self.scope, nodes)) <= wildcard.max_occurs
+        )
 
     def sibling(
         self, nodes: list[_Avp], name: str, scope: _Scope | None = None
@@ -5592,16 +5743,39 @@ class _Negatives:
         if held is not None:
             return held
         member = next((m for m in scope.members if m.name == name), None)
-        if member is None or member.avp is None:
+        avp = (
+            self.builder.wildcard_avp(scope, nodes, name)
+            if member is None
+            else self.builder.avps.get(member.avp or "")
+        )
+        if avp is None:
             return None
         try:
-            node = self.builder.avp(
-                self.builder.avps[member.avp], scope, member, False, ()
-            )
+            node = self.builder.avp(avp, scope, member, False, ())
         except _Unbuildable:
             return None
         nodes.append(node)
         return node
+
+    def place_target(
+        self, nodes: list[_Avp], scope: _Scope, reference: dictionary.Reference
+    ) -> None:
+        """Place in `nodes`, a run of `scope`, what a relation's target names
+        and the message lacks: one its body admits only through its
+        `* [ AVP ]`, which the full message does not hold."""
+        if (
+            reference.root in (ast.Root.HEADER, ast.Root.REQUEST)
+            or reference.count
+            or self.builder.reached(nodes, reference, None)
+        ):
+            return
+        if reference.root == ast.Root.MESSAGE:
+            nodes, scope = self.builder.top, self.scope
+        for step, name in enumerate(reference.path):
+            node = self.sibling(nodes, name, scope)
+            if node is None or not self.make_selected(node, _tests_at(reference, step)):
+                return
+            nodes, scope = node.children, self.builder.scope_of(node.avp)
 
     def make_hold(
         self,
@@ -5741,16 +5915,25 @@ class _Negatives:
         name = condition.path[0]
         tests = _tests_at(condition, 0)
         member = next((m for m in scope.members if m.name == name), None)
-        if member is None or member.avp is None:
+        if member is None:
+            # One the body admits only through its `* [ AVP ]`, as many as
+            # that allows.
+            avp = self.builder.admit(name, self.builder.block)
+            room = self.builder.room(scope, nodes)
+            held = sum(1 for n in nodes if n.avp.name == name)
+            least, most = 0, None if room is None else room + held
+        else:
+            avp = self.builder.avps.get(member.avp or "")
+            least, most = member.min_occurs, member.max_occurs
+        if avp is None or most == 0:
             return False
         every = [n for n in nodes if n.avp.name == name]
         have = [n for n in every if not tests or self.builder.selects(n, tests)]
         others = len(every) - len(have)
-        most = member.max_occurs
         highest = len(have) + 3 if most is None else most - others
         counts = [
             n
-            for n in range(max(member.min_occurs - others, 0), max(highest, 0) + 1)
+            for n in range(max(least - others, 0), max(highest, 0) + 1)
             if _number_holds(condition, n) == met
         ]
         if not counts:
@@ -5764,9 +5947,7 @@ class _Negatives:
                 made = (
                     have[0].copy()
                     if have
-                    else self.builder.avp(
-                        self.builder.avps[member.avp], scope, member, False, ()
-                    )
+                    else self.builder.avp(avp, scope, member, False, ())
                 )
             except _Unbuildable:
                 return False
@@ -5856,8 +6037,13 @@ class _Negatives:
                 if each.avp.name == condition.avp
             )
         member = next((m for m in scope.members if m.name == condition.avp), None)
-        if member is None:
+        if (
+            member is None
+            and self.builder.admit(condition.avp, self.builder.block) is None
+        ):
             return False
+        # One the body admits only through its `* [ AVP ]` is never required.
+        least = 0 if member is None else member.min_occurs
         if isinstance(condition.value, dictionary.Reference):
             assert reach is not None
             node = next((n for n in nodes if n.avp.name == condition.avp), None)
@@ -5886,7 +6072,7 @@ class _Negatives:
             node.payload = other
             return True
         if condition.value is None and condition.bit is None and not condition.values:
-            if member.min_occurs:
+            if least:
                 return False
             nodes[:] = [n for n in nodes if n.avp.name != condition.avp]
             return True
@@ -5915,7 +6101,7 @@ class _Negatives:
         if literals and isinstance(literals[0], dictionary.OctetLiteral):
             # Octets near the first literal's meeting none of them.
             if len(held_by) > 1:
-                if member.min_occurs > 1:
+                if least > 1:
                     return False
                 nodes[:] = [
                     n for n in nodes if n.avp.name != condition.avp or n is node
@@ -5934,7 +6120,7 @@ class _Negatives:
             # 29.328's SNR, its two Data-References no IMSPublicIdentity
             # beside an Identity-Set (table 6.1.3.1). One is kept, where the
             # body lets it hold one.
-            if member.min_occurs > 1:
+            if least > 1:
                 return False
             nodes[:] = [n for n in nodes if n.avp.name != condition.avp or n is node]
         if condition.value is not None or condition.values:

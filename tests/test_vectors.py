@@ -989,8 +989,8 @@ def test_the_plugin_pairs_an_answer_with_its_request_in_the_capture(asked, tmp_p
     # once per answer, and no finding of them is reported (Example-Count's
     # reads the answer's Ex-Pair alone, and RFC 6733's rules on every answer
     # that read no request, broken in EXA too, are left out): the six of
-    # the document's own and RFC 6733's two on every answer's Session-Id
-    # (section 6.2).
+    # the document's own and RFC 6733's three on every answer, two on its
+    # Session-Id and one on the Proxy-Info the request admits (section 6.2).
     alone = vectors.Vectors.model_validate(
         {
             **found.model_dump(),
@@ -1008,7 +1008,7 @@ def test_the_plugin_pairs_an_answer_with_its_request_in_the_capture(asked, tmp_p
     rows = _shown(
         work / "plugin.lua", capture, "seanchai.request_missing", "seanchai.rule"
     )
-    assert rows and all(missing == "8" for missing, _ in rows)
+    assert rows and all(missing == "9" for missing, _ in rows)
     reading = {"present-if", "absent-if", "requires", "equals"}
     assert not any(rule.removeprefix("constraint-") in reading for _, rule in rows)
 

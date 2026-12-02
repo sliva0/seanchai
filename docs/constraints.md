@@ -787,21 +787,26 @@ companion's, a block with no scope, a `; Messages:` rule. It holds on the
 member of Gn where Gn sits under G(n-1), …, G1 in the command's top level,
 each matched by identity as the plugin validates it there, in the command's
 own print (never its `<answer-message>`), every one of them framing as
-AVPs; not on Gn reached otherwise, nor in another print of Gn. A step, the
-AVP, or a sibling, top-level or request AVP its rules read, at any step of
-their paths and in their selectors' tests, that a body admits only through
-its `* [ AVP ]` is the reading the command's document gives its name, as
-the dictionary holds it (`avp_ids`, and the readings held) and the plugin
-reads it. In a block of another scope, a step past a path's first that a
-body admits so is the reading the block's own document gives its name. A
-step typed other than Grouped is no grouped AVP: the merge and the linter
-refuse a path through it. `unique` on a path holds among the Gn beside each
-other in one G(n-1) (the top level for n = 1), there alone, also on an AVP
-Gn admits only through its `* [ AVP ]`. A companion's (TS 29.228's on
-TS 29.229's Cx commands) holds on the print its tables pair with the
-companion's release. Rules restating one already holding there are
-`constraint-duplicate`, rules that cannot all hold there
-`constraint-contradiction`.
+AVPs; not on Gn reached otherwise, nor in another print of Gn. In every
+scope, a step, the AVP, or a sibling, top-level or request AVP the rules
+read, at any step of their paths and in their selectors' tests, that a body
+admits only through its `* [ AVP ]` is read as one the body lists: in a
+command's block, or a `; Messages:` one, as the reading the command's
+document gives its name, within a grouped AVP as the one the block's own
+document gives it, as the dictionary holds it (`avp_ids`, and the readings
+held) and the plugin and Python read it. So RFC 6733 section 7.6's
+`present-if not Experimental-Result` on Result-Code holds in every answer
+whose body lists either or admits it so. Where a command's body has no
+`* [ AVP ]` and does not list an AVP a `; Messages:` rule reads, no message
+of it holds one, and the plugin leaves the rule out there (TS 29.061's STA
+and ASA, clauses 17.6 and 20.4, for that rule). A step typed other than
+Grouped is no grouped AVP: the merge and the linter refuse a path through it.
+`unique` on a path holds among the Gn beside each other in one G(n-1) (the top
+level for n = 1), there alone, also on an AVP Gn admits only through its
+`* [ AVP ]`. A companion's (TS 29.228's on TS 29.229's Cx commands) holds on
+the print its tables pair with the companion's release. Rules restating one
+already holding there are `constraint-duplicate`, rules that cannot all hold
+there `constraint-contradiction`.
 
 Where a grouped AVP's payload does not frame as AVPs, no interpreted rule
 scoped to its members is checked in that instance: a block on a path, the

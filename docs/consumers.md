@@ -308,7 +308,10 @@ conflicts[]        vendor_id, code, defining, fields, obsolete,
   member a block within a grouped AVP the output reaches names, and no body
   it reaches prints, is among `avps`, its document's reading: RFC 8582's
   OC-Maximum-Rate within RFC 7683's OC-OLR, which every application's
-  OC-OLR admits through its `* [ AVP ]`.
+  OC-OLR admits through its `* [ AVP ]`. So is an AVP a rule reads that a
+  body admits only so, a command's document's reading or a grouped AVP's
+  block's own (RFC 6733's Redirect-Host-Usage, which its rules on every answer
+  read).
   A command's constraint with both `command` and `within` holds on a path
   within it: `within_path` names the grouped AVPs from the command's top
   level down to `within`, the last, and `avp_ids` the AVP's readings as a
@@ -689,10 +692,15 @@ as the predicate's reading reads it, which the plugin holds it to (RFC
 OC-Reduction-Percentage, section 6.5) (TS 32.299's CCA, its
 Supported-Features after an initial request it answers with
 DIAMETER_ERROR_FEATURE_UNSUPPORTED); where the body admits no such AVP the
-command is listed in `skipped`. A command a
-required member of which the corpus cannot complete is listed in `skipped` (TS
-29.154's ECR under `--policy hole`); an optional one is left out. A command
-printing no application id is sent in application 0.
+command is listed in `skipped`. What a rule's path or condition reads that a
+body admits only so is built alike, within the `* [ AVP ]`'s occurrences: a
+step of a command's block on a path within it and the AVP there, twice where
+`unique` holds it apart, a relation's target, a selector's discriminator (TS
+29.336's Type-Of-External-Identifier in a User-Identifier printing none). A
+path no message holds is listed in `skipped`, "the path cannot be built". A
+command a required member of which the corpus cannot complete is listed in
+`skipped` (TS 29.154's ECR under `--policy hole`); an optional one is left
+out. A command printing no application id is sent in application 0.
 
 ```text
 format_version     1, changes when a reader would have to

@@ -1744,3 +1744,134 @@ def test_a_unique_rule_reads_a_grouped_value_that_frames(lua, tmp_path):
         else:
             assert python.holds is None
             assert found.notes() == []
+
+
+# Rl-B, which the request admits through its `* [ AVP ]` alone, the answer
+# listing it.
+_WILD_B = _DOCUMENT.replace("        [ Rl-B ]\n", "").replace(
+    "        [ Rl-N ]\n        *[ AVP ]",
+    "        [ Rl-N ]\n        [ Rl-B ]\n        *[ AVP ]",
+)
+
+
+def _clean(document: str) -> None:
+    assert not [
+        (f.rule, f.message)
+        for f in lint(parser.parse(document))
+        if f.rule.startswith("constraint")
+    ]
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+@pytest.mark.parametrize(
+    ("line", "broken", "kept"),
+    [
+        ("at-most Rl-B", (2, 1), (1, 2)),
+        ("equals Rl-B", (2, 1), (1, 1)),
+        ("excludes Rl-B", (2, 1), (2, None)),
+        ("excludes Rl-B = 1", (2, 1), (2, 3)),
+        ("requires Rl-B", (2, None), (2, 1)),
+        ("present-if Rl-B", (None, 1), (None, None)),
+        ("absent-if not Rl-B", (2, None), (2, 1)),
+        ("values 1 if Rl-B", (2, 1), (2, None)),
+        ("range 1 if count(Rl-B) = 1", (2, 1), (2, None)),
+        ("flag M set if Rl-B bit 0", (2, 1), (2, 2)),
+        ("occurs 1 if Rl-B", (None, 1), (None, None)),
+    ],
+)
+def test_a_first_name_the_body_admits_alone_is_read_in_the_plugin(
+    lua, tmp_path, line, broken, kept
+):
+    document = _WILD_B.replace("at-most Rl-B", line)
+    _clean(document)
+    rules = plugin_rules.write_rules(tmp_path, document, 16777990)
+    rule = plugin_rules.rule(document, "Rl-A")
+    for case, breach in ((broken, True), (kept, False)):
+        a, b = case
+        wire = [] if a is None else [_u32(1, a)]
+        run = [] if a is None else [_a("Rl-A", DataType.UNSIGNED32, _U32.pack(a))]
+        if b is not None:
+            wire.append(_u64(2, b))
+            run.append(_a("Rl-B", DataType.UNSIGNED64, _U64.pack(b)))
+        (found,) = plugin_rules.judge(lua, rules, tmp_path, [_rlr(*wire)])
+        assert bool(found.notes()) is breach, (case, found.findings)
+        python = constraints.holds(rule, "Rl-A", run)
+        assert (python.holds is False) is breach, (case, python)
+
+
+def test_vectors_hold_a_first_name_the_body_admits_alone(tmp_path):
+    for line in (
+        "at-most Rl-B",
+        "excludes Rl-B",
+        "requires Rl-B",
+        "present-if Rl-B",
+        "values 1 if Rl-B = 1",
+    ):
+        path = tmp_path / line.split()[0]
+        path.mkdir()
+        found, _ = plugin_rules.judge_vectors(
+            path, _WILD_B.replace("at-most Rl-B", line)
+        )
+        what = f"constraint-{line.split()[0]}/Rl-A/6.1.1"
+        ids = {v.id for v in found.vectors}
+        assert f"16777990/RLR/negative/{what}" in ids, (line, found.skipped)
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_a_first_name_a_grouped_avps_body_admits_alone_is_read(lua, tmp_path):
+    # Within Rl-G, whose body is Rl-V and `* [ AVP ]`: an operand, and the
+    # block's own AVP, admitted through it, compared as its own type.
+    open_g = _DOCUMENT.replace(
+        "        [ Rl-V ]\n", "        [ Rl-V ]\n        *[ AVP ]\n"
+    )
+    for avp, line, held, said in (
+        ("Rl-V", "at-most Rl-A", (_u32(16, 2), _u32(1, 1)), "above the value of Rl-A"),
+        ("Rl-A", "at-most Rl-V", (_u32(1, 2), _u32(16, 1)), "above the value of Rl-V"),
+        ("Rl-A", "at-most Rl-N", (_u32(1, 2), _u32(11, 1)), "above the value of Rl-N"),
+        ("Rl-A", "range 1 if Rl-N", (_u32(1, 2), _u32(11, 1)), "2, not 1"),
+    ):
+        document = open_g + (
+            f"\n\n; Type: Interpreted Constraints\n; AVP: {avp}\n; Within: Rl-G\n"
+            f"; Section: 6.2.15\n; Versions: 19.0.0\n> Read.\n    {line}\n"
+        )
+        _clean(document)
+        rules = plugin_rules.write_rules(tmp_path, document, 16777990)
+        broken, kept = plugin_rules.judge(
+            lua,
+            rules,
+            tmp_path,
+            [_rlr(_avp(15, b"".join(held))), _rlr(_avp(15, held[0]))],
+        )
+        assert broken.notes() == [
+            (f"constraint-{line.split()[0]}", f"Rl-G > {avp}", said)
+        ], (line, broken.findings)
+        assert kept.notes() == [], (line, kept.findings)
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_the_base_protocols_rules_read_what_an_answer_admits_alone(lua, tmp_path):
+    # RFC 6733 section 7.6: an answer holds a Result-Code or an
+    # Experimental-Result, also one printing neither.
+    rules = plugin_rules.write_rules(tmp_path, _DOCUMENT, 16777990)
+    experimental = plugin_rules.avp(
+        297,
+        plugin_rules.avp(266, _U32.pack(10415), vendor=None)
+        + plugin_rules.avp(298, _U32.pack(5001), vendor=None),
+        vendor=None,
+    )
+    head = plugin_rules.base(realm=False)[:-1]
+    neither, either = plugin_rules.judge(
+        lua,
+        rules,
+        tmp_path,
+        [
+            plugin_rules.message(9, plugin_rules.P, 16777990, *head),
+            plugin_rules.message(9, plugin_rules.P, 16777990, *head, experimental),
+        ],
+    )
+    said = "missing Result-Code, required with not Experimental-Result"
+    assert neither.notes() == [("constraint-present-if", "RLA", said)]
+    assert either.notes() == []

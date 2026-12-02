@@ -52,15 +52,20 @@ def u32(value: int) -> bytes:
 
 def base(*, realm: bool = True) -> list[bytes]:
     """Session-Id, Auth-Session-State, Origin-Host, Origin-Realm and, for a
-    request, Destination-Realm."""
+    request, Destination-Realm, for an answer, a Result-Code of success
+    (RFC 6733 section 7.6: every answer holds one or an
+    Experimental-Result)."""
     found = [
         avp(263, b"client.example.com;1;1", vendor=None),
         avp(277, u32(1), vendor=None),
         avp(264, b"client.example.com", vendor=None),
         avp(296, b"example.com", vendor=None),
     ]
-    if realm:
-        found.append(avp(283, b"example.com", vendor=None))
+    found.append(
+        avp(283, b"example.com", vendor=None)
+        if realm
+        else avp(268, u32(2001), vendor=None)
+    )
     return found
 
 

@@ -592,13 +592,13 @@ class _Names:
                 return found
         return self.codes.get(name, {}).get(value)
 
-    def admit(self, document: str) -> Callable[[str], str | None]:
-        """What a body's `* [ AVP ]` admits by a name, in a block of
-        `document`: a reading of that name the output holds, `document`'s
-        own first (`dictionary.admitted_reading`), as the vectors read it."""
+    def admit(self, *documents: str) -> Callable[[str], str | None]:
+        """What a body's `* [ AVP ]` admits by a name: the reading the output
+        holds that the first of `documents` with one means
+        (`dictionary.admitted_reading`), as the vectors read it."""
 
         def admit(name: str) -> str | None:
-            return dictionary.admitted_reading(self.avps.values(), name, document)
+            return dictionary.admitted_reading(self.avps.values(), name, documents)
 
         return admit
 
@@ -677,7 +677,6 @@ def _constraint(
     named: set[str] | None = None,
     admit: Callable[[str], str | None] | None = None,
     wild: frozenset[ast.Root | None] = frozenset(),
-    open_subject: bool = False,
 ) -> str | None:
     """A constraint as `{at=n, rules={...}}`, each rule `{k=kind, ...}`:
     `u`, `lo`, `hi` for a length, `lo` and `hi` for a range, `v` for exclude,
@@ -702,22 +701,29 @@ def _constraint(
     where they are not all `siblings` names. `admit` and `wild` are as
     `_Terms` reads them, `admit` by default a reading of the name the output
     holds, the constraint's own document's first (`names.admit`); a step
-    below the first a body admits only through `* [ AVP ]` is read so in
-    every scope, a first one where `wild` names its root (a command's path
-    blocks). `open_subject`
-    says the scope's body admits the AVP through its `* [ AVP ]`, which a
-    `unique` rule reads by `admit`'s reading. A condition's `t` is as the
-    file spells it. A predicate
-    whose names do not resolve, an `element` the registry does not have or
-    checks nothing of, a `default` and `text-only` are left out: what the
-    plugin cannot check it does not report. None for a constraint left with
-    no rule."""
+    a body admits only through `* [ AVP ]` is read so in every scope, a
+    path's first where `wild` names its root, and the AVP itself where it
+    names None. A condition's `t` is as the file spells it. A predicate whose
+    names do not resolve, an `element` the registry does not have or checks
+    nothing of, a `default` and `text-only` are left out: what the plugin
+    cannot check it does not report. None for a constraint left with no
+    rule."""
     if subject is None and constraint.avp in siblings:
         subject = names.avps.get(siblings[constraint.avp])
     if top is None:
         top = _top_names(constraint, names)
     if admit is None:
         admit = names.admit(constraint.reference)
+    # The members the scope's body lists by name; none for a block with no
+    # scope.
+    printed = set(siblings) if named is None else named
+    scoped = named is not None or bool(siblings)
+    if subject is None and None in wild:
+        # One the scope's body admits only through its `* [ AVP ]`: the
+        # reading the core holds it to (`_admitted`), a path from it too.
+        subject = names.avps.get(_admitted_id(constraint, names) or "")
+        if subject is not None:
+            siblings = {**siblings, constraint.avp: subject.id}
     terms = _Terms(siblings, request, needed, names, top, admit, wild)
     rules = []
     for reading in constraint.readings:
@@ -814,7 +820,7 @@ def _constraint(
                 # Checked by the body holding the grouped AVPs the scope names,
                 # on the AVP its body lists or admits through `* [ AVP ]`.
                 sibling = siblings.get(constraint.avp)
-                if sibling is None and (open_subject or None in wild):
+                if sibling is None and None in wild:
                     sibling = admit(constraint.avp)
                 if sibling is not None:
                     rules.append(
@@ -895,8 +901,8 @@ def _constraint(
     # was read for, which the core holds such an AVP to.
     admitted = (
         _admitted(constraint, names)
-        if (siblings or named is not None)
-        and constraint.avp not in (siblings if named is None else named)
+        if scoped
+        and constraint.avp not in printed
         and (constraint.command or constraint.within or constraint.messages)
         and constraint.avp_ids
         else []
@@ -1023,28 +1029,31 @@ def _resolved(reference: dictionary.Reference, terms: _Terms) -> list[str] | Non
     return readings
 
 
+def _admitted_id(constraint: dictionary.Constraint, names: _Names) -> str | None:
+    """The reading of the AVP a scoped constraint is on where the scope's body
+    admits it only through `* [ AVP ]`: the constraint's own, a command's.
+    Within a grouped AVP those are the grouped AVP's, and it is a reading of
+    its name the output holds, its own document's first (RFC 8581's SourceID
+    within RFC 7683's OC-OLR, which prints no SourceID); None where the
+    output holds none. A command's block on a path within it is the
+    command's, its AVP's reading the dictionary's."""
+    if constraint.within is None or constraint.within_path:
+        return constraint.avp_ids[0] if constraint.avp_ids else None
+    return names.admit(constraint.reference)(constraint.avp)
+
+
 def _admitted(constraint: dictionary.Constraint, names: _Names) -> list[str]:
     """`s`, the identity of the AVP a scoped constraint is on where the
-    scope's body admits it only through `* [ AVP ]`, and `a`, the reading it
-    was read for, where the constraint's readings are its own: a
-    command's. Within a grouped AVP they are the grouped AVP's, and the
-    member's identity is a reading's of its name the output holds, its own
-    document's first (RFC 8581's SourceID within RFC 7683's OC-OLR, which
-    prints no SourceID); none where the output holds none. A command's
-    block on a path within it is the command's, its AVP's reading the
-    dictionary's."""
-    if constraint.within is None or constraint.within_path:
-        return [
-            f"s={lua_string(constraint.avp_ids[0].partition('@')[0])}",
-            f"a={lua_string(constraint.avp_ids[0])}",
-        ]
-    named = sorted(
-        (avp for avp in names.avps.values() if avp.name == constraint.avp),
-        key=lambda avp: avp.defined_in != constraint.reference,
-    )
-    if not named:
+    scope's body admits it only through `* [ AVP ]` (`_admitted_id`), and
+    `a`, its reading, where the constraint's readings are its own: a
+    command's."""
+    found = _admitted_id(constraint, names)
+    if found is None:
         return []
-    return [f"s={lua_string(f'{named[0].vendor_id}:{named[0].code}')}"]
+    identity = [f"s={lua_string(found.partition('@')[0])}"]
+    if constraint.within is None or constraint.within_path:
+        return [*identity, f"a={lua_string(found)}"]
+    return identity
 
 
 def _relation(
@@ -1533,10 +1542,13 @@ def _scoped(
     members: Iterable[dictionary.Member],
     requests: Mapping[str, Iterable[dictionary.Member]] | None = None,
     needed: set[str] | None = None,
+    document: str | None = None,
 ) -> str | None:
     """Constraints on members, as `{[name]={...}}`, or None for none.
     `requests` gives the request prints an answer's constraints may read,
-    by clause, and `needed` collects the request's identities they read."""
+    by clause, and `needed` collects the request's identities they read.
+    `document` is the command's, whose reading of a name a `* [ AVP ]` admits
+    comes before the block's own document's."""
     members = list(members)
     siblings = {member.name: member.avp for member in members if member.avp is not None}
     by_name: dict[str, list[str]] = defaultdict(list)
@@ -1554,7 +1566,12 @@ def _scoped(
             siblings,
             request=request,
             needed=needed,
-            open_subject=_wild(members),
+            admit=names.admit(*([document] if document else []), each.reference),
+            wild=frozenset(
+                root
+                for root, body in ((None, members), (ast.Root.REQUEST, printed or ()))
+                if _wild(body)
+            ),
         )
         if found is not None:
             by_name[each.avp].append(found)
@@ -1682,6 +1699,7 @@ def rules_chunk(
                 command.members,
                 prints,
                 needed,
+                command.defined_in,
             )
             pathed = _pathed(
                 [each for each in command.constraints if each.within_path],
@@ -1711,7 +1729,13 @@ def rules_chunk(
         ]
         # The rules holding in every answer that read no request: an
         # <answer-message> answers any.
-        scoped = _scoped(answer.constraints, places, names, answer.members)
+        scoped = _scoped(
+            answer.constraints,
+            places,
+            names,
+            answer.members,
+            document=answer.read_through,
+        )
         if scoped is not None:
             fields.append(f"cons={scoped}")
         lines.append(f"answers[{lua_string(answer.id)}]={{{','.join(fields)}}}")

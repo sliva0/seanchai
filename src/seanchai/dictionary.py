@@ -1048,16 +1048,25 @@ def _admitted(built: model.Model, message: model.Message) -> list[model.Avp]:
     )
 
 
-def admitted_reading(avps: Iterable[Avp], name: str, document: str) -> str | None:
+def admitted_reading(
+    avps: Iterable[Avp], name: str, documents: Sequence[str]
+) -> str | None:
     """The id of the reading a body's `* [ AVP ]` admits by `name`, among a
-    dictionary's `avps`: one of that name, `document`'s own first, as the
-    Wireshark plugin's rules and the vectors read a path's step the body
-    does not list; None where the dictionary holds none."""
-    named = sorted(
-        (avp for avp in avps if avp.name == name),
-        key=lambda avp: avp.defined_in != document,
-    )
-    return named[0].id if named else None
+    dictionary's `avps`, as the Wireshark plugin's rules and the vectors read
+    an AVP the body does not list: of the first of `documents` (a command's,
+    then the block's) that has one, the reading it reads, else the one it
+    defines; where none has, the first of the name, if every reading of it is
+    of one vendor and code. None where the dictionary holds none, or several
+    and no document says which."""
+    named = [avp for avp in avps if avp.name == name]
+    for document in documents:
+        for field in ("read_through", "defined_in"):
+            for avp in named:
+                if str(getattr(avp, field)).partition(" V")[0] == document:
+                    return avp.id
+    if len({(avp.vendor_id, avp.code) for avp in named}) != 1:
+        return None
+    return named[0].id
 
 
 def _admitted_steps(
@@ -1067,26 +1076,19 @@ def _admitted_steps(
     members: Sequence[model.Member],
     reference: ast.Reference,
     first: model.Avp | None = None,
-    open_first: bool = True,
 ) -> list[model.Avp]:
     """The readings of the steps of `reference`'s path, and of its
     selectors' tests', that a body admits only through its `* [ AVP ]`, as
     `document` means the names (`model.Model.resolve`), the readings the
     Wireshark plugin's rules read them as (`_rules._resolved`): from
     `members`, the body its first name is one of, or `first`, that name's
-    reading where it is known otherwise (a block's own AVP). The first name
-    is read through `members`' `* [ AVP ]` only with `open_first`, as the
-    plugin reads it in a command's path blocks alone."""
+    reading where it is known otherwise (a block's own AVP)."""
     found: list[model.Avp] = []
     avp = first
     for step, name in enumerate(reference.path):
         if step or avp is None:
             avp = next((m.avp for m in members if m.name == name and m.avp), None)
-            if (
-                avp is None
-                and (step or open_first)
-                and any(_is_wildcard(m) for m in members)
-            ):
+            if avp is None and any(_is_wildcard(m) for m in members):
                 avp = built.resolve(document, name, version=version)
                 if avp is not None:
                     found.append(avp)
@@ -1108,8 +1110,7 @@ def _admitted_operands(
     """The readings of the steps of a command's constraints' paths, the
     siblings', the request's and the top level's, that a body admits only
     through its `* [ AVP ]` (`_admitted_steps`), as the command's document
-    means them: past each path's first name, and the first too in a block
-    on a path within the command."""
+    means them."""
     found: list[model.Avp] = []
     for each in message.constraints:
         if each.within_path:
@@ -1138,7 +1139,6 @@ def _admitted_operands(
                             message.version,
                             body,
                             reference,
-                            open_first=bool(each.within_path),
                         )
                     )
     return found
@@ -1181,7 +1181,6 @@ def _admitted_elsewhere(
                     members,
                     reference,
                     first,
-                    open_first=False,
                 )
             )
     return found

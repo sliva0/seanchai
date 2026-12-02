@@ -319,10 +319,13 @@ def test_the_model_carries_a_path_on_the_command_not_the_grouped_avp(tmp_path):
 
 
 def test_a_path_the_message_cannot_hold_is_skipped(tmp_path):
+    # Pa-Other, which the request admits only through its `* [ AVP ]`,
+    # requires an AVP nothing types: no message holds it.
     document = _DOCUMENT.replace(
         "; Type: AVP Table",
         "; Type: Grouped AVP\n; Name: Pa-Other\n; Section: 6.2.5\n"
-        "Pa-Other ::= < AVP header: 5 10415 >\n        [ Pa-Inner ]\n\n\n"
+        "Pa-Other ::= < AVP header: 5 10415 >\n        { Pa-Gone }\n"
+        "        [ Pa-Inner ]\n\n\n"
         "; Type: Interpreted Constraints\n; AVP: Pa-Qop\n; Command: Path-Request\n"
         "; Within: Pa-Other/Pa-Inner\n; Section: 6.1.1\n; Versions: 19.0.0\n"
         '> The request\'s other item sets it to auth.\n    values text "auth"\n\n\n'
@@ -937,3 +940,77 @@ def test_vectors_keep_every_instance_of_a_unique_member_apart(tmp_path):
 )
 def test_vectors_hold_a_path_through_a_step_a_body_admits(tmp_path, rule):
     plugin_rules.judge_vectors(tmp_path, _OPEN.replace('    values text "auth"', rule))
+
+
+_OPEN_INNER = "Pa-Inner ::= < AVP header: 2 10415 >\n        *[ AVP ]"
+
+
+@pytest.mark.parametrize(
+    ("document", "what", "bound"),
+    [
+        # `unique` on an AVP the last grouped AVP admits alone.
+        (
+            _UNIQUE.replace(
+                "Pa-Inner ::= < AVP header: 2 10415 >\n        [ Pa-Qop ]", _OPEN_INNER
+            ),
+            "constraint-unique/Pa-Qop/6.1.2",
+            None,
+        ),
+        # A step, and a step and the AVP, admitted alone.
+        (
+            _DOCUMENT.replace(
+                "        [ Pa-Scheme ]\n        [ Pa-Inner ]",
+                "        [ Pa-Scheme ]\n        *[ AVP ]",
+            ),
+            "constraint-values/Pa-Qop/6.1.2",
+            None,
+        ),
+        (
+            _DOCUMENT.replace(
+                "        [ Pa-Scheme ]\n        [ Pa-Inner ]",
+                "        [ Pa-Scheme ]\n        0*1[ AVP ]",
+            ).replace(
+                "Pa-Inner ::= < AVP header: 2 10415 >\n        [ Pa-Qop ]", _OPEN_INNER
+            ),
+            "constraint-values/Pa-Qop/6.1.2",
+            1,
+        ),
+        # Two Pa-Inner to hold apart, where the wildcard admits one AVP.
+        (
+            _UNIQUE.replace(
+                "        [ Pa-Scheme ]\n        *[ Pa-Inner ]",
+                "        [ Pa-Scheme ]\n        0*1[ AVP ]",
+            ),
+            "constraint-unique/Pa-Qop/6.1.2",
+            0,
+        ),
+    ],
+)
+def test_vectors_build_a_path_a_body_admits_alone(tmp_path, document, what, bound):
+    found, _ = plugin_rules.judge_vectors(tmp_path, document)
+    ids = {v.id for v in found.vectors}
+    skipped = {(s.command, s.what): s.reason for s in found.skipped}
+    if bound == 0:
+        assert skipped[("16777990/PTA", what)] == "the path cannot be built"
+        return
+    assert f"16777990/PTA/negative/{what}" in ids, found.skipped
+    if bound is not None:
+        # Within the wildcard's occurrences: one AVP the body does not list.
+        for vector in found.vectors:
+            for item in vector.tree:
+                if item.name == "Pa-Item":
+                    unlisted = [c for c in item.children if c.name != "Pa-Scheme"]
+                    assert len(unlisted) <= bound, vector.id
+
+
+def test_vectors_build_the_operand_a_body_admits_alone(tmp_path):
+    # A selector's discriminator, as TS 29.336's Type-Of-External-Identifier
+    # in a release whose User-Identifier prints none.
+    document = _OPEN.replace(
+        '    values text "auth"',
+        '    absent-if @message/Pa-Item[Pa-Qop = text "on"]/Pa-Scheme',
+    )
+    found, _ = plugin_rules.judge_vectors(tmp_path, document)
+    assert "16777990/PTA/negative/constraint-absent-if/Pa-Qop/6.1.2" in {
+        v.id for v in found.vectors
+    }, found.skipped

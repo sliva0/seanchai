@@ -404,7 +404,8 @@ def test_an_application_keeps_what_its_commands_and_error_answers_use(tmp_path, 
     """TS 29.229 clause 7.3.1's `<answer-message>`, and 3GPP2 X.S0013-006's,
     whose Cx shares the id, the AVPs a command's constraints name that
     its body admits through `* [ AVP ]`: RFC 6733's Redirect-Host and
-    Redirect-Max-Cache-Time, which the rules on every answer name, and the
+    Redirect-Max-Cache-Time, which the rules on every answer name, those
+    such rules read (Redirect-Host-Usage), and the
     members a block within a grouped AVP reached names that no body prints:
     RFC 8581's OC-Peer-Algo within RFC 7683's OC-Supported-Features."""
     used = set()
@@ -421,6 +422,16 @@ def test_an_application_keeps_what_its_commands_and_error_answers_use(tmp_path, 
                     found = built.resolve(application.reference, each.avp)
                     if found is not None:
                         used.add(found.identity)
+                if "AVP" not in names:
+                    continue
+                for rule in each.rules:
+                    for reference in ast.references_of(rule):
+                        if reference.root is None and reference.path[0] not in names:
+                            found = built.resolve(
+                                application.reference, reference.path[0]
+                            )
+                            if found is not None:
+                                used.add(found.identity)
 
     data = _dictionary(tmp_path, "--application", "16777216")
     named = {
