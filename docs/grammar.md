@@ -1145,15 +1145,15 @@ Checked by the AST after parsing:
   names an application the file prints a command under; a `bits` rule names a
   bit once, and two or more for `at-most-one` and `at-least-one`; a `members`
   rule names a member once, a `values` rule a value once; `unique` needs
-  `; Within:`; a rule reading the request needs `; Command:`, and
-  `; Request-Section:` a rule reading the request; `; Messages:` takes no other
-  scope, and a rule reading the request `answers`; a value read from another AVP
-  starts at a root; `not` is said once of a condition; a header flag takes no
-  test, and a header number `=` an integer or `in` integers and ranges;
-  `@message/` stands in no block on a command's top level or with
-  `; Messages:`; `members` and `occurs` conditions read no request; every
-  integer of a rule is within -2^63 and 2^64 - 1, "beyond every integer
-  type" otherwise; a `/` in `; Within:` follows `; Command:`, and a block
-  with `; Messages:` names no path. - Command codes are
+  `; Within:` and is written once; a rule reading the request needs
+  `; Command:`, and `; Request-Section:` a rule reading the request; `;
+  Messages:` takes no other scope, and a rule reading the request `answers`; a
+  value read from another AVP starts at a root; `not` is said once of a
+  condition; a header flag takes no test, and a header number `=` an integer or
+  `in` integers and ranges; `@message/` stands in no block on a command's top
+  level or with `; Messages:`; `members` and `occurs` conditions read no
+  request; every integer of a rule is within -2^63 and 2^64 - 1, "beyond every
+  integer type" otherwise; a `/` in `; Within:` follows `; Command:`, and a
+  block with `; Messages:` names no path. - Command codes are
   24-bit. Codes, vendor ids, application ids, enum values, value-table numbers
   and Feature-List-IDs are 32-bit. Page numbers are 32-bit and at least 1.

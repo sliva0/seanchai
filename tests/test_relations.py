@@ -1404,6 +1404,59 @@ def test_the_plugin_takes_no_request_wireshark_does_not_pair(lua, tmp_path):
 
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_the_plugin_shows_no_request_the_core_did_not_read(lua, tmp_path):
+    """One kept for another application's answers, which Wireshark pairs the
+    answer with: how many rules on the request went unchecked is shown, as with
+    no request, and no request frame. And one whose application is not known,
+    or whose answer's is not."""
+    away = _DOCUMENT.replace("29.990", "29.991").replace("16777990", "16777991")
+    corpus = tmp_path / "corpus"
+    plugin_rules.write_rules(tmp_path, _DOCUMENT, 16777990)
+    (corpus / "29991-j00.dad").write_text(away, "utf-8")
+    rules = tmp_path / "both.lua"
+    command = ["wireshark-plugin", "--corpus", str(corpus), "--rules-only"]
+    done = CliRunner().invoke(main, [*command, "-o", str(rules)])
+    assert done.exit_code == 0, done.output
+    relay = 0xFFFFFFFF
+    own, other = _BASE["auth"], _BASE["other"]
+
+    def asked(*avps: bytes) -> bytes:
+        return _rlr(*avps, _ITEM, _ITEM, application=relay)
+
+    def answer(*avps: bytes) -> bytes:
+        head = plugin_rules.base(realm=False)
+        return plugin_rules.message(9, plugin_rules.P, relay, *head, *avps, _u32(11, 3))
+
+    script = []
+    for index, (request, answered) in enumerate(
+        [
+            (asked(own), answer(own)),
+            (asked(other), answer(own)),
+            (asked(own, other), answer(own)),
+            (asked(own), answer(own, other)),
+        ]
+    ):
+        number = 2 * index + 1
+        script += [
+            _frame(number, request),
+            _frame(number + 1, answered, (number,)),
+        ]
+    shown = plugin_rules.dissect(lua, rules, tmp_path, script)
+    (unchecked,) = {
+        each.unchecked
+        for each in plugin_rules.judge(lua, rules, tmp_path, [answer(own)])
+    }
+    assert unchecked > 0
+    assert shown[1::2] == [
+        ["2", "1", "-", "constraint-equals"],
+        ["4", "-", str(unchecked), ""],
+        ["6", "-", str(unchecked), ""],
+        ["8", "-", "-", ""],
+    ]
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
 def test_two_requests_of_one_frame_and_key_answer_none(lua, tmp_path):
     # Neither is certainly the one answered, whether each is kept or not, and
     # dropping them leaves the index and the dissection sound.
@@ -1753,9 +1806,11 @@ def test_a_relayed_messages_application_is_read_where_it_frames(
     lua, tmp_path, held, options
 ):
     """What names a relayed message's application, at its top level or in a
-    Vendor-Specific-Application-Id that frames, whole or in a capture cut after
-    it; never in one whose payload does not frame, nor in an AVP too short,
-    which say only what does not frame."""
+    Vendor-Specific-Application-Id that frames, names one application and is
+    all that could: nothing cut from the message, no
+    Vendor-Specific-Application-Id that does not frame, no AVP too short, no
+    other id anywhere, in whatever order. Else the message says only what does
+    not frame."""
     document = _DOCUMENT.replace("equals count(Rl-Item)", "equals count(Rl-N)")
     rules = plugin_rules.write_rules(tmp_path, document, 16777990)
     if not options:
@@ -1771,8 +1826,27 @@ def test_a_relayed_messages_application_is_read_where_it_frames(
     past = bytearray(_vendor_specific())
     # Its Auth-Application-Id longer than what holds it.
     past[-5] = 60
-    read = [(_BASE["auth"],), (_vendor_specific(),), (bad, _BASE["auth"])]
+    auth, other = _BASE["auth"], _BASE["other"]
+    acct = plugin_rules.avp(259, _U32.pack(16777991), vendor=None)
+    inside = plugin_rules.avp(260, _BASE["vendor"] + auth + acct, vendor=None)
+    read = [(auth,), (_vendor_specific(),), (auth, _vendor_specific(), auth)]
     unread = [(bad,), (bytes(past),), (bad, bad), (inner,), (short,)]
+    for one, two in (
+        (auth, other),
+        (auth, acct),
+        (auth, _vendor_specific(named="other")),
+        (_vendor_specific(), _vendor_specific(named="other")),
+        (_vendor_specific(), acct),
+        (auth, bad),
+        (auth, bytes(past)),
+        (auth, inner),
+        (auth, short),
+    ):
+        unread += [(one, two), (two, one)]
+    unread.append((inside,))
+    if held != "whole":
+        # What was cut may name another.
+        unread, read = [*unread, *read], []
 
     def sent(*avps: bytes) -> bytes:
         whole = _rlr(_u32(11, 2), *avps, _ITEM, application=0xFFFFFFFF)
@@ -1789,6 +1863,7 @@ def test_a_relayed_messages_application_is_read_where_it_frames(
     for found, avps in zip(judged[len(read) :], unread, strict=True):
         assert found.document == "-", avps
         assert {rule for _, rule, *_ in found.findings} <= framing, avps
+        assert found.unchecked == 0, avps
     (one, _, two, *_) = judged[len(read) :]
     name = "Vendor-Specific-Application-Id"
     assert [p for _, r, p, _ in one.findings if r == "avp-truncated"] == [name]
@@ -1826,6 +1901,13 @@ def test_a_relayed_request_is_read_where_its_application_is_the_answers(lua, tmp
         asked(_BASE["other"]),
         asked(_vendor_specific(named="other")),
         asked(),
+        # Which application is not known, in either order.
+        asked(_BASE["auth"], _BASE["other"]),
+        asked(_BASE["other"], _BASE["auth"]),
+        asked(_BASE["auth"], _vendor_specific(named="other")),
+        asked(_BASE["auth"], _vendor_specific(b"bad!")),
+        asked(_vendor_specific(b"bad!"), _BASE["auth"]),
+        asked(_BASE["auth"])[: -len(_ITEM)],
     ]
     for number, notes in ((2, []), (3, ["constraint-equals"])):
         judged = plugin_rules.judge(

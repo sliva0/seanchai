@@ -201,7 +201,8 @@ class Places:
         copies = [each for each in copies if each.spec.version == version]
         return copies[0] if copies else None
 
-    def _copies_of(self, document: str) -> list[corpus.Entry]:
+    def copies(self, document: str) -> list[corpus.Entry]:
+        """Every copy of a document, the one its spelling names first."""
         found = self.entry(document)
         if found is None:
             return []
@@ -245,7 +246,7 @@ class Places:
         holds no copy placing it. A block named `name` there gives its page."""
         if clause is None:
             return None
-        for entry in self._copies_of(document):
+        for entry in self.copies(document):
             for section in entry.spec.sections:
                 if (
                     name is not None
@@ -263,7 +264,7 @@ class Places:
         clause, page and label, or failing one, its re-used row stating an M
         bit: what places a reading whose table prints no clause column. None
         where it prints neither."""
-        for entry in self._copies_of(document):
+        for entry in self.copies(document):
             reused = None
             for section in entry.spec.sections:
                 if isinstance(section, ast.AvpTable) and any(
@@ -483,11 +484,41 @@ def _avp_citations(avp: dictionary.Avp, places: Places) -> list[str]:
     return [*_cited("at", at), *([f"flags_at={{{letters}}}"] if cited else [])]
 
 
+_FLAG_CELLS = ("must", "may", "should_not", "must_not")
+
+
+def _stated_flags(
+    section: ast.Section,
+) -> Iterable[tuple[str, ast.AvpFlag, str]]:
+    """Each bit a table's rows put under a rule, with the AVP's name: an AVP
+    table's flag cells, and a re-used row's M-bit cell."""
+    if isinstance(section, ast.AvpTable):
+        for row in section.rows:
+            for rule in _FLAG_CELLS:
+                for flag in getattr(row.flag_rules, rule):
+                    yield row.name, flag, rule
+    elif isinstance(section, ast.ReusedAvps):
+        for row in section.rows:
+            for rule, cell in _M_BIT.items():
+                if row.m_bit is cell:
+                    yield row.name, ast.AvpFlag.MANDATORY, rule
+
+
+def _stated(avp: dictionary.Avp, holding: _Holding) -> list[str]:
+    """`stated`, the documents in whose commands a bit's rule holds where a
+    `* [ AVP ]` admits the AVP (`_Holding.stated`)."""
+    letters = [
+        f"{flag}={{{','.join(f'[{lua_string(each)}]=true' for each in found)}}}"
+        for flag, found in holding.stated(avp).items()
+    ]
+    return [f"stated={{{','.join(letters)}}}"] if letters else []
+
+
 class _Holding:
     """Whose messages the rules of a reading's document hold in, where a body
     admits the AVP only through its `* [ AVP ]`."""
 
-    def __init__(self, resolved: model.Model) -> None:
+    def __init__(self, resolved: model.Model, places: Places) -> None:
         # The documents printing commands, with their application ids; any
         # other, and RFC 6733, is every application's.
         self.documents = dictionary.document_applications(resolved)
@@ -496,27 +527,58 @@ class _Holding:
             dictionary.avp_id(resolved, avp): held(avp)
             for avp in dictionary.every_reading(resolved)
         }
+        # The documents printing commands whose rows, in any copy of them, put
+        # each AVP's M or P bit under each rule.
+        self._stating: dict[tuple[str, ast.AvpFlag, str], set[str]] = defaultdict(set)
+        for document in self.documents:
+            for entry in places.copies(document):
+                for section in entry.spec.sections:
+                    for name, flag, rule in _stated_flags(section):
+                        avp = resolved.resolve(
+                            document, name, version=entry.spec.version
+                        )
+                        if avp is not None:
+                            identity = f"{avp.vendor_id}:{avp.code}"
+                            self._stating[identity, flag, rule].add(document)
 
     def applications(self, identifier: str) -> frozenset[int]:
         """The applications a reading is of (`dictionary.rule_applications`)."""
         return self._readings.get(identifier, frozenset())
 
-    def loose(
-        self, avp: dictionary.Avp, constraint: dictionary.Constraint
-    ) -> str | None:
-        """What of a constraint `avp`'s reading carries holds in a message of
-        an application the reading is not of: `open`, all but what it says
-        of the M flag, of a document printing no command or RFC 6733;
-        `general`, its rules on what the AVP's value is wherever it goes
-        (`constraints.general`), of a block with no scope in the document
-        defining the AVP; None, nothing. A block within another application's
-        grouped AVP may say what that application's interface sends in it (TS
+    def stated(self, avp: dictionary.Avp) -> dict[str, list[str]]:
+        """The documents that state `avp`'s rule for its M and for its P bit, by
+        letter: those printing a command under an application it is of, with a
+        row putting the bit of that AVP under that rule, whatever else is read
+        for it there. The table of any other is not asked of the AVP where a
+        `* [ AVP ]` admits it."""
+        identity = avp.id.partition("@")[0]
+        applications = self.applications(avp.id)
+        found = {}
+        for flag in (ast.AvpFlag.MANDATORY, ast.AvpFlag.PROTECTED):
+            for rule in _FLAG_CELLS:
+                documents = [
+                    document
+                    for document in sorted(
+                        self._stating.get((identity, flag, rule), ())
+                    )
+                    if self.documents[document] & applications
+                ]
+                if flag in getattr(avp.flag_rules, rule) and documents:
+                    found[flag.value] = documents
+        return found
+
+    def loose(self, constraint: dictionary.Constraint) -> str | None:
+        """What of a constraint a reading carries holds of an AVP a `* [ AVP ]`
+        admits: `open`, all but what it says of the M flag, of a document
+        printing no command or RFC 6733; `general`, its rules on what the AVP's
+        value is wherever it goes (`constraints.general`), of a block with no
+        scope, which the core holds where the document defines the AVP
+        (`held_cons`); None, nothing, but in the document's own commands. A block within
+        a grouped AVP may say what an application's interface sends in it (TS
         29.272 clause 7.3.37, "cannot be sent over S6a/S6d")."""
         if constraint.reference not in self.documents:
             return "open"
-        if constraint.within is None and constraint.reference == avp.defined_in:
-            return "general"
-        return None
+        return "general" if constraint.within is None else None
 
     def lua(self) -> list[str]:
         """The documents' applications, `applications[document]={[id]=true}`."""
@@ -552,6 +614,7 @@ def _avp(
         f"application={_flag_letters(rules.application_defined)}"
         "}",
         *_avp_citations(avp, places),
+        *_stated(avp, holding),
         *([f"apps={_ids(applications)}"] if applications else []),
     ]
     if avp.kind == "grouped":
@@ -583,7 +646,7 @@ def _avp(
                 names,
                 {avp.name: avp.id},
                 avp,
-                loose=holding.loose(avp, each),
+                loose=holding.loose(each),
             )
         )
         is not None
@@ -595,7 +658,7 @@ def _avp(
         places,
         names,
         avp.members,
-        loose=lambda each: holding.loose(avp, each),
+        loose=holding.loose,
     )
     if members is not None:
         parts.append(f"member_cons={members}")
@@ -615,6 +678,13 @@ class _Names:
         # version.
         self.document: tuple[str, str | None] = ("", None)
         self.avps = {avp.id: avp for avp in built.avps}
+        # The data types of each identity whose readings are of several.
+        types: dict[str, set[ast.DataType]] = defaultdict(set)
+        for avp in built.avps:
+            types[avp.id.partition("@")[0]].add(avp.data_type)
+        self.contested = {
+            identity: found for identity, found in types.items() if len(found) > 1
+        }
         # The element registry's entries the rules name, numbered as met.
         self.elements: dict[elements.Element, int] = {}
         self.codes: dict[str, dict[str, int]] = defaultdict(dict)
@@ -663,6 +733,33 @@ class _Names:
                 return found
         own = self.codes_of.get((*self.document, name), {}).get(value)
         return self.codes.get(name, {}).get(value) if own is None else own
+
+    def contested_type(self, name: str, reading: str | None) -> str | None:
+        """Of an AVP of a contested identity, the data type the rules being
+        written read its value as: its reading's, where their document reads
+        the AVP so too, else `?`, which no reading is of; None for any other
+        AVP, whose one type every reading is of."""
+        if reading is None or reading.partition("@")[0] not in self.contested:
+            return None
+        found = self.avps[reading]
+        document, version = self.document
+        own = self.resolved.resolve(document, name, version=version)
+        if (
+            own is not None
+            and own.identity == (found.vendor_id, found.code)
+            and own.data_type is not found.data_type
+        ):
+            return "?"
+        return found.data_type.value
+
+    def contested_lua(self) -> list[str]:
+        """The contested identities, `contested[identity]` `"Grouped"` where
+        that is one of its types, else true."""
+        return [
+            f"contested[{lua_string(identity)}]="
+            + (lua_string("Grouped") if ast.DataType.GROUPED in types else "true")
+            for identity, types in sorted(self.contested.items())
+        ]
 
     def admit(self, *documents: tuple[str, str | None]) -> Callable[[str], str | None]:
         """What a body's `* [ AVP ]` admits by a name, as `documents`, each with
@@ -839,7 +936,10 @@ def _rule(
         if sibling is None and None in terms.wild:
             sibling = terms.admit(constraint.avp)
         if sibling is not None:
-            return f"{{k='unique',i={lua_string(sibling.partition('@')[0])}}}"
+            return (
+                f"{{k='unique',i={lua_string(sibling.partition('@')[0])}"
+                f"{_typed(constraint.avp, sibling, names)}}}"
+            )
     elif kind == "absent":
         return "{k='absent'}"
     elif kind == "present":
@@ -906,6 +1006,34 @@ def _rule(
     return None
 
 
+def _typed(name: str, reading: str | None, names: _Names) -> str:
+    """`kt`, after a comma, what a term or a unique rule's member of a contested
+    identity is read as (`_Names.contested_type`); nothing for any other."""
+    found = names.contested_type(name, reading)
+    return "" if found is None else f",kt={lua_string(found)}"
+
+
+def _untyped(
+    rule: dictionary.Rule, subject: dictionary.Avp | None, terms: _Terms
+) -> bool:
+    """Whether a rule left out reads an AVP of a contested identity, whose
+    reading here may be why: the core counts it unchecked."""
+    if rule.kind in ("default", "text-only", "encoding"):
+        return False
+    read = [] if subject is None else [subject.id]
+    for reference in [
+        reference
+        for conjunction in rule.conditions
+        for each in conjunction
+        for reference in (
+            each,
+            *([each.value] if isinstance(each.value, dictionary.Reference) else []),
+        )
+    ] + ([] if rule.reference is None else [rule.reference]):
+        read += _resolved(reference, terms) or []
+    return any(each.partition("@")[0] in terms.names.contested for each in read)
+
+
 def _constraint(
     constraint: dictionary.Constraint,
     places: Places,
@@ -948,7 +1076,9 @@ def _constraint(
     names None. `loose` is `_loose`'s, of a reading's own constraints: `open`
     writes `o=true`, `general` `g=true` on each of its rules that is
     (`constraints.general`). A scoped constraint's `s` is the identity of the
-    AVP it is on, which is all the core tells it by. A condition's `t` is as
+    AVP it is on, which is all the core tells it by, and its `st`, like a
+    term's `kt`, the type its rules read an AVP of a contested identity as
+    (`_Names.contested_type`). A condition's `t` is as
     the file spells it. A predicate whose names do not resolve, an `element`
     the registry does not have or checks nothing of, a `default` and
     `text-only` are left out: what the plugin cannot check it does not report.
@@ -978,6 +1108,8 @@ def _constraint(
             if written is not None:
                 general = loose == "general" and constraints.general(rule)
                 rules.append(f"{written[:-1]},g=true}}" if general else written)
+            elif _untyped(rule, subject, terms):
+                rules.append("{k='untyped'}")
     if not rules:
         return None
     # The identity of the AVP, a member the scope's body prints or one it
@@ -990,6 +1122,9 @@ def _constraint(
         identity = [f"s={lua_string(listed)}"]
     elif scoped and scope and constraint.avp_ids:
         identity = _admitted(constraint, names)
+    typed = names.contested_type(
+        constraint.avp, None if subject is None else subject.id
+    )
     # A grouped AVP's rules read for one application's messages: the core
     # holds them where the message's application is that one.
     application = (
@@ -1007,6 +1142,7 @@ def _constraint(
                 *identity,
                 *application,
                 *(["o=true"] if loose == "open" else []),
+                *([] if typed is None else [f"st={lua_string(typed)}"]),
                 f"rules={{{','.join(rules)}}}",
             ]
         )
@@ -1292,7 +1428,8 @@ def _term(reference: dictionary.Reference, terms: _Terms) -> str | None:
         # The request's top-level AVPs the rules start at, which the core
         # keeps of each request (`request_values`).
         terms.needed.add(identities[0])
-    return f"{{avp={lua_string(identities[0])}{steps}{last}{root}{selected}}}"
+    typed = _typed(reference.path[-1], readings[-1], terms.names)
+    return f"{{avp={lua_string(identities[0])}{steps}{last}{root}{selected}{typed}}}"
 
 
 # A header field as a condition's `h` names it.
@@ -1818,12 +1955,13 @@ def rules_chunk(
         "local avps, commands, answers = {}, {}, {}",
         "local result_codes, bits, bits_at, values, values_at = {}, {}, {}, {}, {}",
         "local docs, cites, base, elements, requests = {}, {}, {}, {}, {}",
-        "local applications = {}",
+        "local applications, contested = {}, {}",
     ]
     readings: dict[str, list[str]] = defaultdict(list)
     names = _Names(built, resolved)
-    holding = _Holding(resolved)
+    holding = _Holding(resolved, places)
     lines.extend(holding.lua())
+    lines.extend(names.contested_lua())
     carried: dict[str, list[dictionary.Constraint]] = defaultdict(list)
     for each in built.constraints:
         for identifier in each.avp_ids:
@@ -1983,6 +2121,7 @@ def rules_chunk(
         " result_codes=result_codes, bits=bits, bits_at=bits_at, values=values,"
         " values_at=values_at, docs=docs,"
         " elements=elements, requests=requests, applications=applications,"
+        f" contested=contested, depth={constraints.MAX_DEPTH},"
         f" cites=cites, base=base, base_answer={lua_string(BASE_ANSWER)},"
         f" explorer={lua_string(explorer) if explorer else 'nil'},"
         f" corpus={lua_string(versions(built))}}}"

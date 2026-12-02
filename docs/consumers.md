@@ -1413,10 +1413,11 @@ for message in s6a.messages:
   the top-level `avps` and `complete`; a scope that may not be all its
   message holds is a `constraints.Run` of `avps` and `complete`. An `Avp`
   whose payload does not frame as AVPs
-  has `framed` False: a path through it is unknown. A grouped AVP's
-  `members` are those its payload holds, in order, each with its payload and
-  type: one given by a payload that is not empty without them is not known to
-  hold or lack an AVP, so that a path through it, a count over it and a
+  has `framed` False: a path through it is unknown, as through one `MAX_DEPTH`
+  grouped AVPs hold (`depth`, 0 by default, its members' following from it). A
+  grouped AVP's `members` are those its payload holds, in order, each with its
+  payload and type: one given by a payload that is not empty without them is not
+  known to hold or lack an AVP, so that a path through it, a count over it and a
   `members total` or `flag ... deep` rule on it are unknown, and its value
   compares with nothing where a member at any depth has no type. One given by
   `members` alone may be read into, not compared. `codec_problem` says
@@ -1493,13 +1494,13 @@ application=whose}`), its first identity listed in the rules' `requests` for
 the request's `app:code`. An answer of another application than `application`
 does not read it, and a relayed request whose application is not known is not
 kept. A store may keep `pdu`, `unframed` and `application` alone and give the
-core `request_read(pdu, unframed, application)`, which reads `top` again; the
-plugin does.
+core `request_read(rules, pdu, unframed, application)`, which reads `top` again;
+the plugin does.
 The core compares integers and Times as keys and Addresses octet by octet,
 and two values of one type octet for octet only where each is readable as
 its type: a fixed-size type's of its size, an Address's holding its family, a
 Grouped AVP's framing to full depth (its members typed by the rules' readings,
-as deep as `MAX_DEPTH`, a Failed-AVP's content apart; one holding an AVP no
+as deep as `depth`, a Failed-AVP's content apart; one holding an AVP no
 reading types, which may be Grouped and not frame, compares with nothing). Where
 the message's top
 level does not frame, or the octets given are fewer than its header's length
@@ -1518,25 +1519,41 @@ A members total rule is `{k='members-total', lo=n, hi=n where bounded,
 c=...}`; the core counts the AVPs `parse_avps` frames in the grouped AVP's
 payload, and checks nothing where they do not frame.
 
+Every rule reads into a grouped AVP by the core's `inside`, which gives the AVPs
+it holds, each with its `depth` and its reading, or nothing: where the payload
+does not frame, or the rules' `depth` (`constraints.MAX_DEPTH`) grouped AVPs
+hold it. The walk of the message goes down under the same conditions, so that
+nothing below such an AVP is held to anything.
+
+`contested[identity]` lists the identities whose readings are of more than one
+data type, `"Grouped"` where that is one. There a constraint carries `st`, and a
+term or a `unique` rule `kt`, the type its rules read the value as, `?` where
+the block's document types the AVP otherwise than the body's reading, and a rule
+comparing nothing there is `{k='untyped'}`. The core reads such a value only
+where the reading the message's body gives the AVP is known (`sure`) and of that
+type; else the rule is left unchecked and `result.untyped_unchecked` counts it.
+`result.asked` is false where the request given was not read, being kept for
+another application's answers.
+
 A flag rule is `{k='flag', set=true or false, deep=true where deep, c=...,
 q=true where it reads the request}`; the core reads each AVP's flags octet,
 and with `deep` the headers framed inside it, typing members by the rules'
-readings, as deep as `MAX_DEPTH`.
+readings, by `inside`.
 
 A command candidate's rules on a path within it are `wcons`, an array in
 block order, each `{ids={identity, ...}, n=name, c=constraint}`: the
 identities of the grouped AVPs from the top level down, the AVP's name, and
 its constraint as `cons` writes one. The core keeps the identities of the
-grouped AVPs it has descended into (`ctx.chain`) and adds an entry's
-constraint to a run's scoped rules where `ids` equal the chain and every
-grouped AVP on it frames (`ctx.unframed` counts those that do not); a run
-that does not frame as AVPs gets no scoped rules. A `unique` rule in an
+grouped AVPs it has descended into (`ctx.chain`), every one framing, and adds an
+entry's constraint to a run's scoped rules where `ids` equal the chain. A
+`unique` rule in an
 entry holds among the grouped AVPs of one run whose chain, and then
 themselves, the `ids` name. The core holds every instance of a `unique`
 rule's member (`i`, also one the body admits only through `* [ AVP ]`) in
 one grouped AVP against every one in those before it, never against those
 beside it, comparing the octets of values readable as their type and skipping
-the others, as `constraints.unique` does. A scoped
+the others, as `constraints.unique` does; several of one scope on one member are
+one rule, the first. A scoped
 constraint carries `s`, the identity of the AVP it is on, which alone the core
 tells its AVP by, its name being a finding's word for it.
 
@@ -1546,13 +1563,17 @@ to its reading's rules as these say
 `apps={[id]=true, ...}`, the applications whose commands reach it, or where none
 does, those of the document it is read through, and the base protocol's AVPs
 none; `applications[document]={[id]=true, ...}` are those of each document
-printing a command; of a reading's constraints, its own and its members', `o`
-marks one of a document printing none, or RFC 6733, whose rules but `flag` hold
-in any application's message, and `g=true` a rule of another's that does
-(`constraints.general`). The constraint of a block on a command on an AVP its
-body admits only so carries `a`, the reading the command's document gives it,
-and that of a block within a grouped AVP or on every message `ar`, the
-documents'.
+printing a command; `stated={M={[document]=true, ...}, P=...}` the documents,
+printing a command under one of `apps`, with a row putting the AVP's M or P bit
+under the reading's rule for it; of a reading's constraints, its own and its
+members', `o` marks one of a document printing none, or RFC 6733, whose rules
+but `flag` hold in any application's message, and `g=true` a rule saying what
+the AVP's value is (`constraints.general`), which holds where its document, the
+one the constraint cites, defines the AVP. The rest hold of the document
+printing the message's command alone. The constraint of a block on a
+command on an AVP its body admits only so carries `a`, the reading the command's
+document gives it, and that of a block within a grouped AVP or on every message
+`ar`, the documents'.
 
 A list's items are `v`, the numbers' keys (a condition's `vs`), `rs`, ranges
 `{low, high}` of keys, `high` nil for no bound, or `x`, octet literals, each

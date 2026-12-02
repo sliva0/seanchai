@@ -904,3 +904,173 @@ def test_redirect_max_cache_time_is_asked_where_the_e_bit_is_set(
     assert [each[0] for each in as_set.notes() if each[2].startswith(missing)] == [
         "constraint-present-if"
     ]
+
+
+_PLAIN = [
+    "absent",
+    "range 2..3",
+    "exclude 1",
+    "values 2, 3",
+    "length 5 octets",
+    "bits clear 0",
+    "encoding digits",
+    "range 2..3 if Ow-A = 1",
+    "range 2..3 if @header/R",
+    "absent-if @header/Command-Code in 11, 12",
+    "excludes @message/Session-Id",
+    "differs count(@message/Session-Id)",
+    "flag M set",
+]
+# Every kind of rule of TS 29.990 on an AVP it defines, in each scope of no
+# command, each broken by Ow-A = 1 alone in Ow-G or at the top level.
+_PROCEDURES = [
+    *(("Ow-A", line, "") for line in _PLAIN),
+    ("Ow-G", "members at-least-one Ow-B", ""),
+    ("Ow-G", "members total 2..3", ""),
+    ("Ow-G", "requires Ow-G/Ow-B", ""),
+    *(
+        (avp, line, "; Within: Ow-G\n")
+        for avp, line in (
+            *(("Ow-A", line) for line in _PLAIN if "Session-Id" not in line),
+            ("Ow-A", "requires Ow-B"),
+            ("Ow-A", "occurs 2"),
+            ("Ow-B", "present"),
+            ("Ow-B", "present-if Ow-A"),
+        )
+    ),
+]
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("value", ["", "here", "there"])
+@pytest.mark.parametrize(("avp", "line", "scope"), _PROCEDURES)
+def test_another_commands_listing_imports_no_rule(tmp_path, avp, line, scope, value):
+    """TS 29.991 re-uses TS 29.990's AVPs and lists them in its command 12: its
+    command 11, which admits them through its `* [ AVP ]` alone, is held to what
+    their values are and to nothing else TS 29.990 asks of them, as it is with
+    no such command, whatever value rule TS 29.991 reads for them itself, of
+    the AVP (`here`) or in its command 12 (`there`). Command 12 is held to it
+    all."""
+    home = _FREE + _block(avp, line, scope)
+    reused = """
+
+; Type: Reused AVPs
+; Section: 6.3
+; Columns: Name   From
+Ow-A              TS29.990
+Ow-B              TS29.990
+Ow-G              TS29.990
+"""
+    away = _AWAY + _command(
+        "Away-Second-Request", "6.1.2", 12, _THERE, "[ Ow-G ]", "[ Ow-A ]"
+    )
+    away += reused
+    if value:
+        command = "; Command: Away-Second-Request\n" if value == "there" else ""
+        away += _block("Ow-A", "range 0..9", command, "6.3")
+    general = (
+        scope == ""
+        and avp == "Ow-A"
+        and constraints.general(plugin_rules.rule(home, avp))
+    )
+    # Its own rule on the AVP is read in place of TS 29.990's of it alone.
+    replaced = value == "here" and (avp, scope) == ("Ow-A", "")
+    group = plugin_rules.avp(1, _u32(2, 1), flags=0)
+    inside = avp == "Ow-G" or scope != ""
+    held = group if inside else _u32(2, 1)
+    kind = "-".join(line.split()[: 2 if line.startswith("members total") else 1])
+    cases = [_request(code, _THERE, held) for code in (11, 12)]
+    for options in ((), ("--application", str(_THERE))):
+        rules = _away_rules(tmp_path, home, away, *options)
+        outputs = []
+        for lua in plugin_rules.LUAS:
+            by_wildcard, listed = plugin_rules.judge(lua, rules, tmp_path, cases)
+            assert [r for r, *_ in by_wildcard.notes()] == (
+                [f"constraint-{kind}"] if general and not replaced else []
+            )
+            assert [r for r, *_ in listed.notes()] == (
+                [] if replaced else [f"constraint-{kind}"]
+            )
+            outputs.append((by_wildcard.findings, listed.findings))
+        assert all(each == outputs[0] for each in outputs)
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+@pytest.mark.parametrize(
+    ("line", "scope", "table"),
+    [
+        # Each table with no value rule and with one; each rule with one table.
+        *(
+            (line, "", table)
+            for line in ("", "range 1..3")
+            for table in ("V M P", "V M,P -", "M,V - P", "M,V P -", "V - M,P")
+        ),
+        ("exclude 9", "", "M,V P -"),
+        ("values 1", "", "M,V P -"),
+        ("bits set 0", "", "M,V P -"),
+        ("range 1..3", "; Command: Away-Own-Request\n", "M,V P -"),
+        ("range 1..3", "; Command: Away-Second-Request\n", "M,V P -"),
+        ("absent-if Ow-B", "; Command: Away-Own-Request\n", "M,V P -"),
+        ("range 1..3", "; Messages: requests\n", "M,V P -"),
+    ],
+)
+def test_a_value_rule_asks_no_flag_of_another_documents_table(
+    lua, tmp_path, line, scope, table
+):
+    """TS 29.991 reads a value rule for TS 29.990's Ow-A, anywhere: that says
+    nothing of its M and P bits. A table of its own, or a `flag` rule, does."""
+    must, may, must_not = table.split()
+    home = _HOME.replace(
+        "Unsigned32    M,V    -     P", f"Unsigned32    {must}    {may}     {must_not}"
+    )
+    second = _command("Away-Second-Request", "6.1.2", 12, _THERE, "[ Ow-A ]")
+    reused = """
+
+; Type: Reused AVPs
+; Section: 6.3
+; Columns: Name   From       M-bit
+Ow-A              TS29.990   {}
+"""
+    block = _block("Ow-A", line, scope, "6.3") if line else ""
+    flags = (0, _M, 0x20, _M | 0x20)
+    cases = [_request(11, _THERE, _u32(2, 1, each)) for each in flags]
+    for options in ((), ("--application", str(_THERE))):
+
+        def said(away, options=options):
+            rules = _away_rules(tmp_path, home, away, *options)
+            return [
+                [(rule, path) for _, rule, path, _ in found.findings]
+                for found in plugin_rules.judge(lua, rules, tmp_path, cases)
+            ]
+
+        warned = ("flag-p", "Ow-A")
+        assert said(_AWAY + second + reused.format("-") + block) == [
+            [],
+            [],
+            [warned],
+            [warned],
+        ]
+        # Its own re-used row states the M bit, of the AVP its own document
+        # rules on: that is asked, and the P bit as before.
+        clear, as_set = ("flag-must", "Ow-A"), ("flag-must-not", "Ow-A")
+        assert said(_AWAY + second + reused.format("MUST") + block) == [
+            [clear],
+            [],
+            [clear, warned],
+            [warned],
+        ]
+        assert said(_AWAY + second + reused.format("MUST-NOT") + block) == [
+            [],
+            [as_set],
+            [warned],
+            [as_set, warned],
+        ]
+        rule = _block("Ow-A", "flag M set", "", "6.3")
+        note = ("constraint-flag", "Ow-A")
+        assert said(_AWAY + second + reused.format("-") + block + rule) == [
+            [note],
+            [],
+            [warned, note],
+            [warned],
+        ]

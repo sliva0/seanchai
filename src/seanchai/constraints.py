@@ -29,6 +29,7 @@ from .dad import ast, formatter
 
 __all__ = [
     "CODEC_TYPES",
+    "MAX_DEPTH",
     "OCTET_TYPES",
     "Avp",
     "Check",
@@ -526,7 +527,9 @@ class Avp:
     what it holds unknown. Comparing its value needs its `payload` too, and
     that it frames to full depth: `framed`, and each member's type, of it
     and of each grouped member. `flags` is its header's flags octet, which
-    a `flag` rule reads."""
+    a `flag` rule reads. `depth` is how many grouped AVPs of its message hold
+    it, 0 at the top level; its members' follow from it. What a grouped AVP
+    holds is not known where `MAX_DEPTH` hold that one."""
 
     name: str
     data_type: ast.DataType | None = None
@@ -536,6 +539,7 @@ class Avp:
     bits: Mapping[str, int] = dataclasses.field(default_factory=dict)
     framed: bool = True
     flags: int = 0
+    depth: int = 0
 
 
 @dataclasses.dataclass(frozen=True)
@@ -1411,16 +1415,25 @@ def _split(payload: bytes) -> list[bytes] | None:
     return found
 
 
+# How many grouped AVPs at most hold an AVP that is read, by any rule, here and
+# by the Wireshark plugin's core, whose rules carry this number (`rules.depth`):
+# what a grouped AVP held by that many holds is not known.
+MAX_DEPTH = 32
+
+
 def _inside(avp: Avp) -> Sequence[Avp] | None:
-    """The AVPs a grouped AVP holds, each with its payload: its `members`,
-    where its payload frames those, in order, or it was given by them alone;
-    None where what it holds is not known: its payload does not frame, or
+    """The AVPs a grouped AVP holds, each with its payload and depth: its
+    `members`, where its payload frames those, in order, or it was given by them
+    alone; None where what it holds is not known: its payload does not frame,
     it was given other members than its payload's (none of one that is not
-    empty among them)."""
-    if not avp.framed:
+    empty among them), or `MAX_DEPTH` grouped AVPs hold it. Every rule reading
+    into an AVP does so by this, as by the core's `inside`."""
+    grouped = avp.data_type in (None, ast.DataType.GROUPED)
+    if not avp.framed or (grouped and avp.depth >= MAX_DEPTH):
         return None
-    if not avp.payload or avp.data_type not in (None, ast.DataType.GROUPED):
-        return avp.members
+    deeper = avp.depth + 1
+    if not avp.payload or not grouped:
+        return [dataclasses.replace(each, depth=deeper) for each in avp.members]
     parts = _split(avp.payload)
     if parts is None or len(parts) != len(avp.members):
         return None
@@ -1431,15 +1444,11 @@ def _inside(avp: Avp) -> Sequence[Avp] | None:
                 return None
             # Given by its members alone, its octets in this one's payload.
             member = dataclasses.replace(member, payload=part)
-        inside.append(member)
+        inside.append(dataclasses.replace(member, depth=deeper))
     return inside
 
 
-# How many grouped AVPs deep a value is read, as the plugin's core does.
-_MAX_DEPTH = 32
-
-
-def _read(avp: Avp, depth: int = 0) -> bool:
+def _read(avp: Avp) -> bool:
     """Whether an AVP's value can be read (`readable`), to compare it: a
     grouped AVP's framing to full depth, its own payload and each grouped
     member's, every member given with its type (`_inside`), but
@@ -1449,14 +1458,14 @@ def _read(avp: Avp, depth: int = 0) -> bool:
         return False
     if avp.data_type is not ast.DataType.GROUPED:
         return True
-    if not avp.framed or depth >= _MAX_DEPTH or (avp.members and not avp.payload):
+    if not avp.framed or (avp.members and not avp.payload):
         return False
     if avp.name == _FAILED_AVP:
-        return True
+        return avp.depth < MAX_DEPTH
     inside = _inside(avp)
     return inside is not None and all(
         member.data_type is not None
-        and (member.data_type is not ast.DataType.GROUPED or _read(member, depth + 1))
+        and (member.data_type is not ast.DataType.GROUPED or _read(member))
         for member in inside
     )
 
@@ -1512,8 +1521,8 @@ def _flag_problem(rule: ast.FlagRule, avp: Avp, path: str) -> tuple[str | None, 
     those of the AVPs framed inside it, down through each grouped member a
     caller typed (`members`), not into Failed-AVP nor a grouped AVP that
     does not frame; None where none does. And whether an AVP inside may
-    break it that is not known: of a payload given without its members
-    (`_inside`)."""
+    break it that is not known: of a payload given without its members, or
+    beyond `MAX_DEPTH` (`_inside`)."""
     if bool(avp.flags & _M) != rule.set:
         said = "clear, must be set" if rule.set else "set, must be clear"
         return f"{path}: M flag {said}", False

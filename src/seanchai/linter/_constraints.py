@@ -29,6 +29,7 @@ CONSTRAINT_RULES = frozenset(
         "constraint-element-unknown",
         "constraint-request-unknown",
         "constraint-duplicate",
+        "constraint-unique-twice",
     }
 )
 
@@ -895,7 +896,8 @@ def _constraints(
     element` rule naming an element the element registry
     (`seanchai.elements`) has no entry for, which nothing checks; another
     document's interpretations may name elements the registry has yet to
-    learn. `constraint-duplicate` (note): a block on another document's
+    learn. `constraint-unique-twice` (error): a second block holding one AVP
+    `unique` in one scope. `constraint-duplicate` (note): a block on another document's
     command (`ast.companion_tables`) holding exactly the rules a block of
     that document holds on the AVP in the command. Such a block is read in
     that document's print, as `cited` finds it (`_companion`), its rules in
@@ -1590,6 +1592,29 @@ def _constraints(
                 for block in places.get((avp, None, None, None, within, None, ()), ())
                 for rule in block.rules
             ]
+        unique = [
+            block
+            for block in here
+            if any(isinstance(rule, ast.UniqueRule) for rule in block.rules)
+        ]
+        # The scope's grouped AVPs are held apart on the member once, by the
+        # one of two blocks it is.
+        for block in unique[1:] or (
+            unique
+            if application is not None
+            and not path
+            and any(
+                isinstance(rule, ast.UniqueRule)
+                for other in places.get((avp, None, None, None, within, None, ()), ())
+                for rule in other.rules
+            )
+            else ()
+        ):
+            found(
+                "constraint-unique-twice",
+                block,
+                f"another block holds {avp} unique there already",
+            )
         owner = {id(rule): block for block in here for rule in block.rules}
 
         def exclusive(

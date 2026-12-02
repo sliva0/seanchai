@@ -62,6 +62,8 @@ local fields = {
   explorer = ProtoField.string("seanchai.explorer", "Explorer"),
   request_missing = ProtoField.uint32("seanchai.request_missing",
     "Rules on the request unchecked"),
+  untyped = ProtoField.uint32("seanchai.untyped",
+    "Rules unchecked, the type of a value they read unknown"),
   request_frame = ProtoField.framenum("seanchai.request_frame", "Request",
     base.NONE, frametype and frametype.REQUEST or nil),
   other_reading = ProtoField.string("seanchai.other_reading", "Also read as"),
@@ -76,7 +78,7 @@ proto.fields = {
   fields.warnings, fields.notes, fields.finding, fields.rule, fields.path,
   fields.element, fields.candidate,
   fields.corpus, fields.reference, fields.cited, fields.url, fields.explorer,
-  fields.request_missing, fields.request_frame, fields.other_reading,
+  fields.request_missing, fields.untyped, fields.request_frame, fields.other_reading,
   fields.other_finding, fields.other_rule, fields.other_path, fields.other_more,
 }
 
@@ -327,8 +329,13 @@ function proto.dissector(tvb, pinfo, tree)
       request = kept_for(paired, info.offset, key)
     end
     local result = core.validate(RULES, bytes, prefs,
-      request and core.request_read(request.pdu, request.unframed,
+      request and core.request_read(RULES, request.pdu, request.unframed,
         request.application))
+    if not result.asked then
+      -- Kept for another application's answers, whose rules this one is not
+      -- held to: the rules on the request went unchecked.
+      request = nil
+    end
     local subtree = tree:add(proto, range)
     local counts = { error = 0, warn = 0, note = 0 }
     for _, each in ipairs(result.findings) do
@@ -354,6 +361,10 @@ function proto.dissector(tvb, pinfo, tree)
         :set_generated()
     elseif result.request_unchecked and result.request_unchecked > 0 then
       subtree:add(fields.request_missing, clamp(range, 0, 0), result.request_unchecked)
+        :set_generated()
+    end
+    if result.untyped_unchecked and result.untyped_unchecked > 0 then
+      subtree:add(fields.untyped, clamp(range, 0, 0), result.untyped_unchecked)
         :set_generated()
     end
     subtree:add(fields.errors, clamp(range, 0, 0), counts.error)

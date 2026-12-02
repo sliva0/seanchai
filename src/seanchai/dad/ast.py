@@ -2582,6 +2582,8 @@ class InterpretedConstraints(Node):
             isinstance(rule, UniqueRule) for rule in self.body
         ):
             raise ValueError("unique holds among the grouped AVPs Within names")
+        if sum(isinstance(rule, UniqueRule) for rule in self.body) > 1:
+            raise ValueError("unique is written once")
         if (
             (self.command is not None and self.within is None)
             or self.messages is not None

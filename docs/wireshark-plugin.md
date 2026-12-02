@@ -59,19 +59,21 @@ Wireshark's own dictionary and decoding play no part. Section numbers are RFC
   lines together allow. An answer with the E bit set is held to its document's
   `<answer-message>` instead: TS 29.229's for Cx, RFC 6733 section 7.2's for
   most. Of a message the capture holds in part (fewer octets than its header's
-  length), or whose top level does not frame as AVPs, and inside a grouped AVP
-  whose payload does not frame, nothing is said of what is lacking: no AVP
-  missing, too few of one, or too near the end of what was read to be the
-  body's last. An AVP too many, or out of place by what was read, is still
-  an error, and so is the framing itself. A relayed message held so whose
-  application-id AVP was not read, or is in a Vendor-Specific-Application-Id
-  whose payload does not frame, is held to no command.
+  length), or whose top level does not frame as AVPs, nothing is said of what
+  is lacking: no AVP missing, too few of one, or too near the end of what was
+  read to be the body's last. An AVP too many, or out of place by what was
+  read, is still an error, and so is the framing itself. A relayed message
+  whose application is not known for certain is held to no command
+  ([Which definition](#which-definition-a-message-is-held-to)).
 - Grouped AVPs: the same, against the members of the reading the command's
   document means, at any depth. `Failed-AVP` is checked only for its
   `1* { AVP }`, since section 7.5 lets it hold the failed AVP as received.
+  Nothing below a grouped AVP whose payload does not frame is read, not even
+  the AVPs before the octets that do not ([What is not
+  read](#what-is-not-read)).
   An AVP only `* [ AVP ]` admits is held to the reading the body's
   interpreted rules on it were read for, where it has some (TS 32.299's CCA,
-  its Supported-Features, whose Feature-List-ID TS 32.299 sets M), else to
+  its Supported-Features), else to
   the one its command's document reads for the message's application in
   another command, else another that application's commands reach, else the
   defining document's ([Optional AVPs](#optional-avps)).
@@ -172,33 +174,57 @@ messages, and in any other's only what the AVP is wherever it goes. Of an AVP a
 
 - Its type, its Enumerated values, its Grouped AVP rule and its V bit hold
   always.
-- A reading the message's application reaches in some command, or where no
-  command reaches it, one of a document of that application, is held to all
-  its interpreted rules, as a listed AVP is.
-- Of any other reading hold the interpreted rules of RFC 6733 and of documents
-  that print no command (RFC 5580, RFC 7683), whichever applications list the
-  AVP: RFC 7683 reserves the value zero of an OC-Feature-Vector in an S6c
-  message as in any. And of another application's document its general rules
-  (`constraints.general`): in a block with no scope, on an AVP that document
-  defines, saying what the AVP's own value is (a length, a range, an excluded
-  value, an encoding or element, a bits or a values rule) with no condition on
-  the message around it. TS 29.272's Kc is 8 octets in an S6c message too.
-- Nothing else another application's document says holds: not whether the AVP
-  or its members are present, how many, or how they relate, nor a block within
-  a grouped AVP, which may say what its interface sends in it (TS 29.272
-  clause 7.3.37's QCI "cannot be sent over S6a/S6d"), but those read for the
-  message's own application (`; Application-ID:`). An MME's
-  LCS-Capabilities-Sets in a T4 request may be there, though TS 29.173 keeps it
-  out over SLh.
-- An M bit, set or clear, is asked by the message's application alone: where
-  its commands reach the reading and one of its documents states the flag
-  rules or defines the AVP. RFC 6733's table, that of a document printing no
-  command and another application's ask none, nor does a `flag` rule of
-  theirs. A P bit likewise, and where none is asked one set is RFC 6733's
-  warning (section 4.1), whatever another table allows.
+- Its general rules hold (`constraints.general`): in a block with no scope,
+  saying what the AVP's own value is (a length, a range, an excluded value, an
+  encoding or element, a bits or a values rule) with no condition on the message
+  around it, of the document defining the AVP. TS 29.272's Kc is 8 octets in an
+  S6c message too.
+- So do the interpreted rules of RFC 6733 and of documents that print no command
+  (RFC 5580, RFC 7683), whichever applications list the AVP: RFC 7683 reserves
+  the value zero of an OC-Feature-Vector in an S6c message as in any.
+- And all those of the document printing the message's command, where that
+  application's commands reach the reading, and those read for the message's
+  application within a grouped AVP (`; Application-ID:`).
+- Nothing else any document says holds, whatever other command of the
+  application lists the AVP: not whether the AVP or its members are present, how
+  many, or how they relate, nor a block within a grouped AVP, which may say what
+  its interface sends in it (TS 29.272 clause 7.3.37's QCI "cannot be sent over
+  S6a/S6d"). An MME's LCS-Capabilities-Sets in a T4 request may be there, though
+  TS 29.173 keeps it out over SLh.
+- An M bit, set or clear, is asked by the document printing the message's
+  command alone, bit by bit: where that application's commands reach the reading
+  and a row of the document, an AVP table's or a re-used row's M-bit cell, puts
+  the AVP's bit under the rule, or a `flag` rule of it does. RFC 6733's table,
+  that of a document printing no command, another application's and another
+  document's of one application id (3 and 4 are many documents') ask none; and a
+  value rule read for the AVP, or a command's listing it, changes nothing of it.
+  A P bit likewise, and where none is asked one set is RFC 6733's warning
+  (section 4.1), unless a document of the message's application allows it,
+  whatever another's table says.
 - A rule the command or the grouped AVP holding the AVP has on it holds
-  whichever it is, and an AVP its command's document has a rule on in a block
-  on that command is held to that document's reading in full, but RFC 6733's.
+  whichever it is.
+
+### What is not read
+
+Three things are unknown to every rule and every check, and to
+`seanchai.constraints` alike: a rule resting on one says nothing.
+
+- Below a grouped AVP whose payload does not frame as AVPs, at any depth:
+  nothing there is held to a body, a type, a flag or a rule, nor read as a
+  step, a selector's test, a member counted or a value compared. The finding
+  that it does not frame is all that is said.
+- Beyond a nesting of 32 grouped AVPs (`constraints.MAX_DEPTH`, which the rules
+  carry as `depth`): an AVP held by more than that is not read by any rule, an M
+  flag's among them. The message's own AVPs are held by none.
+- The value of an AVP whose type is not known for certain. Two documents may
+  type one AVP, by code and vendor, in two ways (RFC 4005's and RFC 7155's
+  Framed-IPX-Network, the one such in the corpus): the rules list it as
+  `contested`. A rule reads such a value with the type of the reading the
+  message's own body lists the AVP by, the one its body is checked against. Of
+  one only a `* [ AVP ]` admits within a path or a compared group, of the
+  request's, and of a reading of another type than the rule was written for, the
+  rule is left unchecked, and `seanchai.untyped` counts such rules. Whether the
+  AVP is there (`absent`, `present`, `occurs`) is asked whatever its type.
 
 ### Which AVP a rule is on
 
@@ -267,11 +293,13 @@ there unless what was read settles it. The message checked is read so too
   first; a request costing more than 64 MiB alone is not kept. The store is
   cleared with each capture.
 - An answer Wireshark pairs with no request, as one whose request the capture
-  does not hold, or whose request was dropped or not kept, leaves its rules on
+  does not hold, or whose request was dropped or not kept, or was kept for
+  another application's answers (two relayed messages), leaves its rules on
   the request unchecked: no finding, and `seanchai.request_missing` on the
   message's subtree counts them, once per answer, for a display filter. An
-  answer read against its request has `seanchai.request_frame` on its subtree
-  and under each finding of a rule on the request, linking that frame.
+  answer the rules were held to the request of has `seanchai.request_frame` on
+  its subtree and under each finding of a rule on the request, linking that
+  frame.
 
 ## Findings
 
@@ -354,8 +382,11 @@ A message is looked up by application id, command code and R bit. If no
 document defines the command under that id, definitions that print no id
 answer for it, such as RFC 6733's STR, ASR and RAR. A relayed message
 (0xffffffff) is looked up under the application its `Auth-Application-Id`,
-`Acct-Application-Id` or `Vendor-Specific-Application-Id` names, the last where
-its payload frames.
+`Acct-Application-Id` and `Vendor-Specific-Application-Id` AVPs name, where they
+name one and all that could name another was read. Where they name several, or
+a `Vendor-Specific-Application-Id` does not frame, an id is not 4 octets, or the
+capture holds the message in part, it is held to no command, its header and
+framing alone are checked, and a request so is not kept for its answer.
 
 Where several documents define one command under one id (TS 32.299, RFC 8506
 and OMA's charging document all print CCR in application 4), or one document
@@ -558,7 +589,8 @@ the two lines.
 | `seanchai.url`       | the publisher's copy at that place                    |
 | `seanchai.explorer`  | the explorer site at that clause                      |
 | `seanchai.request_frame` | the request an answer was read against            |
-| `seanchai.request_missing` | how many rules on the request went unchecked, the request not in the capture |
+| `seanchai.request_missing` | how many rules on the request went unchecked, the request not in the capture, or another application's |
+| `seanchai.untyped`   | how many rules went unchecked, the type of a value they read not known ([What is not read](#what-is-not-read)) |
 
 The findings are expert info too ([Findings](#findings)).
 
@@ -592,5 +624,5 @@ document (`--document`). `tests/test_application_builds.py` holds each
 application's own build to say of every vector of it, and of messages holding
 every AVP the corpus defines, all the whole corpus's says, under each Lua;
 `tests/test_application_rules.py` holds what is said of an AVP a `* [ AVP ]`
-admits, by its code and vendor, kind of rule by kind. All skip what is not
-installed.
+admits, by its code and vendor, kind of rule by kind, and `tests/test_unread.py`
+what is not read. All skip what is not installed.

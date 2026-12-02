@@ -109,7 +109,8 @@ for line in io.lines(arg[3]) do
   local values = request ~= "" and core.request_values(rules, unhex(request)) or nil
   local result = core.validate(rules, unhex(octets), {}, values)
   local parts = { result.command and result.command.document or "-",
-    tostring(result.request_unchecked or 0) }
+    tostring(result.request_unchecked or 0),
+    tostring(result.untyped_unchecked or 0) }
   for _, each in ipairs(result.findings) do
     parts[#parts + 1] = each.severity .. "|" .. each.rule .. "|" .. (each.path or "")
       .. "|" .. (each.message or "")
@@ -121,13 +122,15 @@ end
 
 class Judged:
     """What the core reported of one message: the document it was held to,
-    how many rules reading the request went unchecked, and its findings as
-    (severity, rule, path, message)."""
+    how many rules reading the request went unchecked, how many reading a value
+    of no known type (`untyped`), and its findings as (severity, rule, path,
+    message)."""
 
     def __init__(self, line: str) -> None:
-        document, unchecked, *found = line.split("\t")
+        document, unchecked, untyped, *found = line.split("\t")
         self.document = document
         self.unchecked = int(unchecked)
+        self.untyped = int(untyped)
         self.findings = [tuple(each.split("|", 3)) for each in found]
 
     def notes(self) -> list[tuple[str, str, str]]:

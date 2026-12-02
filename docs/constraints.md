@@ -223,7 +223,8 @@ the sender. With `deep`, it reads the M flag of every AVP framed inside the
 AVP, its direct members by their headers whatever their types, and on into
 each member the corpus types Grouped with a body, as the plugin validates
 it; a member typed otherwise is not read into, nor Failed-AVP, nor a
-grouped AVP whose payload does not frame as AVPs. So `deep` checks the
+grouped AVP whose payload does not frame as AVPs, nor one 32 grouped AVPs hold
+(`MAX_DEPTH`). So `deep` checks the
 headers it can see, and a reading using it keeps `partial` unless its quote
 names only direct members. Each AVP breaking it is a note of its own. The
 linter refuses a `flag` rule the AVP table contradicts (M `must` against
@@ -252,10 +253,11 @@ its header's length says, what is not found in it is not known to be absent,
 and no count over it is known. A `present`, `present-if`, `requires` or `not`
 resting on that is not checked, nor an `occurs` with too few; what is read
 there, a value, a member not allowed or instances past an `occurs` bound,
-still breaks a rule. So the plugin reads the ABNF of such a message, and of a
-grouped AVP whose payload does not frame: no AVP is said to be missing or to
-occur too few times there, nor to stand too near the end of what was read. The
-findings on the framing and the length are reported as ever.
+still breaks a rule. So the plugin reads the ABNF of such a message: no AVP is
+said to be missing or to occur too few times there, nor to stand too near the
+end of what was read. Of a grouped AVP whose payload does not frame, nothing it
+holds is read at all, by any rule or check. The findings on the framing and the
+length are reported as ever.
 
 A `bits` rule numbers bits as the AVP's bit table does, bit 0 the least
 significant; an OctetString's bits are those of its octets read as one
@@ -278,7 +280,9 @@ the values clause 6.3.3 keeps apart stand, which two make, so never.
 differs from one APN-Configuration of an APN-Configuration-Profile to the next.
 Every instance of the AVP in one grouped AVP is held against every one in
 the others, never against those beside it, each value read as its type,
-octet for octet: one not readable as its type is not read.
+octet for octet: one not readable as its type is not read. One scope's
+`unique` on one AVP is one rule: a block says it once, and the linter refuses a
+second block saying it there (`constraint-unique-twice`).
 There is no kind for "should": a rule read from "should" is a rule like any
 other, its quote saying how far to trust it.
 
@@ -421,13 +425,18 @@ message's top level is a `Run` of its AVPs and `complete` (the message's own
 compared by its `payload`, with its `members`, their types and their `framed`
 telling that it frames to full depth: one given by its octets alone, but an
 empty one, is not known to, nor what it holds, so that a path through it, a
-`members total` and a `deep` flag rule on it are None. A `bits` rule
-holds of an unsigned integer's payload or an OctetString's (`bits_value`,
-`bits_problem`). `unique(avp, groups)` tells whether a `unique` rule on the AVP
-named `avp` holds of `groups`, the grouped AVPs its scope names beside each
-other in one body, or a `Run` of them, which the caller picks (on a command
-path, those under grouped AVPs that all frame): no value of one's instances an
-earlier one's holds, each read as its type.
+`members total` and a `deep` flag rule on it are None. `depth` is how many
+grouped AVPs of its message hold the `Avp` given, 0 by default, its members one
+more each: past `MAX_DEPTH`, 32, what it holds is as unknown, to the plugin too.
+The type an `Avp` is given is the one its value is read as, the caller's choice
+of reading; None reads no value. A scope is for the caller to pick, so the
+members of a grouped AVP that does not frame, or is in one, are no scope to
+give. A `bits` rule holds of an unsigned integer's payload or an OctetString's
+(`bits_value`, `bits_problem`). `unique(avp, groups)` tells whether a `unique`
+rule on the AVP named `avp` holds of `groups`, the grouped AVPs its scope names
+beside each other in one body, or a `Run` of them, which the caller picks (on a
+command path, those under grouped AVPs that all frame): no value of one's
+instances an earlier one's holds, each read as its type.
 
 ## Elements
 
@@ -823,11 +832,11 @@ the print its tables pair with the companion's release. Rules restating one
 already holding there are `constraint-duplicate`, rules that cannot all hold
 there `constraint-contradiction`.
 
-Where a grouped AVP's payload does not frame as AVPs, no interpreted rule
-scoped to its members is checked in that instance: a block on a path, the
-grouped AVP's own `; Within:` blocks, `unique`. A member absent from a run
-that does not frame is not known to be absent. The members' own blocks with
-no scope are still checked on their payloads.
+Where a grouped AVP's payload does not frame as AVPs, no interpreted rule is
+checked of anything it holds in that instance, at any depth: not a block on a
+path, the grouped AVP's own `; Within:` blocks, `unique`, nor the members' own
+blocks with no scope. A member absent from a run that does not frame is not
+known to be absent.
 
 ## The interpretations file
 
