@@ -3073,7 +3073,7 @@ which no application's own print of a command shares
 | `occurs` | 2: the RAR's Acct-Interim-Interval and Accounting-Realtime-Required at most once, table 10.1's "0-1" |
 | reading the request | 4: the answers' Session-Id and Proxy-Info, ACA's Session-Id |
 | `text-only` | 30 |
-| `partial` | 25 |
+| `partial` | 24 |
 
 The header's fields and flags (sections 3 and 7.2: the version, the R, P, E
 and T bits, a protocol error's E bit, the P bit an answer shares with its

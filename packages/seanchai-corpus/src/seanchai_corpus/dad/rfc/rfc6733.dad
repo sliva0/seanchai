@@ -700,7 +700,6 @@ Redirect-Host-Usage ::= < Enumerated AVP header: 261 >
 > Result-Code AVP is set to DIAMETER_REDIRECT_INDICATION, and whose
 > Redirect-Host-Usage AVP set to a non-zero value.
     present-if @header/E and Result-Code = DIAMETER_REDIRECT_INDICATION and Redirect-Host-Usage and not Redirect-Host-Usage = DONT_CACHE
-    partial
 
 
 ; Type: Value Table
