@@ -1408,3 +1408,22 @@ def test_vectors_hold_a_condition_comparing_two_values(tmp_path):
     assert "16777990/RLA/negative/constraint-excludes/Rl-N/6.1.2" in {
         v.id for v in found.vectors
     }
+
+
+def test_a_flag_negative_another_flag_rule_sets_back_is_skipped(tmp_path):
+    # The scoped rule broken, its AVP's M clear, would be set again by the
+    # block with no scope's `flag M set if @header/R` in the request as sent:
+    # no message breaks the one alone.
+    document = _own(
+        _DOCUMENT.replace("    at-most Rl-B", "    flag M set"),
+        "Rl-A",
+        "flag M set if @header/R",
+    )
+    found, _ = plugin_rules.judge_vectors(tmp_path, document)
+    assert "16777990/RLR/negative/constraint-flag/Rl-A/6.1.1" not in {
+        v.id for v in found.vectors
+    }
+    skipped = {(s.command, s.what): s.reason for s in found.skipped}
+    assert skipped[("16777990/RLR", "constraint-flag/Rl-A/6.1.1")] == (
+        "a flag rule with no scope after if sets the M bit back"
+    )

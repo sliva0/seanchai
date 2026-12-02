@@ -363,6 +363,11 @@ def _flag_broken(node: _Avp, rule: dictionary.Rule) -> bool:
     return rule.deep and any(_flag_broken(child, rule) for child in node.children)
 
 
+# Why a flag rule's negative is not built: the message as sent holds the
+# flag as another rule on the AVP wants it.
+_FLAG_SET_BACK = "a flag rule with no scope after if sets the M bit back"
+
+
 def _set_flag(node: _Avp, rule: dictionary.Rule) -> bool:
     """Give `node`, and with `deep` each AVP inside it, the M flag a flag
     rule wants, where its AVP table leaves the flag free; whether all could
@@ -2940,6 +2945,14 @@ class _Negatives:
         self.builder.top = message.nodes
         return message
 
+    def keeps_flag(self, message: _Message, node: _Avp) -> bool:
+        """Whether `node`'s M flag, made to break a flag rule, stays so once
+        `message` is as sent (`_Generator.settled`), where a block with no
+        scope's flag rule after `if` may set it back."""
+        flags = node.flags
+        self.generator.settled(message)
+        return node.flags == flags
+
     def abnf(self, rule: str) -> Breaks:
         return Breaks(rule=rule, **self.generator.where(self.command, self.application))
 
@@ -3836,6 +3849,9 @@ class _Negatives:
                         ]
                         target = copies[index]
                         target.flags ^= _M
+                        if not self.keeps_flag(trial, target):
+                            self.skip(what, _FLAG_SET_BACK)
+                            continue
                         self.emit(
                             trial,
                             what,
@@ -4586,6 +4602,8 @@ class _Negatives:
             if not _m_free(subject.avp) or not _set_flag(subject, rule):
                 return "M bit fixed by the AVP table"
             subject.flags ^= _M
+            if not self.keeps_flag(message, subject):
+                return _FLAG_SET_BACK
             broken = self.builder.broken_rules(
                 scope, nodes, message.asked if top else None
             )

@@ -1475,8 +1475,14 @@ its first identity listed in the rules' `requests` for the request's
 The core compares integers and Times as keys and Addresses octet by octet,
 and two values of one type octet for octet only where each is readable as
 its type: a fixed-size type's of its size, an Address's holding its family.
-A run's scoped findings come out by subject name in octet order, then in
-block and instance order, in every Lua.
+A run's findings come out in three passes, in one order in every Lua: each
+AVP's own in wire order (its flags and data, then its value rules, a scope's
+and those after `if` among them, and its blocks' with no scope); then the
+scope's predicates, relations, `values`, `occurs` and `flag` rules and its
+`members` and `members total` rules after `if`, by subject name in octet
+order, then in block and instance order; then `unique`, by grouped AVP in
+wire order. So a scope's `range` on two AVPs reports them as the wire holds
+them, its `present-if` on two by name.
 
 A members total rule is `{k='members-total', lo=n, hi=n where bounded,
 c=...}`; the core counts the AVPs `parse_avps` frames in the grouped AVP's

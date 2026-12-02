@@ -433,3 +433,24 @@ def test_a_count_beyond_the_largest_is_refused(line):
 def test_the_largest_count_reads():
     rule = _rule("members total 2147483647")
     assert isinstance(rule, ast.MembersTotalRule) and rule.low == 2147483647
+
+
+@pytest.mark.parametrize(
+    "build",
+    [
+        lambda bound: ast.MembersTotalRule(low=bound, high=bound),
+        lambda bound: ast.OccursRule(low=bound, high=bound),
+        lambda bound: ast.LengthRule(unit=ast.LengthUnit.OCTETS, low=bound, high=bound),
+        lambda bound: ast.LengthRule(unit=ast.LengthUnit.OCTETS, low=0, high=bound),
+    ],
+    ids=["members-total", "occurs", "length", "length-high"],
+)
+def test_the_tree_refuses_a_count_beyond_the_largest_as_the_parser_does(build):
+    # Built otherwise than by the parser, as a caller of `constraints.holds`
+    # may: the same refusal, not a verdict the plugin cannot give.
+    for bound in (2**31, 2**64 - 1):
+        with pytest.raises(ValueError, match=f"{bound} is beyond the largest count"):
+            build(bound)
+    build(2**31 - 1)
+    # A range's bounds are integers, not counts.
+    assert ast.RangeRule(low=2**64 - 1, high=2**64 - 1).high == 2**64 - 1

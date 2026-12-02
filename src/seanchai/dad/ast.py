@@ -1625,9 +1625,21 @@ def items_problem(items: Sequence[Any]) -> str | None:
     return None
 
 
-def _bounds_ordered(low: int | None, high: int | None, what: str) -> None:
+# The largest count, length or occurrence bound: what both checkers count
+# with, the plugin's in Lua numbers every Lua holds exactly.
+COUNTED = 2**31 - 1
+
+
+def _bounds_ordered(
+    low: int | None, high: int | None, what: str, *, counted: bool = True
+) -> None:
+    """Refuse bounds that state nothing, are inverted or, `counted` (a count,
+    not a range's integers), beyond `COUNTED`."""
     if low is None and high is None:
         raise ValueError(f"a {what} states at least one bound")
+    for each in (low, high) if counted else ():
+        if each is not None and each > COUNTED:
+            raise ValueError(f"{each} is beyond the largest count, {COUNTED}")
     if low is not None and high is not None and high < low:
         raise ValueError(f"{what} {low}..{high} is inverted")
 
@@ -1663,7 +1675,7 @@ class RangeRule(Node):
 
     @pydantic.model_validator(mode="after")
     def _ordered(self) -> RangeRule:
-        _bounds_ordered(self.low, self.high, "range")
+        _bounds_ordered(self.low, self.high, "range", counted=False)
         return self
 
 

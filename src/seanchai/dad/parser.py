@@ -1232,19 +1232,14 @@ def _bounds(match: re.Match[str]) -> tuple[int | None, int | None]:
     return low, _bound(match["high"])
 
 
-# The largest count, length or occurrence bound: what both checkers count
-# with, the plugin's in Lua numbers every Lua holds exactly.
-_COUNTED = 2**31 - 1
-
-
 def _counted(match: re.Match[str], lineno: int) -> tuple[int | None, int | None]:
     """`_bounds` of a count of octets, digits, characters, instances or
     members: each at most 2^31 - 1."""
     low, high = _bounds(match)
     for each in (low, high):
-        if each is not None and each > _COUNTED:
+        if each is not None and each > ast.COUNTED:
             raise DadParseError(
-                lineno, f"{each} is beyond the largest count, {_COUNTED}"
+                lineno, f"{each} is beyond the largest count, {ast.COUNTED}"
             )
     return low, high
 
