@@ -1039,6 +1039,18 @@ def _constraints(
                 body = None
                 break
             grouped = _grouped(_documents(doc, name, cited), name)
+            typed = fact(name).data_type
+            if grouped is None and typed not in (None, ast.DataType.GROUPED):
+                # A member the documents read type otherwise: no grouped
+                # AVP, which no path passes through.
+                found(
+                    "constraint-not-member",
+                    block,
+                    f"Within: {name}, step {step + 1} of the path, is of type"
+                    f" {typed}, not Grouped",
+                )
+                body = None
+                break
             body = None if grouped is None else grouped.avps
             unread = unread or grouped is None
             where = name

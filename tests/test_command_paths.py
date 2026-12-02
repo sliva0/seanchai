@@ -568,3 +568,145 @@ def test_a_path_rule_reading_the_request_ranks_a_print_only_with_it(lua, tmp_pat
     assert kept == ["6.1.2", "0", "0"]
     assert missing[0] == "6.1.2"
     assert int(missing[1]) >= 1 and missing[2] == "0"
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_a_rule_on_a_path_holds_below_grouped_avps_that_all_frame(lua, tmp_path):
+    rules = plugin_rules.write_rules(tmp_path, _DOCUMENT, 16777990)
+    judged = plugin_rules.judge(
+        lua,
+        rules,
+        tmp_path,
+        [
+            # Pa-Inner frames, the Pa-Item holding it does not: not checked.
+            _answer(_item(_inner(b"other"), b"bad!")),
+            _answer(_item(_inner(b"other"))),
+        ],
+    )
+    assert [found.notes() for found in judged] == [
+        [],
+        [("constraint-values", "Pa-Item > Pa-Inner > Pa-Qop", 'not text "auth"')],
+    ]
+
+
+# Pa-Qop admitted by Pa-Inner's `* [ AVP ]`, and Pa-Scheme at the answer's
+# top level by its own, the rule reading it there.
+_ADMITTED = _DOCUMENT.replace(
+    "Pa-Inner ::= < AVP header: 2 10415 >\n        [ Pa-Qop ]",
+    "Pa-Inner ::= < AVP header: 2 10415 >\n        *[ AVP ]",
+)
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_a_rule_on_a_path_holds_of_what_a_wildcard_admits(lua, tmp_path):
+    for document, scheme in (
+        (_ADMITTED, b""),
+        (
+            _DOCUMENT.replace(
+                '    values text "auth"', '    values text "auth" if @message/Pa-Scheme'
+            ),
+            _avp(4, b"x"),
+        ),
+    ):
+        rules = plugin_rules.write_rules(tmp_path, document, 16777990)
+        judged = plugin_rules.judge(
+            lua,
+            rules,
+            tmp_path,
+            [
+                _answer(_item(_inner(b"other")), scheme),
+                _answer(_item(_inner(b"auth")), scheme),
+            ],
+        )
+        said = 'not text "auth"' + (" with @message/Pa-Scheme" if scheme else "")
+        assert [found.notes() for found in judged] == [
+            [("constraint-values", "Pa-Item > Pa-Inner > Pa-Qop", said)],
+            [],
+        ], document
+    rule = plugin_rules.rule(_ADMITTED, "Pa-Qop")
+    run = [constraints.Avp("Pa-Qop", DataType.UTF8_STRING, b"other")]
+    assert constraints.holds(rule, "Pa-Qop", run) == constraints.Check(
+        False, 'not text "auth"'
+    )
+
+
+def test_the_dictionary_reads_a_path_blocks_avp_a_wildcard_admits(tmp_path):
+    from seanchai import dictionary
+    from seanchai.corpus import Corpus
+    from seanchai.model import Model
+
+    corpus = tmp_path / "corpus"
+    corpus.mkdir()
+    shutil.copy(CORPUS_DIR / "rfc" / "rfc6733.dad", corpus / "rfc6733.dad")
+    (corpus / "29990-j00.dad").write_text(_ADMITTED, "utf-8")
+    built = dictionary.build(
+        Model.build(Corpus.load([corpus])), application_ids=[16777990]
+    )
+    (answer,) = (
+        c for a in built.applications for c in a.commands if c.abbreviation == "PTA"
+    )
+    (path,) = (c for c in answer.constraints if c.avp == "Pa-Qop")
+    assert tuple(path.avp_ids) == ("10415:3",)
+
+
+# `unique` on a path: no two Pa-Inner of one Pa-Item hold one Pa-Qop.
+_UNIQUE = _DOCUMENT.replace(
+    "        [ Pa-Scheme ]\n        [ Pa-Inner ]",
+    "        [ Pa-Scheme ]\n        *[ Pa-Inner ]",
+).replace('    values text "auth"', "    unique")
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_a_unique_rule_on_a_path_holds_within_each_grouped_avp(lua, tmp_path):
+    rules = plugin_rules.write_rules(tmp_path, _UNIQUE, 16777990)
+    judged = plugin_rules.judge(
+        lua,
+        rules,
+        tmp_path,
+        [
+            _answer(_item(_inner(b"auth"), _inner(b"auth"))),
+            _answer(_item(_inner(b"auth"), _inner(b"auth-int"))),
+            # Two Pa-Item, one Pa-Inner each: no two beside each other.
+            _answer(_item(_inner(b"auth")), _item(_inner(b"auth"))),
+            # Not on another path: the request's.
+            _request(_item(_inner(b"auth"), _inner(b"auth"))),
+            # Not below a Pa-Item that does not frame.
+            _answer(_item(_inner(b"auth"), _inner(b"auth"), b"bad!")),
+        ],
+    )
+    assert [found.notes() for found in judged] == [
+        [
+            (
+                "constraint-unique",
+                "Pa-Item > Pa-Inner[2] > Pa-Qop",
+                "same as in another Pa-Inner beside it",
+            )
+        ],
+        [],
+        [],
+        [],
+        [],
+    ]
+
+
+def test_a_path_through_a_scalar_is_refused(tmp_path):
+    text = _DOCUMENT.replace(
+        "; Within: Pa-Item/Pa-Inner", "; Within: Pa-Item/Pa-Scheme/Pa-Inner"
+    )
+    found = [f"{f.rule}: {f.message}" for f in lint(parser.parse(text))]
+    assert any(
+        "constraint-not-member" in f
+        and "Pa-Scheme, step 2 of the path, is of type UTF8String, not Grouped" in f
+        for f in found
+    ), found
+
+
+def test_messages_beside_a_path_is_refused_at_its_own_line():
+    text = _block("; Command: Example-Answer\n; Within: G1/G2\n; Messages: answers\n")
+    with pytest.raises(DadParseError, match="Messages takes no Within path") as error:
+        parser.parse(text)
+    lines = text.splitlines()
+    assert lines[error.value.lineno - 1] == "; Messages: answers"

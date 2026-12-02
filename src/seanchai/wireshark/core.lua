@@ -2225,19 +2225,53 @@ local function check_predicates(ctx, scoped, identities, avps, path, here, ancho
   end
 end
 
+-- Whether a command's path rule's `ids`, the grouped AVPs from the top level
+-- down, are those holding the run checked (`ctx.chain`), and with `last`,
+-- those and then `last`, a grouped AVP of that run.
+local function chained(ctx, ids, last)
+  local chain = ctx.chain
+  if #ids ~= #chain + (last and 1 or 0) then
+    return false
+  end
+  for i = 1, #chain do
+    if ids[i] ~= chain[i] then
+      return false
+    end
+  end
+  return last == nil or ids[#ids] == last
+end
+
 -- Checks the unique rules the grouped readings of a run hold for their
 -- members: `grouped` lists each grouped AVP of the run with its reading and
 -- its path. No two AVPs of one reading hold the member with the same octets.
-local function check_unique(ctx, grouped)
+local function check_unique(ctx, grouped, framed)
   local seen = {}
   for _, entry in ipairs(grouped) do
     local reading = entry.reading
     local all = member_cons(reading, ctx.application) or {}
+    -- Each a list of the rules on a member's name and what tells its
+    -- grouped AVPs apart from another list's: the reading's own, and the
+    -- command's on the path to this grouped AVP, where every grouped AVP
+    -- on it frames.
+    local lists = {}
     for _, name in ipairs(sorted_names(all)) do
-      for _, cons in ipairs(all[name]) do
+      lists[#lists + 1] = { name = name, list = all[name], key = tostring(reading) }
+    end
+    local identity = entry.avp.vendor .. ":" .. entry.avp.code
+    if framed ~= false and ctx.unframed == 0 then
+      for index, path in ipairs(ctx.wcons or {}) do
+        if chained(ctx, path.ids, identity) then
+          lists[#lists + 1] = { name = path.n, list = { path.c },
+            key = "path " .. index }
+        end
+      end
+    end
+    for _, each in ipairs(lists) do
+      local name = each.name
+      for _, cons in ipairs(each.list) do
         for _, rule in ipairs(cons.rules) do
           if rule.k == "unique" then
-            local key = tostring(reading) .. "\0" .. name
+            local key = each.key .. "\0" .. name
             seen[key] = seen[key] or {}
             local framing = {}
             local members = parse_avps(ctx.pdu, entry.avp.data,
@@ -2493,10 +2527,15 @@ local function check_data(ctx, avp, reading, path, depth)
       end
     end
     -- The grouped AVPs from the top level down to this one (`ctx.chain`),
-    -- which a command's rules on a path within it are matched against.
+    -- which a command's rules on a path within it are matched against, and
+    -- how many of them do not frame (`ctx.unframed`): a path rule holds
+    -- only below grouped AVPs that all do.
     ctx.chain[#ctx.chain + 1] = avp.vendor .. ":" .. avp.code
+    local broken = framed and 0 or 1
+    ctx.unframed = ctx.unframed + broken
     validate_body(ctx, reading.members, held, path, depth + 1, reading,
       { avp.offset, avp.span }, framed)
+    ctx.unframed = ctx.unframed - broken
     ctx.chain[#ctx.chain] = nil
   end
 end
@@ -2537,14 +2576,10 @@ validate_body = function(ctx, body, avps, path, depth, owner, anchor, framed)
   if owner then
     scoped = member_cons(owner, ctx.application)
     -- The command's rules on a path within it whose grouped AVPs, from the
-    -- top level, are those holding this run (`ctx.chain`), beside the
-    -- grouped AVP's own.
-    for _, entry in ipairs(ctx.wcons or {}) do
-      local same = #entry.ids == #ctx.chain
-      for i = 1, #entry.ids do
-        same = same and entry.ids[i] == ctx.chain[i]
-      end
-      if same then
+    -- top level, are those holding this run (`ctx.chain`), every one of
+    -- them framing, beside the grouped AVP's own.
+    for _, entry in ipairs(ctx.unframed == 0 and ctx.wcons or {}) do
+      if chained(ctx, entry.ids, nil) then
         scoped = scoped or {}
         scoped[entry.n] = scoped[entry.n] or {}
         scoped[entry.n][#scoped[entry.n] + 1] = entry.c
@@ -2614,7 +2649,9 @@ validate_body = function(ctx, body, avps, path, depth, owner, anchor, framed)
       check_flags(ctx, avp, reading, place)
       check_data(ctx, avp, reading, place, depth)
       check_constraints(ctx, avp, reading, place, scoped and scoped[name], avps)
-      if reading.member_cons then
+      -- A grouped AVP whose members a unique rule may be on: its reading's,
+      -- or the command's on a path to it.
+      if reading.member_cons or (ctx.wcons and reading.type == "Grouped") then
         grouped[#grouped + 1] = { avp = avp, reading = reading, path = place }
       end
     elseif has(avp.flags, AVP_M) then
@@ -2628,7 +2665,7 @@ validate_body = function(ctx, body, avps, path, depth, owner, anchor, framed)
   end
   -- Occurrences.
   check_predicates(ctx, scoped, identities, avps, path, here, anchor)
-  check_unique(ctx, grouped)
+  check_unique(ctx, grouped, framed)
   local wildcard = body.wildcard
   if wildcard and unlisted < wildcard.min then
     finding(findings, ERROR, "avp-missing",
@@ -2753,6 +2790,7 @@ local function run(rules, prefs, pdu, avps, header_findings, form, anchor, reque
     },
     top = top,
     chain = {},
+    unframed = 0,
     wcons = form.wcons,
     request = request,
     -- What reads the request: its octets kept, the same rules.

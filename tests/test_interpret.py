@@ -446,7 +446,8 @@ def test_a_block_may_hold_in_every_answer():
                     "; Messages: answers",
                 ),
             ),
-            6,
+            # At the directive's own line.
+            10,
             "Messages takes no Within path",
             id="two-scopes",
         ),
@@ -2495,3 +2496,24 @@ def test_the_linter_reads_a_companions_block_in_the_protocol_documents_print(
         if finding.rule.startswith("constraint-")
     ]
     assert alone == []
+
+
+def test_a_command_path_through_a_scalar_is_refused():
+    """A step the file types otherwise than Grouped is no grouped AVP the
+    path passes through, whatever body the file prints for it."""
+    spec = parser.parse(
+        _RAW.replace(
+            "        [ Example-Flags ]\n",
+            "        [ Example-Flags ]\n        [ Example-Group ]\n",
+        )
+    )
+    item = _interpret(
+        "> Read.",
+        "    values 1",
+        scope=("; Command: Example-Request", "; Within: Example-Flags/Example-Group"),
+    )
+    with pytest.raises(
+        CorrectionError,
+        match="Example-Flags, the path's step 1, is of type Unsigned32, not Grouped",
+    ):
+        corrections.apply(spec, [item])

@@ -725,7 +725,8 @@ length        = "length " bounds SP ("octets" / "digits" / "characters")
 range         = "range " bounds [if-clause]
 exclude       = "exclude " item *(", " item) [if-clause]
 if-clause     = " if " conditions      ; a rule's last clause
-bounds        = bound [".." bound]               ; one bound: exactly it
+bounds        = bound [".." bound]               ; one bound: exactly it;
+                                                 ; a count's at most 2147483647
 bound         = integer / "*"                    ; "*": open
 integer       = ["-"] 1*DIGIT
 encoding      = "encoding " codec [if-clause]
@@ -932,7 +933,9 @@ them (TS 29.272 clauses 7.3.35 and 5.2.2.2.1):
   comment, so no quote holds it; a comment beside a bare `>` is the quote's
   before it.
 - `length` counts the payload's octets, the digits an encoding carries, or a
-  text's characters. `range` bounds an integer value.
+  text's characters. `range` bounds an integer value. A `length`, `occurs`
+  or `members total` bound is at most 2147483647, which both checkers count
+  with exactly.
 - `encoding` names the layout, one of a closed set of codecs
   ([consumers.md](consumers.md#interpreted-constraints) gives each one's
   clause). `element` is another document's information element carried

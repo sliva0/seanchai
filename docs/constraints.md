@@ -758,11 +758,18 @@ AVP's own blocks on the member, an origin's, base's, extension's or
 companion's, a block with no scope, a `; Messages:` rule. It holds on the
 member of Gn where Gn sits under G(n-1), …, G1 in the command's top level,
 each matched by identity as the plugin validates it there, in the command's
-own print (never its `<answer-message>`); not on Gn reached otherwise, nor
-in another print of Gn. A companion's (TS 29.228's on TS 29.229's Cx
-commands) holds on the print its tables pair with the companion's release.
-Rules restating one already holding there are `constraint-duplicate`, rules
-that cannot all hold there `constraint-contradiction`.
+own print (never its `<answer-message>`), every one of them framing as
+AVPs; not on Gn reached otherwise, nor in another print of Gn. A step, the
+AVP, or a sibling or top-level AVP its rules read, that a body admits only
+through its `* [ AVP ]` is the reading the command's document gives its
+name, as the dictionary's `avp_ids` and the plugin read it. A step typed
+other than Grouped is no grouped AVP: the merge and the linter refuse a path
+through it. `unique` on a path holds among the Gn beside each other in one
+G(n-1) (the top level for n = 1), there alone. A companion's (TS 29.228's
+on TS 29.229's Cx commands) holds on the print its tables pair with the
+companion's release. Rules restating one already holding there are
+`constraint-duplicate`, rules that cannot all hold there
+`constraint-contradiction`.
 
 Where a grouped AVP's payload does not frame as AVPs, no interpreted rule
 scoped to its members is checked in that instance: a block on a path, the

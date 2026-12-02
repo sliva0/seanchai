@@ -14,7 +14,7 @@ from __future__ import annotations
 import contextlib
 import dataclasses
 import re
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Sequence
 from typing import TYPE_CHECKING, Annotated, Any, Literal, cast
 
 import pydantic
@@ -935,7 +935,11 @@ class _Builder:
             constraints=tuple(
                 _constraint(
                     each,
-                    _path_ids(message, each, self.ids)
+                    [
+                        self.ids[avp]
+                        for avp in _path_readings(self._built, message, each)[-1:]
+                        if avp in self.ids
+                    ]
                     if each.within_path
                     else [
                         self.ids[member.avp]
@@ -957,42 +961,91 @@ class _Builder:
         )
 
 
-def _path_ids(
-    message: model.Message, constraint: model.Constraint, ids: Mapping[Any, str]
-) -> list[str]:
-    """The readings a block on a path within a command (`within_path`) is
-    on: its AVP as a member of the path's last grouped AVP, each step a
-    member of the body before it, by name."""
+def _path_readings(
+    built: model.Model, message: model.Message, constraint: model.Constraint
+) -> list[model.Avp]:
+    """The readings of a block on a path within a command (`within_path`):
+    each step's grouped AVP, then the block's AVP, each a member of the body
+    before it by name, or one its `* [ AVP ]` admits, as the command's
+    document means the name (`model.Model.resolve`), the reading the
+    Wireshark plugin's rules and the vectors hold it to; none where a step
+    is no grouped AVP of the body before it or the AVP is none of the
+    last's."""
     members: Sequence[model.Member] = message.avps
-    for name in constraint.within_path:
-        grouped = next(
-            (m.avp for m in members if m.name == name and m.avp is not None), None
-        )
-        if not isinstance(grouped, model.Grouped):
+    found: list[model.Avp] = []
+    for name in (*constraint.within_path, constraint.avp):
+        avp = next((m.avp for m in members if m.name == name and m.avp), None)
+        if avp is None and any(_is_wildcard(m) for m in members):
+            avp = built.resolve(message.defined_in, name, version=message.version)
+        if avp is None or (
+            name != constraint.avp and not isinstance(avp, model.Grouped)
+        ):
             return []
-        members = grouped.members
-    return [
-        ids[m.avp]
-        for m in members
-        if m.name == constraint.avp and m.avp is not None and m.avp in ids
-    ]
+        found.append(avp)
+        if isinstance(avp, model.Grouped):
+            members = avp.members
+    return found
+
+
+def _is_wildcard(member: model.Member) -> bool:
+    """Whether a body's member is its `* [ AVP ]`."""
+    return (
+        member.avp is None
+        and member.hole is None
+        and member.placeholder is None
+        and member.name == "AVP"
+    )
 
 
 def _admitted(built: model.Model, message: model.Message) -> list[model.Avp]:
     """The readings of the AVPs a command's constraints name that its body
-    admits only through `* [ AVP ]`, as its document means them; a block on
-    a path within the command names a member of a grouped AVP."""
+    admits only through `* [ AVP ]`, as its document means them, and those
+    of a block on a path within the command (`_path_readings`), with the
+    siblings and the top-level AVPs its rules read that a `* [ AVP ]`
+    admits."""
     names = {member.name for member in message.avps}
-    return [
+    operands = [
         avp
         for each in message.constraints
-        if each.avp not in names
-        and not each.within_path
-        and (
-            avp := built.resolve(message.defined_in, each.avp, version=message.version)
+        if each.within_path and (path := _path_readings(built, message, each))
+        for root, body in (
+            (None, path[-2].members if isinstance(path[-2], model.Grouped) else ()),
+            (ast.Root.MESSAGE, message.avps),
         )
+        if any(_is_wildcard(m) for m in body)
+        for name in sorted(
+            {
+                reference.path[0]
+                for rule in each.rules
+                for reference in ast.references_of(rule)
+                if reference.root is root
+            }
+            - {m.name for m in body}
+        )
+        if (avp := built.resolve(message.defined_in, name, version=message.version))
         is not None
     ]
+    return (
+        operands
+        + [
+            avp
+            for each in message.constraints
+            if each.avp not in names
+            and not each.within_path
+            and (
+                avp := built.resolve(
+                    message.defined_in, each.avp, version=message.version
+                )
+            )
+            is not None
+        ]
+        + [
+            avp
+            for each in message.constraints
+            if each.within_path
+            for avp in _path_readings(built, message, each)
+        ]
+    )
 
 
 def _is_cut(member: model.Member) -> bool:

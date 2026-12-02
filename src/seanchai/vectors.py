@@ -1069,7 +1069,7 @@ class _Builder:
             return member.avp
         if not any(m.kind == "wildcard" for m in scope.members) or not each.avp_ids:
             return None
-        if each.within is not None:
+        if each.within is not None and not each.within_path:
             # A grouped AVP's constraint's readings are the grouped AVP's:
             # the member's is one of its name the output holds, its
             # document's first (RFC 8581's SourceID within RFC 7683's OC-OLR).
@@ -1347,12 +1347,17 @@ class _Builder:
                 return False
         return True
 
-    def vary(self, nodes: list[_Avp]) -> None:
-        """Give each repeated grouped AVP of `nodes` its own value of a member
-        a `unique` rule names."""
+    def vary(self, nodes: list[_Avp], path: tuple[str, ...] = ()) -> None:
+        """Give each repeated grouped AVP of `nodes`, a run within the grouped
+        AVPs `path` names from the top level, its own value of a member a
+        `unique` rule names, its reading's or the command's on that path."""
         seen: dict[tuple[str, str], set[bytes]] = {}
+        chain = tuple(self.avps[each].name for each in path if each in self.avps)
         for node in list(nodes):
-            for name, held in self.held_within(node.avp.id).items():
+            if node.avp.kind != "grouped":
+                continue
+            rules = self.scope_of(node.avp, (*chain, node.avp.name)).rules
+            for name, held in rules.items():
                 if not any(
                     rule.kind == "unique"
                     for each in held
@@ -1463,7 +1468,7 @@ class _Builder:
                         raise
                     break
         self.satisfy(scope, nodes, maximal, request)
-        self.vary(nodes)
+        self.vary(nodes, path)
         self.settle(scope, nodes, request)
         return nodes
 

@@ -18,7 +18,7 @@ not a candidate.
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 from typing import NamedTuple
 from urllib.parse import urlparse
@@ -664,6 +664,7 @@ def _constraint(
     request: dict[str, str] | None = None,
     needed: set[str] | None = None,
     top: dict[str, str] | None = None,
+    named: set[str] | None = None,
 ) -> str | None:
     """A constraint as `{at=n, rules={...}}`, each rule `{k=kind, ...}`:
     `u`, `lo`, `hi` for a length, `lo` and `hi` for a range, `v` for exclude,
@@ -684,7 +685,9 @@ def _constraint(
     sibling's. `top` maps a name of the message's top level to its
     reading's id, for `@message/` paths: the command's members where the
     caller knows the command, else (`_top_names`) a reading of each name the
-    output holds. A condition's `t` is as the file spells it. A predicate
+    output holds. `named` names the members the scope's body lists by name,
+    where they are not all `siblings` names. A condition's `t` is as the
+    file spells it. A predicate
     whose names do not resolve, an `element` the registry does not have or
     checks nothing of, a `default` and `text-only` are left out: what the
     plugin cannot check it does not report. None for a constraint left with
@@ -867,8 +870,8 @@ def _constraint(
     # was read for, which the core holds such an AVP to.
     admitted = (
         _admitted(constraint, names)
-        if siblings
-        and constraint.avp not in siblings
+        if (siblings or named is not None)
+        and constraint.avp not in (siblings if named is None else named)
         and (constraint.command or constraint.within or constraint.messages)
         and constraint.avp_ids
         else []
@@ -981,8 +984,10 @@ def _admitted(constraint: dictionary.Constraint, names: _Names) -> list[str]:
     command's. Within a grouped AVP they are the grouped AVP's, and the
     member's identity is a reading's of its name the output holds, its own
     document's first (RFC 8581's SourceID within RFC 7683's OC-OLR, which
-    prints no SourceID); none where the output holds none."""
-    if constraint.within is None:
+    prints no SourceID); none where the output holds none. A command's
+    block on a path within it is the command's, its AVP's reading the
+    dictionary's."""
+    if constraint.within is None or constraint.within_path:
         return [
             f"s={lua_string(constraint.avp_ids[0].partition('@')[0])}",
             f"a={lua_string(constraint.avp_ids[0])}",
@@ -1343,6 +1348,47 @@ def _constraints(
     ]
 
 
+def _admitter(
+    resolved: model.Model, names: _Names, document: str, version: str | None
+) -> Callable[[str], str | None]:
+    """The reading id of a name a `* [ AVP ]` of `document`'s command
+    admits, as the document means it (`model.Model.resolve`), as the
+    dictionary reads a block's AVP there; None where it means none the
+    output holds."""
+
+    def admit(name: str) -> str | None:
+        found = resolved.resolve(document, name, version=version)
+        if found is None:
+            return None
+        identifier = dictionary.avp_id(resolved, found)
+        return identifier if identifier in names.avps else None
+
+    return admit
+
+
+def _referenced(constraint: dictionary.Constraint, root: str | None) -> set[str]:
+    """The first names of the paths of `constraint`'s rules from `root`: a
+    sibling's (None), or the message's top level's (`@message`)."""
+    found = set()
+    for reading in constraint.readings:
+        for rule in reading.rules:
+            for conjunction in rule.conditions:
+                for each in conjunction:
+                    for reference in (
+                        each,
+                        *(
+                            [each.value]
+                            if isinstance(each.value, dictionary.Reference)
+                            else []
+                        ),
+                    ):
+                        if reference.root == root:
+                            found.add(reference.path[0])
+            if rule.reference is not None and rule.reference.root == root:
+                found.add(rule.reference.path[0])
+    return found
+
+
 def _pathed(
     constraints: Iterable[dictionary.Constraint],
     places: Places,
@@ -1350,15 +1396,19 @@ def _pathed(
     members: Iterable[dictionary.Member],
     requests: Mapping[str, Iterable[dictionary.Member]] | None = None,
     needed: set[str] | None = None,
+    admit: Callable[[str], str | None] = lambda name: None,
 ) -> str | None:
     """A command's constraints on a path within it (`within_path`), as
     `{{ids={...}, n=name, c={...}}, ...}` in block order: `ids` the
     identities of the grouped AVPs from the top level down, each step a
     member of the body before it by name, or one its `* [ AVP ]` admits,
-    read as `_admitted` reads such a member; `n` the AVP and `c` its
-    constraint as `_constraint` writes it, its siblings the last grouped
-    AVP's members. One whose path does not resolve is left out. None for
-    none."""
+    the reading `admit` gives of the name, the command's document's, as
+    the dictionary reads the constraint's AVP (`avp_ids`); `n` the AVP and
+    `c` its constraint as `_constraint` writes it, its siblings the last
+    grouped AVP's members and the names its rules read there that its
+    `* [ AVP ]` admits, its `@message/` paths read in the command's body
+    alike. One whose path does not resolve is left out. None for none."""
+    members = list(members)
     top = {member.name: member.avp for member in members if member.avp is not None}
     wildcard = any(member.kind == "wildcard" for member in members)
     entries = []
@@ -1367,11 +1417,7 @@ def _pathed(
         for name in each.within_path:
             found = scope.get(name)
             if found is None and admits:
-                named = sorted(
-                    (avp for avp in names.avps.values() if avp.name == name),
-                    key=lambda avp: avp.defined_in != each.reference,
-                )
-                found = named[0].id if named else None
+                found = admit(name)
             grouped = None if found is None else names.avps.get(found)
             if found is None or grouped is None or grouped.kind != "grouped":
                 break
@@ -1379,14 +1425,40 @@ def _pathed(
             scope = {m.name: m.avp for m in grouped.members if m.avp is not None}
             admits = any(m.kind == "wildcard" for m in grouped.members)
         else:
+            listed = set(scope)
+            # What the last grouped AVP's and the command's `* [ AVP ]`
+            # admit of the names the rules read there.
+            siblings = dict(scope)
+            if admits:
+                for name in _referenced(each, None) - set(scope):
+                    if (found := admit(name)) is not None:
+                        siblings[name] = found
+            tops = dict(top)
+            if wildcard:
+                for name in _referenced(each, ast.Root.MESSAGE.value) - set(top):
+                    if (found := admit(name)) is not None:
+                        tops[name] = found
             printed = (requests or {}).get(each.request_section or "")
             request = (
                 None
                 if printed is None
                 else {m.name: m.avp for m in printed if m.avp is not None}
             )
+            subject = (
+                names.avps.get(each.avp_ids[0])
+                if each.avp not in listed and each.avp_ids
+                else None
+            )
             found = _constraint(
-                each, places, names, scope, request=request, needed=needed, top=top
+                each,
+                places,
+                names,
+                siblings,
+                subject=subject,
+                request=request,
+                needed=needed,
+                top=tops,
+                named=listed,
             )
             if found is not None:
                 identities = ",".join(map(lua_string, ids))
@@ -1553,6 +1625,7 @@ def rules_chunk(
                 command.members,
                 prints,
                 needed,
+                _admitter(resolved, names, command.defined_in, application.version),
             )
             if needed:
                 app = key.partition(":")[0]

@@ -414,3 +414,22 @@ def test_neither_checker_counts_the_members_of_a_scalar(lua, tmp_path):
     rule = plugin_rules.rule(document, "Mt-Mode")
     run = [constraints.Avp("Mt-Mode", DataType.UNSIGNED32, _ONE)]
     assert constraints.holds(rule, "Mt-Mode", run).holds is None
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "members total 2147483648",
+        "members total 0..18446744073709551615",
+        "occurs 0..2147483648",
+        "length 1..4294967296 octets",
+    ],
+)
+def test_a_count_beyond_the_largest_is_refused(line):
+    with pytest.raises(DadParseError, match="beyond the largest count, 2147483647"):
+        _rule(line, "; Within: Example-Group\n")
+
+
+def test_the_largest_count_reads():
+    rule = _rule("members total 2147483647")
+    assert isinstance(rule, ast.MembersTotalRule) and rule.low == 2147483647

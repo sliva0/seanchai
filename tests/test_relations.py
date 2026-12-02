@@ -916,3 +916,113 @@ def test_python_compares_no_two_types_but_integers():
     assert not constraints.holds(rule, "Example", [x, wide]).holds
     for word, kind in (("equals", DataType.UTF8_STRING), ("differs", DataType.TIME)):
         assert constraints.relation_type(word, kind, DataType.OCTET_STRING) is None
+
+
+def _merged_base(*blocks: str) -> str:
+    """RFC 6733 as the corpus holds it, `blocks` of an interpretations file
+    merged into it as the corpus merges them (`corrections.apply`)."""
+    from seanchai.dad import corrections, interpretations
+
+    text = "; Interprets: RFC 6733\n" + "".join(f"\n\n{block}\n" for block in blocks)
+    _, items = interpretations.parse(text, None)
+    spec = parser.parse((CORPUS_DIR / "rfc" / "rfc6733.dad").read_text("utf-8"))
+    merged, _ = corrections.apply(spec, items)
+    return formatter.format_spec(merged)
+
+
+def test_a_merged_block_reads_header_fields_and_inherited_top_level_avps():
+    for scope, line in (
+        ("", _APPLICATION_ID),
+        ("; Messages: answers\n", "flag M clear if @header/E"),
+        ("; Within: Vendor-Specific-Application-Id\n", "equals @message/Origin-Host"),
+    ):
+        merged = _merged_base(
+            "; Type: Interpreted Constraints\n; Id: header-test\n"
+            f"; AVP: Auth-Application-Id\n{scope}; Section: 2.4\n> Read.\n"
+            f"    {line}"
+        )
+        assert line in " ".join(merged.split())
+
+
+# Section 11.3's line on RFC 6733's Auth-Application-Id, merged as the corpus
+# merges an interpretation, held by the plugin to the messages of its
+# vectors: a relayed AAR is exempt, by the lead's ruling.
+_BASE_CASES = [
+    (275, 0, 2, True),  # RFC 4004's STR, header 0
+    (258, 0, 9, True),  # RFC 5866's RAR, header 0
+    (275, 2, 0, False),  # the same STR with its application's header
+    (257, 0, 4, True),  # a CER
+    # A request of an application's own (an AAR's part): another
+    # application's id, relayed, its own.
+    (9, 16777990, 5, False),
+    (9, 0xFFFFFFFF, 16777990, True),
+    (9, 16777990, 16777990, True),
+]
+
+# An application's request carrying Auth-Application-Id, beside RFC 6733.
+_AUTHORIZED = (
+    plugin_rules.HEAD
+    + """
+
+; Type: Message
+; Name: Authorized-Request, AUR
+; Section: 6.1.1
+<Authorized-Request> ::= < Diameter Header: 9, REQ, PXY, 16777990 >
+        < Session-Id >
+        { Auth-Application-Id }
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        { Destination-Realm }
+        *[ AVP ]
+"""
+)
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_the_plugin_holds_section_11_3s_merged_rule(lua, tmp_path):
+    corpus = tmp_path / "corpus"
+    corpus.mkdir()
+    (corpus / "rfc6733.dad").write_text(
+        _merged_base(
+            "; Type: Interpreted Constraints\n; Id: auth-application-id-header\n"
+            "; AVP: Auth-Application-Id\n; Section: 2.4\n> Read.\n"
+            f"    {_APPLICATION_ID}"
+        ),
+        "utf-8",
+    )
+    (corpus / "29990-j00.dad").write_text(_AUTHORIZED, "utf-8")
+    rules = tmp_path / "rules.lua"
+    done = CliRunner().invoke(
+        main,
+        ["wireshark-plugin", "--corpus", str(corpus), "--rules-only", "-o", str(rules)],
+    )
+    assert done.exit_code == 0, done.output
+    messages = [
+        plugin_rules.message(
+            code,
+            plugin_rules.R | plugin_rules.P,
+            application,
+            *plugin_rules.base(),
+            plugin_rules.avp(258, plugin_rules.u32(value), vendor=None),
+        )
+        for code, application, value, _ in _BASE_CASES
+    ]
+    judged = plugin_rules.judge(lua, rules, tmp_path, messages)
+    for (code, application, value, holds), found in zip(
+        _BASE_CASES, judged, strict=True
+    ):
+        notes = [n for n in found.notes() if n[1] == "Auth-Application-Id"]
+        expected = (
+            []
+            if holds
+            else [
+                (
+                    "constraint-equals",
+                    "Auth-Application-Id",
+                    "not the value of @header/Application-ID",
+                )
+            ]
+        )
+        assert notes == expected, (code, application, value, found.findings)

@@ -312,7 +312,9 @@ conflicts[]        vendor_id, code, defining, fields, obsolete,
   A command's constraint with both `command` and `within` holds on a path
   within it: `within_path` names the grouped AVPs from the command's top
   level down to `within`, the last, and `avp_ids` the AVP's readings as a
-  member of it; `within_path` is empty on every other constraint.
+  member of it, by name or, where the body admits it only through its
+  `* [ AVP ]`, the reading the command's document gives the name;
+  `within_path` is empty on every other constraint.
   `interpreted` is always true: a person read them in the clause's prose
   ([below](#interpreted-constraints)); `quoted_from_pdf` is true for a hand
   transcription's, its quotes held to the text of the PDF the document was
@@ -1471,8 +1473,12 @@ block order, each `{ids={identity, ...}, n=name, c=constraint}`: the
 identities of the grouped AVPs from the top level down, the AVP's name, and
 its constraint as `cons` writes one. The core keeps the identities of the
 grouped AVPs it has descended into (`ctx.chain`) and adds an entry's
-constraint to a run's scoped rules where `ids` equal the chain; a run that
-does not frame as AVPs gets no scoped rules.
+constraint to a run's scoped rules where `ids` equal the chain and every
+grouped AVP on it frames (`ctx.unframed` counts those that do not); a run
+that does not frame as AVPs gets no scoped rules. A `unique` rule in an
+entry holds among the grouped AVPs of one run whose chain, and then
+themselves, the `ids` name. An entry's constraint on an AVP its last grouped
+AVP admits only through `* [ AVP ]` carries `s` and `a` as a command's.
 
 A list's items are `v`, the numbers' keys (a condition's `vs`), `rs`, ranges
 `{low, high}` of keys, `high` nil for no bound, or `x`, octet literals, each

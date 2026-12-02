@@ -1232,6 +1232,23 @@ def _bounds(match: re.Match[str]) -> tuple[int | None, int | None]:
     return low, _bound(match["high"])
 
 
+# The largest count, length or occurrence bound: what both checkers count
+# with, the plugin's in Lua numbers every Lua holds exactly.
+_COUNTED = 2**31 - 1
+
+
+def _counted(match: re.Match[str], lineno: int) -> tuple[int | None, int | None]:
+    """`_bounds` of a count of octets, digits, characters, instances or
+    members: each at most 2^31 - 1."""
+    low, high = _bounds(match)
+    for each in (low, high):
+        if each is not None and each > _COUNTED:
+            raise DadParseError(
+                lineno, f"{each} is beyond the largest count, {_COUNTED}"
+            )
+    return low, high
+
+
 def _name_or_number(text: str | None) -> int | str | None:
     if text is None:
         return None
@@ -1612,7 +1629,7 @@ def _rule_of(text: str, lineno: int) -> ast.ConstraintRule:
                 raise DadParseError(
                     lineno, f"unknown unit {match['unit']!r} (expected one of {known})"
                 )
-            low, high = _bounds(match)
+            low, high = _counted(match, lineno)
             return ast.LengthRule(
                 unit=ast.LengthUnit(match["unit"]),
                 low=low,
@@ -1684,7 +1701,7 @@ def _rule_of(text: str, lineno: int) -> ast.ConstraintRule:
             match = _MEMBERS_TOTAL_RE.match(text)
             if match is None:
                 raise DadParseError(lineno, f"malformed rule {text!r}")
-            low, high = _bounds(match)
+            low, high = _counted(match, lineno)
             if low is None:
                 raise DadParseError(
                     lineno, "a members total rule's low bound is a number"
@@ -1717,7 +1734,7 @@ def _rule_of(text: str, lineno: int) -> ast.ConstraintRule:
                 else _conditions(match["conditions"], lineno),
             )
         if match := _OCCURS_RE.match(text):
-            low, high = _bounds(match)
+            low, high = _counted(match, lineno)
             if low is None:
                 raise DadParseError(lineno, "an occurs rule's low bound is a number")
             return ast.OccursRule(
@@ -1843,6 +1860,8 @@ def _parse_interpreted_constraints(
             raise DadParseError(
                 within.lineno, "a path in Within follows Command, which it starts at"
             )
+        if messages is not None:
+            raise DadParseError(messages.lineno, "Messages takes no Within path")
         within_path = tuple(within.value.split("/"))
         for name in within_path:
             if not _NAME_RE.fullmatch(name):

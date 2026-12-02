@@ -1379,10 +1379,14 @@ def _check_interpreted(spec: ast.Specification, interpret: Interpretation) -> No
     names = [node.avp, *([node.within] if node.within else [])]
     # A path's first name only: a member's member may be the grouped AVP's
     # as another document prints it, which the linter reads with the corpus.
+    # A header field is no AVP, and a `@message/` path's first name may be
+    # one a base document defines at the top level (RFC 6733's Origin-Host),
+    # which the linter reads with the corpus too.
     names.extend(
         reference.path[0]
         for rule in node.rules
         for reference in ast.references_of(rule)
+        if reference.root not in (ast.Root.HEADER, ast.Root.MESSAGE)
     )
     # A members rule's member may be another document's grouped AVP's,
     # which the linter reads with the corpus.
@@ -1432,6 +1436,23 @@ def _check_interpreted(spec: ast.Specification, interpret: Interpretation) -> No
                 ),
                 None,
             )
+            typed = next(
+                (
+                    row.data_type
+                    for section in spec.sections
+                    if isinstance(section, ast.AvpTable)
+                    for row in section.rows
+                    if row.name == name and row.data_type is not None
+                ),
+                None,
+            )
+            if body is None and typed not in (None, ast.DataType.GROUPED):
+                # A member the file types otherwise is no grouped AVP: the
+                # path cannot pass through it.
+                raise CorrectionError(
+                    f"{described}: {name}, the path's step {step + 1}, is of"
+                    f" type {typed}, not Grouped"
+                )
     elif node.within is not None:
         if node.application_id is not None and not any(
             isinstance(section, ast.Message)
