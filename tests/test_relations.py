@@ -1295,7 +1295,8 @@ def _answer(*avps: bytes, hop: int) -> bytes:
 
 
 def _frame(number: int, pdu: bytes, paired: tuple[int, ...] = (), visited=False):
-    """A frame as `plugin_rules.dissect` reads it, between two endpoints."""
+    """A frame of one PDU as `plugin_rules.dissect` reads it, between two
+    endpoints, the PDU paired with the frames `paired`."""
     return (
         f"frame {number} {int(visited)} 10.0.0.1 10.0.0.2 {pdu.hex()}"
         f" {','.join(map(str, paired)) or '-'}"
@@ -1330,8 +1331,7 @@ def test_the_plugin_reads_an_answer_against_its_paired_request_or_none(lua, tmp_
             _frame(7, answer, (6,)),
             # Paired with frame 5: read against it.
             _frame(8, answer, (5,)),
-            # Not paired by Wireshark: the last request before it of its
-            # endpoints, command and identifiers.
+            # Not paired by Wireshark: read with no request.
             _frame(9, answer),
             "state",
         ],
@@ -1339,12 +1339,102 @@ def test_the_plugin_reads_an_answer_against_its_paired_request_or_none(lua, tmp_
     equals = "constraint-equals"
     by_frame = {(row[0], i): row for i, row in enumerate(shown)}
     assert shown[0][:3] == ["1", "-", "-"]
-    for row in (by_frame[("6", 5)], by_frame[("6", 6)], by_frame[("7", 7)]):
+    for row in (
+        by_frame[("6", 5)],
+        by_frame[("6", 6)],
+        by_frame[("7", 7)],
+        by_frame[("9", 9)],
+    ):
         assert row[1] == "-" and int(row[2]) >= 1 and equals not in row[3], row
-    for row in (by_frame[("8", 8)], by_frame[("9", 9)]):
-        assert row[1] == "5" and row[2] == "-" and equals in row[3], row
+    row = by_frame[("8", 8)]
+    assert row[1] == "5" and row[2] == "-" and equals in row[3], row
     # Three kept, three frames indexed.
     assert shown[-1][1] == "3" and shown[-1][3] == "3"
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_the_plugin_takes_no_request_wireshark_does_not_pair(lua, tmp_path):
+    # Only the frame Wireshark names, and of it only the request of the
+    # answer's command, application and both identifiers: another is another
+    # exchange's, whose values would break the rule.
+    rules = plugin_rules.write_rules(tmp_path, _SELECTED, 16777990)
+    other = _request(_g(_U32.pack(2)), hop=7)
+    right = _request(_g(_U32.pack(1)), hop=8)
+    answer = _answer(_u32(11, 1), hop=8)
+    other_end = answer[:16] + _U32.pack(7) + answer[20:]
+    other_hop = answer[:12] + _U32.pack(7) + answer[16:]
+    other_application = answer[:8] + _U32.pack(16777991) + answer[12:]
+    two = f"{answer.hex()},{_answer(_u32(11, 1), hop=7).hex()}"
+    shown = plugin_rules.dissect(
+        lua,
+        rules,
+        tmp_path,
+        [
+            _frame(1, other),
+            # Its own request outside the capture; paired with another's.
+            _frame(2, answer),
+            _frame(3, answer, (1,)),
+            _frame(4, right),
+            _frame(5, answer, (4,)),
+            _frame(6, other_end, (4,)),
+            _frame(7, other_hop, (4,)),
+            _frame(8, other_application, (4,)),
+            # Wireshark names two frames for one answer.
+            _frame(9, answer, (1, 4)),
+            # One frame, two answers, the first alone paired: the second's
+            # identifiers are a request's of a frame named for the first.
+            _frame(10, right),
+            f"frame 11 0 10.0.0.1 10.0.0.2 {right.hex()},{other.hex()} -",
+            f"frame 12 0 10.0.0.1 10.0.0.2 {two} 11",
+            f"frame 13 0 10.0.0.1 10.0.0.2 {two} 11/11",
+        ],
+    )
+    read = {row[0]: row[1:] for row in shown}
+    assert read["5"] == ["4", "-", ""]
+    for frame in ("2", "3", "6", "7", "9"):
+        assert read[frame][0] == "-" and int(read[frame][1]) >= 1, (frame, read[frame])
+        assert "constraint" not in read[frame][2], (frame, read[frame])
+    assert read["8"][0] == "-" and "constraint" not in read["8"][2]
+    # The first request frame of a frame's answers is written.
+    assert read["12"][0] == "11" and int(read["12"][1]) >= 1
+    assert read["12"][2] == ""
+    assert read["13"][:2] == ["11", "-"] and read["13"][2] == "constraint-equals"
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_two_requests_of_one_frame_and_key_answer_none(lua, tmp_path):
+    # Neither is certainly the one answered, whether each is kept or not, and
+    # dropping them leaves the index and the dissection sound.
+    rules = plugin_rules.write_rules(tmp_path, _SELECTED, 16777990)
+    one = _request(_g(_U32.pack(1)), hop=7)
+    other = _request(_g(_U32.pack(2)), hop=7)
+    answer = _answer(_u32(11, 1), hop=7)
+    later = [
+        _frame(2, answer, (1,)),
+        _frame(3, _request(hop=2)),
+        _frame(4, _request(hop=3)),
+        _frame(5, _request(hop=4)),
+        "state",
+        _frame(6, answer, (1,)),
+        _frame(7, one),
+        _frame(8, answer, (7,)),
+    ]
+    for first in (
+        [f"frame 1 0 10.0.0.1 10.0.0.2 {one.hex()},{other.hex()} -"],
+        [_frame(1, one), _frame(1, other)],
+        [_frame(1, other), _frame(1, one), _frame(1, one)],
+    ):
+        shown = plugin_rules.dissect(
+            lua, rules, tmp_path, ["limit 2 200000000", *first, *later]
+        )
+        read = {row[0]: row[1:] for row in shown[len(first) :]}
+        for frame in ("2", "6"):
+            assert read[frame][0] == "-" and int(read[frame][1]) >= 1, read[frame]
+            assert read[frame][2] == "", read[frame]
+        assert read["state"][0] == "2" and read["state"][2] == "2"
+        assert read["8"] == ["7", "-", ""]
 
 
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
@@ -1370,12 +1460,12 @@ def test_the_plugin_keeps_requests_within_a_byte_budget(lua, tmp_path):
             _frame(5, _answer(_u32(11, 1), hop=1), (1,)),
             _frame(6, _answer(_u32(11, 1), hop=4), (4,)),
             # A request costing more than the budget alone is not kept, nor
-            # is its answer, Wireshark pairing none, read against an older
-            # request of the same endpoints, command and identifiers.
+            # is its answer read against an older request of the same
+            # endpoints, command and identifiers.
             "limit 100000 100000",
             _frame(7, _request(_g(_U32.pack(2)), hop=50)),
             _frame(8, big(50)),
-            _frame(9, _answer(_u32(11, 1), hop=50)),
+            _frame(9, _answer(_u32(11, 1), hop=50), (8,)),
             "state",
         ],
     )
@@ -1427,3 +1517,230 @@ def test_a_flag_negative_another_flag_rule_sets_back_is_skipped(tmp_path):
     assert skipped[("16777990/RLR", "constraint-flag/Rl-A/6.1.1")] == (
         "a flag rule with no scope after if sets the M bit back"
     )
+
+
+_A2 = _a("Rl-A", DataType.UNSIGNED32, _U32.pack(2))
+_ITEM1 = _a("Rl-Item", DataType.UNSIGNED32, _U32.pack(7))
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+@pytest.mark.parametrize(
+    ("line", "held", "lost", "problem"),
+    [
+        # What the octets lost may hold, or hold more of, is unknown.
+        ("equals count(Rl-Item)", "N", "I", None),
+        ("excludes not Rl-Item", "N", "I", None),
+        ("requires Rl-Item", "N", "I", None),
+        ("absent-if count(Rl-Item) = 0", "N", "I", None),
+        ("range 5 if not Rl-Item", "N", "I", None),
+        ("flag M set if not Rl-Item", "N", "I", None),
+        ("occurs 2..3 if not Rl-Item", "N", "I", None),
+        ("present-if Rl-A", "A", "N", None),
+        ("present", "A", "N", None),
+        ("occurs 1", "A", "N", None),
+        # What is read proves a rule broken whatever they hold.
+        ("equals Rl-A", "NA", "I", "not the value of Rl-A"),
+        ("absent-if Rl-A", "NA", "I", "not allowed with Rl-A"),
+        ("absent-if not Rl-N = 2", "N", "I", "not allowed with not Rl-N = 2"),
+        ("range 5 if Rl-A", "NA", "I", "1, not 5"),
+        ("absent", "N", "I", "not allowed"),
+        ("occurs 0..1", "NN", "I", "2 instances, not 0 to 1"),
+    ],
+)
+def test_a_message_held_in_part_proves_nothing_it_lacks(
+    lua, tmp_path, line, held, lost, problem
+):
+    # The message checked itself: the capture holds less of it than its
+    # header's length says, cut at an AVP's end or within one, or its top
+    # level does not frame.
+    document = _DOCUMENT.replace("equals count(Rl-Item)", line)
+    wire = {"N": _u32(11, 1), "A": _u32(1, 2), "I": _ITEM}
+    avps = {"N": _N1, "A": _A2, "I": _ITEM1}
+    whole = _rlr(*(wire[each] for each in held + lost))
+    run = [avps[each] for each in held]
+    rules = plugin_rules.write_rules(tmp_path, document, 16777990)
+    rule = plugin_rules.rule(document, "Rl-N")
+    messages = [
+        whole[: -len(wire[lost])],
+        whole[:-4],
+        _rlr(*(wire[each] for each in held), b"bad!"),
+        # The same AVPs, all the message holds.
+        _rlr(*(wire[each] for each in held)),
+    ]
+    judged = plugin_rules.judge(lua, rules, tmp_path, messages)
+    for message, found in zip(messages[:3], judged[:3], strict=True):
+        said = [
+            text
+            for kind, _, text in found.notes()
+            if kind == f"constraint-{line.split()[0]}"
+        ]
+        assert said == ([] if problem is None else [problem]), (message, found.findings)
+        assert any(severity == "error" for severity, *_ in found.findings)
+    broken = [kind for kind, _, _ in judged[3].notes()]
+    assert broken.count(f"constraint-{line.split()[0]}") == 1, judged[3].findings
+    part = constraints.holds(rule, "Rl-N", constraints.Run(run, complete=False))
+    assert (part.holds, part.reason) == (None if problem is None else False, problem)
+    assert constraints.holds(rule, "Rl-N", run).holds is False
+    # The message's own AVPs are as complete as the message.
+    message = constraints.Message(0x80, 9, 16777990, run, complete=False)
+    assert constraints.holds(rule, "Rl-N", run, message=message) == part
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_a_message_path_reads_a_message_held_in_part_as_such(lua, tmp_path):
+    # `@message/` from a grouped AVP that frames, its message cut after it.
+    for line, problem in (
+        ("excludes not @message/Rl-Item", None),
+        ("equals count(@message/Rl-Item)", None),
+        ("equals @message/Rl-A", "not the value of @message/Rl-A"),
+    ):
+        document = _UNIQUE.replace("    unique\n", f"    {line}\n")
+        rules = plugin_rules.write_rules(tmp_path, document, 16777990)
+        rule = plugin_rules.rule(document, "Rl-V")
+        group = _g(_U32.pack(1))
+        whole = _rlr(_u32(1, 2), group, _ITEM, _ITEM)
+        judged = plugin_rules.judge(
+            lua, rules, tmp_path, [whole[: -2 * len(_ITEM)], _rlr(_u32(1, 2), group)]
+        )
+        said = [[text for _, _, text in found.notes()] for found in judged]
+        assert said[0] == ([] if problem is None else [problem]), judged[0].findings
+        assert len(said[1]) == 1
+        for complete, texts in ((False, said[0]), (True, said[1])):
+            found = constraints.holds(
+                rule,
+                "Rl-V",
+                [_V],
+                message=constraints.Message(
+                    0x80, 9, 16777990, (_A2, _rlg(_V)), complete=complete
+                ),
+            )
+            assert found == constraints.Check(
+                False if texts else None, texts[0] if texts else None
+            )
+
+
+# An Rl-V that is Grouped, so that a grouped AVP's value holds another's.
+_NESTED = (
+    _DOCUMENT.replace(
+        "Rl-V              16     6.2.16    Unsigned32",
+        "Rl-V              16     6.2.16    Grouped   ",
+    )
+    .replace("at-most Rl-G/Rl-V", "at-most Rl-A")
+    .replace("        [ Rl-N ]\n        *[ AVP ]", "        *[ AVP ]\n        [ Rl-G ]")
+    + """
+
+; Type: Grouped AVP
+; Name: Rl-V
+; Section: 6.2.16
+Rl-V ::= < AVP header: 16 10415 >
+        [ Rl-A ]
+"""
+)
+
+
+def _nested(payload: bytes, framed: bool = True) -> constraints.Avp:
+    """An Rl-G holding a Grouped Rl-V of `payload`."""
+    return constraints.Avp(
+        "Rl-G",
+        DataType.GROUPED,
+        _avp(16, payload),
+        members=(constraints.Avp("Rl-V", DataType.GROUPED, payload, framed=framed),),
+    )
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_a_grouped_value_is_compared_where_it_frames_to_full_depth(lua, tmp_path):
+    # Octet for octet, as a value of any other type that can be read; where
+    # it, or a grouped AVP in it, does not frame, a guard, a relation and a
+    # `unique` rule have no value of it.
+    one, two = _u32(1, 1), _u32(1, 2)
+
+    def wire(payload: bytes) -> bytes:
+        return _avp(15, _avp(16, payload))
+
+    flat = constraints.Avp("Rl-G", DataType.GROUPED, b"bad!", framed=False)
+    excludes = _NESTED.replace(
+        "equals count(request/Rl-Item)", "excludes not Rl-G = request/Rl-G"
+    ).replace("*[ AVP ]\n        [ Rl-G ]", "[ Rl-G ]\n        [ Rl-N ]")
+    equals = _NESTED.replace(
+        "; AVP: Rl-N\n; Command: Relation-Answer",
+        "; AVP: Rl-G\n; Command: Relation-Answer",
+    ).replace("equals count(request/Rl-Item)", "equals request/Rl-G")
+    for document, avp, run, note in (
+        (
+            excludes,
+            "Rl-N",
+            lambda value: [_N1, value],
+            ("constraint-excludes", "Rl-N", "not allowed with not Rl-G = request/Rl-G"),
+        ),
+        (
+            equals,
+            "Rl-G",
+            lambda value: [value],
+            ("constraint-equals", "Rl-G", "not the value of request/Rl-G"),
+        ),
+    ):
+        n = (_u32(11, 1),) if avp == "Rl-N" else ()
+        _holds_both(
+            lua,
+            tmp_path,
+            document,
+            avp,
+            [
+                ((_rla(*n, wire(mine)), _rlr(theirs)), run(held), [asked], said)
+                for mine, held, theirs, asked, said in (
+                    (one, _nested(one), wire(one), _nested(one), None),
+                    (one, _nested(one), wire(two), _nested(two), note),
+                    # The outer payload does not frame, on either side.
+                    (one, _nested(one), _avp(15, b"bad!"), flat, None),
+                    # The nested one does not, on either side.
+                    (one, _nested(one), wire(b"bad!"), _nested(b"bad!", False), None),
+                    (b"bad!", _nested(b"bad!", False), wire(one), _nested(one), None),
+                )
+            ],
+            index=1 if avp == "Rl-N" else 0,
+        )
+    # Given by its octets or its members alone, what does not frame or holds
+    # no octets has no value.
+    rule = plugin_rules.rule(equals, "Rl-G")
+    for asked in (
+        constraints.Avp("Rl-G", DataType.GROUPED, b"bad!"),
+        constraints.Avp("Rl-G", DataType.GROUPED, members=(_A2,)),
+    ):
+        assert constraints.holds(rule, "Rl-G", [_nested(one)], [asked]).holds is None
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_a_unique_rule_reads_a_grouped_value_that_frames(lua, tmp_path):
+    document = _NESTED + _UNIQUE[len(_DOCUMENT) :]
+    rules = plugin_rules.write_rules(tmp_path, document, 16777990)
+    said = "same as in another Rl-G beside it"
+    # A Failed-AVP frames or not itself: what it holds is never read.
+    failed = plugin_rules.avp(279, plugin_rules.avp(15, b"bad!"), vendor=None)
+    for payload, framed in (
+        (_u32(1, 1), True),
+        (b"bad!", False),
+        (_avp(15, b"bad!"), None),
+        (failed, True),
+    ):
+        pdu = _rlr(*(_avp(15, _avp(16, payload)) for _ in range(2)))
+        (found,) = plugin_rules.judge(lua, rules, tmp_path, [pdu])
+        members = (
+            (constraints.Avp("Rl-G", DataType.GROUPED, b"bad!", framed=False),)
+            if framed is None
+            else ()
+        )
+        value = constraints.Avp(
+            "Rl-V", DataType.GROUPED, payload, members, framed=framed is not False
+        )
+        python = constraints.unique("Rl-V", [_rlg(value), _rlg(value)])
+        if framed:
+            assert python == constraints.Check(False, said)
+            assert found.notes() == [("constraint-unique", "Rl-G[2] > Rl-V", said)]
+        else:
+            assert python.holds is None
+            assert found.notes() == []

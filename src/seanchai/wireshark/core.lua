@@ -1289,15 +1289,64 @@ local function octets_less(a, b)
   return false
 end
 
--- Whether data of `kind` can be read as a value of its type: a fixed-size
--- type's of its size, an Address's of its 2-octet family at least; every
--- other type's octets are its value.
-local function readable(kind, data)
-  local size = FIXED_SIZE[kind]
+-- Whether `findings`, what `parse_avps` found splitting a run, hold an error:
+-- the run does not frame as AVPs, so it may hold more than was read.
+local function unframed(findings)
+  for _, each in ipairs(findings) do
+    if each.severity == ERROR then
+      return true
+    end
+  end
+  return false
+end
+
+-- The reading of a member, by identity, of a grouped AVP of `reading`: its
+-- body's, or where that does not list it the identity's own.
+local function member_reading(rules, reading, identity)
+  for _, member in ipairs(reading.members or {}) do
+    if member.id and member.id:match("^[^@]+") == identity then
+      return rules.avps[member.id]
+    end
+  end
+  return rules.avps[identity]
+end
+
+-- Whether a Grouped AVP's `data`, of `reading`, frames as AVPs to full depth:
+-- its own, and each member's the rules type Grouped, as far down as
+-- MAX_DEPTH; of Failed-AVP its own alone, which is never read into.
+local function frames(rules, reading, data, depth)
+  if depth >= MAX_DEPTH then
+    return false
+  end
+  local framing = {}
+  local members = parse_avps(data, 0, #data, framing)
+  if unframed(framing) then
+    return false
+  elseif reading.name == "Failed-AVP" then
+    return true
+  end
+  for _, member in ipairs(members) do
+    local inner = member_reading(rules, reading, member.vendor .. ":" .. member.code)
+    if inner and inner.type == "Grouped"
+      and not frames(rules, inner, data_text(data, member), depth + 1) then
+      return false
+    end
+  end
+  return true
+end
+
+-- Whether data of `reading` can be read as a value of its type: a fixed-size
+-- type's of its size, an Address's of its 2-octet family at least, a Grouped
+-- one's framing to full depth (`frames`); every other type's octets are its
+-- value.
+local function readable(rules, reading, data)
+  local size = FIXED_SIZE[reading.type]
   if size then
     return #data == size
+  elseif reading.type == "Grouped" then
+    return frames(rules, reading, data, 0)
   end
-  return kind ~= "Address" or #data >= 2
+  return reading.type ~= "Address" or #data >= 2
 end
 
 -- Whether `mine` stands to `theirs` as `word` says, `less` ordering them.
@@ -1314,17 +1363,20 @@ local function related(word, mine, theirs, less)
   return less(mine, theirs)
 end
 
--- Whether the AVP's `data` of type `kind` stands to one target as a relation
+-- Whether the AVP's `data` of `reading` stands to one target as a relation
 -- says, compared as `ty` (nil: octets; `int`, `time`, `addr`): a target is
--- `{key=}`, a header number's or a count's, or `{data=, kind=}`, an AVP's.
+-- `{key=}`, a header number's or a count's, or `{data=, reading=}`, an AVP's.
 -- nil where a value cannot be read, or Addresses differ in family or length.
-local function relation_holds(rule, data, kind, target)
+local function relation_holds(rules, rule, data, reading, target)
   local ty = rule.ty
+  local kind = reading and reading.type
+  local other = target.reading and target.reading.type
   if not ty then
     -- Two values of one type, octet for octet, each read: an integer, a
-    -- Float or a Time of its length, an Address holding its family.
-    if kind == nil or target.kind ~= kind or not readable(kind, data)
-      or not readable(kind, target.data) then
+    -- Float or a Time of its length, an Address holding its family, a Grouped
+    -- AVP framing to full depth.
+    if kind == nil or other ~= kind or not readable(rules, reading, data)
+      or not readable(rules, target.reading, target.data) then
       return nil
     end
     local same = data == target.data
@@ -1344,7 +1396,7 @@ local function relation_holds(rule, data, kind, target)
     mine, theirs = time_key(data), target.data and time_key(target.data)
   else
     mine = integer_value(kind, data)
-    theirs = target.key or (target.kind and integer_value(target.kind, target.data))
+    theirs = target.key or (other and integer_value(other, target.data))
   end
   if mine == nil or theirs == nil then
     return nil
@@ -1358,31 +1410,21 @@ local INTEGER_TYPES = {
   Integer32 = true, Integer64 = true, Unsigned32 = true, Unsigned64 = true,
 }
 
--- Whether AVP data `data` of type `kind` holds the same value as `other` of
--- type `other_kind`, as a condition `X = Y` reads it and an equals rule
--- does: of one type, octet for octet, each readable as that type; of two
--- integer types, as integers; nil where a value cannot be read, or for two
--- other types or one not known, which compare nothing.
-local function same_value(kind, data, other_kind, other)
+-- Whether AVP data `data` of `mine` holds the same value as `other` of
+-- `theirs`, each a reading, as a condition `X = Y` reads it and an equals
+-- rule does: of one type, octet for octet, each readable as that type; of
+-- two integer types, as integers; nil where a value cannot be read, or for
+-- two other types or one not known, which compare nothing.
+local function same_value(rules, mine, data, theirs, other)
+  local kind, other_kind = mine and mine.type, theirs and theirs.type
   if kind ~= nil and kind == other_kind then
-    return relation_holds({ k = "equals" }, data, kind,
-      { data = other, kind = other_kind })
+    return relation_holds(rules, { k = "equals" }, data, mine,
+      { data = other, reading = theirs })
   elseif INTEGER_TYPES[kind] and INTEGER_TYPES[other_kind] then
-    return relation_holds({ k = "equals", ty = "int" }, data, kind,
-      { data = other, kind = other_kind })
+    return relation_holds(rules, { k = "equals", ty = "int" }, data, mine,
+      { data = other, reading = theirs })
   end
   return nil
-end
-
--- Whether `findings`, what `parse_avps` found splitting a run, hold an error:
--- the run does not frame as AVPs, so it may hold more than was read.
-local function unframed(findings)
-  for _, each in ipairs(findings) do
-    if each.severity == ERROR then
-      return true
-    end
-  end
-  return false
 end
 
 -- The data of the AVPs a term names: every AVP of the run of its identity
@@ -1392,8 +1434,10 @@ end
 -- instances those its selector keeps (`w`). The second value is true where
 -- the path may name more than the data: a grouped AVP it passes through does
 -- not frame (none of its members is read, not even those before the octets
--- that do not frame), a selector cannot tell of an instance, or the
--- request's top level does not frame. Failed-AVP is never read into.
+-- that do not frame), a selector cannot tell of an instance, or the top level
+-- it starts at, the request's, the message's (`ctx.partial`) or the run's
+-- (`held.partial`), may hold more than was read; not so of the one instance
+-- a rule is on, bound as `held.own`. Failed-AVP is never read into.
 local term_data, condition_holds
 
 -- The instances of `found` a selector's `tests` keep, each a condition on
@@ -1461,6 +1505,11 @@ term_data = function(ctx, held, term)
     unknown = request.unframed
   else
     found = (term.m and ctx.top or held)[term.avp] or {}
+    if term.m then
+      unknown = ctx.partial
+    else
+      unknown = held.partial == true and held.own ~= term.avp
+    end
   end
   local tests = selector_at(term, 0)
   if tests then
@@ -1582,8 +1631,7 @@ condition_holds = function(ctx, held, condition)
     unknown = unknown or hidden
     for _, other in ipairs(others) do
       for _, data in ipairs(list) do
-        local same = same_value(mine and mine.type, data, theirs and theirs.type,
-          other)
+        local same = same_value(ctx.rules, mine, data, theirs, other)
         if same then
           return true
         elseif same == nil then
@@ -1702,7 +1750,6 @@ local RELATIONS = {
 -- (`cnt`); one a readable value proves broken, whatever else cannot be read.
 local function relation_problem(ctx, rule, held, subject, identity)
   local reading = ctx.rules.avps[identity]
-  local kind = reading and reading.type
   local data = data_text(ctx.pdu, subject)
   local r, targets = rule.r, {}
   if r.h then
@@ -1718,12 +1765,12 @@ local function relation_problem(ctx, rule, held, subject, identity)
     else
       local target = ctx.rules.avps[r.l or r.avp]
       for i, each in ipairs(list) do
-        targets[i] = { data = each, kind = target and target.type }
+        targets[i] = { data = each, reading = target }
       end
     end
   end
   for _, target in ipairs(targets) do
-    if relation_holds(rule, data, kind, target) == false then
+    if relation_holds(ctx.rules, rule, data, reading, target) == false then
       return RELATIONS[rule.k] .. rule.t
     end
   end
@@ -1757,6 +1804,10 @@ local function predicate_problem(ctx, rule, held, subject, name, identity)
   local any, unknown = holds == true, holds == nil
   local said = rule.c and conditions_text(rule.c) or ""
   if rule.k == "present-if" and any and not subject then
+    if held.partial then
+      -- What was not read of the run may hold it.
+      return nil
+    end
     return string.format("missing %s, required with %s", name, said)
   elseif rule.k == "absent-if" and any and subject then
     return "not allowed with " .. said
@@ -1890,6 +1941,17 @@ local VALUE_KINDS = { length = true, range = true, exclude = true,
   encoding = true, element = true, bits = true }
 local DIGIT_CODECS = { ["e164-tbcd"] = true, digits = true }
 
+-- A run's AVPs by identity, `held`, as a rule on one of them reads it: of its
+-- identity this instance alone.
+local function bind(held, identity, avp)
+  local bound = {}
+  for key, value in pairs(held) do
+    bound[key] = value
+  end
+  bound[identity], bound.own = { avp }, identity
+  return bound
+end
+
 -- Checks one AVP's data against its reading's constraints and `scoped`,
 -- those its command or grouped AVP holds for it. `path` names the AVP, and
 -- `run` is the run holding it, its siblings, which a scope's conditions read.
@@ -1906,19 +1968,14 @@ local function check_constraints(ctx, avp, reading, path, scoped, run)
       return { [identity] = { avp } }
     end
     if not siblings then
-      siblings = {}
+      siblings = { partial = run and run.partial }
       for _, each in ipairs(run or {}) do
         local key = each.vendor .. ":" .. each.code
         siblings[key] = siblings[key] or {}
         siblings[key][#siblings[key] + 1] = each
       end
     end
-    local bound = {}
-    for key, avps_of in pairs(siblings) do
-      bound[key] = avps_of
-    end
-    bound[identity] = { avp }
-    return bound
+    return bind(siblings, identity, avp)
   end
   -- Whether a value rule applies here: true with no conditions or where one
   -- holds; false where none does; nil where that cannot be read, or where
@@ -2098,7 +2155,9 @@ local function check_predicates(ctx, scoped, identities, avps, path, here, ancho
   if not scoped then
     return
   end
-  local held = {}
+  -- With `partial`, the run may hold more than was read: what it lacks is
+  -- not known to be absent.
+  local held = { partial = avps.partial }
   for _, avp in ipairs(avps) do
     local identity = avp.vendor .. ":" .. avp.code
     held[identity] = held[identity] or {}
@@ -2120,7 +2179,7 @@ local function check_predicates(ctx, scoped, identities, avps, path, here, ancho
               subjects[1].span, join(path, name), name)
           end
         elseif rule.k == "present" then
-          if not subjects[1] then
+          if not subjects[1] and not held.partial then
             interpreted(ctx, cons, rule.k, "missing " .. name, anchor[1],
               anchor[2], here, name)
           end
@@ -2130,11 +2189,7 @@ local function check_predicates(ctx, scoped, identities, avps, path, here, ancho
           local reading = identity and ctx.rules.avps[identity]
           if rule.c and reading and reading.type == "Grouped" then
             for index, subject in ipairs(subjects) do
-              local bound = {}
-              for key, avps_of in pairs(held) do
-                bound[key] = avps_of
-              end
-              bound[identity] = { subject }
+              local bound = bind(held, identity, subject)
               if alternatives_hold(ctx, bound, rule.c) then
                 local at = join(path, instance(name, index, #subjects))
                 local problem, detail = members_problem(ctx, subject, reading,
@@ -2153,11 +2208,7 @@ local function check_predicates(ctx, scoped, identities, avps, path, here, ancho
           local reading = identity and ctx.rules.avps[identity]
           if rule.c and reading and reading.type == "Grouped" then
             for index, subject in ipairs(subjects) do
-              local bound = {}
-              for key, avps_of in pairs(held) do
-                bound[key] = avps_of
-              end
-              bound[identity] = { subject }
+              local bound = bind(held, identity, subject)
               if alternatives_hold(ctx, bound, rule.c) then
                 local problem = members_total_problem(ctx, subject, rule)
                 if problem then
@@ -2170,13 +2221,15 @@ local function check_predicates(ctx, scoped, identities, avps, path, here, ancho
           end
         elseif rule.k == "occurs" then
           -- Where its condition holds, or with none: a count beyond the
-          -- bounds on the first instance past them, too few on the scope.
+          -- bounds on the first instance past them, too few on the scope;
+          -- of a run that may hold more, too many alone.
           local holds = true
           if rule.c then
             holds = alternatives_hold(ctx, held, rule.c)
           end
           local count = #subjects
-          if holds and not within(count, rule.lo, rule.hi) then
+          if holds and not within(count, rule.lo, rule.hi)
+            and not (held.partial and within(count, nil, rule.hi)) then
             local said = string.format("%d instances, not %s", count,
               bounds(rule.lo, rule.hi))
             if rule.c then
@@ -2199,15 +2252,8 @@ local function check_predicates(ctx, scoped, identities, avps, path, here, ancho
           -- Each instance, its conditions on its siblings, a path from it
           -- reading that one alone.
           for index, subject in ipairs(subjects) do
-            local bound = held
-            if rule.c then
-              bound = {}
-              for key, avps_of in pairs(held) do
-                bound[key] = avps_of
-              end
-              bound[identity] = { subject }
-            end
-            if not rule.c or alternatives_hold(ctx, bound, rule.c) then
+            if not rule.c
+              or alternatives_hold(ctx, bind(held, identity, subject), rule.c) then
               check_flag_rule(ctx, cons, rule, subject,
                 join(path, instance(name, index, #subjects)), name, 0)
             end
@@ -2226,14 +2272,7 @@ local function check_predicates(ctx, scoped, identities, avps, path, here, ancho
             each, alike = { each[1] }, true
           end
           for index, subject in ipairs(each) do
-            local bound = held
-            if subject then
-              bound = {}
-              for key, avps_of in pairs(held) do
-                bound[key] = avps_of
-              end
-              bound[identity] = { subject }
-            end
+            local bound = subject and bind(held, identity, subject) or held
             local problem = predicate_problem(ctx, rule, bound, subject or nil,
               name, identity)
             local found
@@ -2315,13 +2354,12 @@ local function check_unique(ctx, grouped, framed)
               members = {}
             end
             local totals, indexes = instances(members)
-            local member_reading = ctx.rules.avps[rule.i]
-            local kind = member_reading and member_reading.type
+            local held = member_reading(ctx.rules, reading, rule.i)
             local here = {}
             for _, member in ipairs(members) do
               if member.vendor .. ":" .. member.code == rule.i then
                 local text = data_text(ctx.pdu, member)
-                if kind and readable(kind, text) then
+                if held and readable(ctx.rules, held, text) then
                   if seen[key][text] then
                     interpreted(ctx, cons, "unique", string.format(
                       "same as in another %s beside it", reading.name),
@@ -2816,7 +2854,8 @@ end
 -- One candidate: validates the message's AVPs against `body`. A rule reads
 -- the message's header (`ctx.header`: its flags, and its command code and
 -- application id as keys of what the wire carries) and its top-level AVPs by
--- identity (`ctx.top`), whatever its scope.
+-- identity (`ctx.top`), whatever its scope; `ctx.partial` is true where the
+-- message may hold more than those (`avps.partial`).
 local function run(rules, prefs, pdu, avps, header_findings, form, anchor, request)
   local top = {}
   for _, avp in ipairs(avps) do
@@ -2831,6 +2870,7 @@ local function run(rules, prefs, pdu, avps, header_findings, form, anchor, reque
       application = "\128\000\000\000\000" .. pdu:sub(9, 12),
     },
     top = top,
+    partial = avps.partial == true,
     chain = {},
     unframed = 0,
     wcons = form.wcons,
@@ -2930,6 +2970,12 @@ local function find_candidates(rules, application, code, request)
   return nil, nil
 end
 
+-- Whether `held` octets of a message are fewer than its header's `length`,
+-- or that is no length a header allows: what else it holds is not known.
+local function cut(length, held)
+  return length > held or length < 20
+end
+
 -- What an answer's rules read of a request, kept from the request until its
 -- answer comes: the octets of each of its top-level AVPs whose identity a
 -- rule's path on the request starts at (`rules.requests` lists them for the
@@ -2969,7 +3015,7 @@ function M.request_values(rules, pdu)
     end
   end
   return M.request_read(table.concat(parts),
-    unframed(framing) or u24(pdu, 2) > #pdu)
+    unframed(framing) or cut(u24(pdu, 2), #pdu))
 end
 
 -- What `request_values` gives of a request, from its `pdu` and `unframed`
@@ -3171,7 +3217,17 @@ function M.validate(rules, pdu, prefs, asked)
       HEADER)
   end
   local last = math.min(length, #pdu)
-  local avps = parse_avps(pdu, 20, last, header_findings, nil, rules)
+  local framing = {}
+  local avps = parse_avps(pdu, 20, last, framing, nil, rules)
+  for _, each in ipairs(framing) do
+    header_findings[#header_findings + 1] = each
+  end
+  -- The message may hold more than was read: its top level does not frame as
+  -- AVPs, or the octets given are fewer than its header's length (a capture
+  -- cut short, at an AVP's end too). Nothing is known absent from its top
+  -- level then, nor any count over it; a value read there may still prove a
+  -- rule broken.
+  avps.partial = unframed(framing) or cut(length, #pdu)
 
   local looked_up = application
   if application == RELAY then

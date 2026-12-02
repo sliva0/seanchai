@@ -237,8 +237,14 @@ path passes through whose payload does not frame as AVPs may hold the AVP
 named: none of its members is read, not even those before the octets that
 do not frame, so the condition is unknown there unless an AVP reached
 another way meets it, and Failed-AVP is never read into. The same holds of
-the request an answer's rule reads: where its top level does not frame, an
-AVP not found in it is not known to be absent.
+a message's top level, the message checked as the request an answer's rule
+reads: where it does not frame, or the capture holds less of the message than
+its header's length says, what is not found in it is not known to be absent,
+and no count over it is known. A `present`, `present-if`, `requires` or `not`
+resting on that is not checked, nor an `occurs` with too few; what is read
+there, a value, a member not allowed or instances past an `occurs` bound,
+still breaks a rule. The structural findings, on the framing, the length and
+what the command's ABNF requires, are reported as ever.
 
 A `bits` rule numbers bits as the AVP's bit table does, bit 0 the least
 significant; an OctetString's bits are those of its octets read as one
@@ -304,8 +310,11 @@ wire carries it, or a count, `count(PATH)`, how many AVPs a path names
 the AVP or the target is absent, the rule holds; a target value proven to
 break it is a note, whatever else cannot be read; a value that cannot be
 read (an integer, Float or Time of another length than its type's, an
-Address shorter than its family) otherwise leaves it unchecked, octets
-compared or not. How two values compare follows their types:
+Address shorter than its family, a Grouped AVP whose payload, or that of a
+Grouped AVP at any depth in it, does not frame as AVPs, but what a Failed-AVP
+holds) otherwise leaves it unchecked, octets compared or not. A condition
+`X = Y` and `unique` read the values they compare alike. How two values
+compare follows their types:
 
 | the AVP | the target | `equals`, `differs` | `at-most`, `at-least`, `below` |
 |---|---|---|---|
@@ -393,13 +402,18 @@ None with `needs_request`, neither a pass nor a breach. A request is its
 top-level AVPs, or a `Request` whose `complete` is False where they may not
 be all it holds (a capture cut short, a top level that does not frame):
 what a rule does not find there is not known to be absent, nor a count
-over it known, though a value read there may prove a rule broken. A `bits` rule
+over it known, though a value read there may prove a rule broken. The message
+checked says so too: `Message` has `complete`, and a scope that is such a
+message's top level is a `Run` of its AVPs and `complete` (the message's own
+`avps` given as the scope are as complete as it). An `Avp` of type Grouped is
+compared by its `payload`, with its `members` and their `framed` telling that
+it frames to full depth. A `bits` rule
 holds of an unsigned integer's payload or an OctetString's (`bits_value`,
 `bits_problem`). `unique(avp, groups)` tells whether a `unique` rule on the AVP
 named `avp` holds of `groups`, the grouped AVPs its scope names beside each
-other in one body, which the caller picks (on a command path, those under
-grouped AVPs that all frame): no value of one's instances an earlier one's
-holds, each read as its type.
+other in one body, or a `Run` of them, which the caller picks (on a command
+path, those under grouped AVPs that all frame): no value of one's instances an
+earlier one's holds, each read as its type.
 
 ## Elements
 

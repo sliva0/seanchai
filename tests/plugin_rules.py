@@ -231,17 +231,18 @@ def judge_vectors(tmp_path: Path, document: str):
     return found, judged
 
 
-# plugin.lua under stand-ins for the Wireshark API it uses, fed frames one
-# PDU each: a line `frame N VISITED SRC DST HEX PAIRED` dissects one (PAIRED
-# the frames Wireshark's dissector pairs an answer with, `-` for none) and
-# writes `N\tREQUEST\tMISSING\tRULES`, the request frame read against, the
-# rules on the request unchecked (`-` for either missing) and the rules of
-# the findings; `repeat COUNT FIRST HEX` dissects one request in COUNT
-# frames from FIRST, its identifiers and last four octets each frame's
-# number; `limit KEPT BYTES` sets
-# the request store's bounds; `state`
-# writes `state\tKEPT\tBYTES\tFRAMES`, the requests kept, what they cost
-# and the frames indexed; `heap` writes `heap\tKIB` once collected.
+# plugin.lua under stand-ins for the Wireshark API it uses, fed frames: a
+# line `frame N VISITED SRC DST HEX PAIRED` dissects one of the PDUs HEX,
+# comma-separated, one after the other (PAIRED the frames Wireshark's
+# dissector pairs each with, comma-separated, `-` for none, the PDUs' joined
+# by `/`, those left out none) and writes `N\tREQUEST\tMISSING\tRULES`, the
+# request frame read against, the rules on the request unchecked (`-` for
+# either missing) and the rules of the findings; `repeat COUNT FIRST HEX`
+# dissects one request in COUNT frames from FIRST, its identifiers and last
+# four octets each frame's number; `limit KEPT BYTES` sets the request
+# store's bounds; `state` writes `state\tKEPT\tBYTES\tFRAMES`, the requests
+# kept, what they cost and the frames indexed; `heap` writes `heap\tKIB` once
+# collected.
 _PLUGIN_RUNNER = """
 local unpack = table.unpack or unpack
 core = dofile(arg[1])
@@ -264,7 +265,7 @@ Field = { new = function(name)
   end
   return function()
     local found = {}
-    for i, frame in ipairs(paired) do found[i] = { value = frame } end
+    for i, each in ipairs(paired) do found[i] = each end
     return unpack(found)
   end
 end }
@@ -332,7 +333,7 @@ for line in io.lines(arg[4]) do
       local four = string.char(math.floor(number / 65536) % 256,
         math.floor(number / 256) % 256, number % 256, 0)
       local pdu = bytes:sub(1, 12) .. four .. four .. bytes:sub(21, -5) .. four
-      pdus, paired = { { range = Range(pdu, 0, #pdu) } }, {}
+      pdus, paired = { { range = Range(pdu, 0, #pdu), offset = 54 } }, {}
       proto.dissector(nil, { number = number, visited = false, src = "a",
         dst = "b", src_port = 3868, dst_port = 3868,
         cols = { info = { append = function() end } } }, Item({}))
@@ -342,11 +343,21 @@ for line in io.lines(arg[4]) do
     io.write(string.format("heap\\t%d\\n", math.floor(collectgarbage("count"))))
   else
     local number = tonumber(words[2])
-    local bytes = unhex(words[6])
-    pdus = { { range = Range(bytes, 0, #bytes) } }
-    paired = {}
-    if words[7] ~= "-" then
-      for frame in words[7]:gmatch("[^,]+") do paired[#paired + 1] = tonumber(frame) end
+    -- As Wireshark's fields: a PDU's offset in its frame, and a pairing's, its
+    -- answer's.
+    pdus, paired = {}, {}
+    local offset = 54
+    for hex in words[6]:gmatch("[^,]+") do
+      local bytes = unhex(hex)
+      pdus[#pdus + 1] = { range = Range(bytes, 0, #bytes), offset = offset }
+      offset = offset + #bytes
+    end
+    local index = 0
+    for frames in words[7]:gmatch("[^/]+") do
+      index = index + 1
+      for frame in frames:gmatch("%d+") do
+        paired[#paired + 1] = { value = tonumber(frame), offset = pdus[index].offset }
+      end
     end
     local record = {}
     local pinfo = { number = number, visited = words[3] == "1", src = words[4],

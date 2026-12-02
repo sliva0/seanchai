@@ -169,31 +169,32 @@ the request's top level does not frame as AVPs, or the capture holds less
 of the request than its header's length says (cut short anywhere, at the end
 of an AVP too), an AVP a rule looks for and does not find may be one beyond
 what was read, and a count over it is not known: such a rule is not checked
-there unless what was read settles it.
+there unless what was read settles it. The message checked is read so too
+([constraints.md](constraints.md#the-block)).
 
-- An answer is paired with the request Wireshark's own Diameter dissector
-  pairs it with (`diameter.answer_to`, by conversation, Hop-by-Hop and
-  End-to-End identifiers), and among that frame's PDUs the one with the
-  answer's identifiers; where that request is no longer kept, with none,
-  never with another. Only where Wireshark pairs none does it take the last
-  request before it between the same two endpoints, either way round, with
-  the same command code, application and identifiers.
+- An answer is read against the request Wireshark's own Diameter dissector
+  pairs it with (`diameter.answer_to`, at the answer's own octets), and of
+  that frame's PDUs the one request with the answer's command code,
+  application, Hop-by-Hop and End-to-End identifiers. Where Wireshark pairs
+  it with no frame or several, the frame holds no such request or two, or
+  that request is not kept, it is read with none: no other request stands in
+  for it, of the same endpoints and identifiers or not.
 - Requests are kept from the first pass, so a frame dissected again in any
   order, or an answer the second pass of `tshark -2` sees before its
   request, finds its request. A request retransmitted with the T bit, or
-  seen twice on two links, is kept once per frame; the pairing picks one.
+  seen twice on two links, is kept once per frame; Wireshark's pairing picks
+  one.
 - At most 100,000 requests are kept, and at most 64 MiB: each costs the
   octets kept of it and 1 KiB for the records indexing it, an estimate
   erring high (Lua 5.1 and 5.4 take about 0.6 KiB). The oldest are dropped
-  first; a request costing more than 64 MiB alone is not kept, and then no
-  older request takes its place. The store is cleared with each capture.
-- An answer whose request the capture does not hold, or whose rules read a
-  request that was dropped or not kept, leaves those rules unchecked: no
-  finding, and
-  `seanchai.request_missing` on the message's subtree counts them, once per
-  answer, for a display filter. An answer read against its request has
-  `seanchai.request_frame` on its subtree and under each finding of a rule
-  on the request, linking that frame.
+  first; a request costing more than 64 MiB alone is not kept. The store is
+  cleared with each capture.
+- An answer Wireshark pairs with no request, as one whose request the capture
+  does not hold, or whose request was dropped or not kept, leaves its rules on
+  the request unchecked: no finding, and `seanchai.request_missing` on the
+  message's subtree counts them, once per answer, for a display filter. An
+  answer read against its request has `seanchai.request_frame` on its subtree
+  and under each finding of a rule on the request, linking that frame.
 
 ## Findings
 

@@ -33,6 +33,8 @@ __all__ = [
     "Avp",
     "Check",
     "Message",
+    "Request",
+    "Run",
     "bits_problem",
     "bits_value",
     "check",
@@ -511,11 +513,14 @@ _NEEDS_REQUEST = Check(None, "reads the request, which was not given", True)
 @dataclasses.dataclass(frozen=True)
 class Avp:
     """An AVP of a message as `holds` reads it: its name and data type, its
-    payload, or a grouped AVP's `members`, and the numbers its values,
+    payload, and a grouped AVP's `members`, and the numbers its values,
     result codes and bits are named by, which a condition may name.
     `framed` is False for a grouped AVP whose payload does not frame as
-    AVPs: what `members` holds of it is not all it may hold. `flags` is its
-    header's flags octet, which a `flag` rule reads."""
+    AVPs: what `members` holds of it is not all it may hold. A path reads a
+    grouped AVP's `members`; comparing its value needs its `payload` too,
+    and that it frames to full depth (`framed`, of it and of each grouped
+    member). `flags` is its header's flags octet, which a `flag` rule
+    reads."""
 
     name: str
     data_type: ast.DataType | None = None
@@ -532,12 +537,14 @@ class Message:
     """The message holding the AVP a rule is checked on, as a rule reading
     `@header/` or `@message/` reads it: its header's flags octet, command
     code and application id as the wire carries them, and its top-level
-    AVPs."""
+    AVPs. `complete` is False where they may not be all it holds, as a
+    `Request`'s."""
 
     flags: int
     code: int
     application: int
     avps: Sequence[Avp] = ()
+    complete: bool = True
 
 
 @dataclasses.dataclass(frozen=True)
@@ -559,6 +566,32 @@ class Request:
 type Asked = Sequence[Avp] | Request
 
 
+@dataclasses.dataclass(frozen=True)
+class Run:
+    """The run of AVPs holding the AVP a rule is on, its scope: the AVPs, and
+    whether they are all it holds. `complete` is False of a message's top
+    level where they may not be: the capture holds less of the message than
+    its header's length says (cut anywhere, at an AVP's end too), or its top
+    level does not frame as AVPs. What it lacks is then not known to be
+    absent, nor is a count over it known; a value read in it may still prove
+    a rule broken. A sequence of AVPs given instead is a complete run."""
+
+    avps: Sequence[Avp] = ()
+    complete: bool = True
+
+
+@dataclasses.dataclass(frozen=True)
+class _Bound(Run):
+    """A run as a rule on one AVP of it reads it: of the name `own` that
+    instance alone, whatever else the run may hold."""
+
+    own: str | None = None
+
+
+# A scope as `holds` takes it: its AVPs, all it holds, or a `Run`.
+type Scope = Sequence[Avp] | Run
+
+
 # The header's flags (RFC 6733 section 3) by the field naming them.
 _HEADER_FLAGS = {"R": 0x80, "P": 0x40, "E": 0x20, "T": 0x10}
 
@@ -567,17 +600,17 @@ _NEEDS_MESSAGE = Check(None, "reads the message, which was not given")
 
 def _reached(
     reference: ast.Reference,
-    scope: Sequence[Avp],
+    scope: Scope,
     request: Asked | None,
     message: Message | None = None,
 ) -> tuple[list[Avp], bool]:
     """The AVPs `reference` names: of `scope`, of the request's or of the
     message's top level, and on through each grouped AVP's members, every
     one of each name, each step's instances those its selector keeps; and
-    whether it may name more: the request is not `complete`, a grouped AVP
-    it passes through does not frame (none of its members is read, not
-    even those before the octets that do not frame), or a selector cannot
-    tell of an instance.
+    whether it may name more: the request, the message or the scope is not
+    `complete`, a grouped AVP it passes through does not frame (none of its
+    members is read, not even those before the octets that do not frame),
+    or a selector cannot tell of an instance.
     Failed-AVP is never read into."""
     unknown = False
     if reference.root is ast.Root.REQUEST:
@@ -589,6 +622,11 @@ def _reached(
             found = list(request or ())
     elif reference.root is ast.Root.MESSAGE:
         found = list(() if message is None else message.avps)
+        unknown = message is not None and not message.complete
+    elif isinstance(scope, Run):
+        found = list(scope.avps)
+        own = scope.own if isinstance(scope, _Bound) else None
+        unknown = not scope.complete and reference.path[0] != own
     else:
         found = list(scope)
     selected = {each.step: each.tests for each in reference.where}
@@ -788,7 +826,7 @@ def _number_holds(condition: ast.Condition, number: int) -> bool:
 
 def _condition_holds(
     condition: ast.Condition,
-    scope: Sequence[Avp],
+    scope: Scope,
     request: Asked | None,
     message: Message | None = None,
 ) -> bool | None:
@@ -855,7 +893,7 @@ def _condition_holds(
 
 def _any_holds(
     alternatives: Sequence[Sequence[ast.Condition]],
-    scope: Sequence[Avp],
+    scope: Scope,
     request: Asked | None,
     message: Message | None = None,
 ) -> bool | None:
@@ -883,7 +921,7 @@ def _any_holds(
 def holds(
     rule: ast.ConstraintRule,
     avp: str,
-    scope: Sequence[Avp],
+    scope: Scope,
     request: Asked | None = None,
     message: Message | None = None,
     codec: ast.Codec | None = None,
@@ -891,7 +929,8 @@ def holds(
     """Whether a predicate, an `absent`, `present` or `occurs`, a `values`,
     an `equals`, a `flag` or a `members total` rule on the AVP named `avp`
     holds of `scope`, the run of AVPs
-    holding it (its command's, or its grouped AVP's members) and, for a rule
+    holding it (its command's, or its grouped AVP's members; a `Run` where
+    they may not be all it holds) and, for a rule
     reading the request, of `request`, the request's AVPs. With no request,
     such a rule is not evaluated (`needs_request`). A rule reading
     `@header/` or `@message/` reads `message`, the message holding the AVP,
@@ -901,49 +940,76 @@ def holds(
     reading that one alone, and an `equals` rule holds it to every AVP its
     path names. A value rule after `if` holds of the instance's payload
     where a condition holds, a `digits` length counting with `codec`
-    (`digit_codec`)."""
+    (`digit_codec`). Of a scope that may hold more than it gives (a `Run`
+    not `complete`, or the `avps` of a `message` that is not), only what is
+    read in it breaks a rule, and one nothing breaks is not known to hold."""
     if ast.reads_request(rule) and request is None:
         return _NEEDS_REQUEST
     if (ast.reads_header(rule) or ast.reads_message(rule)) and message is None:
         return _NEEDS_MESSAGE
-    instances = [each for each in scope if each.name == avp]
+    run = _run(scope, message)
+    # What a rule nothing read breaks is: of a run that may hold more,
+    # unknown.
+    unbroken = Check(True if run.complete else None)
+    instances = [each for each in run.avps if each.name == avp]
     if isinstance(rule, ast.AbsentRule):
-        return Check(True) if not instances else Check(False, "not allowed")
+        return unbroken if not instances else Check(False, "not allowed")
     if isinstance(rule, ast.PresentRule):
-        return Check(True) if instances else Check(False, f"missing {avp}")
+        if instances:
+            return Check(True)
+        return Check(False, f"missing {avp}") if run.complete else unbroken
     if isinstance(rule, ast.OccursRule):
         met = (
-            _any_holds(rule.conditions, scope, request, message)
+            _any_holds(rule.conditions, run, request, message)
             if rule.conditions
             else True
         )
         if met is False:
             return Check(True)
         if _within(len(instances), rule.low, rule.high):
-            return Check(True)
+            return unbroken
         if met is None:
+            return Check(None)
+        if not run.complete and _within(len(instances), None, rule.high):
+            # Too few read, of a run that may hold more.
             return Check(None)
         said = f"{len(instances)} instances, not {_bounds(rule.low, rule.high)}"
         if rule.conditions:
             said += f", with {formatter.conditions(rule.conditions)}"
         return Check(False, said)
     if not instances:
-        return _holds_of(rule, avp, scope, request, None, message, codec)
+        if not run.complete:
+            # The AVP is not known to be absent.
+            return Check(None)
+        return _holds_of(rule, avp, run, request, None, message, codec)
     # Each instance in turn, a path starting at the AVP's name reading that
     # one alone: every Multiple-Services-Credit-Control of an initial
     # request holds a Requested-Service-Unit (RFC 4006 section 5.2).
     unknown = None
     for instance in instances:
-        bound = [each for each in scope if each.name != avp or each is instance]
+        bound = _Bound(
+            [each for each in run.avps if each.name != avp or each is instance],
+            run.complete,
+            avp,
+        )
         found = _holds_of(rule, avp, bound, request, instance, message, codec)
         if found.holds is False:
             return found
         if found.holds is None:
             unknown = found
-    return unknown or Check(True)
+    return unknown or unbroken
 
 
-def unique(avp: str, groups: Sequence[Avp]) -> Check:
+def _run(scope: Scope, message: Message | None) -> Run:
+    """A scope as a `Run`: one that is `message`'s own `avps` as complete as
+    the message."""
+    if isinstance(scope, Run):
+        return scope
+    whole = message is None or scope is not message.avps or message.complete
+    return Run(scope, whole)
+
+
+def unique(avp: str, groups: Scope) -> Check:
     """Whether a `unique` rule on the AVP named `avp` holds of `groups`, the
     grouped AVPs its scope names in one body, in order: the instances of
     `; Within:` G beside each other in one run, or of a command path's last
@@ -953,10 +1019,12 @@ def unique(avp: str, groups: Sequence[Avp]) -> Check:
     read as its type octet for octet (`same_value`); instances in one group
     are not compared. A group whose payload does not frame, or a value not
     readable as its type, is not read, leaving it unknown where nothing read
-    breaks it. The plugin's core reads it so (`check_unique`)."""
+    breaks it, as groups of a `Run` not `complete` do. The plugin's core
+    reads it so (`check_unique`)."""
     seen: list[Avp] = []
-    unknown = False
-    for group in groups:
+    run = _run(groups, None)
+    unknown = not run.complete
+    for group in run.avps:
         if not group.framed:
             unknown = True
             continue
@@ -964,9 +1032,7 @@ def unique(avp: str, groups: Sequence[Avp]) -> Check:
         for member in group.members:
             if member.name != avp:
                 continue
-            if member.data_type is None or not readable(
-                member.data_type, member.payload
-            ):
+            if not _read(member):
                 unknown = True
                 continue
             if any(same_value(member, other) for other in seen):
@@ -979,7 +1045,7 @@ def unique(avp: str, groups: Sequence[Avp]) -> Check:
 def _holds_of(
     rule: ast.ConstraintRule,
     avp: str,
-    scope: Sequence[Avp],
+    scope: Run,
     request: Asked | None,
     subject: Avp | None,
     message: Message | None = None,
@@ -1185,16 +1251,16 @@ def relation_type(
 
 def compared(word: str, how: str, subject: Avp, target: Avp | int) -> bool | None:
     """Whether `subject` stands to `target` as `word` says, compared as
-    `how` (`relation_type`); None where a value cannot be read (`readable`),
-    or two Addresses are of different families or lengths."""
+    `how` (`relation_type`); None where a value cannot be read (`readable`,
+    and a grouped AVP to full depth), or two Addresses are of different
+    families or lengths."""
     other = target.payload if isinstance(target, Avp) else b""
     if how == "oct":
         if not (
             isinstance(target, Avp)
-            and subject.data_type is not None
             and target.data_type == subject.data_type
-            and readable(subject.data_type, subject.payload)
-            and readable(subject.data_type, other)
+            and _read(subject)
+            and _read(target)
         ):
             return None
         same = subject.payload == other
@@ -1261,12 +1327,58 @@ _FIXED_SIZE = {
 
 def readable(data_type: ast.DataType, payload: bytes) -> bool:
     """Whether a payload can be read as a value of `data_type`: a fixed-size
-    type's of its size, an Address's holding its 2-octet family; every
-    other type's octets are its value."""
+    type's of its size, an Address's holding its 2-octet family, a Grouped
+    AVP's framing as AVPs (the members' payloads are not read: a message's
+    AVPs, `Avp`, tell their types); every other type's octets are its
+    value."""
     size = _FIXED_SIZE.get(data_type)
     if size is not None:
         return len(payload) == size
+    if data_type is ast.DataType.GROUPED:
+        return _frames(payload)
     return data_type is not ast.DataType.ADDRESS or len(payload) >= 2
+
+
+def _frames(payload: bytes) -> bool:
+    """Whether a payload splits into AVPs, each padded, as RFC 6733 section 4
+    lays them out."""
+    at = 0
+    while at < len(payload):
+        if len(payload) - at < 8:
+            return False
+        length = int.from_bytes(payload[at + 5 : at + 8], "big")
+        if length < (12 if payload[at + 4] & 0x80 else 8):
+            return False
+        at += length + -length % 4
+        if at > len(payload):
+            return False
+    return True
+
+
+# How many grouped AVPs deep a value is read, as the plugin's core does.
+_MAX_DEPTH = 32
+
+
+def _read(avp: Avp, depth: int = 0) -> bool:
+    """Whether an AVP's value can be read (`readable`), to compare it: a
+    grouped AVP's framing to full depth, its own payload and each grouped
+    member's, but Failed-AVP's own alone, which is never read into; one
+    given by its `members` alone holds no octets to compare."""
+    if avp.data_type is None or not readable(avp.data_type, avp.payload):
+        return False
+    if avp.data_type is not ast.DataType.GROUPED:
+        return True
+    if (
+        not avp.framed
+        or depth >= _MAX_DEPTH
+        or (not depth and avp.members and not avp.payload)
+    ):
+        return False
+    return avp.name == _FAILED_AVP or all(
+        _read(member, depth + 1)
+        for member in avp.members
+        if member.data_type is ast.DataType.GROUPED
+    )
 
 
 # Why a relation is broken, by its word.
@@ -1282,7 +1394,7 @@ _RELATED = {
 def _related(
     rule: ast.EqualsRule | ast.RelationRule,
     subject: Avp,
-    scope: Sequence[Avp],
+    scope: Scope,
     request: Asked | None,
     message: Message | None,
 ) -> Check:

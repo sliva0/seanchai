@@ -1397,8 +1397,10 @@ for message in s6a.messages:
   level that does not frame), so that what a rule does not find there is
   not known absent nor a count over it known. Nor is one reading
   `@header/` or `@message/` without `message`, a `constraints.Message` of
-  the header's `flags`, `code` and `application` as the wire carries them
-  and the top-level `avps`. An `Avp` whose payload does not frame as AVPs
+  the header's `flags`, `code` and `application` as the wire carries them,
+  the top-level `avps` and `complete`; a scope that may not be all its
+  message holds is a `constraints.Run` of `avps` and `complete`. An `Avp`
+  whose payload does not frame as AVPs
   has `framed` False: a path through it is unknown. `codec_problem` says
   why a payload is no such layout ([constraints.md](constraints.md#codecs)), an
   `ip-filter` as the rule's `filter` restricts it
@@ -1474,7 +1476,12 @@ its first identity listed in the rules' `requests` for the request's
 `request_read(pdu, unframed)`, which reads `top` again; the plugin does.
 The core compares integers and Times as keys and Addresses octet by octet,
 and two values of one type octet for octet only where each is readable as
-its type: a fixed-size type's of its size, an Address's holding its family.
+its type: a fixed-size type's of its size, an Address's holding its family, a
+Grouped AVP's framing to full depth (its members typed by the rules' readings,
+as deep as `MAX_DEPTH`, a Failed-AVP's content apart). Where the message's top
+level does not frame, or the octets given are fewer than its header's length
+(`ctx.partial`), a term on it, a sibling's of the top-level run or a
+`@message/` one, is read as one on an `unframed` request.
 A run's findings come out in three passes, in one order in every Lua: each
 AVP's own in wire order (its flags and data, then its value rules, a scope's
 and those after `if` among them, and its blocks' with no scope); then the
