@@ -1446,8 +1446,16 @@ on a count is a term with `cnt=true` and a header number's `v`, `vs` and
 `rs`. A term through instance selectors carries `w={{s=step, c={test,
 ...}}, ...}`, `s` the step (0 the first name) and each test a condition on
 that step's members; the core keeps the instances every test holds of, and
-reads the term unknown where one cannot be told. The core compares integers
-and Times as keys and Addresses octet by octet.
+reads the term unknown where one cannot be told. A term on the request is
+written as a sibling's, `{avp=identity, p={...}, l=identity, w=..., q=true}`,
+and read in the octets the core keeps of the request (`request_values`,
+`{pdu=octets, top={[identity]={avp, ...}}, unframed=true where its top level
+does not frame}`), its first identity listed in the rules' `requests` for
+the request's `app:code`. The core compares integers and Times as keys and
+Addresses octet by octet, and two values of one type octet for octet only
+where each is readable as its type: a fixed-size type's of its size, an
+Address's holding its family. A run's scoped findings come out by subject
+name in octet order, then in block and instance order, in every Lua.
 
 A members total rule is `{k='members-total', lo=n, hi=n where bounded,
 c=...}`; the core counts the AVPs `parse_avps` frames in the grouped AVP's

@@ -783,14 +783,16 @@ _NAME = constraints.Avp("User-Name", DataType.UTF8_STRING, b"alice")
 def test_a_rule_on_the_request_holds_of_the_request_given(text, scope, asked, holds):
     rule = _answer_rule(text)
     # Each entry an AVP of the answer, Example the rule's own, `:` giving
-    # its payload as text.
+    # its payload as text, which a UTF8String holds.
     run = []
     for entry in scope:
         name, _, text_payload = entry.partition(":")
         run.append(
             constraints.Avp(
                 name,
-                DataType.UNSIGNED32 if name == "Example" else DataType.UTF8_STRING,
+                DataType.UNSIGNED32
+                if name == "Example" and not text_payload
+                else DataType.UTF8_STRING,
                 text_payload.encode() if text_payload else struct.pack("!I", 1),
             )
         )

@@ -231,15 +231,20 @@ or with no scope (RFC 8583's SourceID, an endpoint's own DiameterIdentity,
 bare path. In an answer with the E bit set, a `; Messages: answers` block
 reading no request reads that answer's header and AVPs. A grouped AVP a
 path passes through whose payload does not frame as AVPs may hold the AVP
-named: the condition is unknown there, unless an AVP read meets it, and
-Failed-AVP is never read into.
+named: none of its members is read, not even those before the octets that
+do not frame, so the condition is unknown there unless an AVP reached
+another way meets it, and Failed-AVP is never read into. The same holds of
+the request an answer's rule reads: where its top level does not frame, an
+AVP not found in it is not known to be absent.
 
 A `bits` rule numbers bits as the AVP's bit table does, bit 0 the least
 significant; an OctetString's bits are those of its octets read as one
 big-endian number, so `bits clear 4 5 6 7` is a one-octet AVP's four most
 significant bits. `members` says of a grouped AVP what `bits` says of a flags
 AVP, by member name; `at-most-one` and `exactly-one` count instances, two of
-one name being two. `occurs` counts the AVP's instances in each instance of its
+one name being two. It is not checked where the grouped AVP's payload does
+not frame as AVPs, which may hold a member beyond what was read. `occurs`
+counts the AVP's instances in each instance of its
 scope, beyond what the body's occurrences say: ETSI TS 183 017's
 Media-Component-Description holds two Codec-Data AVPs at most (clause 7.3.26),
 and TS 29.212's Charging-Rule-Report beside a Content-Version one
@@ -292,8 +297,9 @@ wire carries it, or a count, `count(PATH)`, how many AVPs a path names
 (unknown where it passes through a grouped AVP that does not frame). Where
 the AVP or the target is absent, the rule holds; a target value proven to
 break it is a note, whatever else cannot be read; a value that cannot be
-read otherwise leaves it unchecked. How two values compare follows their
-types:
+read (an integer, Float or Time of another length than its type's, an
+Address shorter than its family) otherwise leaves it unchecked, octets
+compared or not. How two values compare follows their types:
 
 | the AVP | the target | `equals`, `differs` | `at-most`, `at-least`, `below` |
 |---|---|---|---|
@@ -306,7 +312,8 @@ types:
 | Float32, Float64, Grouped | the same type | `equals` only, octets | refused |
 
 The linter refuses every other pair, and an `equals` of two AVPs of two
-types but two integer types, as before; `equals X` beside `differs X`, and
+types but two integer types, as before, and neither checker checks one
+(nor a pair whose types it does not know); `equals X` beside `differs X`, and
 `below X` beside `at-least X`, on one AVP in one place, cannot both hold.
 RFC 6733's "the value of the Auth-Application-Id AVP MUST match the
 Application Id present in the Diameter message header" reads, with the
@@ -329,9 +336,8 @@ to each instance. A count through a selector counts the kept instances, and
 is unknown where one is uncertain. So `requires
 Supported-Features[Vendor-Id = 10415 and Feature-List-ID = 1]/Feature-List
 bit IMSRestorationInd` reads the bit in 3GPP's list 1 alone, where the bare
-path's condition holds of any Supported-Features naming the bit. The plugin
-leaves out a rule whose request path has a selector, its request values
-being read ahead of the answer by path.
+path's condition holds of any Supported-Features naming the bit. A path on
+the request takes selectors as any other.
 
 ## Codecs
 

@@ -911,6 +911,30 @@ local function ikey_less(a, b)
   return false
 end
 
+-- Whether name `a` orders before name `b`, octet by octet, a prefix first:
+-- the order `_rules.py` writes names in, the same in every Lua (`<` on
+-- strings reads the locale).
+local function name_less(a, b)
+  for i = 1, math.min(#a, #b) do
+    local x, y = string.byte(a, i), string.byte(b, i)
+    if x ~= y then
+      return x < y
+    end
+  end
+  return #a < #b
+end
+
+-- The keys of a table keyed by name, in `name_less` order: what is reported
+-- of each comes out in one order, whatever order `pairs` gives.
+local function sorted_names(map)
+  local names = {}
+  for name in pairs(map) do
+    names[#names + 1] = name
+  end
+  table.sort(names, name_less)
+  return names
+end
+
 -- Whether key `v` lies within the keys `lo` and `hi`, either nil for no bound.
 local function ikey_within(v, lo, hi)
   return (lo == nil or not ikey_less(v, lo)) and (hi == nil or not ikey_less(hi, v))
@@ -1266,12 +1290,14 @@ local function unframed(findings)
 end
 
 -- The data of the AVPs a term names: every AVP of the run of its identity
--- (`held[identity]`), with `m` of the message's top level (`ctx.top`), and on
--- through the members of the identities `p` lists, one a level; with `q`,
--- every one of the request's at its path (`ctx.request`,
--- `M.request_values`). The second value is true where a grouped AVP the path
--- passes through does not frame, so that the path may name more than the
--- data; Failed-AVP is never read into.
+-- (`held[identity]`), with `m` of the message's top level (`ctx.top`), with
+-- `q` of the request's (`ctx.request`, `M.request_values`), and on through
+-- the members of the identities `p` lists, one a level, each step's
+-- instances those its selector keeps (`w`). The second value is true where
+-- the path may name more than the data: a grouped AVP it passes through does
+-- not frame (none of its members is read, not even those before the octets
+-- that do not frame), a selector cannot tell of an instance, or the
+-- request's top level does not frame. Failed-AVP is never read into.
 local term_data, condition_holds
 
 -- The instances of `found` a selector's `tests` keep, each a condition on
@@ -1325,11 +1351,21 @@ local function selector_at(term, step)
 end
 
 term_data = function(ctx, held, term)
-  if term.q then
-    return ctx.request and ctx.request[term.avp] or {}, false
-  end
-  local found = (term.m and ctx.top or held)[term.avp] or {}
+  local found
   local unknown = false
+  if term.q then
+    -- The request's top level, from the octets kept of it, read with the
+    -- same rules (`ctx.asked`); unknown throughout where it does not frame.
+    local request = ctx.request
+    if not request then
+      return {}, false
+    end
+    ctx = ctx.asked
+    found = request.top[term.avp] or {}
+    unknown = request.unframed
+  else
+    found = (term.m and ctx.top or held)[term.avp] or {}
+  end
   local tests = selector_at(term, 0)
   if tests then
     local unsure
@@ -1343,10 +1379,15 @@ term_data = function(ctx, held, term)
         local framing = {}
         local members = parse_avps(ctx.pdu, avp.data, avp.data + avp.size,
           framing)
-        unknown = unknown or unframed(framing)
-        for _, member in ipairs(members) do
-          if member.vendor .. ":" .. member.code == identity then
-            inner[#inner + 1] = member
+        if unframed(framing) then
+          -- What it holds is not known: not even the members read before
+          -- the octets that do not frame are reached through it.
+          unknown = true
+        else
+          for _, member in ipairs(members) do
+            if member.vendor .. ":" .. member.code == identity then
+              inner[#inner + 1] = member
+            end
           end
         end
       end
@@ -1561,6 +1602,17 @@ local function octets_less(a, b)
   return false
 end
 
+-- Whether data of `kind` can be read as a value of its type: a fixed-size
+-- type's of its size, an Address's of its 2-octet family at least; every
+-- other type's octets are its value.
+local function readable(kind, data)
+  local size = FIXED_SIZE[kind]
+  if size then
+    return #data == size
+  end
+  return kind ~= "Address" or #data >= 2
+end
+
 -- Whether `mine` stands to `theirs` as `word` says, `less` ordering them.
 local function related(word, mine, theirs, less)
   if word == "equals" then
@@ -1582,6 +1634,12 @@ end
 local function relation_holds(rule, data, kind, target)
   local ty = rule.ty
   if not ty then
+    -- Two values of one type, octet for octet, each read: an integer, a
+    -- Float or a Time of its length, an Address holding its family.
+    if kind == nil or target.kind ~= kind or not readable(kind, data)
+      or not readable(kind, target.data) then
+      return nil
+    end
     local same = data == target.data
     if rule.k == "equals" then
       return same
@@ -1650,25 +1708,12 @@ local function predicate_problem(ctx, rule, held, subject, name, identity)
     -- After `if`: where no condition holds, or one cannot be read.
     return nil
   end
-  if RELATIONS[rule.k] and (rule.ty or rule.r.h or rule.r.cnt
-    or rule.k ~= "equals") then
+  if RELATIONS[rule.k] then
+    -- Every value the target names: each Monitoring-Event-Configuration's
+    -- SCEF-ID is the CIR's Origin-Host (TS 29.336 clause 8.4.5). One a
+    -- readable value proves different is a breach, however much more the
+    -- path may name.
     return subject and relation_problem(ctx, rule, held, subject, identity)
-  end
-  if rule.k == "equals" then
-    -- Every AVP the path names: each Monitoring-Event-Configuration's
-    -- SCEF-ID is the CIR's Origin-Host (TS 29.336 clause 8.4.5). One the
-    -- data proves different is a breach, however much more the path may
-    -- name.
-    local others = term_data(ctx, held, rule.r)
-    if subject then
-      local mine = data_text(ctx.pdu, subject)
-      for _, other in ipairs(others) do
-        if other ~= mine then
-          return "not the value of " .. rule.t
-        end
-      end
-    end
-    return nil
   end
   if not rule.c and rule.k ~= "values" then
     return nil
@@ -1755,8 +1800,14 @@ local function members_problem(ctx, avp, reading, rule, path)
   for _, identity in ipairs(rule.m) do
     listed[identity] = true
   end
-  for _, each in ipairs(parse_avps(ctx.pdu, avp.data, avp.data + avp.size,
-    {}, path)) do
+  local framing = {}
+  local members = parse_avps(ctx.pdu, avp.data, avp.data + avp.size, framing,
+    path)
+  if unframed(framing) then
+    -- It may hold more than was read: not checked.
+    return nil
+  end
+  for _, each in ipairs(members) do
     local identity = each.vendor .. ":" .. each.code
     held[identity] = true
     if listed[identity] then
@@ -1985,13 +2036,26 @@ end
 -- run of AVPs: `identities` gives each name's identity in the body. `path`
 -- names what holds the run, nil for the message, `here` names it either way,
 -- and `anchor` is its octets, for a member missing from it.
--- Whether a rule's condition reads a member of the AVP of `identity` it is
--- on, a path from it (`term.p`), and so reads the instance checked.
+-- Whether a term reads what one instance of the AVP of `identity` holds
+-- rather than whether one is present: a path from it (`p`), a selector on it
+-- (`w`), which keeps or leaves out the instance itself, or a test of its
+-- value (`v`, `vs`, `rs`, `b`, `x`, or another AVP's `r`).
+local function reads_instance(term, identity)
+  return not term.q and not term.m and term.avp == identity
+    and ((term.p ~= nil and #term.p > 0) or term.w ~= nil or term.v ~= nil
+      or term.vs ~= nil or term.rs ~= nil or term.b ~= nil or term.x ~= nil
+      or term.r ~= nil)
+end
+
+-- Whether a rule's condition reads the instance of the AVP of `identity` it
+-- is on (`reads_instance`), or reads its value as the value another is
+-- compared with (`r`), so that each instance is checked as itself.
 local function binds(rule, identity)
   for _, conjunction in ipairs(rule.c or {}) do
     for _, term in ipairs(conjunction) do
-      if not term.q and not term.m and term.avp == identity and term.p
-        and #term.p > 0 then
+      local other = term.r
+      if reads_instance(term, identity) or (other and not other.q
+        and not other.m and other.avp == identity) then
         return true
       end
     end
@@ -2009,7 +2073,10 @@ local function check_predicates(ctx, scoped, identities, avps, path, here, ancho
     held[identity] = held[identity] or {}
     held[identity][#held[identity] + 1] = avp
   end
-  for name, list in pairs(scoped) do
+  -- Each subject in turn, by name, so that its findings come out in one
+  -- order in every Lua; each its blocks and instances in their order.
+  for _, name in ipairs(sorted_names(scoped)) do
+    local list = scoped[name]
     for _, cons in ipairs(list) do
       -- A member the body names, or one only its `* [ AVP ]` admits.
       local identity = identities[name] or cons.s
@@ -2165,8 +2232,9 @@ local function check_unique(ctx, grouped)
   local seen = {}
   for _, entry in ipairs(grouped) do
     local reading = entry.reading
-    for name, list in pairs(member_cons(reading, ctx.application) or {}) do
-      for _, cons in ipairs(list) do
+    local all = member_cons(reading, ctx.application) or {}
+    for _, name in ipairs(sorted_names(all)) do
+      for _, cons in ipairs(all[name]) do
         for _, rule in ipairs(cons.rules) do
           if rule.k == "unique" then
             local key = tostring(reading) .. "\0" .. name
@@ -2493,8 +2561,8 @@ validate_body = function(ctx, body, avps, path, depth, owner, anchor, framed)
   -- Supported-Features, whose Feature-List-ID TS 32.299 sets M), else the
   -- identity's own.
   local admits = {}
-  for _, list in pairs(scoped or {}) do
-    for _, cons in ipairs(list) do
+  for _, name in ipairs(sorted_names(scoped or {})) do
+    for _, cons in ipairs(scoped[name]) do
       if cons.a and not admits[cons.s] then
         admits[cons.s] = cons.a
       end
@@ -2687,6 +2755,8 @@ local function run(rules, prefs, pdu, avps, header_findings, form, anchor, reque
     chain = {},
     wcons = form.wcons,
     request = request,
+    -- What reads the request: its octets kept, the same rules.
+    asked = request and { pdu = request.pdu, rules = rules },
     request_unchecked = 0,
     rules = rules,
     prefs = prefs,
@@ -2781,57 +2851,50 @@ local function find_candidates(rules, application, code, request)
 end
 
 -- What an answer's rules read of a request, kept from the request until its
--- answer comes: the data of every AVP at a path `rules.requests` lists for
--- the request's "app:code" (or "*:code" for a command printed with no
--- application), identities joined by "/", as {[path]={data, ...}}, an empty
--- list for one it lacks.
--- Nil for an answer, a header too short, or a request no rule reads.
+-- answer comes: the octets of each of its top-level AVPs whose identity a
+-- rule's path on the request starts at (`rules.requests` lists them for the
+-- request's "app:code", or "*:code" for a command printed with no
+-- application), as {pdu=octets, top={[identity]={avp, ...}}, unframed=}:
+-- `top` those AVPs read again from the octets kept, which a path on the
+-- request reads as a sibling path reads the run (`term_data`), and `unframed`
+-- true where the request's top level does not frame as AVPs, so that an AVP
+-- not read may be one beyond what was. Nil for an answer, a header too
+-- short, or a request no rule reads.
 function M.request_values(rules, pdu)
   if #pdu < 20 or not rules.requests or not has(u8(pdu, 5), CMD_R) then
     return nil
   end
   local code = u24(pdu, 6)
   local application = u32(pdu, 9)
-  local avps = parse_avps(pdu, 20, math.min(u24(pdu, 2), #pdu), {}, nil, rules)
+  local framing = {}
+  local avps = parse_avps(pdu, 20, math.min(u24(pdu, 2), #pdu), framing, nil,
+    rules)
   if application == RELAY then
     application = relayed_application(pdu, avps) or application
   end
-  local kept, any = {}, false
+  local wanted, any = {}, false
   for _, key in ipairs({ application .. ":" .. code, "*:" .. code }) do
     for _, identity in ipairs(rules.requests[key] or {}) do
-      kept[identity], any = {}, true
+      wanted[identity], any = true, true
     end
   end
   if not any then
     return nil
   end
-  for key, list in pairs(kept) do
-    -- A path's identities, joined by "/": the AVPs at its end.
-    local found = avps
-    local depth = 0
-    for identity in key:gmatch("[^/]+") do
-      if depth > 0 then
-        local inner = {}
-        for _, avp in ipairs(found) do
-          for _, member in ipairs(parse_avps(pdu, avp.data, avp.data + avp.size, {})) do
-            inner[#inner + 1] = member
-          end
-        end
-        found = inner
-      end
-      local named = {}
-      for _, avp in ipairs(found) do
-        if avp.vendor .. ":" .. avp.code == identity then
-          named[#named + 1] = avp
-        end
-      end
-      found, depth = named, depth + 1
-    end
-    for _, avp in ipairs(found) do
-      list[#list + 1] = data_text(pdu, avp)
+  local parts = {}
+  for _, avp in ipairs(avps) do
+    if wanted[avp.vendor .. ":" .. avp.code] then
+      parts[#parts + 1] = pdu:sub(avp.offset + 1, avp.offset + avp.span)
     end
   end
-  return kept
+  local kept = table.concat(parts)
+  local top = {}
+  for _, avp in ipairs(parse_avps(kept, 0, #kept, {})) do
+    local identity = avp.vendor .. ":" .. avp.code
+    top[identity] = top[identity] or {}
+    top[identity][#top[identity] + 1] = avp
+  end
+  return { pdu = kept, top = top, unframed = unframed(framing) }
 end
 
 -- Whether the run `a` ranks ahead of `b`: fewer errors, then fewer warnings,

@@ -680,6 +680,8 @@ def test_vectors_hold_and_break_relations_and_counts(tmp_path):
     )
     runner = tmp_path / "runner.lua"
     runner.write_text(plugin_rules._RUNNER, "utf-8")
+    # Every Lua reports the same findings, in one order.
+    seen = []
     for lua in plugin_rules.LUAS:
         done = subprocess.run(
             [
@@ -693,9 +695,224 @@ def test_vectors_hold_and_break_relations_and_counts(tmp_path):
             capture_output=True,
             text=True,
         )
+        seen.append(done.stdout)
         for vector, line in zip(found.vectors, done.stdout.splitlines(), strict=True):
             judged = plugin_rules.Judged(line)
             reported = sorted(f"{s} {r}" for s, r, _, _ in judged.findings)
             assert reported == sorted(
                 f"{e.severity} {e.rule}" for e in vector.expected
             ), (vector.id, json.dumps(judged.findings))
+    assert len(set(seen)) <= 1
+
+
+def _holds_both(lua, tmp_path, document, avp, cases, index=0):
+    """Each case, (the message or answer and request, Python's run, its
+    request, and the note the plugin gives or None), judged alike by both
+    checkers: a note where Python finds a breach, none where it holds or
+    cannot tell."""
+    rules = plugin_rules.write_rules(tmp_path, document, 16777990)
+    rule = plugin_rules.rule(document, avp, index)
+    judged = plugin_rules.judge(lua, rules, tmp_path, [each[0] for each in cases])
+    for (message, run, request, note), found in zip(cases, judged, strict=True):
+        python = constraints.holds(rule, avp, run, request)
+        if note is None:
+            assert python.holds is not False, (message, python)
+            assert found.notes() == [], (message, found.findings)
+        else:
+            assert python == constraints.Check(False, note[2]), (message, python)
+            assert found.notes() == [note], (message, found.findings)
+
+
+def _rlg(*members: constraints.Avp, framed: bool = True) -> constraints.Avp:
+    return constraints.Avp("Rl-G", DataType.GROUPED, members=members, framed=framed)
+
+
+_N1 = _a("Rl-N", DataType.UNSIGNED32, _U32.pack(1))
+_V = _a("Rl-V", DataType.UNSIGNED32, _U32.pack(1))
+_V2 = _a("Rl-V", DataType.UNSIGNED32, _U32.pack(2))
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_a_selector_on_the_request_is_read_in_the_request(lua, tmp_path):
+    document = _DOCUMENT.replace(
+        "count(request/Rl-Item)", "count(request/Rl-G[Rl-V = 1])"
+    )
+    said = "not the value of count(request/Rl-G[Rl-V = 1])"
+    _holds_both(
+        lua,
+        tmp_path,
+        document,
+        "Rl-N",
+        [
+            # The request's one Rl-G is not selected: none counted.
+            (
+                (_rla(_u32(11, 1)), _rlr(_g(_U32.pack(2)))),
+                [_N1],
+                [_rlg(_V2)],
+                (
+                    "constraint-equals",
+                    "Rl-N",
+                    said,
+                ),
+            ),
+            ((_rla(_u32(11, 1)), _rlr(_g(_U32.pack(1)))), [_N1], [_rlg(_V)], None),
+            # One it cannot tell of: not checked.
+            (
+                (_rla(_u32(11, 1)), _rlr(_g(b"\0\0\1"))),
+                [_N1],
+                [_rlg(_a("Rl-V", DataType.UNSIGNED32, b"\0\0\1"))],
+                None,
+            ),
+        ],
+        index=1,
+    )
+    # Without the request: unchecked, and counted so.
+    rules = plugin_rules.write_rules(tmp_path, document, 16777990)
+    (alone,) = plugin_rules.judge(lua, rules, tmp_path, [_rla(_u32(11, 1))])
+    (base,) = plugin_rules.judge(
+        lua,
+        plugin_rules.write_rules(tmp_path, _DOCUMENT, 16777990),
+        tmp_path,
+        [_rla(_u32(11, 1))],
+    )
+    assert alone.notes() == [] and alone.unchecked == base.unchecked >= 1
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_a_request_path_through_a_group_that_does_not_frame_is_unknown(lua, tmp_path):
+    document = _DOCUMENT.replace("count(request/Rl-Item)", "count(request/Rl-G/Rl-V)")
+    said = "not the value of count(request/Rl-G/Rl-V)"
+    _holds_both(
+        lua,
+        tmp_path,
+        document,
+        "Rl-N",
+        [
+            # Its Rl-G's payload is no AVP: how many Rl-V it holds is unknown.
+            (
+                (_rla(_u32(11, 1)), _rlr(_avp(15, b"bad!"))),
+                [_N1],
+                [_rlg(framed=False)],
+                None,
+            ),
+            # A framed Rl-V before the octets that do not frame counts for
+            # nothing: unknown still.
+            (
+                (_rla(_u32(11, 2)), _rlr(_avp(15, _avp(16, _U32.pack(1)) + b"bad!"))),
+                [_a("Rl-N", DataType.UNSIGNED32, _U32.pack(2))],
+                [_rlg(_V, framed=False)],
+                None,
+            ),
+            (
+                (_rla(_u32(11, 1)), _rlr()),
+                [_N1],
+                [],
+                ("constraint-equals", "Rl-N", said),
+            ),
+            ((_rla(_u32(11, 1)), _rlr(_g(_U32.pack(1)))), [_N1], [_rlg(_V)], None),
+            # The request's top level does not frame: what it lacks is not
+            # known to be absent.
+            # (Python is given no request there: not checked either way.)
+            ((_rla(_u32(11, 1)), _rlr(b"bad!")), [_N1], None, None),
+        ],
+        index=1,
+    )
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_a_group_that_does_not_frame_gives_no_member_to_a_path(lua, tmp_path):
+    m2 = _a("Rl-M", DataType.UNSIGNED32, _U32.pack(2))
+    said = ("constraint-at-most", "Rl-M", "above the value of Rl-G/Rl-V")
+    _holds_both(
+        lua,
+        tmp_path,
+        _DOCUMENT,
+        "Rl-M",
+        [
+            # Rl-V = 1 framed before octets that do not: not read.
+            (
+                _rlr(_u32(14, 2), _avp(15, _avp(16, _U32.pack(1)) + b"bad!")),
+                [
+                    m2,
+                    _rlg(_V, framed=False),
+                ],
+                None,
+                None,
+            ),
+            # Another Rl-G, framed, proves the breach.
+            (
+                _rlr(
+                    _u32(14, 2),
+                    _avp(15, _avp(16, _U32.pack(9)) + b"bad!"),
+                    _g(_U32.pack(1)),
+                ),
+                [
+                    m2,
+                    _rlg(_a("Rl-V", DataType.UNSIGNED32, _U32.pack(9)), framed=False),
+                    _rlg(_V),
+                ],
+                None,
+                said,
+            ),
+        ],
+    )
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_equality_of_two_values_reads_each_of_its_type(lua, tmp_path):
+    document = _DOCUMENT.replace("    at-most Rl-B", "    equals Rl-Y")
+    u32 = DataType.UNSIGNED32
+    a1 = _a("Rl-A", u32, _U32.pack(1))
+    said = ("constraint-equals", "Rl-A", "not the value of Rl-Y")
+    _holds_both(
+        lua,
+        tmp_path,
+        document,
+        "Rl-A",
+        [
+            (
+                _rlr(_u32(1, 1), _u32(19, 1)),
+                [a1, _a("Rl-Y", u32, _U32.pack(1))],
+                None,
+                None,
+            ),
+            (
+                _rlr(_u32(1, 1), _u32(19, 2)),
+                [a1, _a("Rl-Y", u32, _U32.pack(2))],
+                None,
+                said,
+            ),
+            # An Unsigned32 of one octet is no value: not checked.
+            (
+                _rlr(_u32(1, 1), _avp(19, b"\1")),
+                [a1, _a("Rl-Y", u32, b"\1")],
+                None,
+                None,
+            ),
+            (
+                _rlr(_avp(1, b"\0\1"), _u32(19, 2)),
+                [_a("Rl-A", u32, b"\0\1"), _a("Rl-Y", u32, _U32.pack(2))],
+                None,
+                None,
+            ),
+        ],
+    )
+
+
+def test_python_compares_no_two_types_but_integers():
+    rule = _rule("equals Other", "Example-Request")
+    x = _a("Example", DataType.UNSIGNED32, _U32.pack(1))
+    for other in (
+        _a("Other", DataType.OCTET_STRING, _U32.pack(2)),
+        _a("Other", DataType.ENUMERATED, _U32.pack(2)),
+        constraints.Avp("Other", None, _U32.pack(2)),
+    ):
+        assert constraints.holds(rule, "Example", [x, other]).holds is None
+    wide = _a("Other", DataType.UNSIGNED64, _U64.pack(2))
+    assert not constraints.holds(rule, "Example", [x, wide]).holds
+    for word, kind in (("equals", DataType.UTF8_STRING), ("differs", DataType.TIME)):
+        assert constraints.relation_type(word, kind, DataType.OCTET_STRING) is None

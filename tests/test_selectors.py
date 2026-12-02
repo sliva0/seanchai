@@ -410,6 +410,8 @@ def test_vectors_hold_and_break_rules_through_selectors(tmp_path):
     lines.write_text("".join(f"{v.octets}\t\n" for v in found.vectors))
     runner = tmp_path / "runner.lua"
     runner.write_text(plugin_rules._RUNNER, "utf-8")
+    # Every Lua reports the same findings, in one order.
+    seen = []
     for lua in plugin_rules.LUAS:
         done = subprocess.run(
             [
@@ -423,9 +425,64 @@ def test_vectors_hold_and_break_rules_through_selectors(tmp_path):
             capture_output=True,
             text=True,
         )
+        seen.append(done.stdout)
         for vector, line in zip(found.vectors, done.stdout.splitlines(), strict=True):
             judged = plugin_rules.Judged(line)
             reported = sorted(f"{s} {r}" for s, r, _, _ in judged.findings)
             assert reported == sorted(
                 f"{e.severity} {e.rule}" for e in vector.expected
             ), (vector.id, json.dumps(judged.findings))
+    assert len(set(seen)) <= 1
+
+
+# A predicate whose own condition selects among the instances of its AVP
+# reads each instance as itself, whichever comes first: Python binds each,
+# and so must the plugin.
+_OWN_SELECTOR = _DOCUMENT.replace(
+    "    occurs 0..1 if Fg[not Fl]", "    excludes Fg[Fl]"
+)
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_a_selector_on_the_rules_own_avp_reads_each_instance(lua, tmp_path):
+    rules = plugin_rules.write_rules(tmp_path, _OWN_SELECTOR, 16777990)
+    excludes = plugin_rules.rule(_OWN_SELECTOR, "Fg")
+    fl = _a("Fl", 1)
+    cases = [
+        (_slr(_fg(), _fg(_FL)), [_group("Fg"), _group("Fg", fl)], "Fg[2]"),
+        (_slr(_fg(_FL), _fg()), [_group("Fg", fl), _group("Fg")], "Fg[1]"),
+        (_slr(_fg(), _fg(_FN1)), [_group("Fg"), _group("Fg", _a("Fn", 1))], None),
+    ]
+    judged = plugin_rules.judge(lua, rules, tmp_path, [each[0] for each in cases])
+    for (_, run, path), found in zip(cases, judged, strict=True):
+        python = constraints.holds(excludes, "Fg", run)
+        if path is None:
+            assert python.holds is True
+            assert found.notes() == []
+        else:
+            assert python == constraints.Check(False, "not allowed with Fg[Fl]")
+            assert found.notes() == [
+                ("constraint-excludes", path, "not allowed with Fg[Fl]")
+            ]
+
+
+# Two subjects' findings of one run: in one order, by the subject's name,
+# in every Lua and every run of one.
+_TWO_MISSING = _DOCUMENT.replace(
+    "    occurs 0..1 if Fg[not Fl]", "    present-if @header/R"
+).replace("    present-if count(Fh[Fn = 1]) in 2..*", "    present-if @header/R")
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+def test_the_plugin_reports_a_runs_findings_in_one_order(tmp_path):
+    rules = plugin_rules.write_rules(tmp_path, _TWO_MISSING, 16777990)
+    expected = [
+        ("constraint-present-if", "SLR", "missing Fg, required with @header/R"),
+        ("constraint-present-if", "SLR", "missing Sl-Y, required with @header/R"),
+    ]
+    for lua in plugin_rules.LUAS:
+        # Lua 5.4 seeds its hash order per process: several processes.
+        for _ in range(8):
+            (found,) = plugin_rules.judge(lua, rules, tmp_path, [_slr()])
+            assert found.notes() == expected, lua

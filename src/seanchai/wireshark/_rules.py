@@ -1026,6 +1026,10 @@ def _relation(
         if term is not None and reference.count:
             term = term[:-1] + ",cnt=true}"
     conditions = _alternatives(rule, constraint, terms)
+    if subject is None and constraint.avp_ids:
+        # Not a member of the scope's body by name: the reading the block is
+        # on, whose type the two compare by.
+        subject = terms.names.avps.get(constraint.avp_ids[0])
     how = constraints.relation_type(
         rule.kind, None if subject is None else subject.data_type, target
     )
@@ -1121,32 +1125,33 @@ def _selectors(
 def _term(reference: dictionary.Reference, terms: _Terms) -> str | None:
     """`{avp=identity}` for a sibling `reference` names, with `p`, the
     identities of the members on to the AVP, and `l`, its own, for a path
-    through grouped AVPs; with `m=true` for the message's top level's;
-    `{avp=key, q=true, l=}` for the request's, `key` the identities joined
-    by `/`, which `needed` collects; None where it does not resolve: a
-    request no print of which the constraint names, or a name its body does
-    not hold."""
+    through grouped AVPs, and `w`, its selectors (`_selectors`); with
+    `m=true` for the message's top level's, `q=true` for the request's,
+    whose first identity `needed` collects; None where it does not resolve:
+    a request no print of which the constraint names, or a name its body
+    does not hold."""
     readings = _resolved(reference, terms)
     if readings is None:
         return None
     identities = [each.partition("@")[0] for each in readings]
     last = f",l={lua_string(identities[-1])}" if len(identities) > 1 else ""
-    if reference.where and reference.root == ast.Root.REQUEST:
-        # The request's values are read ahead of the answer, by path: no
-        # selector picks among them, and the rule is left out.
-        return None
     selected = _selectors(reference, readings, terms)
     if selected is None:
         return None
-    if reference.root != ast.Root.REQUEST:
-        deeper = ",".join(lua_string(each) for each in identities[1:])
-        steps = f",p={{{deeper}}}" if deeper else ""
-        top = ",m=true" if reference.root == ast.Root.MESSAGE else ""
-        return f"{{avp={lua_string(identities[0])}{steps}{last}{top}{selected}}}"
-    key = "/".join(identities)
-    if terms.needed is not None:
-        terms.needed.add(key)
-    return f"{{avp={lua_string(key)},q=true{last}}}"
+    deeper = ",".join(lua_string(each) for each in identities[1:])
+    steps = f",p={{{deeper}}}" if deeper else ""
+    root = (
+        ""
+        if reference.root is None
+        else {ast.Root.MESSAGE: ",m=true", ast.Root.REQUEST: ",q=true"}.get(
+            ast.Root(reference.root), ""
+        )
+    )
+    if reference.root == ast.Root.REQUEST and terms.needed is not None:
+        # The request's top-level AVPs the rules start at, which the core
+        # keeps of each request (`request_values`).
+        terms.needed.add(identities[0])
+    return f"{{avp={lua_string(identities[0])}{steps}{last}{root}{selected}}}"
 
 
 # A header field as a condition's `h` names it.

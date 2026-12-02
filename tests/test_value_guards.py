@@ -541,6 +541,8 @@ def test_vectors_hold_and_break_a_value_rule_where_its_conditions_do(tmp_path):
     lines.write_text("".join(f"{v.octets}\t\n" for v in found.vectors))
     runner = tmp_path / "runner.lua"
     runner.write_text(plugin_rules._RUNNER, "utf-8")
+    # Every Lua reports the same findings, in one order.
+    seen = []
     for lua in plugin_rules.LUAS:
         done = subprocess.run(
             [
@@ -554,9 +556,69 @@ def test_vectors_hold_and_break_a_value_rule_where_its_conditions_do(tmp_path):
             capture_output=True,
             text=True,
         )
+        seen.append(done.stdout)
         for vector, line in zip(found.vectors, done.stdout.splitlines(), strict=True):
             judged = plugin_rules.Judged(line)
             reported = sorted(f"{s} {r}" for s, r, _, _ in judged.findings)
             assert reported == sorted(
                 f"{e.severity} {e.rule}" for e in vector.expected
             ), (vector.id, json.dumps(judged.findings))
+    assert len(set(seen)) <= 1
+
+
+# A named value an `exclude` after `if` lists, read in the AVP's own values
+# by both checkers.
+_NAMED = (
+    _DOCUMENT.replace(
+        "        [ Gv-Err ]\n", "        [ Gv-Err ]\n        [ Gv-Enum ]\n"
+    )
+    .replace(
+        "; Type: AVP Table\n",
+        """; Type: Enumerated AVP
+; Name: Gv-Enum
+; Section: 6.2.11
+Gv-Enum ::= < Enumerated AVP header: 11 10415 >
+         ONE = 1
+         TWO = 2
+
+
+; Type: Interpreted Constraints
+; AVP: Gv-Enum
+; Command: Guard-Request
+; Section: 6.1.1
+; Versions: 19.0.0
+> A request does not take ONE.
+    exclude ONE if @header/R
+
+
+; Type: AVP Table
+""",
+    )
+    .replace(
+        "Gv-Err            10     6.2.10    Unsigned32    V      M\n",
+        "Gv-Err            10     6.2.10    Unsigned32    V      M\n"
+        "Gv-Enum           11     6.2.11    Enumerated    V      M\n",
+    )
+)
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_both_checkers_read_a_guarded_exclusions_names(lua, tmp_path):
+    rules = plugin_rules.write_rules(tmp_path, _NAMED, 16777990)
+    judged = plugin_rules.judge(
+        lua, rules, tmp_path, [_gvr(_avp(11, _u32(1))), _gvr(_avp(11, _u32(2)))]
+    )
+    assert [found.notes() for found in judged] == [
+        [("constraint-exclude", "Gv-Enum", "1 is excluded")],
+        [],
+    ]
+    rule = plugin_rules.rule(_NAMED, "Gv-Enum")
+    message = constraints.Message(flags=0xC0, code=9, application=16777990)
+    for value, holds in ((1, False), (2, True)):
+        avp = constraints.Avp(
+            "Gv-Enum", DataType.ENUMERATED, _u32(value), values={"ONE": 1, "TWO": 2}
+        )
+        found = constraints.holds(rule, "Gv-Enum", [avp], message=message)
+        assert found.holds is holds
+        assert found.reason == (None if holds else "1 is excluded")

@@ -50,6 +50,7 @@ __all__ = [
     "items_hold",
     "items_text",
     "ordered",
+    "readable",
     "time_value",
 ]
 
@@ -553,8 +554,11 @@ def _reached(
 ) -> tuple[list[Avp], bool]:
     """The AVPs `reference` names: of `scope`, of the request's or of the
     message's top level, and on through each grouped AVP's members, every
-    one of each name; and whether a grouped AVP it passes through does not
-    frame, so that it may name more. Failed-AVP is never read into."""
+    one of each name, each step's instances those its selector keeps; and
+    whether it may name more: a grouped AVP it passes through does not
+    frame (none of its members is read, not even those before the octets
+    that do not frame), or a selector cannot tell of an instance.
+    Failed-AVP is never read into."""
     match reference.root:
         case ast.Root.REQUEST:
             found = list(request or ())
@@ -566,13 +570,9 @@ def _reached(
     selected = {each.step: each.tests for each in reference.where}
     for depth, name in enumerate(reference.path):
         if depth:
+            found = [avp for avp in found if avp.name != _FAILED_AVP]
             unknown = unknown or any(not avp.framed for avp in found)
-            found = [
-                member
-                for avp in found
-                if avp.name != _FAILED_AVP
-                for member in avp.members
-            ]
+            found = [member for avp in found if avp.framed for member in avp.members]
         found = [avp for avp in found if avp.name == name]
         if depth in selected:
             # The instances a selector keeps; one it cannot tell of leaves
@@ -939,7 +939,9 @@ def _holds_of(
             return _holds_of(bare, avp, scope, request, subject, message)
         if subject.data_type is None:
             return Check(None)
-        return check(bare, subject.payload, subject.data_type, codec)
+        return check(
+            bare, subject.payload, subject.data_type, codec, names=subject.values
+        )
     match rule:
         case ast.EqualsRule() | ast.RelationRule():
             if subject is None:
@@ -969,8 +971,9 @@ def _holds_of(
             )
             if met is False:
                 return Check(True)
-            # A payload that does not frame may hold more than was read.
-            if not subject.framed:
+            # Of a Grouped AVP alone; one whose payload does not frame may
+            # hold more than was read.
+            if subject.data_type is not ast.DataType.GROUPED or not subject.framed:
                 return Check(None)
             count = len(subject.members)
             if _within(count, rule.low, rule.high):
@@ -1084,9 +1087,10 @@ def relation_type(
     target of type `target`, an AVP's or `NUMBER`: `oct`, octet for octet;
     `int`, as exact integers; `time`, as Times; `addr`, as Addresses of one
     family. None where it compares nothing, which is not checked (the
-    linter refuses it; docs/constraints.md#relations). `equals` with a path
-    compares octets, as it did before the other words, but between two
-    integer types."""
+    linter refuses it; docs/constraints.md#relations): two other types, or
+    a type not known. `equals` with a path of the same type compares
+    octets, as it did before the other words; of two integer types, the
+    integers."""
     ordered = word in ("at-most", "at-least", "below")
     if target == NUMBER:
         if subject in _INTEGER_TYPES:
@@ -1112,15 +1116,24 @@ def relation_type(
         return None
     if subject in _INTEGER_TYPES and target in _INTEGER_TYPES:
         return "int"
-    return "oct" if word == "equals" else None
+    # Two other types, or one not known: compared by nothing.
+    return None
 
 
 def compared(word: str, how: str, subject: Avp, target: Avp | int) -> bool | None:
     """Whether `subject` stands to `target` as `word` says, compared as
-    `how` (`relation_type`); None where a value cannot be read, or two
-    Addresses are of different families or lengths."""
+    `how` (`relation_type`); None where a value cannot be read (`readable`),
+    or two Addresses are of different families or lengths."""
     other = target.payload if isinstance(target, Avp) else b""
     if how == "oct":
+        if not (
+            isinstance(target, Avp)
+            and subject.data_type is not None
+            and target.data_type == subject.data_type
+            and readable(subject.data_type, subject.payload)
+            and readable(subject.data_type, other)
+        ):
+            return None
         same = subject.payload == other
         return same if word == "equals" else not same
     mine: int | None
@@ -1158,6 +1171,29 @@ def compared(word: str, how: str, subject: Avp, target: Avp | int) -> bool | Non
         case "at-least":
             return mine >= theirs
     return mine < theirs
+
+
+# The octets each fixed-size type's value is (RFC 6733 sections 4.2, 4.3).
+_FIXED_SIZE = {
+    ast.DataType.INTEGER32: 4,
+    ast.DataType.INTEGER64: 8,
+    ast.DataType.UNSIGNED32: 4,
+    ast.DataType.UNSIGNED64: 8,
+    ast.DataType.FLOAT32: 4,
+    ast.DataType.FLOAT64: 8,
+    ast.DataType.TIME: 4,
+    ast.DataType.ENUMERATED: 4,
+}
+
+
+def readable(data_type: ast.DataType, payload: bytes) -> bool:
+    """Whether a payload can be read as a value of `data_type`: a fixed-size
+    type's of its size, an Address's holding its 2-octet family; every
+    other type's octets are its value."""
+    size = _FIXED_SIZE.get(data_type)
+    if size is not None:
+        return len(payload) == size
+    return data_type is not ast.DataType.ADDRESS or len(payload) >= 2
 
 
 # Why a relation is broken, by its word.
@@ -1257,12 +1293,15 @@ def check(
     data_type: ast.DataType,
     codec: ast.Codec | None = None,
     request: Sequence[Avp] | None = None,
+    names: Mapping[str, int] | None = None,
 ) -> Check:
     """Whether `rule` holds of an AVP's data `payload`, the AVP being of
-    `data_type` and, for a `digits` length, encoded as `codec`. A rule
-    reading only the request, and no other AVP of the AVP's own message, is
-    held to `request`, the request's AVPs, as `holds` holds it; with none
-    given it is not evaluated (`needs_request`)."""
+    `data_type` and, for a `digits` length, encoded as `codec`; a name an
+    `exclude` or `values` rule lists stands for the number `names`, the
+    AVP's values, gives it. A rule reading only the request, and no other
+    AVP of the AVP's own message, is held to `request`, the request's AVPs,
+    as `holds` holds it; with none given it is not evaluated
+    (`needs_request`)."""
     if ast.reads_request(rule):
         if request is None:
             return _NEEDS_REQUEST
@@ -1288,17 +1327,17 @@ def check(
             count = found
         case ast.ExcludeRule():
             for each in rule.values:
-                if items_hold((each,), data_type, payload):
+                if items_hold((each,), data_type, payload, names):
                     if isinstance(each, ast.OctetLiteral):
                         return Check(False, f"{formatter.listed(each)} is excluded")
                     return Check(
                         False, f"{integer_value(data_type, payload)} is excluded"
                     )
-            if items_hold(rule.values, data_type, payload) is None:
+            if items_hold(rule.values, data_type, payload, names) is None:
                 return Check(None)
             return Check(True)
         case ast.ValuesRule() if not rule.conditions:
-            allowed = items_hold(rule.values, data_type, payload)
+            allowed = items_hold(rule.values, data_type, payload, names)
             if allowed is None:
                 return Check(None)
             if allowed:

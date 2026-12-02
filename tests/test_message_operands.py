@@ -665,6 +665,8 @@ def test_vectors_hold_the_header_fixed_and_build_the_top_level(tmp_path):
     )
     runner = tmp_path / "runner.lua"
     runner.write_text(plugin_rules._RUNNER, "utf-8")
+    # Every Lua reports the same findings, in one order.
+    seen = []
     for lua in plugin_rules.LUAS:
         done = subprocess.run(
             [
@@ -678,9 +680,11 @@ def test_vectors_hold_the_header_fixed_and_build_the_top_level(tmp_path):
             capture_output=True,
             text=True,
         )
+        seen.append(done.stdout)
         for vector, line in zip(found.vectors, done.stdout.splitlines(), strict=True):
             judged = plugin_rules.Judged(line)
             reported = sorted(f"{s} {r}" for s, r, _, _ in judged.findings)
             assert reported == sorted(
                 f"{e.severity} {e.rule}" for e in vector.expected
             ), (vector.id, json.dumps(judged.findings))
+    assert len(set(seen)) <= 1

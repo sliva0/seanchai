@@ -339,6 +339,11 @@ def checked(built, tmp_path_factory) -> _Checked:
     return checked
 
 
+# What each Lua reported of the vectors, by the Lua, the rules and the
+# applications' keys: every one must report the same, in the same order.
+_OUTPUTS: dict[tuple[str, str, tuple[int | None, ...]], str] = {}
+
+
 def _judged(
     lua: str, checked: _Checked, rules: Path, keys: Sequence[int | None]
 ) -> tuple[int, int, list[tuple[str, list[tuple[str, str]], list[str]]]]:
@@ -355,6 +360,7 @@ def _judged(
         capture_output=True,
         text=True,
     )
+    _OUTPUTS[lua, str(rules), tuple(keys)] = done.stdout
     kept = [vector for key in keys for vector in checked.kept[key]]
     held, wrong = 0, []
     for vector, line in zip(kept, done.stdout.splitlines(), strict=True):
@@ -395,6 +401,11 @@ def test_the_plugin_reports_exactly_what_each_vector_expects(lua, checked):
     count, held, wrong = _judged(lua, checked, checked.rules, list(checked.kept))
     assert not wrong, wrong[:5]
     assert held < count / 50
+    # Each finding of every vector in one order, in every Lua so far: no
+    # order rests on `pairs`.
+    keys = (str(checked.rules), tuple(checked.kept))
+    outputs = {each for (_, *key), each in _OUTPUTS.items() if tuple(key) == keys}
+    assert len(outputs) == 1
 
 
 @pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")

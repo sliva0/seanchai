@@ -361,6 +361,8 @@ def test_vectors_hold_and_break_the_total(tmp_path):
     lines.write_text("".join(f"{v.octets}\t\n" for v in found.vectors))
     runner = tmp_path / "runner.lua"
     runner.write_text(plugin_rules._RUNNER, "utf-8")
+    # Every Lua reports the same findings, in one order.
+    seen = []
     for lua in plugin_rules.LUAS:
         done = subprocess.run(
             [
@@ -374,9 +376,41 @@ def test_vectors_hold_and_break_the_total(tmp_path):
             capture_output=True,
             text=True,
         )
+        seen.append(done.stdout)
         for vector, line in zip(found.vectors, done.stdout.splitlines(), strict=True):
             judged = plugin_rules.Judged(line)
             reported = sorted(f"{s} {r}" for s, r, _, _ in judged.findings)
             assert reported == sorted(
                 f"{e.severity} {e.rule}" for e in vector.expected
             ), (vector.id, json.dumps(judged.findings))
+    assert len(set(seen)) <= 1
+
+
+def test_python_counts_the_members_of_a_grouped_avp_alone():
+    total = _rule("members total 1")
+    for avp in (
+        constraints.Avp("Example", DataType.UNSIGNED32, _ONE),
+        constraints.Avp("Example"),
+    ):
+        assert constraints.holds(total, "Example", [avp]).holds is None
+    empty = constraints.Avp("Example", DataType.GROUPED)
+    assert constraints.holds(total, "Example", [empty]) == constraints.Check(
+        False, "0 members, not 1"
+    )
+    broken = constraints.Avp("Example", DataType.GROUPED, framed=False)
+    assert constraints.holds(total, "Example", [broken]).holds is None
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_neither_checker_counts_the_members_of_a_scalar(lua, tmp_path):
+    # The linter refuses the rule; were it written, neither checker reads it.
+    document = _DOCUMENT.replace(
+        "; AVP: Mt-Req\n; Section: 6.2.3", "; AVP: Mt-Mode\n; Section: 6.2.6"
+    )
+    rules = plugin_rules.write_rules(tmp_path, document, 16777990)
+    (found,) = plugin_rules.judge(lua, rules, tmp_path, [_ttr(_avp(6, _ONE))])
+    assert found.notes() == []
+    rule = plugin_rules.rule(document, "Mt-Mode")
+    run = [constraints.Avp("Mt-Mode", DataType.UNSIGNED32, _ONE)]
+    assert constraints.holds(rule, "Mt-Mode", run).holds is None

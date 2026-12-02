@@ -159,10 +159,15 @@ than a request and its answer.
 
 A rule of an answer may read the request it answers (`request/` in
 [grammar.md](grammar.md#interpreted-constraints)). The plugin keeps, of
-each request it meets, the data of the AVPs some loaded rule reads of that
-command's requests, and nothing of a request no rule reads; the generated
-rules list them per application and command code (`requests` in the rules),
-a path through grouped AVPs as its identities joined by `/`.
+each request it meets, the octets of the top-level AVPs some loaded rule's
+path on that command's requests starts at, and nothing of a request no rule
+reads; the generated rules list their identities per application and
+command code (`requests` in the rules). A path on the request is read in
+those octets as a path in the answer is: through grouped AVPs that frame,
+never into Failed-AVP, each step's instances those its selector keeps. Where
+the request's top level does not frame as AVPs, an AVP a rule looks for and
+does not find may be one beyond what was read: such a rule is not checked
+there unless what was read settles it.
 
 - An answer is paired with the request Wireshark's own Diameter dissector
   pairs it with (`diameter.answer_to`, by conversation, Hop-by-Hop and
