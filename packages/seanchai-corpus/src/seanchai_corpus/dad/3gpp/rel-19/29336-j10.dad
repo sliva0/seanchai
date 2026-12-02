@@ -2752,6 +2752,7 @@ SGSN-Location-Information ::= < AVP header: 1601 10415 >
 ; Type: Interpreted Constraints ;; interpreted: (TS29.336.dadx#type-of-external-identifier-default)
 ; AVP: Type-Of-External-Identifier
 ; Within: User-Identifier
+; Application-ID: 16777345
 ; Section: 8.4.36
 ; Page: 65
 ; Versions: 18.2.0..19.1.0

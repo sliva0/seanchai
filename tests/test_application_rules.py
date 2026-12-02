@@ -555,3 +555,101 @@ Ow_ABSENT = {} ; 6.4.1
         other, own = plugin_rules.judge(lua, rules, tmp_path, cases)
         assert other.notes() == []
         assert [rule for rule, *_ in own.notes()] == ["constraint-absent-if"]
+
+
+@pytest.fixture(scope="module")
+def whole_rules(tmp_path_factory) -> Path:
+    """The plugin's rules of the whole corpus."""
+    out = tmp_path_factory.mktemp("whole") / "rules.lua"
+    out.write_text(
+        wireshark.generate(Corpus.installed(), rules_only=True).text, "utf-8"
+    )
+    return out
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_the_corpus_reads_an_interfaces_rules_for_it_alone(lua, tmp_path, whole_rules):
+    # TS 29.173 clause 5.2.1.2: the LCS-Capabilities-Sets of an MME "shall be
+    # absent over SLh", not in a Tsp SIA, a T4 DTR or an S6c SRA, whose own
+    # Serving-Node's `* [ AVP ]` admits it, its M bit clear (RFC 6733 section
+    # 2.3). TS 29.336 clause 8.4.36: "the AVP format for the S6t interface",
+    # not TS 29.283's User-Identifier (clause 7.3.8).
+    def serving(code: int, flags: int) -> bytes:
+        members = plugin_rules.avp(2402, b"mme.example.com") + _u32(2404, 16, flags)
+        return plugin_rules.avp(code, members)
+
+    lcs = [
+        plugin_rules.message(
+            code,
+            plugin_rules.P | (plugin_rules.R if request else 0),
+            application,
+            *plugin_rules.base(realm=request),
+            serving(2401, _M if application == 16777291 else 0),
+            serving(2406, _M if application == 16777291 else 0),
+        )
+        for code, application, request in (
+            (8388622, 16777291, False),
+            (8388641, 16777310, False),
+            (8388643, 16777311, True),
+            (8388647, 16777312, False),
+        )
+    ]
+    identifier = _u32(3168, 0) + plugin_rules.avp(4500, b"mcptt@example.com")
+    identifiers = [
+        _request(code, application, plugin_rules.avp(3102, identifier))
+        for code, application in ((8388728, 16777351), (8388718, 16777345))
+    ]
+    judged = plugin_rules.judge(lua, whole_rules, tmp_path, lcs + identifiers)
+    assert [each.document for each in judged] == [
+        "TS29.173",
+        "TS29.336",
+        "TS29.337",
+        "TS29.338",
+        "TS29.283",
+        "TS29.336",
+    ]
+    said = [
+        [(rule, path) for _, rule, path, _ in each.findings if path.endswith(names)]
+        for each in judged
+        for names in [(" > LCS-Capabilities-Sets", " > Type-Of-External-Identifier")]
+    ]
+    assert said == [
+        [
+            ("constraint-absent-if", "Serving-Node > LCS-Capabilities-Sets"),
+            ("constraint-absent-if", "Additional-Serving-Node > LCS-Capabilities-Sets"),
+        ],
+        [],
+        [],
+        [],
+        [],
+        [("constraint-requires", "User-Identifier > Type-Of-External-Identifier")],
+    ]
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_redirect_max_cache_time_is_asked_where_the_e_bit_is_set(
+    lua, tmp_path, whole_rules
+):
+    # RFC 6733 section 6.14: "in answer messages whose 'E' bit is set".
+    cases = [
+        plugin_rules.message(
+            328,
+            flags,
+            10,
+            plugin_rules.avp(264, b"server.example.com", vendor=None),
+            plugin_rules.avp(296, b"example.com", vendor=None),
+            plugin_rules.avp(268, plugin_rules.u32(3006), vendor=None),
+            plugin_rules.avp(292, b"aaa://proxy.example.com", vendor=None),
+            plugin_rules.avp(261, plugin_rules.u32(1), vendor=None),
+        )
+        for flags in (0, plugin_rules.E)
+    ]
+    clear, as_set = plugin_rules.judge(lua, whole_rules, tmp_path, cases)
+    missing = "missing Redirect-Max-Cache-Time"
+    assert not [each for each in clear.notes() if each[2].startswith(missing)]
+    assert "e-bit-missing" in {rule for _, rule, *_ in clear.findings}
+    assert [each[0] for each in as_set.notes() if each[2].startswith(missing)] == [
+        "constraint-present-if"
+    ]

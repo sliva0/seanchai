@@ -1962,6 +1962,7 @@
 ; Id: type-of-external-identifier-default
 ; AVP: Type-Of-External-Identifier
 ; Within: User-Identifier
+; Application-ID: 16777345
 ; Section: 8.4.36
 ; Versions: 18.2.0..19.1.0
 > When the Type-Of-External-Identifier is not present, it means the

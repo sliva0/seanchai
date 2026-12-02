@@ -2209,7 +2209,8 @@ NIDD-Authorization-Request and the HSS's by its NIDD-Authorization-Update
 (table 7.2.3.1-1). Whether an S6t External-Identifier names a group the
 User-Identifier's Type-Of-External-Identifier says, which its `* [ AVP ]`
 admits as clause 8.4.36's S6t format prints it, its absence an individual
-UE's identity.
+UE's identity, read in S6t's messages alone (`; Application-ID: 16777345`):
+TS 29.283's User-Identifier holds an MC service user's identity.
 
 | | |
 |---|---|
@@ -2650,8 +2651,8 @@ node is an MME, whose LCS-Capabilities-Sets clause 5.2.1.2 keeps off SLh,
 where it holds an MME-Name and no other node's identity (SGSN-Number,
 SGSN-Name, MSC-Number, 3GPP-AAA-Server-Name), read within Serving-Node and
 Additional-Serving-Node: a node holding more might be a combined MME/SGSN.
-An SGSN's Diameter Identity is its SGSN-Name and SGSN-Realm together, read
-within both in SLh's messages alone (`; Application-ID: 16777291`), as is
+An SGSN's Diameter Identity is its SGSN-Name and SGSN-Realm together. Both
+are read in SLh's messages alone (`; Application-ID: 16777291`), as is
 clause 6.4.10's Feature-List-ID 1. The LMSI is TS 23.003's four octets,
 which the VLR "shall not allocate the value zero".
 
@@ -3080,7 +3081,8 @@ not empty, whatever it holds. An answer with the E
 bit set conforms to section 7.2's `<answer-message>`, not to its command's
 CCF, and holds the rules in every answer that read no request: Redirect-Host
 and Redirect-Max-Cache-Time with DIAMETER_REDIRECT_INDICATION (sections
-6.12, 6.14), whose answer is a protocol error's and so sets the E bit
+6.12, 6.14, the latter with the E bit it names), whose answer is a protocol
+error's and so sets the E bit
 (7.1.3), Destination-Host and Destination-Realm absent, Failed-AVP with
 the permanent failures, which section 7.1.5 lets such an answer carry, a
 Result-Code or an Experimental-Result (7.6) and Re-Auth-Request-Type

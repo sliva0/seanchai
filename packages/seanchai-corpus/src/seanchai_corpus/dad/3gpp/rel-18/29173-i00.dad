@@ -387,6 +387,7 @@ LMSI                                            LMSI                            
 ; Type: Interpreted Constraints ;; interpreted: (TS29.173.dadx#serving-node-mme-lcs-capabilities)
 ; AVP: LCS-Capabilities-Sets
 ; Within: Serving-Node
+; Application-ID: 16777291
 ; Section: 5.2.1.2
 ; Page: 11
 ; Versions: 18.0.0..19.0.0
@@ -406,6 +407,7 @@ LMSI                                            LMSI                            
 ; Type: Interpreted Constraints ;; interpreted: (TS29.173.dadx#additional-serving-node-mme-lcs-capabilities)
 ; AVP: LCS-Capabilities-Sets
 ; Within: Additional-Serving-Node
+; Application-ID: 16777291
 ; Section: 5.2.1.2
 ; Page: 11
 ; Versions: 18.0.0..19.0.0

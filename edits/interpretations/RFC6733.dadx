@@ -326,8 +326,8 @@
     default DONT_CACHE
 
 
-;; As Redirect-Host's; a non-zero Redirect-Host-Usage is any but
-;; DONT_CACHE (0, section 6.13).
+;; In every answer, the E bit the sentence names the header's; a non-zero
+;; Redirect-Host-Usage is any but DONT_CACHE (0, section 6.13).
 ; Type: Interpreted Constraints
 ; Id: redirect-max-cache-time-redirect-indication
 ; AVP: Redirect-Max-Cache-Time
@@ -336,7 +336,7 @@
 > This AVP MUST be present in answer messages whose 'E' bit is set, whose
 > Result-Code AVP is set to DIAMETER_REDIRECT_INDICATION, and whose
 > Redirect-Host-Usage AVP set to a non-zero value.
-    present-if Result-Code = DIAMETER_REDIRECT_INDICATION and Redirect-Host-Usage and not Redirect-Host-Usage = DONT_CACHE
+    present-if @header/E and Result-Code = DIAMETER_REDIRECT_INDICATION and Redirect-Host-Usage and not Redirect-Host-Usage = DONT_CACHE
     partial
 
 

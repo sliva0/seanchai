@@ -298,6 +298,7 @@
 ; Id: serving-node-mme-lcs-capabilities
 ; AVP: LCS-Capabilities-Sets
 ; Within: Serving-Node
+; Application-ID: 16777291
 ; Section: 5.2.1.2
 ; Versions: 18.0.0..19.0.0
 > If the HSS registered an MME, the HSS shall not indicate any LCS capability
@@ -317,6 +318,7 @@
 ; Id: additional-serving-node-mme-lcs-capabilities
 ; AVP: LCS-Capabilities-Sets
 ; Within: Additional-Serving-Node
+; Application-ID: 16777291
 ; Section: 5.2.1.2
 ; Versions: 18.0.0..19.0.0
 > If the HSS registered an MME, the HSS shall not indicate any LCS capability
