@@ -1238,6 +1238,45 @@ def test_a_condition_comparing_two_values_reads_each_as_its_type(lua, tmp_path):
     )
 
 
+_UNIQUE = (
+    _DOCUMENT
+    + """
+
+; Type: Interpreted Constraints
+; AVP: Rl-V
+; Within: Rl-G
+; Section: 6.2.15
+; Versions: 19.0.0
+> No two Rl-G beside each other hold one.
+    unique
+"""
+)
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_a_unique_rule_reads_each_value_as_its_type(lua, tmp_path):
+    # Within a grouped AVP's own block: two values of one octets, unreadable
+    # as an Unsigned32, are not read; two readable ones the same are.
+    rules = plugin_rules.write_rules(tmp_path, _UNIQUE, 16777990)
+    short = _avp(15, _avp(16, b"x"))
+    cases = [
+        (_rlr(_g(_U32.pack(1)), _g(_U32.pack(1))), (_V, _V)),
+        (_rlr(_g(_U32.pack(1)), _g(_U32.pack(2))), (_V, _V2)),
+        (_rlr(short, short), (_a("Rl-V", DataType.UNSIGNED32, b"x"),) * 2),
+    ]
+    judged = plugin_rules.judge(lua, rules, tmp_path, [each[0] for each in cases])
+    said = "same as in another Rl-G beside it"
+    for (_, values), found in zip(cases, judged, strict=True):
+        python = constraints.unique("Rl-V", [_rlg(value) for value in values])
+        if python.holds is False:
+            assert python.reason == said
+            assert found.notes() == [("constraint-unique", "Rl-G[2] > Rl-V", said)]
+        else:
+            assert found.notes() == []
+    assert [found.notes() != [] for found in judged] == [True, False, False]
+
+
 def _request(*avps: bytes, hop: int) -> bytes:
     return plugin_rules.message(
         9,

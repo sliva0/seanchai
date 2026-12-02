@@ -710,3 +710,230 @@ def test_messages_beside_a_path_is_refused_at_its_own_line():
         parser.parse(text)
     lines = text.splitlines()
     assert lines[error.value.lineno - 1] == "; Messages: answers"
+
+
+def _inners(*qops: bytes) -> bytes:
+    return _avp(2, b"".join(_avp(3, qop) for qop in qops))
+
+
+def _groups(*groups: tuple[bytes, ...]) -> list[constraints.Avp]:
+    return [
+        constraints.Avp(
+            "Pa-Inner",
+            DataType.GROUPED,
+            members=tuple(
+                constraints.Avp("Pa-Qop", DataType.UTF8_STRING, qop) for qop in qops
+            ),
+        )
+        for qops in groups
+    ]
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_a_unique_rule_on_a_path_reads_every_instance_a_body_admits(lua, tmp_path):
+    # The AVP a `* [ AVP ]` admits, and each instance of a repeated one, in
+    # each grouped AVP, held against those in the others beside it, never
+    # against its own's.
+    said = "same as in another Pa-Inner beside it"
+    for document, cases in (
+        (
+            _UNIQUE.replace(
+                "Pa-Inner ::= < AVP header: 2 10415 >\n        [ Pa-Qop ]",
+                "Pa-Inner ::= < AVP header: 2 10415 >\n        *[ AVP ]",
+            ),
+            [
+                ((b"auth",), (b"auth",)),
+                ((b"auth",), (b"auth-int",)),
+            ],
+        ),
+        (
+            _UNIQUE.replace(
+                "Pa-Inner ::= < AVP header: 2 10415 >\n        [ Pa-Qop ]",
+                "Pa-Inner ::= < AVP header: 2 10415 >\n        *[ Pa-Qop ]",
+            ),
+            [
+                ((b"a", b"same"), (b"b", b"same")),
+                ((b"same", b"a"), (b"same", b"b")),
+                ((b"same", b"same"),),
+                ((b"a", b"b"), (b"c", b"d")),
+            ],
+        ),
+    ):
+        rules = plugin_rules.write_rules(tmp_path, document, 16777990)
+        judged = plugin_rules.judge(
+            lua,
+            rules,
+            tmp_path,
+            [_answer(_item(*(_inners(*qops) for qops in each))) for each in cases],
+        )
+        for qops, found in zip(cases, judged, strict=True):
+            python = constraints.unique("Pa-Qop", _groups(*qops))
+            notes = found.notes()
+            if python.holds is False:
+                assert python.reason == said
+                assert [(rule, text) for rule, _, text in notes] == [
+                    ("constraint-unique", said)
+                ], (qops, notes)
+            else:
+                assert notes == [], (qops, notes)
+        assert [len(found.notes()) for found in judged][:2] in ([1, 0], [1, 1])
+    # Where: the second Pa-Inner's instance holding the value seen before.
+    assert judged[0].notes()[0][1] == "Pa-Item > Pa-Inner[2] > Pa-Qop[2]"
+    assert judged[1].notes()[0][1] == "Pa-Item > Pa-Inner[2] > Pa-Qop[1]"
+
+
+def test_python_holds_a_unique_rule_across_the_grouped_avps_given():
+    def unique(*groups: tuple[bytes, ...]) -> bool | None:
+        return constraints.unique("Pa-Qop", _groups(*groups)).holds
+
+    assert unique((b"x",), (b"x",)) is False
+    assert unique((b"x", b"x")) is True
+    assert unique((b"x",), (b"y", b"x")) is False
+    assert unique((b"x",), (b"y",)) is True
+    unframed = constraints.Avp("Pa-Inner", DataType.GROUPED, framed=False)
+    assert constraints.unique("Pa-Qop", [*_groups((b"x",)), unframed]).holds is None
+    assert (
+        constraints.unique("Pa-Qop", [unframed, *_groups((b"x",), (b"x",))]).holds
+        is False
+    )
+    # A value not readable as its type is not read.
+    short = constraints.Avp(
+        "Pa-Inner",
+        DataType.GROUPED,
+        members=(constraints.Avp("Pa-Qop", DataType.UNSIGNED32, b"x"),),
+    )
+    assert constraints.unique("Pa-Qop", [short, short]).holds is None
+
+
+# Pa-Item admitting what it does not list: a Pa-Qop of its own.
+_OPEN = _DOCUMENT.replace(
+    "        [ Pa-Scheme ]\n        [ Pa-Inner ]\n",
+    "        [ Pa-Scheme ]\n        [ Pa-Inner ]\n        *[ AVP ]\n",
+)
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_a_path_reads_a_step_a_body_admits_at_any_depth(lua, tmp_path):
+    # Not only a path's first name: each step a body admits only through its
+    # `* [ AVP ]`, on the message's top level, the request's and through a
+    # selector, as the command's document means the name.
+    qop = constraints.Avp("Pa-Qop", DataType.UTF8_STRING, b"other")
+    for rule, operand, said in (
+        (
+            '    values text "auth" if @message/Pa-Item/Pa-Qop',
+            lambda value: [_answer(_item(_inner(b"other"), _avp(3, value)))],
+            'not text "auth" with @message/Pa-Item/Pa-Qop',
+        ),
+        (
+            '    values text "auth" if count(@message/Pa-Item[Pa-Qop = text "on"]) = 1',
+            lambda value: [_answer(_item(_inner(b"other"), _avp(3, value)))],
+            'not text "auth" with count(@message/Pa-Item[Pa-Qop = text "on"]) = 1',
+        ),
+        (
+            '    values text "auth" if request/Pa-Item/Pa-Qop',
+            lambda value: [
+                (_answer(_item(_inner(b"other"))), _request(_item(_avp(3, value))))
+            ],
+            'not text "auth" with request/Pa-Item/Pa-Qop',
+        ),
+    ):
+        document = _OPEN.replace('    values text "auth"', rule)
+        assert not [
+            f for f in lint(parser.parse(document)) if f.rule.startswith("constraint")
+        ], rule
+        rules = plugin_rules.write_rules(tmp_path, document, 16777990)
+        held, other = (
+            plugin_rules.judge(lua, rules, tmp_path, operand(b"on"))[0],
+            plugin_rules.judge(lua, rules, tmp_path, operand(b"off"))[0],
+        )
+        assert held.notes() == [
+            ("constraint-values", "Pa-Item > Pa-Inner > Pa-Qop", said)
+        ], rule
+        expected = [] if "count" in rule or "@message/Pa-Item/" not in rule else None
+        if "count" in rule:
+            assert other.notes() == [], rule
+        elif expected is None:
+            # `@message/Pa-Item/Pa-Qop` holds of any Pa-Qop there.
+            assert other.notes() == held.notes(), rule
+        # Python, given the message and the request, as its caller types them.
+        item = constraints.Avp(
+            "Pa-Item",
+            DataType.GROUPED,
+            members=(constraints.Avp("Pa-Qop", DataType.UTF8_STRING, b"on"),),
+        )
+        python = constraints.holds(
+            plugin_rules.rule(document, "Pa-Qop"),
+            "Pa-Qop",
+            [qop],
+            [item],
+            constraints.Message(0x40, 9, 16777990, (item,)),
+        )
+        assert python == constraints.Check(False, said), rule
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_a_grouped_avps_block_reads_a_member_a_body_admits(lua, tmp_path):
+    # A block within Pa-Item reading, through Pa-Inner's `* [ AVP ]`, a
+    # Pa-Scheme it does not list.
+    document = (
+        _DOCUMENT.replace(
+            "        [ Pa-Qop ]\n",
+            "        [ Pa-Qop ]\n        *[ AVP ]\n",
+        )
+        + """
+
+; Type: Interpreted Constraints
+; AVP: Pa-Scheme
+; Within: Pa-Item
+; Section: 6.2.1
+; Versions: 19.0.0
+> Only beside a Pa-Inner holding one.
+    requires Pa-Inner/Pa-Scheme
+"""
+    )
+    assert not [
+        f for f in lint(parser.parse(document)) if f.rule.startswith("constraint")
+    ]
+    rules = plugin_rules.write_rules(tmp_path, document, 16777990)
+    judged = plugin_rules.judge(
+        lua,
+        rules,
+        tmp_path,
+        [
+            _request(_item(_avp(4, b"x"), _inner(b"auth"))),
+            _request(_item(_avp(4, b"x"), _avp(2, _avp(3, b"auth") + _avp(4, b"y")))),
+        ],
+    )
+    said = "not allowed without Pa-Inner/Pa-Scheme"
+    assert [found.notes() for found in judged] == [
+        [("constraint-requires", "Pa-Item > Pa-Scheme", said)],
+        [],
+    ]
+
+
+def test_vectors_keep_every_instance_of_a_unique_member_apart(tmp_path):
+    # Each Pa-Qop of a Pa-Inner a value no other holds, so that the maximal
+    # message holds the rule and its negative breaks it once, as both Luas
+    # read every instance.
+    document = _UNIQUE.replace(
+        "Pa-Inner ::= < AVP header: 2 10415 >\n        [ Pa-Qop ]",
+        "Pa-Inner ::= < AVP header: 2 10415 >\n        *[ Pa-Qop ]",
+    )
+    found, _ = plugin_rules.judge_vectors(tmp_path, document)
+    assert "16777990/PTA/negative/constraint-unique/Pa-Qop/6.1.2" in {
+        v.id for v in found.vectors
+    }
+
+
+@pytest.mark.parametrize(
+    "rule",
+    [
+        '    values text "auth" if @message/Pa-Item/Pa-Qop',
+        '    values text "auth" if request/Pa-Item/Pa-Qop',
+    ],
+)
+def test_vectors_hold_a_path_through_a_step_a_body_admits(tmp_path, rule):
+    plugin_rules.judge_vectors(tmp_path, _OPEN.replace('    values text "auth"', rule))

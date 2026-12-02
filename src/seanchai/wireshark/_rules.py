@@ -592,6 +592,16 @@ class _Names:
                 return found
         return self.codes.get(name, {}).get(value)
 
+    def admit(self, document: str) -> Callable[[str], str | None]:
+        """What a body's `* [ AVP ]` admits by a name, in a block of
+        `document`: a reading of that name the output holds, `document`'s
+        own first (`dictionary.admitted_reading`), as the vectors read it."""
+
+        def admit(name: str) -> str | None:
+            return dictionary.admitted_reading(self.avps.values(), name, document)
+
+        return admit
+
     def bit(self, avp: str | None, which: int | str) -> int | None:
         if isinstance(which, int):
             return which
@@ -665,6 +675,9 @@ def _constraint(
     needed: set[str] | None = None,
     top: dict[str, str] | None = None,
     named: set[str] | None = None,
+    admit: Callable[[str], str | None] | None = None,
+    wild: frozenset[ast.Root | None] = frozenset(),
+    open_subject: bool = False,
 ) -> str | None:
     """A constraint as `{at=n, rules={...}}`, each rule `{k=kind, ...}`:
     `u`, `lo`, `hi` for a length, `lo` and `hi` for a range, `v` for exclude,
@@ -686,7 +699,14 @@ def _constraint(
     reading's id, for `@message/` paths: the command's members where the
     caller knows the command, else (`_top_names`) a reading of each name the
     output holds. `named` names the members the scope's body lists by name,
-    where they are not all `siblings` names. A condition's `t` is as the
+    where they are not all `siblings` names. `admit` and `wild` are as
+    `_Terms` reads them, `admit` by default a reading of the name the output
+    holds, the constraint's own document's first (`names.admit`); a step
+    below the first a body admits only through `* [ AVP ]` is read so in
+    every scope, a first one where `wild` names its root (a command's path
+    blocks). `open_subject`
+    says the scope's body admits the AVP through its `* [ AVP ]`, which a
+    `unique` rule reads by `admit`'s reading. A condition's `t` is as the
     file spells it. A predicate
     whose names do not resolve, an `element` the registry does not have or
     checks nothing of, a `default` and `text-only` are left out: what the
@@ -696,7 +716,9 @@ def _constraint(
         subject = names.avps.get(siblings[constraint.avp])
     if top is None:
         top = _top_names(constraint, names)
-    terms = _Terms(siblings, request, needed, names, top)
+    if admit is None:
+        admit = names.admit(constraint.reference)
+    terms = _Terms(siblings, request, needed, names, top, admit, wild)
     rules = []
     for reading in constraint.readings:
         for rule in reading.rules:
@@ -789,8 +811,11 @@ def _constraint(
                         f"{_bound('hi', rule.high)}{tested}}}"
                     )
             elif kind == "unique":
-                # Checked by the body holding the grouped AVPs the scope names.
+                # Checked by the body holding the grouped AVPs the scope names,
+                # on the AVP its body lists or admits through `* [ AVP ]`.
                 sibling = siblings.get(constraint.avp)
+                if sibling is None and (open_subject or None in wild):
+                    sibling = admit(constraint.avp)
                 if sibling is not None:
                     rules.append(
                         f"{{k='unique',i={lua_string(sibling.partition('@')[0])}}}"
@@ -899,17 +924,32 @@ def _constraint(
     )
 
 
+def _no_admit(name: str) -> str | None:
+    return None
+
+
 class _Terms(NamedTuple):
     """What a constraint's paths resolve against: `siblings`, its scope's
     members by name, `request`, the request's, `top`, the message's top
     level's, each a name's reading id; `needed` collects the request's
-    identities the rules read, and `names` the numbers names stand for."""
+    identities the rules read, and `names` the numbers names stand for.
+    `admit` gives the reading id of a name a body admits only through its
+    `* [ AVP ]`, as the constraint's document means it, and `wild` the roots
+    (None for the siblings, `ast.Root.REQUEST`, `ast.Root.MESSAGE`) whose
+    first body has one."""
 
     siblings: dict[str, str]
     request: dict[str, str] | None
     needed: set[str] | None
     names: _Names
     top: dict[str, str]
+    admit: Callable[[str], str | None] = _no_admit
+    wild: frozenset[ast.Root | None] = frozenset()
+
+
+def _wild(members: Iterable[dictionary.Member]) -> bool:
+    """Whether a body has its `* [ AVP ]`."""
+    return any(member.kind == "wildcard" for member in members)
 
 
 def _top_names(constraint: dictionary.Constraint, names: _Names) -> dict[str, str]:
@@ -952,25 +992,31 @@ def _top_names(constraint: dictionary.Constraint, names: _Names) -> dict[str, st
 def _resolved(reference: dictionary.Reference, terms: _Terms) -> list[str] | None:
     """The readings `reference`'s path names, a member of the scope, of the
     request or of the message's top level, then of each grouped AVP before
-    it; None where a name does not resolve."""
+    it, by name, or one a body admits only through its `* [ AVP ]`
+    (`_Terms.admit`); None where a name does not resolve."""
+    root = None if reference.root is None else ast.Root(reference.root)
     scope = {
         None: terms.siblings,
         ast.Root.REQUEST: terms.request,
         ast.Root.MESSAGE: terms.top,
-    }.get(None if reference.root is None else ast.Root(reference.root))
-    found = None if scope is None else scope.get(reference.path[0])
+    }.get(root)
+    if scope is None:
+        return None
+    found = scope.get(reference.path[0])
+    if found is None and root in terms.wild:
+        found = terms.admit(reference.path[0])
     if found is None:
         return None
     readings = [found]
     for name in reference.path[1:]:
         grouped = terms.names.avps.get(readings[-1])
-        member = (
-            None
-            if grouped is None
-            else next(
-                (m.avp for m in grouped.members if m.name == name and m.avp), None
-            )
+        if grouped is None:
+            return None
+        member = next(
+            (m.avp for m in grouped.members if m.name == name and m.avp), None
         )
+        if member is None and _wild(grouped.members):
+            member = terms.admit(name)
         if member is None:
             return None
         readings.append(member)
@@ -1119,6 +1165,8 @@ def _selectors(
             None,
             terms.names,
             terms.top,
+            terms.admit,
+            frozenset({None}) if _wild(grouped.members) else frozenset(),
         )
         tests = [_condition(test, inner) for test in selected.tests]
         if None in tests:
@@ -1459,6 +1507,16 @@ def _pathed(
                 needed=needed,
                 top=tops,
                 named=listed,
+                admit=admit,
+                wild=frozenset(
+                    root
+                    for root, open_ in (
+                        (None, admits),
+                        (ast.Root.MESSAGE, wildcard),
+                        (ast.Root.REQUEST, printed is not None and _wild(printed)),
+                    )
+                    if open_
+                ),
             )
             if found is not None:
                 identities = ",".join(map(lua_string, ids))
@@ -1479,6 +1537,7 @@ def _scoped(
     """Constraints on members, as `{[name]={...}}`, or None for none.
     `requests` gives the request prints an answer's constraints may read,
     by clause, and `needed` collects the request's identities they read."""
+    members = list(members)
     siblings = {member.name: member.avp for member in members if member.avp is not None}
     by_name: dict[str, list[str]] = defaultdict(list)
     for each in constraints:
@@ -1489,7 +1548,13 @@ def _scoped(
             else {m.name: m.avp for m in printed if m.avp is not None}
         )
         found = _constraint(
-            each, places, names, siblings, request=request, needed=needed
+            each,
+            places,
+            names,
+            siblings,
+            request=request,
+            needed=needed,
+            open_subject=_wild(members),
         )
         if found is not None:
             by_name[each.avp].append(found)

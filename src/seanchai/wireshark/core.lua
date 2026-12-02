@@ -2274,7 +2274,10 @@ end
 
 -- Checks the unique rules the grouped readings of a run hold for their
 -- members: `grouped` lists each grouped AVP of the run with its reading and
--- its path. No two AVPs of one reading hold the member with the same octets.
+-- its path. No two AVPs of one reading hold the member with the same value:
+-- every instance of it in each, read as its type octet for octet, against
+-- those of the grouped AVPs before; one not readable as its type, or in a
+-- grouped AVP whose payload does not frame, is not read.
 local function check_unique(ctx, grouped, framed)
   local seen = {}
   for _, entry in ipairs(grouped) do
@@ -2311,20 +2314,28 @@ local function check_unique(ctx, grouped, framed)
             if unframed(framing) then
               members = {}
             end
-            local totals = instances(members)
+            local totals, indexes = instances(members)
+            local member_reading = ctx.rules.avps[rule.i]
+            local kind = member_reading and member_reading.type
+            local here = {}
             for _, member in ipairs(members) do
               if member.vendor .. ":" .. member.code == rule.i then
                 local text = data_text(ctx.pdu, member)
-                if seen[key][text] then
-                  -- The first of its identity, which the rule reads.
-                  interpreted(ctx, cons, "unique", string.format(
-                    "same as in another %s beside it", reading.name),
-                    member.offset, member.span,
-                    join(entry.path, instance(name, 1, totals[rule.i])), name)
+                if kind and readable(kind, text) then
+                  if seen[key][text] then
+                    interpreted(ctx, cons, "unique", string.format(
+                      "same as in another %s beside it", reading.name),
+                      member.offset, member.span,
+                      join(entry.path, instance(name, indexes[member],
+                        totals[rule.i])), name)
+                  end
+                  here[#here + 1] = text
                 end
-                seen[key][text] = true
-                break
               end
+            end
+            -- Compared with the grouped AVPs before, never with its own.
+            for _, text in ipairs(here) do
+              seen[key][text] = true
             end
           end
         end

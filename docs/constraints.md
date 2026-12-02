@@ -259,6 +259,9 @@ the values clause 6.3.3 keeps apart stand, which two make, so never.
 `unique` holds across the grouped AVPs one body holds, and needs
 `; Within:`: TS 29.272's Service-Selection within APN-Configuration
 differs from one APN-Configuration of an APN-Configuration-Profile to the next.
+Every instance of the AVP in one grouped AVP is held against every one in
+the others, never against those beside it, each value read as its type,
+octet for octet: one not readable as its type is not read.
 There is no kind for "should": a rule read from "should" is a rule like any
 other, its quote saying how far to trust it.
 
@@ -390,9 +393,13 @@ None with `needs_request`, neither a pass nor a breach. A request is its
 top-level AVPs, or a `Request` whose `complete` is False where they may not
 be all it holds (a capture cut short, a top level that does not frame):
 what a rule does not find there is not known to be absent, nor a count
-over it known, though a value read there may prove a rule broken. A
-`bits` rule holds of an unsigned integer's payload or an OctetString's
-(`bits_value`, `bits_problem`).
+over it known, though a value read there may prove a rule broken. A `bits` rule
+holds of an unsigned integer's payload or an OctetString's (`bits_value`,
+`bits_problem`). `unique(avp, groups)` tells whether a `unique` rule on the AVP
+named `avp` holds of `groups`, the grouped AVPs its scope names beside each
+other in one body, which the caller picks (on a command path, those under
+grouped AVPs that all frame): no value of one's instances an earlier one's
+holds, each read as its type.
 
 ## Elements
 
@@ -767,13 +774,17 @@ member of Gn where Gn sits under G(n-1), …, G1 in the command's top level,
 each matched by identity as the plugin validates it there, in the command's
 own print (never its `<answer-message>`), every one of them framing as
 AVPs; not on Gn reached otherwise, nor in another print of Gn. A step, the
-AVP, or a sibling or top-level AVP its rules read, that a body admits only
-through its `* [ AVP ]` is the reading the command's document gives its
-name, as the dictionary's `avp_ids` and the plugin read it. A step typed
-other than Grouped is no grouped AVP: the merge and the linter refuse a path
-through it. `unique` on a path holds among the Gn beside each other in one
-G(n-1) (the top level for n = 1), there alone. A companion's (TS 29.228's
-on TS 29.229's Cx commands) holds on the print its tables pair with the
+AVP, or a sibling, top-level or request AVP its rules read, at any step of
+their paths and in their selectors' tests, that a body admits only through
+its `* [ AVP ]` is the reading the command's document gives its name, as
+the dictionary holds it (`avp_ids`, and the readings held) and the plugin
+reads it. In a block of another scope, a step past a path's first that a
+body admits so is the reading the block's own document gives its name. A
+step typed other than Grouped is no grouped AVP: the merge and the linter
+refuse a path through it. `unique` on a path holds among the Gn beside each
+other in one G(n-1) (the top level for n = 1), there alone, also on an AVP
+Gn admits only through its `* [ AVP ]`. A companion's (TS 29.228's on
+TS 29.229's Cx commands) holds on the print its tables pair with the
 companion's release. Rules restating one already holding there are
 `constraint-duplicate`, rules that cannot all hold there
 `constraint-contradiction`.

@@ -1048,6 +1048,145 @@ def _admitted(built: model.Model, message: model.Message) -> list[model.Avp]:
     )
 
 
+def admitted_reading(avps: Iterable[Avp], name: str, document: str) -> str | None:
+    """The id of the reading a body's `* [ AVP ]` admits by `name`, among a
+    dictionary's `avps`: one of that name, `document`'s own first, as the
+    Wireshark plugin's rules and the vectors read a path's step the body
+    does not list; None where the dictionary holds none."""
+    named = sorted(
+        (avp for avp in avps if avp.name == name),
+        key=lambda avp: avp.defined_in != document,
+    )
+    return named[0].id if named else None
+
+
+def _admitted_steps(
+    built: model.Model,
+    document: str,
+    version: str | None,
+    members: Sequence[model.Member],
+    reference: ast.Reference,
+    first: model.Avp | None = None,
+    open_first: bool = True,
+) -> list[model.Avp]:
+    """The readings of the steps of `reference`'s path, and of its
+    selectors' tests', that a body admits only through its `* [ AVP ]`, as
+    `document` means the names (`model.Model.resolve`), the readings the
+    Wireshark plugin's rules read them as (`_rules._resolved`): from
+    `members`, the body its first name is one of, or `first`, that name's
+    reading where it is known otherwise (a block's own AVP). The first name
+    is read through `members`' `* [ AVP ]` only with `open_first`, as the
+    plugin reads it in a command's path blocks alone."""
+    found: list[model.Avp] = []
+    avp = first
+    for step, name in enumerate(reference.path):
+        if step or avp is None:
+            avp = next((m.avp for m in members if m.name == name and m.avp), None)
+            if (
+                avp is None
+                and (step or open_first)
+                and any(_is_wildcard(m) for m in members)
+            ):
+                avp = built.resolve(document, name, version=version)
+                if avp is not None:
+                    found.append(avp)
+        if not isinstance(avp, model.Grouped):
+            break
+        for selected in reference.where:
+            if selected.step == step:
+                for test in selected.tests:
+                    found.extend(
+                        _admitted_steps(built, document, version, avp.members, test)
+                    )
+        members = avp.members
+    return found
+
+
+def _admitted_operands(
+    built: model.Model, message: model.Message, requests: Sequence[model.Message]
+) -> list[model.Avp]:
+    """The readings of the steps of a command's constraints' paths, the
+    siblings', the request's and the top level's, that a body admits only
+    through its `* [ AVP ]` (`_admitted_steps`), as the command's document
+    means them: past each path's first name, and the first too in a block
+    on a path within the command."""
+    found: list[model.Avp] = []
+    for each in message.constraints:
+        if each.within_path:
+            path = _path_readings(built, message, each)
+            if len(path) < 2 or not isinstance(path[-2], model.Grouped):
+                continue
+            siblings: Sequence[model.Member] = path[-2].members
+        else:
+            siblings = message.avps
+        roots: dict[ast.Root | None, Sequence[model.Member]] = {
+            None: siblings,
+            ast.Root.MESSAGE: message.avps,
+        }
+        printed = [
+            request for request in requests if request.section == each.request_section
+        ]
+        if len(printed) == 1:
+            roots[ast.Root.REQUEST] = printed[0].avps
+        for rule in each.rules:
+            for reference in ast.references_of(rule):
+                if (body := roots.get(reference.root)) is not None:
+                    found.extend(
+                        _admitted_steps(
+                            built,
+                            message.defined_in,
+                            message.version,
+                            body,
+                            reference,
+                            open_first=bool(each.within_path),
+                        )
+                    )
+    return found
+
+
+def _admitted_elsewhere(
+    built: model.Model, constraint: model.Constraint
+) -> list[model.Avp]:
+    """`_admitted_steps` of the paths of a block scoped to no command: from
+    its own AVP with no scope, from its grouped AVP's members within one,
+    and from the reading its document gives a `@message/` path's first
+    name."""
+    found: list[model.Avp] = []
+
+    def resolve(name: str) -> model.Avp | None:
+        return built.resolve(constraint.reference, name, version=constraint.version)
+
+    grouped = None if constraint.within is None else resolve(constraint.within)
+    for rule in constraint.rules:
+        for reference in ast.references_of(rule):
+            first = None
+            members: Sequence[model.Member] = ()
+            if reference.root is ast.Root.MESSAGE:
+                first = resolve(reference.path[0])
+            elif reference.root is not None:
+                continue
+            elif constraint.within is None:
+                first = resolve(reference.path[0])
+            elif isinstance(grouped, model.Grouped):
+                members = grouped.members
+            else:
+                continue
+            if first is None and not members:
+                continue
+            found.extend(
+                _admitted_steps(
+                    built,
+                    constraint.reference,
+                    constraint.version,
+                    members,
+                    reference,
+                    first,
+                    open_first=False,
+                )
+            )
+    return found
+
+
 def _is_cut(member: model.Member) -> bool:
     """Whether a member is where the model cut a recursive body: no reading,
     hole or placeholder, and not the wildcard."""
@@ -1625,6 +1764,24 @@ def build(
             builder.hold(admitted)
             for each in admitted:
                 constraints.reading(each)
+            # The readings of the steps of its rules' paths a body admits
+            # only through `* [ AVP ]`, which the plugin's rules read.
+            operands = _admitted_operands(
+                built,
+                message,
+                [
+                    each
+                    for each in application.messages
+                    if each.is_request and each.command_code == message.command_code
+                ],
+            )
+            builder.hold(operands)
+            for each in operands:
+                constraints.reading(each)
+                # The names its value tables give, which a condition on it
+                # reads (TS 29.336's Type-Of-External-Identifier).
+                for table in each.value_tables:
+                    tables.add(table, (each,), identifier)
             # Those holding in every answer or request, listed once: the
             # command's copy names its own request's clause.
             for each in message.constraints:
@@ -1678,6 +1835,18 @@ def build(
             builder.hold((own,))
             names.add(own.name)
             constraints.reading(own)
+    # And the readings of the steps of such blocks' paths a body admits only
+    # through `* [ AVP ]`, as their documents mean them (a `; Messages:`
+    # block's, each command's, above).
+    for each in [
+        c for c in constraints.met if c.command is None and c.messages is None
+    ]:
+        admitted = _admitted_elsewhere(built, each)
+        builder.hold(admitted)
+        for avp in admitted:
+            constraints.reading(avp)
+            for table in avp.value_tables:
+                tables.add(table, (avp,))
     if strict and builder.holes:
         raise HoleError([builder.holes[each] for each in sorted(builder.holes)])
     builder.number()

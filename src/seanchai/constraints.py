@@ -943,6 +943,39 @@ def holds(
     return unknown or Check(True)
 
 
+def unique(avp: str, groups: Sequence[Avp]) -> Check:
+    """Whether a `unique` rule on the AVP named `avp` holds of `groups`, the
+    grouped AVPs its scope names in one body, in order: the instances of
+    `; Within:` G beside each other in one run, or of a command path's last
+    step beside each other in the one before it, which a caller picks (a
+    path's every grouped AVP framing, as the plugin does). No instance of
+    `avp` in one holds a value an instance in an earlier one holds, each
+    read as its type octet for octet (`same_value`); instances in one group
+    are not compared. A group whose payload does not frame, or a value not
+    readable as its type, is not read, leaving it unknown where nothing read
+    breaks it. The plugin's core reads it so (`check_unique`)."""
+    seen: list[Avp] = []
+    unknown = False
+    for group in groups:
+        if not group.framed:
+            unknown = True
+            continue
+        here = []
+        for member in group.members:
+            if member.name != avp:
+                continue
+            if member.data_type is None or not readable(
+                member.data_type, member.payload
+            ):
+                unknown = True
+                continue
+            if any(same_value(member, other) for other in seen):
+                return Check(False, f"same as in another {group.name} beside it")
+            here.append(member)
+        seen.extend(here)
+    return Check(None) if unknown else Check(True)
+
+
 def _holds_of(
     rule: ast.ConstraintRule,
     avp: str,

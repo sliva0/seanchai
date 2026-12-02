@@ -1358,8 +1358,10 @@ class _Builder:
 
     def vary(self, nodes: list[_Avp], path: tuple[str, ...] = ()) -> None:
         """Give each repeated grouped AVP of `nodes`, a run within the grouped
-        AVPs `path` names from the top level, its own value of a member a
-        `unique` rule names, its reading's or the command's on that path."""
+        AVPs `path` names from the top level, its own values of a member a
+        `unique` rule names, its reading's or the command's on that path:
+        each instance of it a value no grouped AVP before holds, as the
+        plugin compares them, and none another instance holds."""
         seen: dict[tuple[str, str], set[bytes]] = {}
         chain = tuple(self.avps[each].name for each in path if each in self.avps)
         for node in list(nodes):
@@ -1374,19 +1376,24 @@ class _Builder:
                     for rule in reading.rules
                 ):
                     continue
-                child = next(
-                    (c for c in node.children if c.member and c.member.name == name),
-                    None,
-                )
-                if child is None:
-                    continue
+                children = [
+                    c for c in node.children if c.member and c.member.name == name
+                ]
                 taken = seen.setdefault((node.avp.id, name), set())
-                if child.data() in taken and not self.vary_one(
-                    child, node.avp, name, taken
-                ):
-                    nodes.remove(node)
-                    break
-                taken.add(child.data())
+                # Its instances apart from each other too, so that a negative
+                # copying one value from another grouped AVP breaks it once.
+                here: set[bytes] = set()
+                for child in children:
+                    if child.data() in taken | here and not self.vary_one(
+                        child, node.avp, name, taken | here
+                    ):
+                        break
+                    here.add(child.data())
+                else:
+                    taken.update(here)
+                    continue
+                nodes.remove(node)
+                break
 
     def vary_one(
         self, child: _Avp, parent: dictionary.Avp, name: str, taken: set[bytes]
@@ -1572,9 +1579,18 @@ class _Builder:
             if m.avp is not None
         }
 
+        # The block whose rules are read: its document, which a step a
+        # body's `* [ AVP ]` admits is read in, as the plugin's rules read it.
+        document = ""
+
+        def admit(name: str) -> dictionary.Avp | None:
+            found = dictionary.admitted_reading(self.avps.values(), name, document)
+            return None if found is None else self.avps.get(found)
+
         def resolves(reference: dictionary.Reference) -> dictionary.Avp | None:
             """The reading the path ends at, through each grouped AVP's
-            members."""
+            members, or past its first name one a body admits only through
+            its `* [ AVP ]` (`dictionary.admitted_reading`)."""
             found = {
                 None: siblings,
                 ast.Root.REQUEST: asked,
@@ -1583,14 +1599,15 @@ class _Builder:
                 reference.path[0]
             )
             for name in reference.path[1:]:
-                member = (
-                    None
-                    if found is None
-                    else next(
-                        (m for m in found.members if m.name == name and m.avp), None
-                    )
+                if found is None:
+                    return None
+                member = next(
+                    (m for m in found.members if m.name == name and m.avp), None
                 )
-                found = None if member is None else self.avps.get(member.avp or "")
+                if member is None and any(m.kind == "wildcard" for m in found.members):
+                    found = admit(name)
+                else:
+                    found = None if member is None else self.avps.get(member.avp or "")
             return found
 
         def selectable(reference: dictionary.Reference) -> bool:
@@ -1610,8 +1627,11 @@ class _Builder:
                 members = {
                     m.name: self.avps[m.avp] for m in owner.members if m.avp is not None
                 }
+                wild = any(m.kind == "wildcard" for m in owner.members)
                 for test in selected.tests:
                     avp = members.get(test.path[0])
+                    if avp is None and wild:
+                        avp = admit(test.path[0])
                     if avp is None:
                         return False
                     if isinstance(test.value, int | str) and (
@@ -1630,6 +1650,7 @@ class _Builder:
 
         for name, held in scope.rules.items():
             for each in held:
+                document = each.reference
                 for reading in each.readings:
                     for rule in reading.rules:
                         if _always(rule):

@@ -677,7 +677,8 @@ both 0), of two optional AVPs a predicate keeps apart the one fewer other
 AVPs' rules read left out (a maximal ULA keeps its Result-Code, which the
 subscription data's rules read, and leaves out the Experimental-Result whose
 code would set it aside, TS 29.272 clause 7.4.3), a distinct value of a
-`unique` member in each repeated grouped AVP. An Auth-Application-Id or
+`unique` member in each repeated grouped AVP, every instance of it a value
+of its own. An Auth-Application-Id or
 Acct-Application-Id, at the top or within Vendor-Specific-Application-Id,
 holds the message's own application's id where its rules allow it, as ETSI
 TS 183 017 clause 7 holds Gq's commands to 16777222, so that no other print
@@ -1388,7 +1389,9 @@ for message in s6a.messages:
   tells whether a value rule holds of a payload, and `holds(rule, avp,
   scope, request, message)` whether a predicate, `values` or `equals` rule
   holds of a run of `constraints.Avp`s; one reading the request with none
-  given is not evaluated (`Check.needs_request`); the request is its
+  given is not evaluated (`Check.needs_request`), and `unique(avp,
+  groups)` whether a `unique` rule holds of the grouped AVPs its scope names
+  beside each other in one body, the caller picking them; the request is its
   top-level AVPs, or a `constraints.Request` of `avps` and `complete`,
   False where they may not be all it holds (a capture cut short, a top
   level that does not frame), so that what a rule does not find there is
@@ -1493,8 +1496,13 @@ constraint to a run's scoped rules where `ids` equal the chain and every
 grouped AVP on it frames (`ctx.unframed` counts those that do not); a run
 that does not frame as AVPs gets no scoped rules. A `unique` rule in an
 entry holds among the grouped AVPs of one run whose chain, and then
-themselves, the `ids` name. An entry's constraint on an AVP its last grouped
-AVP admits only through `* [ AVP ]` carries `s` and `a` as a command's.
+themselves, the `ids` name. The core holds every instance of a `unique`
+rule's member (`i`, also one the body admits only through `* [ AVP ]`) in
+one grouped AVP against every one in those before it, never against those
+beside it, comparing the octets of values readable as their type and skipping
+the others, as `constraints.unique` does. An entry's constraint on an AVP its
+last grouped AVP admits only through `* [ AVP ]` carries `s` and `a` as a
+command's.
 
 A list's items are `v`, the numbers' keys (a condition's `vs`), `rs`, ranges
 `{low, high}` of keys, `high` nil for no bound, or `x`, octet literals, each
