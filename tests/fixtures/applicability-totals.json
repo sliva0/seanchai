@@ -53,11 +53,11 @@
   "readings": 3136,
   "rules": {
     "attached": 2484,
-    "carried": 305,
-    "format": 369
+    "carried": 297,
+    "format": 377
   },
   "rules reading the request": 607,
-  "rules with an application": 475,
+  "rules with an application": 476,
   "sources used": [
     "3GPP2-X.S0013-014 5.2.3 Ty base protocol AVPs",
     "ETSI-ES283.026 table 6",

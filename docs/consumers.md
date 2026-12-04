@@ -300,9 +300,9 @@ conflicts[]        vendor_id, code, defining, fields, obsolete,
   reading; a backend following the current documents skips them.
 - `constraints[]` holds the interpreted constraints on the AVPs the output
   reaches, wherever the reading document reads them (`within` null) or as
-  members of a grouped AVP (`within` its name, and `application_id` the
+  members of a grouped AVP (`within` its name), `application_id` the
   application whose messages it holds in, where it holds in one only, which
-  a dictionary of other applications leaves out), each naming the readings
+  a dictionary of other applications leaves out, each naming the readings
   carrying it in `avp_ids`: the AVP's own, or the grouped AVP's. A command's
   `constraints` are its members', `avp_ids` the members of that name. A
   member a block within a grouped AVP the output reaches names, and no body

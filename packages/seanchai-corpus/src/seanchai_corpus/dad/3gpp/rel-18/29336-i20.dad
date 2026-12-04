@@ -754,6 +754,7 @@ User-Identifier ::= < AVP header: 3102 10415 >
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.336.dadx#user-identifier-not-empty)
 ; AVP: User-Identifier
+; Holds: format
 ; Section: 6.4.2
 ; Page: 23
 ; Versions: 18.2.0..19.1.0

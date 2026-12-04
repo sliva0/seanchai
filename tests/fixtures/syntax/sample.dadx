@@ -85,3 +85,14 @@
     values 0
 > Its M bit is set.
     flag M set
+
+
+; Type: Interpreted Constraints
+; Id: kind-format-interface
+; AVP: ACME-Kind
+; Application-ID: 16777999
+; Holds: format
+; Section: 7.3.12
+; Versions: 1.2.0
+> Over the ACME interface it is never 7.
+    exclude 7

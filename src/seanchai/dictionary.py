@@ -333,8 +333,9 @@ class Constraint(_Model):
     prints it more than once) or `within` names where the AVP is
     constrained as a member; with neither, wherever the document reads it.
     With `within`, `application_id` names the application whose messages
-    carry the grouped AVP the rules hold in, and a dictionary of other
-    applications leaves the constraint out. `request_section` is the clause
+    carry the grouped AVP the rules hold in, with no scope the application
+    whose messages carry the AVP, and a dictionary of other applications
+    leaves the constraint out. `request_section` is the clause
     of the request a rule of an answer's constraint reads, where one does
     (`Reference.root`). `messages` (`answers`, `requests`), with no other
     scope, holds it in every answer or request of a document built on the
@@ -2016,7 +2017,8 @@ def build(
             if done.get(each) == len(readings) or (
                 # Read for another application's messages: dropped below.
                 application_ids
-                and each.within is not None
+                and each.command is None
+                and each.messages is None
                 and each.application_id is not None
                 and each.application_id not in application_ids
             ):
@@ -2050,11 +2052,13 @@ def build(
     if application_ids:
         # A grouped AVP's rules read for another application's messages
         # (TS 29.273's Feature-List-ID, 1 for each of its applications in a
-        # clause of its own) hold in none of the selection's.
+        # clause of its own), or an AVP's with no scope, hold in none of the
+        # selection's.
         for each in [
             each
             for each in constraints.met
-            if each.within is not None
+            if each.command is None
+            and each.messages is None
             and each.application_id is not None
             and each.application_id not in application_ids
         ]:

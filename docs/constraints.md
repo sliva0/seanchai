@@ -137,7 +137,8 @@ decides: `not` of an unknown is unknown, an `and` of a false one is false.
 Several predicates in one block must all hold. `absent-if` and `excludes` say
 the same of a presence condition, read from the other side; the kinds follow the
 clause's wording. `; Application-ID:` after `; Within:` holds them only where a
-message of that application, by its header's id, carries the grouped AVP.
+message of that application, by its header's id, carries the grouped AVP, and
+with no scope only where one carries the AVP.
 `; Messages: answers` (or `requests`), with no other scope, holds them in every
 answer (or request) of any application whose document is built on the reading
 one (`; Bases:`), an answer with the E bit set, which takes the
@@ -876,7 +877,15 @@ specification:
   prints of CC-Request take theirs. After `; Within:` it names the application
   whose messages, by their header's id, carry the grouped AVP the rules hold in:
   where a document sets a member's value "for the SWm application" in a clause
-  of each application, as TS 29.273 sets Feature-List-ID. `; Command-Section:`
+  of each application, as TS 29.273 sets Feature-List-ID. With no scope it
+  names the application whose messages carry the AVP: a sentence an interface
+  states. `; Holds: format` marks a block whose quote states, in the AVP's
+  definition clause, what it is wherever it goes
+  ([grammar.md](grammar.md#interpreted-constraints)): RFC 8506 sections 8.52,
+  8.58 and 8.64's "Exactly one AVP MUST be included", TS 29.336 section 6.4.2's
+  User-Identifier "shall not be empty", and TS 29.272 section 7.3.37's QCI
+  values within EPS-Subscribed-QoS-Profile, which "cannot be sent over
+  S6a/S6d", with `; Application-ID: 16777251`. `; Command-Section:`
   names the clause of the command's block where the document prints the command
   more than once for one application: TS 29.273 prints Diameter-EAP-Answer for
   STa and SWd under STa's application.

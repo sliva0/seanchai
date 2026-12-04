@@ -1088,6 +1088,18 @@ class _Builder:
                         each.avp, []
                     ).append(each)
 
+    def held_own(self, avp_id: str) -> list[dictionary.Constraint]:
+        """A reading's own constraints in the messages of `application`: those
+        read for another application's left out (`; Application-ID:` on a
+        block with no scope; a command's block chooses among the command's
+        applications, which the command's rules hold)."""
+        return [
+            each
+            for each in self.own.get(avp_id, ())
+            if each.command is not None
+            or each.application_id in (None, self.application)
+        ]
+
     def held_within(self, avp_id: str) -> dict[str, list[dictionary.Constraint]]:
         """The constraints a grouped reading holds for its members, by name, in
         the messages of `application`: those read for another application's
@@ -1223,7 +1235,7 @@ class _Builder:
     ) -> list[dictionary.Rule]:
         found = [
             rule
-            for each in (*self.own.get(avp.id, ()), *scope.rules.get(name, ()))
+            for each in (*self.held_own(avp.id), *scope.rules.get(name, ()))
             for reading in each.readings
             for rule in reading.rules
         ]
@@ -1240,7 +1252,7 @@ class _Builder:
         node = _Avp(avp, _flags(avp), member=member)
         flagged = [
             rule
-            for each in self.own.get(avp.id, ())
+            for each in self.held_own(avp.id)
             for reading in each.readings
             for rule in reading.rules
             if rule.kind == "flag" and not rule.conditions
@@ -1630,7 +1642,7 @@ class _Builder:
         hold, on paths from the AVP itself, the header and the top level
         (`top`), where its AVP table leaves the flag free."""
         for node in nodes:
-            for each in self.own.get(node.avp.id, ()):
+            for each in self.held_own(node.avp.id):
                 for reading in each.readings:
                     for rule in reading.rules:
                         if (
@@ -3748,7 +3760,7 @@ class _Negatives:
             self.builder.top = message.nodes
             name = node.member.name if node.member else node.avp.name
             held = [
-                *self.builder.own.get(node.avp.id, ()),
+                *self.builder.held_own(node.avp.id),
                 *scope.rules.get(name, ()),
             ]
             # Beside rules after `if`, the value rules holding where it is.
@@ -3862,7 +3874,7 @@ class _Negatives:
         full = self.full()
         for index, (node, scope, _run) in enumerate(list(self.each_leaf(full))):
             name = node.member.name if node.member else node.avp.name
-            held = [*self.builder.own.get(node.avp.id, ()), *scope.rules.get(name, ())]
+            held = [*self.builder.held_own(node.avp.id), *scope.rules.get(name, ())]
             for each in held:
                 for reading in each.readings:
                     for rule in _value_rules(reading.rules):
@@ -3980,7 +3992,7 @@ class _Negatives:
             node for node, _, _ in self.each_grouped(message)
         ]
         for index, node in enumerate(nodes):
-            for each in self.builder.own.get(node.avp.id, ()):
+            for each in self.builder.held_own(node.avp.id):
                 for reading in each.readings:
                     for rule in reading.rules:
                         key = (each.section, node.avp.name)
@@ -4078,7 +4090,7 @@ class _Negatives:
         for index, (node, scope, _run) in enumerate(self.each_grouped(message)):
             name = node.member.name if node.member else node.avp.name
             inner = self.inner(node)
-            held = [*self.builder.own.get(node.avp.id, ()), *scope.rules.get(name, ())]
+            held = [*self.builder.held_own(node.avp.id), *scope.rules.get(name, ())]
             for each in held:
                 self.builder.block = each
                 for reading in each.readings:
@@ -4193,7 +4205,7 @@ class _Negatives:
             others = [
                 other
                 for other in (
-                    *self.builder.own.get(target.avp.id, ()),
+                    *self.builder.held_own(target.avp.id),
                     *outer.rules.get(name, ()),
                 )
             ]
@@ -4267,7 +4279,7 @@ class _Negatives:
         it, its own and its scope's."""
         for node, scope, run in self.each_grouped(message):
             name = node.member.name if node.member else node.avp.name
-            held = [*self.builder.own.get(node.avp.id, ()), *scope.rules.get(name, ())]
+            held = [*self.builder.held_own(node.avp.id), *scope.rules.get(name, ())]
             if not self.members_hold(node, held, run):
                 return False
         return True

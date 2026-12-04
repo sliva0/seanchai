@@ -2597,6 +2597,8 @@
 ; Id: eps-subscribed-qos-profile-non-gbr
 ; AVP: QoS-Class-Identifier
 ; Within: EPS-Subscribed-QoS-Profile
+; Application-ID: 16777251
+; Holds: format
 ; Section: 7.3.37
 ; Versions: 18.7.0..19.6.0
 > values QCI_1, QCI_2, QCI_3 and QCI_4, which are associated to GBR bearers,

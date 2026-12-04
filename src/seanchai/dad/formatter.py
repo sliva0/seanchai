@@ -198,6 +198,7 @@ def _directives(
             ("Command-Section", "command_section", section.command_section),
             ("Request-Section", "request_section", section.request_section),
             *((within,) if section.within_path else ()),
+            ("Holds", "holds", section.holds),
         ):
             if value is not None:
                 lines.extend(notes.line(f"; {key}: {value}", (*path, field)))

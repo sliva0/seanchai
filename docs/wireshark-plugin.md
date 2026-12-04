@@ -117,7 +117,7 @@ Wireshark's own dictionary and decoding play no part. Section numbers are RFC
   condition holds (`constraint-length`, `-range`, `-exclude`,
   `-encoding`, `-element`, `-bits`, `-members`), for the AVP wherever its
   reading's document reads it and as a member of the command or grouped AVP
-  holding it, a grouped AVP's rules read for one application
+  holding it, an AVP's or a grouped AVP's rules read for one application
   (`; Application-ID:`) only in a message whose header, or a relayed message's
   application-id AVPs, name that application; the predicates tying a member's
   presence to its siblings, on each instance of it, a path from it reading that

@@ -609,11 +609,14 @@ local function held_cons(ctx, reading, cons, loose)
   end)
 end
 
--- A reading's own constraints, as they hold of the AVP (`held_cons`).
+-- A reading's own constraints, as they hold of the AVP (`held_cons`): those
+-- read for another application's messages (`app`) left out.
 local function own_cons(ctx, reading, loose)
   local kept = {}
   for _, cons in ipairs(reading.cons or {}) do
-    kept[#kept + 1] = held_cons(ctx, reading, cons, loose)
+    if cons.app == nil or cons.app == ctx.application then
+      kept[#kept + 1] = held_cons(ctx, reading, cons, loose)
+    end
   end
   return kept
 end

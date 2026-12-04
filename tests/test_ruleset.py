@@ -6,6 +6,7 @@ generators reads the rule set yet; the last test holds that.
 
 Regenerate the totals with `python -m seanchai.ruleset totals`."""
 
+import dataclasses
 import json
 import re
 import shutil
@@ -56,6 +57,7 @@ AF_APPLICATION_IDENTIFIER = (10415, 504)
 CC_TIME = (0, 420)
 EVENT_TRIGGER = (10415, 1006)
 SUPPORTED_FEATURES = (10415, 628)
+QCI = (10415, 1028)
 VENDOR_ID = (0, 266)
 
 
@@ -490,17 +492,41 @@ def test_tables_apart_from_prints_holding_tables_cover_no_print(rules):
 _VALUE_KINDS = {"length", "range", "exclude", "encoding", "bits", "values"}
 
 
+def _marked(resolved: Model, rules: ruleset.RuleSet) -> set[tuple[str, str]]:
+    """The (document, "<clause>#<n>") of every block marked `; Holds: format`
+    in the copies the rule set reads, numbered as its locators are."""
+    found = set()
+    for document in sorted({rule.locator.document for rule in rules.rules}):
+        clauses: dict[str, list] = {}
+        for block in resolved.constraints(document):
+            held = clauses.setdefault(block.section, [])
+            plain = dataclasses.replace(block, request_section=None)
+            n = held.index(plain) if plain in held else len(held)
+            held.append(plain)
+            if block.holds == "format":
+                found.add((document, f"{block.section}#{n}"))
+    return found
+
+
+def _block(rule: ruleset.Rule) -> tuple[str, str]:
+    return rule.locator.document, rule.locator.block
+
+
 def test_every_rule_has_the_class_its_source_gives(built):
     """ATTACHED rules hold on the prints the model attached them to; a
-    FORMAT rule is a value rule of its identity's defining document; every
-    class has rules."""
+    FORMAT rule is a marked block's, or a value rule of its identity's
+    defining document; every class has rules."""
     resolved, rules = built
+    marked = _marked(resolved, rules)
     seen = {str(each): 0 for each in ruleset.Authority}
     for rule in rules.rules:
         seen[str(rule.where.authority)] += 1
         attached = rule.where.authority is ruleset.Authority.ATTACHED
         assert (rule.where.prints is not None) is attached, rule
-        if rule.where.authority is ruleset.Authority.FORMAT:
+        if _block(rule) in marked:
+            assert rule.where.authority is ruleset.Authority.FORMAT, rule
+            assert rule.said != "flag", rule
+        elif rule.where.authority is ruleset.Authority.FORMAT:
             definition = resolved.definition(rule.on)
             assert definition is not None
             assert rule.where.author == definition.defined_in, rule
@@ -525,11 +551,35 @@ def test_rfc_6733_6_14_is_attached_to_answers(rules):
     assert rule.anchor == "holder"
 
 
-def test_rfc_8506_8_58_is_carried_until_marked(rules):
-    """Subscription-Id-Extension's `members at-most-one`: a definition
-    clause's sentence, but no value rule; carried until step 3 marks it."""
+def test_the_marked_blocks_are_format(built):
+    """The blocks marked `; Holds: format`: RFC 8506 8.52, 8.58 and 8.64's
+    "Exactly one ... MUST be included", TS 29.336 6.4.2's "it shall not be
+    empty" and TS 29.272 7.3.37's QCI values, which "cannot be sent over
+    S6a/S6d", held in S6a/S6d's messages alone."""
+    resolved, rules = built
+    assert _marked(resolved, rules) == {
+        ("RFC8506", "8.52#0"),
+        ("RFC8506", "8.52#1"),
+        ("RFC8506", "8.52#2"),
+        ("RFC8506", "8.52#3"),
+        ("RFC8506", "8.58#0"),
+        ("RFC8506", "8.64#1"),
+        ("TS29.336", "6.4.2#0"),
+        ("TS29.272", "7.3.37#0"),
+    }
     (rule,) = _rules_of(rules, "RFC8506", (0, 659), "members")
-    assert rule.where.authority is ruleset.Authority.CARRIED
+    assert rule.where.authority is ruleset.Authority.FORMAT
+    assert rule.where.application is None
+    assert ruleset.applies(rule.where, Occurrence(0, 16777238, False))
+    (rule,) = [
+        each
+        for each in _rules_of(rules, "TS29.272", QCI, "exclude")
+        if _block(each) == ("TS29.272", "7.3.37#0")
+    ]
+    assert rule.where.authority is ruleset.Authority.FORMAT
+    assert rule.where.application == 16777251
+    assert ruleset.applies(rule.where, Occurrence(0, 16777251, False))
+    assert not ruleset.applies(rule.where, Occurrence(0, 16777238, True))
 
 
 def test_ts_29_214_5_3_16_is_carried(rules):

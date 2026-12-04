@@ -356,6 +356,8 @@ _SCOPED_DADX = [
     ("; Command-Section:", "6.1.1", "constant.other.section"),
     ("; Messages:", "Messages", "keyword.other.directive"),
     ("; Messages:", "answers", "string.unquoted.directive-value"),
+    ("; Holds:", "Holds", "keyword.other.directive"),
+    ("; Holds:", "format", "string.unquoted.directive-value"),
     ("    absent-if ACME-Code in", "in", "keyword.operator.condition"),
     ("        5000..5999", "or", "keyword.operator.condition"),
     ("        5000..5999", "ACME-Flags", "variable.other.avp"),

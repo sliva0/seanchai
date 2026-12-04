@@ -1453,6 +1453,17 @@ def _check_interpreted(spec: ast.Specification, interpret: Interpretation) -> No
                     f"{described}: {name}, the path's step {step + 1}, is of"
                     f" type {typed}, not Grouped"
                 )
+    elif node.within is None and node.application_id is not None:
+        # An unscoped block's application: one the file prints a command of.
+        if not any(
+            isinstance(section, ast.Message)
+            and ast.application_id_of(spec.sections, section) == node.application_id
+            for section in spec.sections
+        ):
+            raise CorrectionError(
+                f"{described}: the file prints no command under application"
+                f" {node.application_id}"
+            )
     elif node.within is not None:
         if node.application_id is not None and not any(
             isinstance(section, ast.Message)

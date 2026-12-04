@@ -30,6 +30,7 @@ CONSTRAINT_RULES = frozenset(
         "constraint-request-unknown",
         "constraint-duplicate",
         "constraint-unique-twice",
+        "holds-format-reads-outside",
     }
 )
 
@@ -227,7 +228,36 @@ def _body(
                 " prints no command"
             )
         return body, None
+    if block.application_id is not None and not any(
+        isinstance(section, ast.Message)
+        and _application_id(spec, section) == block.application_id
+        for section in spec.sections
+    ):
+        return None, (
+            f"names application {block.application_id}, under which the file"
+            " prints no command"
+        )
     return None, None
+
+
+def _outside(block: ast.InterpretedConstraints) -> str | None:
+    """Why `block`, marked `; Holds: format`, is no format fact: it names a
+    command or messages, holds a `flag` rule (RFC 6733 section 4.1: the M
+    bit is the using application's) or reads past the AVP, or past its
+    `; Within:` grouped AVP (a path from the request, the header or the
+    message's top level). None where it is one."""
+    if block.command is not None or block.messages is not None:
+        return "names a command or messages; a format fact holds wherever the AVP goes"
+    if any(str(rule.kind) == "flag" for rule in block.rules):
+        return "holds a flag rule; the M bit is the using application's"
+    for rule in block.rules:
+        for reference in ast.references_of(rule):
+            if reference.root is not None:
+                return (
+                    f"reads {reference.root}/{'/'.join(reference.path)}, outside"
+                    f" {block.within or block.avp}"
+                )
+    return None
 
 
 def _reused(spec: ast.Specification) -> set[str]:
@@ -897,7 +927,10 @@ def _constraints(
     (`seanchai.elements`) has no entry for, which nothing checks; another
     document's interpretations may name elements the registry has yet to
     learn. `constraint-unique-twice` (error): a second block holding one AVP
-    `unique` in one scope. `constraint-duplicate` (note): a block on another document's
+    `unique` in one scope. `holds-format-reads-outside` (error): a block
+    marked `; Holds: format` naming a command or messages, holding a `flag`
+    rule, or reading past its AVP or its `; Within:` grouped AVP.
+    `constraint-duplicate` (note): a block on another document's
     command (`ast.companion_tables`) holding exactly the rules a block of
     that document holds on the AVP in the command. Such a block is read in
     that document's print, as `cited` finds it (`_companion`), its rules in
@@ -946,6 +979,10 @@ def _constraints(
                         paths=(index.path(block),),
                     )
                 )
+
+    for block in blocks:
+        if block.holds is ast.Holds.FORMAT and (why := _outside(block)):
+            found("holds-format-reads-outside", block, f"Holds format, but {why}")
 
     facts: dict[tuple[int, str], _Facts] = {}
 

@@ -1045,6 +1045,7 @@ User-Equipment-Info-Extension ::= < AVP header: 653 >
 ; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#user-equipment-info-extension-imeisv-alone)
 ; AVP: User-Equipment-Info-IMEISV
 ; Within: User-Equipment-Info-Extension
+; Holds: format
 ; Section: 8.52
 ; Page: 85
 > Exactly one AVP MUST be included inside the User-Equipment-Info-Extension AVP.
@@ -1055,6 +1056,7 @@ User-Equipment-Info-Extension ::= < AVP header: 653 >
 ; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#user-equipment-info-extension-mac-alone)
 ; AVP: User-Equipment-Info-MAC
 ; Within: User-Equipment-Info-Extension
+; Holds: format
 ; Section: 8.52
 ; Page: 85
 > Exactly one AVP MUST be included inside the User-Equipment-Info-Extension AVP.
@@ -1065,6 +1067,7 @@ User-Equipment-Info-Extension ::= < AVP header: 653 >
 ; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#user-equipment-info-extension-eui64-alone)
 ; AVP: User-Equipment-Info-EUI64
 ; Within: User-Equipment-Info-Extension
+; Holds: format
 ; Section: 8.52
 ; Page: 85
 > Exactly one AVP MUST be included inside the User-Equipment-Info-Extension AVP.
@@ -1075,6 +1078,7 @@ User-Equipment-Info-Extension ::= < AVP header: 653 >
 ; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#user-equipment-info-extension-modified-eui64-alone)
 ; AVP: User-Equipment-Info-ModifiedEUI64
 ; Within: User-Equipment-Info-Extension
+; Holds: format
 ; Section: 8.52
 ; Page: 85
 > Exactly one AVP MUST be included inside the User-Equipment-Info-Extension AVP.
@@ -1147,6 +1151,7 @@ Subscription-Id-Extension ::= < AVP header: 659 >
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#subscription-id-extension-one-identifier)
 ; AVP: Subscription-Id-Extension
+; Holds: format
 ; Section: 8.58
 ; Page: 87
 > The Subscription-Id-Extension group AVP MUST include an AVP holding the
@@ -1222,6 +1227,7 @@ Redirect-Server-Extension ::= < AVP header: 665 >
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC8506.dadx#redirect-server-extension-exactly-one)
 ; AVP: Redirect-Server-Extension
+; Holds: format
 ; Section: 8.64
 ; Page: 88
 > Exactly one AVP MUST be included inside the Redirect-Server-Extension AVP.

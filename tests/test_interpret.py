@@ -290,6 +290,61 @@ def test_a_grouped_avps_block_may_name_the_application_it_holds_in():
     assert formatter.format_spec(spec, comments) == text
 
 
+def test_a_block_with_no_scope_may_name_its_application_and_hold_format():
+    # TS 29.272 7.3.37: QCI 1 to 4 "cannot be sent over S6a/S6d", read in
+    # EPS-Subscribed-QoS-Profile's definition clause: a format fact of S6a's.
+    text = _block(
+        "> Q.",
+        "    exclude 1, 2, 3, 4",
+        scope=("; Application-ID: 16777251", "; Holds: format"),
+    )
+    spec, comments = parser.parse_with_comments(text)
+    (block,) = spec.sections
+    assert isinstance(block, ast.InterpretedConstraints)
+    assert (block.application_id, block.holds) == (16777251, ast.Holds.FORMAT)
+    assert formatter.format_spec(spec, comments) == text
+
+
+@pytest.mark.parametrize(
+    ("scope", "line", "said"),
+    [
+        (("; Command: Example-Request",), "range 1..2", "names a command"),
+        (("; Messages: answers",), "range 1..2", "names a command or messages"),
+        ((), "flag M set", "holds a flag rule"),
+        ((), "present-if @message/Session-Id", "reads @message/Session-Id"),
+        ((), "present-if @header/R", "reads @header/R"),
+        ((), "range 1..2", None),
+        (("; Within: Example-Group",), "excludes Example-Other", None),
+    ],
+)
+def test_the_linter_holds_a_format_block_to_its_avp(scope, line, said):
+    from seanchai import linter
+
+    text = _block("> Q.", f"    {line}", scope=(*scope, "; Holds: format"))
+    found = [
+        finding.message
+        for finding in linter.lint(parser.parse(text))
+        if finding.rule == "holds-format-reads-outside"
+    ]
+    if said is None:
+        assert found == []
+    else:
+        (message,) = found
+        assert said in message
+
+
+def test_a_block_with_no_scope_names_an_application_the_file_prints():
+    from seanchai import linter
+
+    text = _block("> Q.", "    range 1..2", scope=("; Application-ID: 16777999",))
+    (message,) = [
+        finding.message
+        for finding in linter.lint(parser.parse(text))
+        if finding.rule == "constraint-command-unknown"
+    ]
+    assert "names application 16777999" in message
+
+
 def test_a_block_may_hold_in_every_answer():
     # RFC 6733 section 6.2: "If the Session-Id is present in the request, it
     # MUST be included in the answer", of every answer of any application.
@@ -423,10 +478,20 @@ def test_a_block_may_hold_in_every_answer():
             _block("> Q.", "    range 1", "> R."), 6, "followed by", id="quote-last"
         ),
         pytest.param(
-            _block("> Q.", "    range 1", scope=("; Application-ID: 1",)),
+            _block("> Q.", "    range 1", scope=("; Holds: always",)),
+            8,
+            "Holds is format",
+            id="holds-not-format",
+        ),
+        pytest.param(
+            _block(
+                "> Q.",
+                "    range 1",
+                scope=("; Messages: answers", "; Application-ID: 1"),
+            ),
             6,
-            "Application-ID",
-            id="application-without-command",
+            "Messages holds a block in every answer or request",
+            id="application-with-messages",
         ),
         pytest.param(
             _block("> Q.", "    range 1", scope=("; Command-Section: 6.1.1",)),
@@ -829,10 +894,10 @@ def test_an_interpretations_file_reads_and_writes_back():
             id="nothing-read",
         ),
         pytest.param(
-            _dadx(_written(scope=("; Application-ID: 1",))),
-            4,
-            "Application-ID",
-            id="application-without-command",
+            _dadx(_written(scope=("; Holds: always",))),
+            7,
+            "Holds is format",
+            id="holds-not-format",
         ),
         pytest.param(
             _dadx("; Type: Undefined AVP\n; Name: X\n; Section: 6.3.2"),

@@ -99,7 +99,8 @@ runs on GitHub and on Forgejo, which reads `.github/workflows/` while
   prose overriding, defaulting or adopting flag cells, each cited with the
   edition it was read in, which must be the corpus's newest), the flag
   evidence of the cases the reviews named, how each rule's names are bound,
-  each rule's class and `applies`, and pins the totals in
+  each rule's class (a block marked `; Holds: format` among them) and
+  `applies`, and pins the totals in
   `tests/fixtures/applicability-totals.json`. After a change to the corpus,
   the model or the registry, rewrite them with
   `uv run python -m seanchai.ruleset totals` and review the diff;

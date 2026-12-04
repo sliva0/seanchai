@@ -1801,6 +1801,7 @@ def _parse_interpreted_constraints(
     request_section = directives.pop("Request-Section", None)
     within = directives.pop("Within", None)
     messages = directives.pop("Messages", None)
+    holds = directives.pop("Holds", None)
     table = directives.pop("Table", None)
     # Absent for a document with no version, an RFC.
     versions = directives.pop("Versions", None)
@@ -1824,6 +1825,14 @@ def _parse_interpreted_constraints(
             raise DadParseError(
                 messages.lineno,
                 f"Messages is answers or requests, not {messages.value!r}",
+            ) from None
+    held = None
+    if holds is not None:
+        try:
+            held = ast.Holds(holds.value)
+        except ValueError:
+            raise DadParseError(
+                holds.lineno, f"Holds is format, not {holds.value!r}"
             ) from None
     items: list[ast.Quote | ast.ConstraintRule | ast.Partial] = []
     for item_lineno, line in body:
@@ -1875,6 +1884,7 @@ def _parse_interpreted_constraints(
             else within.value,
             within_path=within_path,
             messages=kind,
+            holds=held,
             table=None if table is None else table.value,
             source=source,
             versions=None if versions is None else versions.value,
@@ -1937,6 +1947,7 @@ _DIRECTIVE_PATHS: dict[str, ast.TreePath] = {
     "Application": ("application",),
     "Within": ("within",),
     "Messages": ("messages",),
+    "Holds": ("holds",),
     "Versions": ("versions",),
     "Id": ("id",),
 }

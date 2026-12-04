@@ -370,6 +370,7 @@
 ; Type: Interpreted Constraints
 ; Id: user-identifier-not-empty
 ; AVP: User-Identifier
+; Holds: format
 ; Section: 6.4.2
 ; Versions: 18.2.0..19.1.0
 > This AVP shall contain at least one of the identifiers used by the UE, i.e.,

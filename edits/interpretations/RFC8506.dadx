@@ -686,6 +686,7 @@
 ; Id: user-equipment-info-extension-imeisv-alone
 ; AVP: User-Equipment-Info-IMEISV
 ; Within: User-Equipment-Info-Extension
+; Holds: format
 ; Section: 8.52
 > Exactly one AVP MUST be included inside the User-Equipment-Info-Extension AVP.
     excludes User-Equipment-Info-MAC or User-Equipment-Info-EUI64 or User-Equipment-Info-ModifiedEUI64 or User-Equipment-Info-IMEI
@@ -696,6 +697,7 @@
 ; Id: user-equipment-info-extension-mac-alone
 ; AVP: User-Equipment-Info-MAC
 ; Within: User-Equipment-Info-Extension
+; Holds: format
 ; Section: 8.52
 > Exactly one AVP MUST be included inside the User-Equipment-Info-Extension AVP.
     excludes User-Equipment-Info-EUI64 or User-Equipment-Info-ModifiedEUI64 or User-Equipment-Info-IMEI
@@ -706,6 +708,7 @@
 ; Id: user-equipment-info-extension-eui64-alone
 ; AVP: User-Equipment-Info-EUI64
 ; Within: User-Equipment-Info-Extension
+; Holds: format
 ; Section: 8.52
 > Exactly one AVP MUST be included inside the User-Equipment-Info-Extension AVP.
     excludes User-Equipment-Info-ModifiedEUI64 or User-Equipment-Info-IMEI
@@ -716,6 +719,7 @@
 ; Id: user-equipment-info-extension-modified-eui64-alone
 ; AVP: User-Equipment-Info-ModifiedEUI64
 ; Within: User-Equipment-Info-Extension
+; Holds: format
 ; Section: 8.52
 > Exactly one AVP MUST be included inside the User-Equipment-Info-Extension AVP.
     excludes User-Equipment-Info-IMEI
@@ -784,6 +788,7 @@
 ; Type: Interpreted Constraints
 ; Id: subscription-id-extension-one-identifier
 ; AVP: Subscription-Id-Extension
+; Holds: format
 ; Section: 8.58
 > The Subscription-Id-Extension group AVP MUST include an AVP holding the
 > subscription identifier.
@@ -850,6 +855,7 @@
 ; Type: Interpreted Constraints
 ; Id: redirect-server-extension-exactly-one
 ; AVP: Redirect-Server-Extension
+; Holds: format
 ; Section: 8.64
 > Exactly one AVP MUST be included inside the Redirect-Server-Extension AVP.
     members at-most-one Redirect-Address-IPAddress Redirect-Address-URL Redirect-Address-SIP-URI

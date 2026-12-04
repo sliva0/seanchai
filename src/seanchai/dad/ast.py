@@ -1847,6 +1847,21 @@ class Messages(enum.StrEnum):
     REQUESTS = "requests"
 
 
+class Holds(enum.StrEnum):
+    """What a block's quote states of the AVP, `; Holds:`.
+
+    - `format`: what the AVP is wherever it goes, read from its definition
+      clause, naming no command, direction, procedure or interface (RFC 8506
+      section 8.58's "Exactly one sub-AVP MUST be included inside the
+      Subscription-Id-Extension AVP"): its rules hold on every occurrence of
+      a reading carrying them, one a `* [ AVP ]` admits too. The linter holds
+      it to a block reading nothing outside the AVP, or outside its
+      `; Within:` grouped AVP (`holds-format-reads-outside`).
+    """
+
+    FORMAT = "format"
+
+
 class StepTests(Node):
     """An instance selector on a path's step, `NAME[t1 and t2]`: `step`, the
     index of the step in the path, and `tests`, each a condition on one
@@ -2470,7 +2485,9 @@ class InterpretedConstraints(Node):
     conditions are looked up; with neither, the rules hold wherever the
     document reads the AVP. With `within`, `application_id` holds them where a
     message of that application carries the grouped AVP ("set to 1 for the SWm
-    application", TS 29.273 clause 7.2.3.2). `messages`, with no other
+    application", TS 29.273 clause 7.2.3.2); with neither, where a message of
+    that application carries the AVP (a sentence naming an interface).
+    `holds` says what the quote states (`Holds`). `messages`, with no other
     scope, holds them in every answer or request of any document built on
     this one, a path rooted at `request` in an answer reading its request.
     In a block scoped to an answer, a
@@ -2503,6 +2520,7 @@ class InterpretedConstraints(Node):
     # `within`, the last, one name a level (`; Within: G1/G2`).
     within_path: tuple[AvpName, ...] = ()
     messages: Messages | None = None
+    holds: Holds | None = None
     table: TableLabel | None = None
     source: SourceRef
     versions: VersionsText | None = None
@@ -2535,11 +2553,6 @@ class InterpretedConstraints(Node):
         ):
             raise ValueError(
                 "Messages holds a block in every answer or request, of no command"
-            )
-        if self.application_id is not None and self.command is self.within is None:
-            raise ValueError(
-                "Application-ID chooses among a command's applications, or the"
-                " application a grouped AVP is read in"
             )
         if self.command_section is not None and self.command is None:
             raise ValueError("Command-Section chooses among a command's prints")

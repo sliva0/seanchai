@@ -266,13 +266,25 @@ def test_which_of_an_applications_interpreted_rules_hold_in_others_messages(
         whole = {_HERE: here, _THERE: there, _OTHER: other}[application]
         assert alone.findings == whole.findings
         assert alone.unchecked == whole.unchecked
-    if within:
-        # Read for the other application: there, and not at home.
-        told = home.replace(scope, f"{scope}; Application-ID: {_OTHER}\n")
-        rules = _away_rules(tmp_path, told, _AWAY)
-        here, there, other = plugin_rules.judge(lua, rules, tmp_path, cases)
-        assert (here.notes(), there.notes()) == ([], [])
-        assert [rule for rule, *_ in other.notes()] == [f"constraint-{kind}"]
+    # Read for the other application, within the grouped AVP or with no
+    # scope (a sentence naming an interface): there, and not at home, the
+    # application's own build saying so too.
+    header = f"; AVP: {avp}\n{scope}"
+    told = home.replace(header, f"{header}; Application-ID: {_OTHER}\n")
+    assert told.count(f"; Application-ID: {_OTHER}") == 1
+    found = {each.rule for each in lint(parser.parse(told))}
+    assert "constraint-command-unknown" not in found
+    rules = _away_rules(tmp_path, told, _AWAY)
+    here, there, other = plugin_rules.judge(lua, rules, tmp_path, cases)
+    assert (here.notes(), there.notes()) == ([], [])
+    assert [rule for rule, *_ in other.notes()] == [f"constraint-{kind}"]
+    for application, code in ((_HERE, 9), (_THERE, 11), (_OTHER, 10)):
+        own = _away_rules(tmp_path, told, _AWAY, "--application", str(application))
+        (alone,) = plugin_rules.judge(
+            lua, own, tmp_path, [_request(code, application, *avps)]
+        )
+        whole = {_HERE: here, _THERE: there, _OTHER: other}[application]
+        assert alone.findings == whole.findings
 
 
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")

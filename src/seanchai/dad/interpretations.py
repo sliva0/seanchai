@@ -134,6 +134,8 @@ class Interpretation:
             return f"{block.avp} in {block.within}"
         if block.messages is not None:
             return f"{block.avp} in every {block.messages.value[:-1]}"
+        if block.application_id is not None:
+            return f"{block.avp} (application {block.application_id})"
         return block.avp
 
 

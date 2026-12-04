@@ -4333,6 +4333,8 @@ EPS-Subscribed-QoS-Profile ::= < AVP header: 1431 10415 >
 ; Type: Interpreted Constraints ;; interpreted: (TS29.272.dadx#eps-subscribed-qos-profile-non-gbr)
 ; AVP: QoS-Class-Identifier
 ; Within: EPS-Subscribed-QoS-Profile
+; Application-ID: 16777251
+; Holds: format
 ; Section: 7.3.37
 ; Page: 130
 ; Versions: 18.7.0..19.6.0

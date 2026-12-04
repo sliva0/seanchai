@@ -169,6 +169,8 @@ class Constraint(_Plain):
     request_section: str | None = None
     within_path: tuple[str, ...] = ()
     messages: str | None = None
+    # `; Holds:`: what the quote states, "format" or None (`ast.Holds`).
+    holds: str | None = None
     interpreted: bool = True
     quoted_from_pdf: bool = False
 
@@ -212,6 +214,7 @@ def _constraint(
         readings=block.readings,
         request_section=request_section,
         messages=None if block.messages is None else block.messages.value,
+        holds=None if block.holds is None else block.holds.value,
         quoted_from_pdf=entry.spec.transcribed is not None,
     )
 

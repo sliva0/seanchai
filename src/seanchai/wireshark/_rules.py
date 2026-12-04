@@ -1125,11 +1125,13 @@ def _constraint(
     typed = names.contested_type(
         constraint.avp, None if subject is None else subject.id
     )
-    # A grouped AVP's rules read for one application's messages: the core
-    # holds them where the message's application is that one.
+    # A grouped AVP's rules read for one application's messages, or an
+    # AVP's with no scope (a sentence naming an interface): the core holds
+    # them where the message's application is that one.
     application = (
         [f"app={constraint.application_id}"]
-        if constraint.within is not None
+        if constraint.command is None
+        and constraint.messages is None
         and not constraint.within_path
         and constraint.application_id is not None
         else []

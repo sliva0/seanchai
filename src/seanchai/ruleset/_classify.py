@@ -16,13 +16,16 @@ def authority(
 
     ATTACHED: the block names its command (`; Command:`, with or without
     `; Within:`) or its messages (`; Messages:`), and the model distributes
-    it to exact prints. FORMAT: an unscoped block of the defining document,
-    the rule saying what the AVP's own value is and its conditions reading
-    nothing but the AVP (`constraints.general`); a `flag` rule never is.
+    it to exact prints. FORMAT: a block marked `; Holds: format`, or an
+    unscoped block of the defining document, the rule saying what the AVP's
+    own value is and its conditions reading nothing but the AVP
+    (`constraints.general`); a `flag` rule never is.
     CARRIED: every other rule, which holds where a listing adopts the
     occurrence."""
     if block.command is not None or block.messages is not None:
         return Authority.ATTACHED
+    if block.holds == "format" and str(rule.kind) != "flag":
+        return Authority.FORMAT
     if (
         block.within is None
         and defining is not None

@@ -306,6 +306,7 @@ _ORDER = (
     "; Request-Section:",
     "; Within:",
     "; Messages:",
+    "; Holds:",
     "; Section:",
     "; Table:",
     "; Page:",

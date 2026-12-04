@@ -701,7 +701,9 @@ interpreted-constraints = "; Type: Interpreted Constraints" NL
                           ["; Within: " within-path NL]
                           / "; Within: " avp-name NL
                            ["; Application-ID: " application-id NL]
-                          / "; Messages: " ("answers" / "requests") NL]
+                          / "; Messages: " ("answers" / "requests") NL
+                          / "; Application-ID: " application-id NL]
+                          ["; Holds: format" NL]
                           "; Section: " section-number NL
                           ["; Table: " inline-text NL]
                           ["; Page: " 1*DIGIT NL]
@@ -831,7 +833,9 @@ them (TS 29.272 clauses 7.3.35 and 5.2.2.2.1):
   for one application or for none (TS 29.273's Diameter-EAP-Request for STa and
   SWd, as an Information Elements block chooses), or `; Within:`, a grouped AVP,
   scopes them to the AVP as a member there; a predicate's conditions are its
-  siblings. With neither, the rules hold wherever the document reads the AVP.
+  siblings. With neither, the rules hold wherever the document reads the AVP,
+  and with `; Application-ID:` alone where a message of that application, its
+  header's id, carries it: a sentence naming an interface.
   `; Command:` may name a command the file does not print where one of its
   Information Elements blocks names it, another document's command its
   tables describe (TS 29.228's on TS 29.229's Cx commands, `; From:
@@ -849,6 +853,19 @@ them (TS 29.272 clauses 7.3.35 and 5.2.2.2.1):
   be present in answer messages" (section 6.6). A document's own block on the
   AVP in a command sets such a rule aside there
   ([constraints.md](constraints.md#precedence)).
+- `; Holds: format` says the quote states what the AVP is wherever it goes:
+  read from its definition clause, it names no command, direction, procedure or
+  interface (RFC 8506 section 8.58, "Exactly one sub-AVP MUST be included
+  inside the Subscription-Id-Extension AVP"), and one naming an interface takes
+  `; Application-ID:` as well (TS 29.272 section 7.3.37, "cannot be sent over
+  S6a/S6d"). The block has no `; Command:` or `; Messages:`, no `flag` rule
+  (the M bit is the using application's, RFC 6733 section 4.1), and no path
+  from `request/`, `@header/` or `@message/`: it reads nothing past the AVP,
+  or past its `; Within:` grouped AVP. The linter refuses it otherwise
+  (`holds-format-reads-outside`). The applicability migration's rule set holds
+  such rules on every occurrence of a reading carrying them, one a
+  `* [ AVP ]` admits too ([constraints.md](constraints.md#the-block)); the
+  plugin does not read the mark yet.
 - After `; Command:` and its lines, `; Within:` names a path from the
   command's top level, the grouped AVPs one name a level, `/` between two
   (`; Within: SIP-Auth-Data-Item/SIP-Digest-Authenticate`), each a member,
@@ -1139,21 +1156,22 @@ Checked by the AST after parsing:
   `result-codes`; a mark, `; Application:` and `; Feature-List-ID:` require
   `features`.
 - An Interpreted Constraints block's bounds are ordered and an `exclude` names a
-  value once; `; Command:` excludes `; Within:`; a condition tests a value or a
-  bit, not both; only `element` takes a document, and it needs one;
-  `; Application-ID:` follows `; Command:` or `; Within:`, and with `; Within:`
-  names an application the file prints a command under; a `bits` rule names a
+  value once; `; Within:` after `; Command:` is a path from the command's top
+  level, of one grouped AVP or more; a condition tests a value or a bit, not
+  both; only `element` takes a document, and it needs one; `; Application-ID:`
+  takes no `; Messages:`, and with `; Within:` or no scope names an application
+  the file prints a command under; `; Holds:` is `format`; a `bits` rule names a
   bit once, and two or more for `at-most-one` and `at-least-one`; a `members`
-  rule names a member once, a `values` rule a value once; `unique` needs
-  `; Within:` and is written once; a rule reading the request needs
-  `; Command:`, and `; Request-Section:` a rule reading the request; `;
-  Messages:` takes no other scope, and a rule reading the request `answers`; a
-  value read from another AVP starts at a root; `not` is said once of a
-  condition; a header flag takes no test, and a header number `=` an integer or
-  `in` integers and ranges; `@message/` stands in no block on a command's top
-  level or with `; Messages:`; `members` and `occurs` conditions read no
-  request; every integer of a rule is within -2^63 and 2^64 - 1, "beyond every
-  integer type" otherwise; a `/` in `; Within:` follows `; Command:`, and a
-  block with `; Messages:` names no path. - Command codes are
-  24-bit. Codes, vendor ids, application ids, enum values, value-table numbers
-  and Feature-List-IDs are 32-bit. Page numbers are 32-bit and at least 1.
+  rule names a member once, a `values` rule a value once; `unique` needs `;
+  Within:` and is written once; a rule reading the request needs `; Command:`,
+  and `; Request-Section:` a rule reading the request; `; Messages:` takes no
+  other scope, and a rule reading the request `answers`; a value read from
+  another AVP starts at a root; `not` is said once of a condition; a header flag
+  takes no test, and a header number `=` an integer or `in` integers and ranges;
+  `@message/` stands in no block on a command's top level or with `; Messages:`;
+  `members` and `occurs` conditions read no request; every integer of a rule is
+  within -2^63 and 2^64 - 1, "beyond every integer type" otherwise; a `/` in `;
+  Within:` follows `; Command:`, and a block with `; Messages:` names no path.
+- Command codes are 24-bit. Codes, vendor ids, application ids, enum values,
+  value-table numbers and Feature-List-IDs are 32-bit. Page numbers are 32-bit
+  and at least 1.
