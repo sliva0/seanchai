@@ -124,6 +124,7 @@ class LRule:
     holder: Wire | None = lua("ho", None)
     reads_request: bool = lua("rq", False)
     at: int | None = lua("at", None)
+    asked: int | None = lua("rqb", None)
 
 
 @dataclass(frozen=True)
@@ -402,6 +403,7 @@ def _rs_lines(
                 None if rule.holder is None else wire(rule.holder),
                 rule.reads_request,
                 cites.rule(rule),
+                None if rule.request_body is None else rule.request_body + 1,
             ),
         )
     for each, (application, message) in zip(rs.prints, messages, strict=True):

@@ -349,6 +349,9 @@ class Rule:
     # What the core evaluates (`_lower`), where the rule set was built with
     # a lowering.
     check: Check | None = None
+    # The body of the request the rule's `@request/` paths were bound in: the
+    # engine reads the request as that print lists it (REVIEW-C S1).
+    request_body: int | None = None
 
 
 OmittedReason = Literal[

@@ -149,12 +149,14 @@ class _Compiler:
         scope: _Run | None = None,
         message: _Run | None = None,
         request: _Run | None = None,
+        request_body: int | None = None,
     ) -> list[int]:
         """The ids of `block`'s rules bound in a context: `also` is the
         document of the print it is attached to; `scope` the run its
         unrooted names are read in (the grouped AVP of `; Within:`, the
         command's body), `message` and `request` those of `@message/` and
-        `@request/`. Each path is bound step by step, a selector's tests
+        `@request/`, `request_body` the request's body. Each path is bound
+        step by step, a selector's tests
         in the members of their step and a `members` rule's names in the
         subject's (`Rule.paths`). A rule whose names its context does not
         resolve is omitted there; one bound apart in two contexts is two
@@ -190,7 +192,9 @@ class _Compiler:
             if paths is None:
                 self.omit_at(locator, "unresolved-name")
                 continue
-            request_section = block.request_section if ast.reads_request(rule) else None
+            reads_request = ast.reads_request(rule)
+            request_section = block.request_section if reads_request else None
+            asked_body = request_body if reads_request else None
             check = None
             if self.lowering is not None:
                 assert subject_avp is not None
@@ -217,6 +221,7 @@ class _Compiler:
                 holder,
                 tuple(sorted(paths.items())),
                 request_section,
+                asked_body,
                 check,
             )
             if key in self.rule_of:
@@ -238,6 +243,7 @@ class _Compiler:
                     paths,
                     request_section,
                     check,
+                    asked_body,
                 )
             )
             found.append(self.rule_of[key])
@@ -439,6 +445,7 @@ def _attached(
         if block.request_section is not None:
             request = requests.get((document, block.request_section))
         asked = None if request is None else _run(request.avps)
+        asked_body = None if request is None else compiler.body(request.avps)
         holder = None
         path: tuple[Identity, ...] = ()
         scope: _Run | None = body
@@ -461,7 +468,13 @@ def _attached(
             path = tuple(steps)
             holder = path[-1]
         for rule in compiler.block_rules(
-            block, holder, document, scope=scope, message=body, request=asked
+            block,
+            holder,
+            document,
+            scope=scope,
+            message=body,
+            request=asked,
+            request_body=asked_body,
         ):
             compiler.attached[rule].add(at)
             if block.within_path:

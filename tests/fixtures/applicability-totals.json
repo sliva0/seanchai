@@ -55,11 +55,11 @@
   "prints with flag entries": 500,
   "readings": 3136,
   "rules": {
-    "attached": 2484,
+    "attached": 2710,
     "carried": 281,
     "format": 393
   },
-  "rules reading the request": 607,
+  "rules reading the request": 833,
   "rules with an application": 476,
   "sources used": [
     "3GPP2-X.S0013-014 5.2.3 Ty base protocol AVPs",

@@ -385,32 +385,38 @@ local function value_of(ctx, node, expect)
   return reading.ty, data_of(node)
 end
 
--- Whether a grouped AVP frames to full depth, every member typed.
+-- Whether a grouped AVP frames to full depth, every member typed; false
+-- and why not where it does not (REVIEW-C S3: the reason a member's read
+-- gives, never folded into `unreadable`).
 local function frames(ctx, node)
   local run = members(ctx, node)
   if not run.complete then
-    return false
+    return false, run.why
   end
   for _, kid in ipairs(run.items) do
     local info = info_of(ctx, kid)
     if not info.reading or not info.sure then
-      return false
+      return false, "untyped"
     end
-    if info.reading.ty == "Grouped" and not frames(ctx, kid) then
-      return false
+    if info.reading.ty == "Grouped" then
+      local ok, why = frames(ctx, kid)
+      if not ok then
+        return false, why
+      end
     end
   end
   return true
 end
 
+-- Whether a value of `kind` can be compared: true, or false and why not.
 local function readable(ctx, node, kind, data)
   local size = FIXED_SIZE[kind]
   if size then
-    return #data == size
+    return #data == size, "unreadable"
   elseif kind == "Grouped" then
     return frames(ctx, node)
   end
-  return kind ~= "Address" or #data >= 2
+  return kind ~= "Address" or #data >= 2, "unreadable"
 end
 
 -- Paths and conditions ----------------------------------------------------
@@ -427,26 +433,55 @@ local function only(items, id)
   return kept
 end
 
--- The instances a selector keeps; one it cannot tell of leaves the read
--- incomplete.
+-- The instances a selector keeps, and how many it cannot tell of (possible
+-- matches).
 local function select(ctx, items, complete, why, cond)
   if not cond then
-    return items, complete, why
+    return items, complete, why, 0
   end
-  local kept = {}
+  local kept, possible = {}, 0
   for _, node in ipairs(items) do
     local v, w = eval_cond(ctx, { node = node }, cond)
     if v then
       kept[#kept + 1] = node
     elseif v == nil then
-      complete, why = false, pick(why, w)
+      possible, why = possible + 1, pick(why, w)
     end
   end
-  return kept, complete, why
+  return kept, complete, why, possible
 end
 
--- The instances a path names: {items}, complete, why.
-local function read_path(ctx, env, path)
+-- The request's top level as the rule being evaluated reads it: as the
+-- request print it was bound in lists it (`rule.rqb`, its body), each AVP
+-- settled against that body, so that a listed grouped AVP is read as the
+-- request's print types it (REVIEW-C S1); else as read, each AVP held to
+-- the answer's print's meaning of it.
+local function request_run(ctx)
+  local request = ctx.request
+  local b = ctx.asking
+  if not b then
+    return request.run
+  end
+  local run = ctx.request_views[b]
+  if not run then
+    local pdu = request.pdu
+    local items = mark(core.parse_avps(pdu, 0, #pdu, {}), pdu, 0)
+    local body = ctx.rs.bodies[b]
+    for _, node in ipairs(items) do
+      settle(ctx, nil, node, body)
+    end
+    run = { items = items, complete = request.run.complete, why = request.run.why }
+    ctx.request_views[b] = run
+  end
+  return run
+end
+
+-- The instances a path names: {items}, complete, why. With `interval`, a
+-- fourth value: the possible matches of the last step's selector, which
+-- leave a complete read complete, its count the interval [#items, #items +
+-- possible] (APPLICABILITY-2 3.3, REVIEW-C S4); otherwise, and on any step
+-- before the last, a possible match leaves the read incomplete.
+local function read_path(ctx, env, path, interval)
   local steps = path.s
   local first = steps[1]
   local root = path.r
@@ -470,15 +505,18 @@ local function read_path(ctx, env, path)
     local run = ctx.top
     items, complete, why = only(run.items, first.i), run.complete, run.why
   else
-    local request = ctx.request
-    if not request then
+    if not ctx.request then
       return {}, false, "request-unavailable"
     end
-    local run = request.run
+    local run = request_run(ctx)
     items, complete, why = only(run.items, first.i), run.complete, run.why
   end
-  items, complete, why = select(ctx, items, complete, why, first.w)
+  local possible
+  items, complete, why, possible = select(ctx, items, complete, why, first.w)
   for k = 2, #steps do
+    if possible > 0 then
+      complete = false
+    end
     local step = steps[k]
     local found = {}
     for _, node in ipairs(items) do
@@ -492,7 +530,13 @@ local function read_path(ctx, env, path)
         end
       end
     end
-    items, complete, why = select(ctx, found, complete, why, step.w)
+    items, complete, why, possible = select(ctx, found, complete, why, step.w)
+  end
+  if interval then
+    return items, complete, why, possible
+  end
+  if possible > 0 then
+    complete = false
   end
   return items, complete, why
 end
@@ -508,8 +552,10 @@ local function same_value(ctx, a, b, a_expect, b_expect)
     return nil, theirs
   end
   if kind == other then
-    if not readable(ctx, a, kind, data) or not readable(ctx, b, other, theirs) then
-      return nil, "unreadable"
+    local mine, why = readable(ctx, a, kind, data)
+    local yours, how = readable(ctx, b, other, theirs)
+    if not mine or not yours then
+      return nil, pick(not mine and why or nil, not yours and how or nil)
     end
     return data == theirs
   elseif INTEGER_TYPES[kind] and INTEGER_TYPES[other] then
@@ -568,8 +614,8 @@ eval_cond = function(ctx, env, c)
     return key_in(c.v, c.f == "app" and header.application or header.code)
   end
   -- A test on a path: existential.
-  local items, complete, why = read_path(ctx, env, c.p)
   local op = c.o
+  local items, complete, why, possible = read_path(ctx, env, c.p, op == "count")
   if op == "present" then
     if #items > 0 then
       return true
@@ -578,11 +624,25 @@ eval_cond = function(ctx, env, c)
     end
     return nil, why
   elseif op == "count" then
-    local key = count_key(#items)
     if complete then
-      return key_in(c.v, key)
+      -- Every count the possible matches allow: true where each is in the
+      -- items, false where none is.
+      local all, any = true, false
+      for n = #items, #items + possible do
+        if key_in(c.v, count_key(n)) then
+          any = true
+        else
+          all = false
+        end
+      end
+      if all then
+        return true
+      elseif not any then
+        return false
+      end
+      return nil, why
     end
-    if not key_at_least_in(c.v, key) then
+    if not key_at_least_in(c.v, count_key(#items)) then
       return false
     end
     return nil, why
@@ -736,9 +796,10 @@ local function relation_holds(ctx, check, subject, target)
     if other ~= kind then
       return nil, "untyped"
     end
-    if not readable(ctx, subject, kind, data)
-      or not readable(ctx, target.node, other, theirs) then
-      return nil, "unreadable"
+    local mine, why = readable(ctx, subject, kind, data)
+    local yours, how = readable(ctx, target.node, other, theirs)
+    if not mine or not yours then
+      return nil, pick(not mine and why or nil, not yours and how or nil)
     end
     if check.k == "equals" then
       return data == theirs
@@ -788,7 +849,10 @@ local function codec_of(ctx, node)
   for _, held in ipairs(ctx.on_node[node] or {}) do
     local check = held.rule.c
     if check.t == "value" and check.k == "encoding" and DIGIT_CODECS[check.codec] then
+      local asking = ctx.asking
+      ctx.asking = held.rule.rqb
       local v = guard(ctx, held.env, check)
+      ctx.asking = asking
       if v == nil or (v and codec and codec ~= check.codec) then
         unsure = true
       elseif v then
@@ -1340,7 +1404,31 @@ end
 
 -- What an AVP's data is ------------------------------------------------
 
-local walk
+local walk, scope_rules
+
+-- The rules a grouped AVP's body holds on its run, where the run cannot be
+-- read (it does not frame, or lies beyond MAX_DEPTH): each that applies is
+-- unchecked for that reason, none inspecting a member (REVIEW-C S2). Its
+-- `unique` rules are the parent run's (`check_unique`).
+local function blocked(ctx, node, body, chain, why)
+  chain[#chain + 1] = node.id
+  for _, rule in ipairs(scope_rules(ctx, body, node, chain)) do
+    unchecked(ctx, rule.loc, why, node.offset)
+  end
+  chain[#chain] = nil
+  local info = ctx.info[node]
+  local listed = info ~= nil and info.listed
+  for _, slot in ipairs(body.s) do
+    if slot.i and slot.r then
+      for _, id in ipairs(ctx.rs.readings[slot.r].r or {}) do
+        local rule = ctx.rs.rules[id]
+        if rule.an ~= "subject" and rule.on == slot.i and applies(ctx, rule, listed) then
+          unchecked(ctx, rule.loc, why, node.offset)
+        end
+      end
+    end
+  end
+end
 
 local function check_data(ctx, node, info, place, depth, chain)
   local reading = info.reading
@@ -1462,6 +1550,10 @@ local function check_data(ctx, node, info, place, depth, chain)
     end
   elseif kind == "Grouped" then
     if depth >= ctx.rules.depth then
+      local body = body_of(ctx, reading)
+      if body and not is_failed(node) then
+        blocked(ctx, node, body, chain, "deep")
+      end
       return
     end
     if is_failed(node) then
@@ -1478,7 +1570,10 @@ local function check_data(ctx, node, info, place, depth, chain)
     end
     local framed = frame(ctx, node)
     local body = body_of(ctx, reading)
-    if framed.unframed or not body then
+    if not body then
+      return
+    elseif framed.unframed then
+      blocked(ctx, node, body, chain, "unframed")
       return
     end
     chain[#chain + 1] = node.id
@@ -1503,7 +1598,7 @@ local function chained(chain, ids, last)
 end
 
 -- The rules a run's holder holds on it, each with whether it applies.
-local function scope_rules(ctx, body, holder, chain)
+scope_rules = function(ctx, body, holder, chain)
   local held = {}
   local rs = ctx.rs
   if holder == nil then
@@ -1593,8 +1688,12 @@ local function check_unique(ctx, run, chain, place_of_node)
       for _, kid in ipairs(kids.items) do
         if kid.id == check.i then
           local kind, data = value_of(ctx, kid, check.ty)
-          if not kind or not readable(ctx, kid, kind, data) then
-            why = pick(why, kind and "unreadable" or data)
+          local ok, how = false, data
+          if kind then
+            ok, how = readable(ctx, kid, kind, data)
+          end
+          if not ok then
+            why = pick(why, how)
           else
             if seen[data] then
               local name = name_of(ctx, kid)
@@ -1731,6 +1830,7 @@ walk = function(ctx, run, body, holder, path, depth, chain, anchor, owner, old)
       for _, id in ipairs(reading.r or {}) do
         local rule = ctx.rs.rules[id]
         if applies(ctx, rule, info.listed) and gate(ctx, rule, node.offset) then
+          ctx.asking = rule.rqb
           local one = { items = { node }, complete = true }
           if rule.an == "subject" then
             local v, why = eval_on(ctx, rule, { run = one, bound = node }, node, place)
@@ -1763,6 +1863,7 @@ walk = function(ctx, run, body, holder, path, depth, chain, anchor, owner, old)
   end
   for _, rule in ipairs(held_scope) do
     if gate(ctx, rule, anchor[1]) then
+      ctx.asking = rule.rqb
       if rule.an == "subject" then
         if rule.c.t == "implies" then
           local v, why = eval_presence(ctx, rule, run, anchor, here, path_of)
@@ -1787,6 +1888,7 @@ walk = function(ctx, run, body, holder, path, depth, chain, anchor, owner, old)
         local rule = ctx.rs.rules[id]
         if rule.an ~= "subject" and rule.on == slot.i
           and applies(ctx, rule, listed_here) and gate(ctx, rule, anchor[1]) then
+          ctx.asking = rule.rqb
           local v, why = eval_presence(ctx, rule, run, anchor, here, path_of)
           settle_verdict(ctx, rule, v, why, anchor[1])
         end
@@ -1951,6 +2053,7 @@ local function run_form(rules, prefs, pdu, top, header_findings, form, anchor, r
     frames = frames_cache,
     unchecked = {},
     unchecked_rules = {},
+    request_views = {},
   }
   for _, each in ipairs(header_findings) do
     ctx.findings[#ctx.findings + 1] = each
