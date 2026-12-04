@@ -21,20 +21,47 @@ from ..ruleset._lower import IKey, Wire
 from ._rules import _octets as lua_bytes
 from ._rules import integer_key, lua_string
 
+# The integers every Lua reads exactly as a number: Lua 5.1's are doubles
+# (REVIEW-C S5). A wider one is an `IKey`, written as its 9-octet key.
+EXACT = 2**53
+
+
+def _exact(value: int) -> int:
+    if not -EXACT <= value <= EXACT:
+        raise ValueError(f"{value} is beyond what every Lua reads exactly: an IKey")
+    return value
+
 
 def _key(key: Any) -> tuple[int, Any]:
-    """A total order over table keys: integers, then text."""
+    """A total order over table keys: integers, then text. A key is an
+    integer, an `IKey`, text or a `Wire`; anything else is refused."""
     if isinstance(key, bool):
         raise TypeError(f"a table key is no boolean: {key!r}")
+    if isinstance(key, IKey):
+        return (1, integer_key(int(key)))
     if isinstance(key, int):
-        return (0, key)
-    return (1, str(key))
+        return (0, _exact(key))
+    if isinstance(key, str | Wire):
+        return (1, str(key))
+    raise TypeError(f"no Lua table key for {type(key).__name__}: {key!r}")
 
 
 def _field(key: Any) -> str:
+    if isinstance(key, IKey):
+        return f"[{integer_key(int(key))}]"
     if isinstance(key, int) and not isinstance(key, bool):
-        return f"[{key}]"
+        return f"[{_exact(key)}]"
     return f"[{lua_string(str(key))}]"
+
+
+def _keyed(keys: Any) -> list[Any]:
+    """`keys` in their total order, refusing two written as one key (a
+    `Wire` and its text)."""
+    found = sorted(keys, key=_key)
+    written = [_key(each) for each in found]
+    if len(set(written)) != len(written):
+        raise ValueError(f"two keys write as one: {found!r}")
+    return found
 
 
 def write(value: Any) -> str:
@@ -46,7 +73,7 @@ def write(value: Any) -> str:
     if isinstance(value, IKey):
         return integer_key(int(value))
     if isinstance(value, int):
-        return str(value)
+        return str(_exact(value))
     if isinstance(value, bytes):
         return lua_bytes(value)
     if isinstance(value, str):
@@ -56,12 +83,13 @@ def write(value: Any) -> str:
     if dataclasses.is_dataclass(value) and not isinstance(value, type):
         return _record(value)
     if isinstance(value, Mapping):
-        items = sorted(value.items(), key=lambda pair: _key(pair[0]))
-        return "{" + ",".join(f"{_field(k)}={write(v)}" for k, v in items) + "}"
-    if isinstance(value, frozenset | set):
         return (
-            "{" + ",".join(f"{_field(k)}=true" for k in sorted(value, key=_key)) + "}"
+            "{"
+            + ",".join(f"{_field(k)}={write(value[k])}" for k in _keyed(value))
+            + "}"
         )
+    if isinstance(value, frozenset | set):
+        return "{" + ",".join(f"{_field(k)}=true" for k in _keyed(value)) + "}"
     if isinstance(value, tuple | list):
         if any(each is None for each in value):
             raise ValueError("an array holds no nil")

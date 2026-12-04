@@ -484,8 +484,9 @@ def mismatches(case: Case, judged: Judged, engine: str = CORE_ENGINE) -> list[st
         )
     listed = Counter((each.severity, each.rule, each.path) for each in case.notes)
     held = Counter((each.severity, each.rule, each.path) for each in judged.findings)
+    # Each listed note exactly as many times as listed (REVIEW-C S6).
     for key, count in listed.items():
-        if 0 < held[key] < count:
+        if 0 < held[key] != count:
             wrong.append(f"{key[1]} at {key[2]!r}: {held[key]} times, expected {count}")
     for each in case.findings + case.notes:
         matching = [
@@ -527,6 +528,16 @@ def mismatches(case: Case, judged: Judged, engine: str = CORE_ENGINE) -> list[st
     for key, value in stated.items():
         if unchecked.get(key, 0) != value:
             wrong.append(f"unchecked {key}: {unchecked.get(key, 0)}, expected {value}")
+    # A reason no case may state is a mismatch, never ignored; a rule on a
+    # request not given is the `request` count.
+    for key, value in unchecked.items():
+        if (
+            value
+            and key not in stated
+            and key != "request-unavailable"
+            and engine != CORE_ENGINE
+        ):
+            wrong.append(f"unchecked {key}: {value}, a reason no case states")
     if case.asked is not None and judged.asked != case.asked:
         wrong.append(f"asked: {judged.asked}, expected {case.asked}")
     return wrong

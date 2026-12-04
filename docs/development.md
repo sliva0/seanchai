@@ -122,7 +122,8 @@ runs on GitHub and on Forgejo, which reads `.github/workflows/` while
   (`src/seanchai/ruleset/_lower.py`) or omitted with its reason, and the
   writer (`src/seanchai/wireshark/_lua.py`) that puts the form into Lua by
   type alone, which every Lua must read byte for byte (octets with the high
-  bit, an escaped zero before a digit, integer keys up to 2^64 - 1).
+  bit, an escaped zero before a digit, integer keys up to 2^64 - 1, plain
+  integers no wider than 2^53), refusing what a Lua would read otherwise.
 - `tests/test_engine.py` holds the rule set's engine
   (`src/seanchai/wireshark/engine.lua`, loaded over `core.lua`), which judges
   a message by the compiled rule set and says, for each rule it does not

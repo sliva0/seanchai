@@ -89,6 +89,9 @@ _CASES = [
     (IKey(2**64 - 1), _key(2**64 - 1)),
     (Wire(10415, 628), b"10415:628"),
     (7, 7),
+    (2**53, 2**53),
+    (-(2**53), -(2**53)),
+    ({IKey(2**64 - 1): 1, 3: 2}, {_key(2**64 - 1): 1, 3: 2}),
     (True, True),
     ((3, 1, 2), {1: 3, 2: 1, 3: 2}),
     ({"b": 1, 2: "x", "a": b"\xff"}, {"b": 1, 2: b"x", "a": b"\xff"}),
@@ -107,6 +110,25 @@ def test_the_writer_refuses_what_it_cannot_write():
         _lua.write({True: 1})
     with pytest.raises(ValueError):
         _lua.write(IKey(2**64))
+
+
+def test_review_c_s5_the_writer_refuses_what_a_lua_would_read_otherwise():
+    """An integer beyond 2^53, which Lua 5.1 reads as a near double, is
+    refused as a value and a key; a key is an integer, an `IKey`, text or a
+    `Wire`, two keys written alike refused."""
+    for value in (2**53 + 1, -(2**53) - 1):
+        with pytest.raises(ValueError):
+            _lua.write(value)
+        with pytest.raises(ValueError):
+            _lua.write({value: 1})
+    with pytest.raises(TypeError):
+        _lua.write({b"x": 1})
+    with pytest.raises(TypeError):
+        _lua.write(frozenset({(1, 2)}))
+    with pytest.raises(ValueError):
+        _lua.write({Wire(0, 1): 1, "0:1": 2})
+    with pytest.raises(ValueError):
+        _lua.write(frozenset({Wire(0, 1), "0:1"}))
 
 
 @pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")

@@ -144,15 +144,6 @@ local function times(count)
   return count == 1 and "1 time" or (count .. " times")
 end
 
-local function sorted_keys(map)
-  local keys = {}
-  for key in pairs(map) do
-    keys[#keys + 1] = key
-  end
-  table.sort(keys, core.name_less)
-  return keys
-end
-
 local FIXED_SIZE = {
   Integer32 = 4, Unsigned32 = 4, Float32 = 4, Time = 4, Enumerated = 4,
   Integer64 = 8, Unsigned64 = 8, Float64 = 8,
@@ -644,8 +635,6 @@ end
 
 -- Findings and what is not checked ---------------------------------------
 
-local KIND_OF = { value = nil }
-
 local function rule_name(rule)
   local check = rule.c
   if check.t == "value" and check.k == "element" then
@@ -691,12 +680,6 @@ local function name_of(ctx, node)
     return old.name
   end
   return string.format("AVP %d (vendor %d)", node.code, node.vendor)
-end
-
--- The place of a node a rule reads beyond those walked: under `parent`.
-local function place_of(ctx, node, parent_path, siblings)
-  local totals, indexes = instances(siblings)
-  return join(parent_path, instance(name_of(ctx, node), indexes[node], totals[node.id]))
 end
 
 -- Checks ----------------------------------------------------------------
@@ -966,13 +949,12 @@ end
 local function eval_members(ctx, rule, node, path)
   local check = rule.c
   local run = members(ctx, node)
-  local listed, held, count = {}, {}, 0
+  local listed, count = {}, 0
   for _, id in ipairs(check.m) do
     listed[id] = true
   end
   local outside = false
   for _, kid in ipairs(run.items) do
-    held[kid.id] = true
     if listed[kid.id] then
       count = count + 1
     else
@@ -1076,6 +1058,13 @@ local function eval_on(ctx, rule, env, node, path)
   if g == false then
     return true
   end
+  -- Under a guard not known, what the checker finds is held back: a rule
+  -- whose guard is not known yields a finding nowhere, an unchecked entry
+  -- unless its consequence holds (REVIEW-C B1).
+  local published = ctx.findings
+  if g == nil then
+    ctx.findings = {}
+  end
   local v, why
   if t == "members" then
     v, why = eval_members(ctx, rule, node, path)
@@ -1086,11 +1075,11 @@ local function eval_on(ctx, rule, env, node, path)
   elseif t == "flag" then
     v, why = eval_flag(ctx, rule, node, path, name_of(ctx, node))
   else
+    ctx.findings = published
     return nil, "unreadable"
   end
+  ctx.findings = published
   if g == nil and v ~= true then
-    -- Under a guard not known: a finding made stands only where the guard
-    -- holds; none is made otherwise.
     return nil, pick(gw, why)
   end
   return v, why
@@ -1586,13 +1575,17 @@ local function check_unique(ctx, run, chain, place_of_node)
   end
   for _, rule in ipairs(order) do
     local check = rule.c
-    local seen, verdict, why = {}, true, nil
+    -- Every reason a comparison is not complete is folded by rank, whatever
+    -- the wire order (REVIEW-C S3); a run cut short leaves the comparison
+    -- over it incomplete (S2); a duplicate read is a finding still.
+    local seen, broken, why = {}, false, nil
+    if not run.complete then
+      why = pick(why, run.why or "truncated")
+    end
     for _, holder in ipairs(holders[rule.id]) do
       local kids = members(ctx, holder)
       if not kids.complete then
-        if verdict then
-          verdict, why = nil, pick(why, kids.why)
-        end
+        why = pick(why, kids.why)
       end
       local here = {}
       local totals, indexes = instances(kids.items)
@@ -1601,9 +1594,7 @@ local function check_unique(ctx, run, chain, place_of_node)
         if kid.id == check.i then
           local kind, data = value_of(ctx, kid, check.ty)
           if not kind or not readable(ctx, kid, kind, data) then
-            if verdict then
-              verdict, why = nil, pick(why, kind and "unreadable" or data)
-            end
+            why = pick(why, kind and "unreadable" or data)
           else
             if seen[data] then
               local name = name_of(ctx, kid)
@@ -1611,7 +1602,7 @@ local function check_unique(ctx, run, chain, place_of_node)
                 holder_name), kid.offset, kid.span,
                 join(place_of_node[holder], instance(name, indexes[kid], totals[kid.id])),
                 name)
-              verdict = false
+              broken = true
             end
             here[data] = true
           end
@@ -1621,12 +1612,18 @@ local function check_unique(ctx, run, chain, place_of_node)
         seen[data] = true
       end
     end
+    local verdict = true
+    if broken then
+      verdict = false
+    elseif why then
+      verdict = nil
+    end
     settle_verdict(ctx, rule, verdict, why, nil)
   end
 end
 
 -- Evaluates a rule anchored at its subject on every instance of it in `run`.
-local function eval_subjects(ctx, rule, run, places, gate)
+local function eval_subjects(ctx, rule, run, places)
   for _, node in ipairs(only(run.items, rule.on)) do
     local env = { run = run, bound = node }
     local v, why = eval_on(ctx, rule, env, node, places[node])
@@ -1687,9 +1684,9 @@ walk = function(ctx, run, body, holder, path, depth, chain, anchor, owner, old)
     end
     ctx.on_node[node] = list
   end
-  local counts, positions, by_id = {}, {}, {}
+  local counts, by_id = {}, {}
   local unlisted = 0
-  for position, node in ipairs(avps) do
+  for _, node in ipairs(avps) do
     local info = ctx.info[node]
     local slot = info.slot
     local reading = info.reading
@@ -1699,7 +1696,6 @@ walk = function(ctx, run, body, holder, path, depth, chain, anchor, owner, old)
         ctx.listed = ctx.listed + 1
       end
       counts[node.id] = (counts[node.id] or 0) + 1
-      positions[node.id] = positions[node.id] or position
       by_id[node.id] = by_id[node.id] or {}
       by_id[node.id][#by_id[node.id] + 1] = node
       name = slot.n
@@ -1780,6 +1776,23 @@ walk = function(ctx, run, body, holder, path, depth, chain, anchor, owner, old)
       end
     end
   end
+  -- A listed AVP's own presence rules (an unscoped `present-if` on it) on
+  -- the run that lists it, where it is not there: its absence is read on
+  -- the holder's run, not on an occurrence (REVIEW-C B4).
+  local listed_here = holder == nil or (ctx.info[holder] ~= nil and ctx.info[holder].listed)
+  for _, slot in ipairs(body.s) do
+    if slot.i and slot.r and not counts[slot.i] then
+      local reading = ctx.rs.readings[slot.r]
+      for _, id in ipairs(reading.r or {}) do
+        local rule = ctx.rs.rules[id]
+        if rule.an ~= "subject" and rule.on == slot.i
+          and applies(ctx, rule, listed_here) and gate(ctx, rule, anchor[1]) then
+          local v, why = eval_presence(ctx, rule, run, anchor, here, path_of)
+          settle_verdict(ctx, rule, v, why, anchor[1])
+        end
+      end
+    end
+  end
   check_unique(ctx, run, chain, places)
   local wildcard = body.w
   if wildcard and unlisted < wildcard.lo then
@@ -1838,6 +1851,19 @@ walk = function(ctx, run, body, holder, path, depth, chain, anchor, owner, old)
         anchor[1], anchor[2], here, cite, cite_name)
     end
   end
+  -- Fixed positions (REVIEW-C B5): the fixed slots the body lists before
+  -- any other lead the run, in order, each as many times as it occurs up to
+  -- its bound (`2*2< Session-Id >` holds two), and those after every other
+  -- end it likewise.
+  local index_of = {}
+  for at, node in ipairs(avps) do
+    index_of[node] = at
+  end
+  local function held(slot)
+    local list = slot.i and by_id[slot.i] or {}
+    local bound = slot.hi >= 0 and math.min(#list, slot.hi) or #list
+    return list, bound
+  end
   local leading = {}
   for _, slot in ipairs(body.s) do
     if slot.p ~= "fixed" then
@@ -1845,18 +1871,22 @@ walk = function(ctx, run, body, holder, path, depth, chain, anchor, owner, old)
     end
     leading[#leading + 1] = slot
   end
+  -- A slot's occurrences take its places whether or not they are there, so
+  -- that one misplaced AVP is one finding, as the core's.
   local expected = 1
   for _, slot in ipairs(leading) do
-    local at = slot.i and positions[slot.i]
-    if at then
-      if at ~= expected then
-        local node = avps[at]
+    local list, bound = held(slot)
+    for k = 1, bound do
+      local node = list[k]
+      local at = index_of[node]
+      if at ~= expected + k - 1 then
         finding(findings, ERROR, "avp-position",
-          string.format("AVP %d, must be AVP %d", at, expected),
+          string.format("AVP %d, must be AVP %d", at, expected + k - 1),
           node.offset, node.span, places[node], cite, cite_name)
+        break
       end
-      expected = expected + 1
     end
+    expected = expected + bound
   end
   local trailing = {}
   for index = #body.s, 1, -1 do
@@ -1866,16 +1896,25 @@ walk = function(ctx, run, body, holder, path, depth, chain, anchor, owner, old)
     end
     table.insert(trailing, 1, slot)
   end
-  expected = #avps - #trailing + 1
+  local last = 0
   for _, slot in ipairs(trailing) do
-    local at = slot.i and positions[slot.i]
-    if at and (at < expected or (at > expected and not partial)) then
-      local node = avps[at]
-      finding(findings, ERROR, "avp-position",
-        string.format("AVP %d of %d, must be among the last", at, #avps),
-        node.offset, node.span, places[node], cite, cite_name)
+    local _, bound = held(slot)
+    last = last + bound
+  end
+  expected = #avps - last + 1
+  for _, slot in ipairs(trailing) do
+    local list, bound = held(slot)
+    for k = 1, bound do
+      local node = list[k]
+      local at, want = index_of[node], expected + k - 1
+      if at < want or (at > want and not partial) then
+        finding(findings, ERROR, "avp-position",
+          string.format("AVP %d of %d, must be among the last", at, #avps),
+          node.offset, node.span, places[node], cite, cite_name)
+        break
+      end
     end
-    expected = expected + 1
+    expected = expected + bound
   end
 end
 

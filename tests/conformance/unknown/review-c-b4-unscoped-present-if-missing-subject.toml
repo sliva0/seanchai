@@ -1,0 +1,116 @@
+# REVIEW-C B4: an unscoped `present-if` on Ow-B, which Home-Own-Request
+# lists: in a request with the R bit and no Ow-B, the rule is broken.
+[case]
+id = "review-c-b4-unscoped-present-if-missing-subject"
+quote = [
+  """\
+    TS 29.990 (synthetic) 6.9: Ow-B present-if @header/R, no scope; \
+    Home-Own-Request lists [ Ow-B ]""",
+]
+corpus = "documents"
+xfail = """\
+  REVIEW-C B4: the core holds a listed AVP's own presence rule \
+  on an occurrence alone"""
+
+[[document]]
+file = "29990-j00.dad"
+text = '''
+; Specification: 3GPP TS 29.990
+; Version: 19.0.0
+; Vendor-ID: 10415
+; Bases: RFC6733
+
+
+; Type: Message
+; Name: Home-Own-Request, HOR
+; Section: 6.1.1
+<Home-Own-Request> ::= < Diameter Header: 9, REQ, PXY, 16777990 >
+        < Session-Id >
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        { Destination-Realm }
+        [ Ow-G ]
+        [ Ow-A ]
+        [ Ow-B ]
+        *[ AVP ]
+
+
+; Type: Message
+; Name: Home-Second-Request, HSR
+; Section: 6.1.2
+<Home-Second-Request> ::= < Diameter Header: 10, REQ, PXY, 16777992 >
+        < Session-Id >
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        { Destination-Realm }
+        *[ AVP ]
+
+
+; Type: Grouped AVP
+; Name: Ow-G
+; Section: 6.2.1
+Ow-G ::= < AVP header: 1 10415 >
+        [ Ow-A ]
+        [ Ow-B ]
+
+
+; Type: AVP Table
+; Section: 6.2
+; Columns: Name   Code   Section   Type          Must   May   M.not
+Ow-G              1      6.2.1     Grouped       V      M     -
+Ow-A              2      6.2.2     Unsigned32    V      M     P
+Ow-B              3      6.2.3     Unsigned32    V      -     M
+
+
+; Type: Interpreted Constraints
+; AVP: Ow-B
+; Section: 6.9
+; Versions: 19.0.0
+> Review synthetic clause: Ow-B is present in a request with the R bit.
+    present-if @header/R
+'''
+
+[[document]]
+file = "29991-j00.dad"
+text = '''
+; Specification: 3GPP TS 29.991
+; Version: 19.0.0
+; Vendor-ID: 10415
+; Bases: RFC6733
+
+
+; Type: Message
+; Name: Away-Own-Request, AOR
+; Section: 6.1.1
+<Away-Own-Request> ::= < Diameter Header: 11, REQ, PXY, 16777990 >
+        < Session-Id >
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        { Destination-Realm }
+        [ Ow-G ]
+        *[ AVP ]
+
+; Type: AVP Table
+; Section: 6.2
+; Columns: Name Code Section Type Must May
+Ow-G 1 6.2.1 OctetString V M
+'''
+
+[message]
+header = { code = 9, application = 16777990, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "client.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+]
+
+[expect]
+print = { document = "TS29.990" }
+findings = [
+  { severity = "note", rule = "constraint-present-if", path = "HOR" },
+]

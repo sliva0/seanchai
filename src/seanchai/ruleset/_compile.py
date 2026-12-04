@@ -191,16 +191,6 @@ class _Compiler:
                 self.omit_at(locator, "unresolved-name")
                 continue
             request_section = block.request_section if ast.reads_request(rule) else None
-            key = (
-                locator,
-                subject,
-                holder,
-                tuple(sorted(paths.items())),
-                request_section,
-            )
-            if key in self.rule_of:
-                found.append(self.rule_of[key])
-                continue
             check = None
             if self.lowering is not None:
                 assert subject_avp is not None
@@ -218,6 +208,20 @@ class _Compiler:
                 except _lower.Unlowered as missed:
                     self.omit_at(locator, missed.reason)
                     continue
+            # One rule per effective check: two contexts binding a rule's
+            # names to readings whose types or values differ give two
+            # (REVIEW-C B3), the lowered check carrying both.
+            key = (
+                locator,
+                subject,
+                holder,
+                tuple(sorted(paths.items())),
+                request_section,
+                check,
+            )
+            if key in self.rule_of:
+                found.append(self.rule_of[key])
+                continue
             authority = _classify.authority(block, rule, self.defining(subject))
             self.rule_of[key] = len(self.rules)
             self.rules.append(
