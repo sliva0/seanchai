@@ -28,6 +28,7 @@ from ._ir import (
     Rule,
     RuleSet,
     Slot,
+    ValueSet,
     Where,
 )
 
@@ -536,6 +537,9 @@ def build(
             )
             paired = found[0] if len(found) == 1 else None
         top, pathed = _attached(compiler, message, index, requests, paired)
+        positions, defining, bodies = _flags.listed(
+            message.avps, anchors[message.defined_in], message.defined_in
+        )
         places.append(
             _flags.PrintPlace(
                 index,
@@ -543,7 +547,9 @@ def build(
                 message.section,
                 message.command_code,
                 message.is_request,
-                _flags.listed(message.avps, anchors[message.defined_in]),
+                positions,
+                defining,
+                bodies,
             )
         )
         drafts.append((application, message, top, pathed))
@@ -629,6 +635,7 @@ def build(
         found = resolved.definition(identity)
         if found is not None:
             defaults[identity] = compiler.reading(found)
+    values = _values(resolved, everything, registry)
     base = form_of.get(BASE_PROTOCOL)
     return RuleSet(
         documents=tuple(documents),
@@ -650,9 +657,47 @@ def build(
         base_error_form=None if base is None else forms[base],
         error_forms=tuple(error_forms),
         by_key={key: tuple(found) for key, found in by_key.items()},
-        sources_used=frozenset(rows.used),
+        sources_used=frozenset(rows.used)
+        | frozenset(each.name for each in values.values()),
         untargeted=tuple(sorted(rows.untargeted, key=str)),
+        values=values,
     )
+
+
+def _values(
+    resolved: model.Model,
+    everything: Iterable[model.Avp],
+    registry: _sources.Registry,
+) -> dict[Identity, ValueSet]:
+    """The registry's `[[values]]` entries, each on the identity its
+    document defines `avp` as, of the edition held: the definition's values
+    and those of every reading of the identity a document extending it
+    defines."""
+    found: dict[Identity, ValueSet] = {}
+    for entry in registry.values:
+        if entry.edition != resolved.version(entry.document):
+            continue
+        definition = resolved.resolve(entry.document, entry.avp)
+        if not isinstance(definition, model.Enumerated):
+            raise model.ModelError(
+                f"{entry.name}: {entry.document} defines no Enumerated {entry.avp}"
+            )
+        numbers = set(_numbers(definition))
+        for avp in everything:
+            if (
+                avp.identity == definition.identity
+                and avp.defined_in in entry.extended_by
+                and isinstance(avp, model.Enumerated)
+            ):
+                numbers.update(_numbers(avp))
+        found[definition.identity] = ValueSet(
+            frozenset(numbers), entry.open, entry.document, entry.cites, entry.name
+        )
+    return found
+
+
+def _numbers(avp: model.Enumerated) -> Iterable[int]:
+    return (each.value for each in avp.values if isinstance(each, ast.EnumValue))
 
 
 def _admitted(
@@ -660,16 +705,52 @@ def _admitted(
 ) -> dict[str, dict[Identity, int]]:
     """Per document, the reading a `* [ AVP ]` occurrence of an identity is
     held to where it is not the definition's: the document's own meaning of
-    a name it defines, tabulates or re-uses."""
+    a name it defines, tabulates or re-uses, else of a name its commands
+    list, as it resolves it through the documents it cites (RFC 4072's
+    Framed-IPX-Network is its [NASREQ]'s, RFC 4005's: BUILD-D ruling 7)."""
     found: dict[str, dict[Identity, int]] = {}
+
+    def differs(avp: model.Avp) -> bool:
+        definition = resolved.definition(avp.identity)
+        return definition is not None and dictionary.avp_id(
+            resolved, avp
+        ) != dictionary.avp_id(resolved, definition)
+
     for reference in resolved.references():
         mine = {}
         for avp in resolved.avps(reference):
-            definition = resolved.definition(avp.identity)
-            if definition is not None and dictionary.avp_id(
-                resolved, avp
-            ) != dictionary.avp_id(resolved, definition):
+            if differs(avp):
+                mine[avp.identity] = compiler.reading(avp)
+        held = {avp.identity for avp in resolved.avps(reference)}
+        for name in sorted(_listed_names(resolved, reference)):
+            try:
+                avp = resolved.resolve(reference, name)
+            except model.ModelError:
+                continue
+            if avp is None or avp.identity in held or avp.identity in mine:
+                continue
+            if differs(avp):
                 mine[avp.identity] = compiler.reading(avp)
         if mine:
             found[reference] = mine
     return found
+
+
+def _listed_names(resolved: model.Model, reference: str) -> set[str]:
+    """Every name the commands of `reference` list, at any depth."""
+    names: set[str] = set()
+    seen: set[int] = set()
+
+    def walk(members: Sequence[model.Member]) -> None:
+        for member in members:
+            if member.avp is None:
+                continue
+            names.add(member.name)
+            if isinstance(member.avp, model.Grouped) and id(member.avp) not in seen:
+                seen.add(id(member.avp))
+                walk(member.avp.members)
+
+    for application in resolved.applications(reference):
+        for message in application.messages:
+            walk(message.avps)
+    return names

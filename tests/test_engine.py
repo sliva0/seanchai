@@ -12,7 +12,7 @@ from pathlib import Path
 import plugin_rules
 import pytest
 
-from seanchai import wireshark
+from seanchai import ruleset, wireshark
 from seanchai.wireshark import _engine
 
 HERE = Path(wireshark.__file__).parent
@@ -188,6 +188,24 @@ def test_the_plugin_shows_what_the_engine_left_unchecked(built, lua):
     )
     assert not any(each.startswith("seanchai.unchecked") for each in core)
     assert any(each.startswith("seanchai.request_missing=") for each in core)
+
+
+def test_every_flag_requirement_cites_a_clause(built):
+    """A flag finding names where its cell is written: a table's row, or
+    for a prose entry of the registry the clause its quote is in (TS 32.299
+    7.2.0's "the 'M' flag shall be set" cites 7.2.0)."""
+    engine, _, _ = built
+    cites = _engine._Cites(engine.resolved, engine.places)
+    uncited = {
+        fact.requirement.via[-1]
+        for each in engine.ruleset.prints
+        for entries in each.flags.values()
+        for entry in entries
+        for fact in (entry.m, entry.p)
+        if isinstance(fact.requirement, ruleset.Requirement)
+        and cites.row(fact.requirement.via[-1]) is None
+    }
+    assert uncited == set()
 
 
 def test_the_default_plugin_does_not_take_the_engine():

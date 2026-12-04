@@ -6,17 +6,18 @@
   "error form rules": 580,
   "error forms": 81,
   "flag entries": {
-    "M must": 12684,
-    "M must_not": 11606,
-    "M undecided": 56,
-    "P default": 16849,
-    "P must_not": 1042,
-    "P permitted": 8513,
+    "M must": 21838,
+    "M must_not": 14190,
+    "M undecided": 158,
+    "P default": 26104,
+    "P must_not": 1110,
+    "P permitted": 11105,
     "P permitted undecided": 46,
-    "P undecided": 42,
+    "P undecided": 64,
     "at any": 23632,
-    "at below": 43,
-    "at uses": 2775
+    "at below": 50,
+    "at inside": 638,
+    "at uses": 14067
   },
   "flag rows": {
     "avp-table": 2902,
@@ -51,7 +52,7 @@
     "unresolved-name": 1
   },
   "prints": 500,
-  "prints with flag entries": 454,
+  "prints with flag entries": 500,
   "readings": 3136,
   "rules": {
     "attached": 2484,
@@ -87,6 +88,7 @@
     "ETSI-TS183.066 table 7.3, M may",
     "ETSI-TS183.066 table 7.3, M must",
     "ETSI-TS183.066 table 7.5",
+    "RFC6733 8.15 Termination-Cause values",
     "TS29.061 17.7a Gmb base protocol AVPs",
     "TS29.061 17.7a Gmb re-used RADIUS VSAs",
     "TS29.061 20.5 SGmb base protocol AVPs",

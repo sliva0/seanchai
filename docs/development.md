@@ -100,8 +100,13 @@ runs on GitHub and on Forgejo, which reads `.github/workflows/` while
   do not state (`sources.toml`: mark columns, tables outside their commands'
   clause, reference points, rows whose cells the corpus file keeps in prose,
   prose overriding, defaulting or adopting flag cells, each cited with the
-  edition it was read in, which must be the corpus's newest), the flag
-  evidence of the cases the reviews named, how each rule's names are bound
+  edition it was read in, which must be the corpus's newest, and the clause
+  a finding resting on it cites; an Enumerated AVP's values where another
+  document extends them or the text leaves them open), the flag evidence of
+  the cases the reviews named (a listed AVP the carrying document states
+  nothing of holding its definition's row, last; a position inside another
+  document's grouped AVP read from both documents, undecided where they
+  differ), how each rule's names are bound
   (per path, each step in the body of the grouped AVP before it), each
   rule's class (a block marked `; Holds: format` among them), the error
   forms, whose rules hold on an E-bit answer apart from every print's, and
@@ -122,7 +127,8 @@ runs on GitHub and on Forgejo, which reads `.github/workflows/` while
   (`src/seanchai/wireshark/engine.lua`, loaded over `core.lua`), which judges
   a message by the compiled rule set and says, for each rule it does not
   check, why: the rules it reads of an answer's request, a message cut
-  short, the plugin's `seanchai.unchecked` fields, and that the plugin
+  short, the plugin's `seanchai.unchecked` fields, that every flag finding
+  cites a clause, and that the plugin
   `seanchai wireshark-plugin` writes stays the core's. The engine is
   private: `seanchai.wireshark._engine` builds its rules for the tests and
   the engine diff alone, and nothing public reads it until the generators

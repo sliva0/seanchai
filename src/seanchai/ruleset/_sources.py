@@ -93,7 +93,8 @@ class Prose:
     otherwise stated") stands in for those rows' delegations, a cell the
     document states winning over it; `adoption` is a row, at `position` in
     the prints of `clause`, where the document prints none, delegating to
-    `origin`."""
+    `origin`. `cites` is the clause `source` quotes, which a finding resting
+    on the entry cites."""
 
     name: str
     kind: Literal["override", "default", "adoption"]
@@ -101,6 +102,7 @@ class Prose:
     edition: str
     # An interface clause; None: every print of the document.
     clause: str | None
+    cites: str
     # ("defined_in", document, section) or ("tabled_in", document, None).
     identities: tuple[str, str, str | None]
     # An adoption's; an override or a default holds at the positions of the
@@ -108,6 +110,26 @@ class Prose:
     position: Literal["any", "uses"] | None
     cells: tuple[tuple[Bit, Cell], ...]
     origin: str | None
+    source: str
+
+
+@dataclass(frozen=True)
+class Values:
+    """The values of the Enumerated AVP `avp` that `document` defines, as
+    the texts state them (BUILD-D ruling 4): the definition's own, plus those
+    the documents `extended_by` add to it, which a reading of the definition
+    lacks; `open` where the text leaves the enumeration open (new values
+    assigned in a registry), so a value none of them lists is no finding.
+    `cites` is the clause stating so. An RFC has one edition: `edition` is
+    None for it."""
+
+    name: str
+    document: str
+    edition: str | None
+    avp: str
+    extended_by: tuple[str, ...]
+    open: bool
+    cites: str
     source: str
 
 
@@ -123,14 +145,18 @@ class Registry:
     rows: Mapping[tuple[str, str, str], Row] = field(
         default_factory=lambda: MappingProxyType({})
     )
+    values: tuple[Values, ...] = ()
 
-    def entries(self) -> list[Column | Tables | ReferencePoints | Row | Prose]:
+    def entries(
+        self,
+    ) -> list[Column | Tables | ReferencePoints | Row | Prose | Values]:
         return [
             *self.columns.values(),
             *self.tables.values(),
             *self.reference_points.values(),
             *dict.fromkeys(self.rows.values()),
             *self.prose,
+            *self.values,
         ]
 
 
@@ -220,12 +246,16 @@ _PROSE = frozenset(
         "document",
         "edition",
         "clause",
+        "cites",
         "identities",
         "position",
         "cells",
         "origin",
         "source",
     }
+)
+_VALUES = frozenset(
+    {"name", "document", "edition", "avp", "extended_by", "open", "cites", "source"}
 )
 
 
@@ -235,7 +265,14 @@ def parse(text: str) -> Registry:
         data = tomllib.loads(text)
     except tomllib.TOMLDecodeError as error:
         raise RegistryError(f"not TOML: {error}") from None
-    unknown = set(data) - {"column", "tables", "reference_points", "row", "prose"}
+    unknown = set(data) - {
+        "column",
+        "tables",
+        "reference_points",
+        "row",
+        "prose",
+        "values",
+    }
     if unknown:
         raise RegistryError(f"unknown sections {sorted(unknown)}")
     for section, entries in data.items():
@@ -360,6 +397,7 @@ def parse(text: str) -> Registry:
                 _text(entry, "document"),
                 _text(entry, "edition"),
                 clause,
+                _text(entry, "cites"),
                 _identities(entry),
                 position,
                 cells,
@@ -367,17 +405,42 @@ def parse(text: str) -> Registry:
                 _cited(entry),
             )
         )
-    names = [each.name for each in prose] + [
-        each.name for each in dict.fromkeys(rows.values())
-    ]
+    values = []
+    for entry in data.get("values", []):
+        entry = _keys(entry, "values", _VALUES)
+        is_open = entry.get("open")
+        if not isinstance(is_open, bool):
+            raise RegistryError(f"{entry!r}: open is true or false")
+        edition = entry.get("edition")
+        if edition is not None and (not isinstance(edition, str) or not edition):
+            raise RegistryError(f"{entry!r}: edition names an edition")
+        extended_by = _texts(entry, "extended_by") if "extended_by" in entry else ()
+        values.append(
+            Values(
+                _text(entry, "name"),
+                _text(entry, "document"),
+                edition,
+                _text(entry, "avp"),
+                extended_by,
+                is_open,
+                _text(entry, "cites"),
+                _cited(entry),
+            )
+        )
+    names = (
+        [each.name for each in prose]
+        + [each.name for each in dict.fromkeys(rows.values())]
+        + [each.name for each in values]
+    )
     if len(names) != len(set(names)):
-        raise RegistryError("a prose or row entry's name twice")
+        raise RegistryError("a prose, row or values entry's name twice")
     return Registry(
         MappingProxyType(columns),
         MappingProxyType(tables),
         MappingProxyType(points),
         tuple(prose),
         MappingProxyType(rows),
+        tuple(values),
     )
 
 

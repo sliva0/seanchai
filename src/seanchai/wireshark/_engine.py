@@ -60,6 +60,12 @@ class LWild:
 
 
 @dataclass(frozen=True)
+class LValues:
+    values: frozenset[int] = lua("x")
+    open: bool = lua("open", False)
+
+
+@dataclass(frozen=True)
 class LBody:
     slots: tuple[LSlot, ...] = lua("s")
     wild: LWild | None = lua("w", None)
@@ -495,6 +501,18 @@ def _rs_lines(
         f"rs.defaults={_lua.write({wire(k): v + 1 for k, v in rs.defaults.items()})}"
     )
     lines.append(f"rs.contested={_lua.write(frozenset(map(wire, rs.contested)))}")
+    # An Enumerated AVP's values as the registry reads its texts (BUILD-D
+    # ruling 4): `x` the definition's and its extensions', `open` where a
+    # value none lists is no finding.
+    lines.append(
+        "rs.values="
+        + _lua.write(
+            {
+                wire(identity): LValues(found.values, found.open)
+                for identity, found in rs.values.items()
+            }
+        )
+    )
     if rs.base_error_form is not None:
         lines.append(f"rs.base_form={rs.base_error_form + 1}")
     lines.append(f"rs.relay={lua_string(ast.BASE_PROTOCOL)}")

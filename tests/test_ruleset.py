@@ -98,6 +98,7 @@ def _facts(place: Print, identity, at: Position) -> tuple[FlagFact, FlagFact]:
     entries = {entry.position: entry for entry in place.flags.get(identity, ())}
     order = {
         "below": [at, USES, ANY],
+        "inside": [at, USES, ANY],
         "uses": [USES, ANY],
         "any": [ANY],
     }[at.kind]
@@ -126,7 +127,10 @@ def test_the_registry_parses_and_cites_every_entry():
         assert prose.source and prose.name
     assert registry.rows
     for entry in registry.entries():
-        assert entry.source and entry.edition, entry
+        # An RFC has one edition: a `[[values]]` entry of one names none.
+        assert entry.source and (entry.edition or isinstance(entry, _sources.Values)), (
+            entry
+        )
 
 
 def test_every_registry_entry_cites_the_edition_the_corpus_holds(built):
@@ -462,9 +466,13 @@ def test_review_a_s1_a_self_citing_row_reads_its_documents_own_table(rules):
 def test_review_a_s1_an_override_does_not_hold_where_the_row_is_dashed(rules):
     """TS 32.299 7.2.0's VSA override is placed by the document's rows of
     each VSA: it asks nothing of 3GPP-Charging-Id in a CCA, where
-    table 7.2.0.1 marks it `-`."""
+    table 7.2.0.1 marks it `-`. Where the CCA lists it, the definition's
+    row holds, last (BUILD-D ruling 1): TS 29.061 table 9a's."""
     cca = _print(rules, "TS32.299", "6.4.3", False)
-    assert CHARGING_ID not in cca.flags
+    (entry,) = cca.flags[CHARGING_ID]
+    assert entry.position == USES
+    assert isinstance(entry.m.requirement, Requirement)
+    assert [row.document for row in entry.m.requirement.via] == ["TS29.061"]
 
 
 def test_review_a_s1_a_local_row_wins_over_the_origin_it_cites(rules):
@@ -1112,6 +1120,11 @@ def test_review_b_s4_no_entry_of_another_edition_is_applied(built):
     [
         ("[[column]\n", "not TOML"),
         (
+            '[[values]]\nname = "n"\ndocument = "X"\navp = "A"\nopen = "yes"\n'
+            'cites = "1"\nsource = "s"\n',
+            "open is true or false",
+        ),
+        (
             '[[prose]]\nname = "n"\nkind = "override"\ndocument = "X"\n'
             'edition = "1"\nclauses = "5"\nidentities = { tabled_in = "Y" }\n'
             'cells = { M = "must" }\nsource = "s"\n',
@@ -1218,3 +1231,68 @@ def test_review_b_b3_a_unique_rule_of_a_format_block_is_carried():
         cast(Any, block), ast.RangeRule(low=1, high=2), "TS29.990"
     )
     assert ranged is ruleset.Authority.FORMAT
+
+
+# --- BUILD-D --------------------------------------------------------------------
+
+SESSION_ID = (0, 263)
+VISITED_NETWORK_IDENTIFIER = (10415, 600)
+SPECIFIC_APN_INFO = (10415, 1472)
+TERMINATION_CAUSE = (0, 295)
+FRAMED_APPLETALK_LINK = (0, 37)
+
+
+def test_build_d_r1_a_listed_avp_holds_its_definitions_row_last(rules):
+    """BUILD-D ruling 1: RFC 5866's RAR lists Session-Id and RFC 5866 states
+    nothing of its bits: RFC 6733's row, its definition's, holds where it is
+    listed ("definition", the last tier)."""
+    rar = _print(rules, "RFC5866", "5.5", True)
+    m, _ = _facts(rar, SESSION_ID, USES)
+    assert _cell(m) == "must"
+    assert isinstance(m.requirement, ruleset.Requirement)
+    (row,) = m.requirement.via
+    assert (row.document, row.section) == ("RFC6733", "4.5")
+
+
+def test_build_d_r1_the_definition_tier_never_holds_at_a_wildcard(rules):
+    """An occurrence `* [ AVP ]` alone admits is asked nothing by the
+    definition's row: no entry at `any` comes of it."""
+    rar = _print(rules, "RFC5866", "5.5", True)
+    assert all(entry.position != ANY for entry in rar.flags.get(SESSION_ID, ()))
+
+
+def test_build_d_r6_a_nested_position_two_documents_rule_on_is_undecided(rules):
+    """BUILD-D ruling 6: inside TS 29.272's Specific-APN-Info, which TS 29.273's
+    STa DEA carries, TS 29.272 table 7.3.1/2 asks Visited-Network-Identifier
+    M set and TS 29.273 table 5.2.3.1/1 M clear: the cell is undecided, while
+    at the DEA's own uses TS 29.273's row holds."""
+    dea = _print(rules, "TS29.273", "5.2.2.1.2", False)
+    inside = Position("inside", SPECIFIC_APN_INFO)
+    m, _ = _facts(dea, VISITED_NETWORK_IDENTIFIER, inside)
+    assert isinstance(m.requirement, Undecided)
+    assert {row.document for row in m.requirement.via} == {"TS29.272", "TS29.273"}
+    m, _ = _facts(dea, VISITED_NETWORK_IDENTIFIER, ANY)
+    assert isinstance(m.requirement, Requirement)
+    assert m.requirement.via[-1].document == "TS29.273"
+
+
+def test_build_d_r4_termination_cause_takes_rfc_4005s_values_and_is_open(rules):
+    """BUILD-D ruling 4: RFC 6733 8.15 leaves Termination-Cause's values to
+    the IANA registry, open to new ones (11.3.4), and RFC 4005 9.3.5
+    "extends the definitions": its 11 to 32 are values of the AVP."""
+    found = rules.values[TERMINATION_CAUSE]
+    assert found.open
+    assert {1, 8, 11, 32} <= found.values
+    assert found.cites == "11.3.4"
+
+
+def test_build_d_r7_a_wildcard_reads_the_prints_documents_meaning(rules):
+    """BUILD-D ruling 7: RFC 4072's DER admits Framed-AppleTalk-Link by
+    `* [ AVP ]`; RFC 4072 means it as its [NASREQ], RFC 4005, whose reading
+    (and spelling) the occurrence is held to, not RFC 7155's definition."""
+    der = _print(rules, "RFC4072", "3.1", True)
+    reading = rules.readings[der.admitted[FRAMED_APPLETALK_LINK]]
+    assert (reading.name, reading.read_through) == (
+        "Framed-AppleTalk-Link",
+        "RFC4005",
+    )

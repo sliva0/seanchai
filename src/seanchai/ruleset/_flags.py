@@ -69,8 +69,16 @@ class PrintPlace:
     code: int
     request: bool
     # Every listed identity, with the positions its listed paths give it:
-    # `uses`, or `below j` for each registry anchor j on the path.
+    # `uses`, or `below j` for each registry anchor j on the path, and
+    # `inside g` where the grouped AVP g holding it has a body another
+    # document defines.
     listed: Mapping[Identity, frozenset[Position]]
+    # Per listed identity, the documents defining the readings listed for
+    # it: the last tier of a listed occurrence (BUILD-D ruling 1).
+    defining: Mapping[Identity, frozenset[str]] = field(default_factory=dict)
+    # Per grouped AVP of an `inside` position, the documents defining the
+    # bodies it is listed in (BUILD-D ruling 6).
+    bodies: Mapping[Identity, frozenset[str]] = field(default_factory=dict)
 
 
 def contains(case: Position, occurrence: Position) -> bool:
@@ -80,7 +88,7 @@ def contains(case: Position, occurrence: Position) -> bool:
     if case.kind == "any":
         return True
     if case.kind == "uses":
-        return occurrence.kind in ("uses", "below")
+        return occurrence.kind in ("uses", "below", "inside")
     return occurrence == case
 
 
@@ -580,7 +588,7 @@ class _Reader:
                 entry.edition,
                 "prose",
                 None,
-                entry.clause or "-",
+                entry.cites,
                 index,
                 entry.name,
             )
@@ -848,14 +856,17 @@ class Resolver:
             self.rows.copies.get((*copy, identity), []), bit, (*seen, copy)
         )
 
-    def requirement(
+    def own(
         self, print_id: int, document: str, identity: Identity, at: Position, bit: Bit
-    ) -> Requirement | Undecided | None:
+    ) -> tuple[_Said, bool]:
+        """What the print's document says of `bit` at `at`, by the first
+        tier holding there, and whether it says anything: a row stating the
+        bit or silent on it, or a delegation reaching a statement."""
         for tier in _tiers(self.local(document, identity), bit):
             for each in tier:
                 for place, case, why in sorted(each.scope.undecided, key=str):
                     if place == print_id and contains(case, at):
-                        return Undecided(why, (each.ref,))
+                        return Undecided(why, (each.ref,)), True
             holding = [
                 each
                 for each in tier
@@ -867,19 +878,115 @@ class Resolver:
             if not holding:
                 continue
             found = _combined([self.said(each, bit, ()) for each in holding])
-            if found is None or isinstance(found, Undecided):
-                return found
-            cell, via = found
-            # `_combined` gives a silent row's None as nothing, never a cell.
-            assert cell is not None
-            return None if cell is Cell.MAY else Requirement(cell, via)
-        return None
+            spoke = found is not None or any(
+                each.stance.get(bit) in (Stance.STATED, Stance.SILENT)
+                for each in holding
+            )
+            return found, spoke
+        return None, False
+
+    def copy_of(self, named: str, place: PrintPlace) -> Copy | None:
+        """The copy of `named` the print's document cites, else its newest."""
+        try:
+            version = self.model.version(place.document)
+        except model.ModelError:
+            version = None
+        citing = self.rows.entries.get((place.document, version))
+        if citing is not None:
+            entry, _ = self.books.resolution(named, like=citing.spec)
+            if entry is not None:
+                try:
+                    return (self.model.canonical(entry.reference), entry.spec.version)
+                except model.ModelError:
+                    return None
+        try:
+            reference = self.model.canonical(named)
+            return (reference, self.model.version(reference))
+        except model.ModelError:
+            return None
+
+    def stated_by(
+        self, documents: Iterable[str], place: PrintPlace, identity: Identity, bit: Bit
+    ) -> _Said:
+        """What the rows of `documents` (each the copy the print's document
+        cites) say of `bit`, whatever commands their columns name."""
+        copies = [
+            found
+            for each in sorted(documents)
+            if (found := self.copy_of(each, place)) is not None
+        ]
+        return _combined([self.follow(each, identity, bit, ()) for each in copies])
+
+    def said_at(
+        self,
+        place: PrintPlace,
+        identity: Identity,
+        at: Position,
+        bit: Bit,
+    ) -> _Said:
+        """What holds of `bit` at `at`: the print's document's statement;
+        inside a grouped AVP whose body another document defines, that
+        document's where the print's says nothing, and undecided where the
+        two differ (BUILD-D ruling 6); at a listed position where neither
+        says anything, the AVP's defining document's rows (ruling 1). An
+        occurrence `* [ AVP ]` admits is held to the print's alone."""
+        found, spoke = self.own(place.id, place.document, identity, at, bit)
+        if at.kind == "inside":
+            assert at.below is not None
+            theirs = self.stated_by(
+                place.bodies.get(at.below, ()), place, identity, bit
+            )
+            if not spoke:
+                found, spoke = theirs, theirs is not None
+            elif theirs is not None and not isinstance(found, Undecided):
+                if isinstance(theirs, Undecided):
+                    return Undecided(f"inside {at.below}: {theirs.why}", theirs.via)
+                mine, other = _outcome(found), _outcome(theirs)
+                if mine != other:
+                    via = () if found is None else found[1]
+                    return Undecided(
+                        f"rows differ inside {at.below[0]}:{at.below[1]}:"
+                        f" {mine}, {other}",
+                        tuple(dict.fromkeys((*via, *theirs[1]))),
+                    )
+        if not spoke and at.kind != "any":
+            found = self.stated_by(
+                place.defining.get(identity, ()), place, identity, bit
+            )
+        return found
+
+    def requirement(
+        self,
+        print_id: int,
+        document: str,
+        identity: Identity,
+        at: Position,
+        bit: Bit,
+        place: PrintPlace | None = None,
+    ) -> Requirement | Undecided | None:
+        if place is None:
+            found, _ = self.own(print_id, document, identity, at, bit)
+        else:
+            found = self.said_at(place, identity, at, bit)
+        if found is None or isinstance(found, Undecided):
+            return found
+        cell, via = found
+        if cell is None or cell is Cell.MAY:
+            return None
+        return Requirement(cell, via)
 
     def permitted(
-        self, print_id: int, document: str, identity: Identity
+        self,
+        print_id: int,
+        document: str,
+        identity: Identity,
+        at: Position = ANY,
+        place: PrintPlace | None = None,
     ) -> tuple[bool | Undecided, tuple[RowRef, ...]]:
         """Whether the rows covering the command at any position, at the
-        first precedence holding some, say P may."""
+        first precedence holding some, say P may; for a listed occurrence
+        where no row of the print's document covers the command, what holds
+        at its position (`said_at`)."""
         for tier in _tiers(self.local(document, identity), Bit.P):
             covering = [
                 each
@@ -905,14 +1012,25 @@ class Resolver:
                     "a row that may permit P is undecided", (open_[0].ref,)
                 )
             return (undecided if undecided is not None else False), ()
+        if place is not None and at.kind != "any":
+            found = self.said_at(place, identity, at, Bit.P)
+            if isinstance(found, Undecided):
+                return found, ()
+            if found is not None and found[0] is Cell.MAY:
+                return True, found[1]
         return False, ()
 
     def facts(
-        self, print_id: int, document: str, identity: Identity, at: Position
+        self,
+        print_id: int,
+        document: str,
+        identity: Identity,
+        at: Position,
+        place: PrintPlace | None = None,
     ) -> tuple[FlagFact, FlagFact]:
-        m = FlagFact(self.requirement(print_id, document, identity, at, Bit.M))
-        p_required = self.requirement(print_id, document, identity, at, Bit.P)
-        permitted, via = self.permitted(print_id, document, identity)
+        m = FlagFact(self.requirement(print_id, document, identity, at, Bit.M, place))
+        p_required = self.requirement(print_id, document, identity, at, Bit.P, place)
+        permitted, via = self.permitted(print_id, document, identity, at, place)
         p = FlagFact(
             p_required,
             permitted,
@@ -922,29 +1040,43 @@ class Resolver:
         return m, p
 
 
+def _outcome(said: _Said) -> str:
+    """What a statement comes to at an occurrence: a cell required, or
+    `free` (a permission, a silence, nothing)."""
+    if said is None or isinstance(said, Undecided):
+        return "free" if said is None else "undecided"
+    cell = said[0]
+    return "free" if cell is None or cell is Cell.MAY else str(cell)
+
+
 def entries(
     resolver: Resolver, place: PrintPlace
 ) -> dict[Identity, tuple[FlagEntry, ...]]:
     """The flag entries of one print, by identity: an `any` entry, and for a
-    listed identity `uses` and `below` ones, each kept only where it differs
-    from what the core would fall back to."""
+    listed identity `uses`, `inside` and `below` ones, each kept only where
+    it differs from what the core would fall back to (`below`, then
+    `inside`, then `uses`, then `any`). Where an identity is listed inside
+    another document's body, its `below` entries are all kept: the core
+    takes them first."""
     found: dict[Identity, tuple[FlagEntry, ...]] = {}
-    for identity in sorted(resolver.placed.get(place.id, ())):
+    identities = set(resolver.placed.get(place.id, ())) | set(place.listed)
+    for identity in sorted(identities):
         kept: list[FlagEntry] = []
-        m, p = resolver.facts(place.id, place.document, identity, ANY)
+        m, p = resolver.facts(place.id, place.document, identity, ANY, place)
         fallback = (NOTHING_M, NOTHING_P)
         if (m, p) != fallback:
             kept.append(FlagEntry(ANY, m, p))
             fallback = (m, p)
         positions = place.listed.get(identity, frozenset())
         if positions:
-            m, p = resolver.facts(place.id, place.document, identity, USES)
+            m, p = resolver.facts(place.id, place.document, identity, USES, place)
             if (m, p) != fallback:
                 kept.append(FlagEntry(USES, m, p))
                 fallback = (m, p)
-            for at in sorted(each for each in positions if each.kind == "below"):
-                m, p = resolver.facts(place.id, place.document, identity, at)
-                if (m, p) != fallback:
+            inside = any(each.kind == "inside" for each in positions)
+            for at in sorted(each for each in positions if each.kind != "uses"):
+                m, p = resolver.facts(place.id, place.document, identity, at, place)
+                if (m, p) != fallback or (inside and at.kind == "below"):
                     kept.append(FlagEntry(at, m, p))
         if kept:
             found[identity] = tuple(kept)
@@ -965,14 +1097,26 @@ def anchors(
 
 
 def listed(
-    members: Iterable[model.Member], below: frozenset[Identity]
-) -> dict[Identity, frozenset[Position]]:
-    """Every identity a body lists at any depth, with the positions its
-    listed paths give it."""
+    members: Iterable[model.Member], below: frozenset[Identity], document: str
+) -> tuple[
+    dict[Identity, frozenset[Position]],
+    dict[Identity, frozenset[str]],
+    dict[Identity, frozenset[str]],
+]:
+    """Every identity a body of `document` lists at any depth, with the
+    positions its listed paths give it; the documents defining the readings
+    listed for each; and for each grouped AVP another document's body of
+    which lists something, the documents of those bodies."""
     found: dict[Identity, set[Position]] = defaultdict(set)
+    defining: dict[Identity, set[str]] = defaultdict(set)
+    bodies: dict[Identity, set[str]] = defaultdict(set)
     seen: set[tuple[int, frozenset[Identity]]] = set()
 
-    def walk(body: Iterable[model.Member], above: frozenset[Identity]) -> None:
+    def walk(
+        body: Iterable[model.Member],
+        above: frozenset[Identity],
+        holder: model.Avp | None,
+    ) -> None:
         for member in body:
             avp = member.avp
             if avp is None:
@@ -981,12 +1125,20 @@ def listed(
                 found[avp.identity].update(Position("below", each) for each in above)
             else:
                 found[avp.identity].add(USES)
+            if holder is not None and holder.defined_in != document:
+                found[avp.identity].add(Position("inside", holder.identity))
+                bodies[holder.identity].add(holder.defined_in)
+            defining[avp.identity].add(avp.defined_in)
             if isinstance(avp, model.Grouped):
                 inner = above | ({avp.identity} & below)
                 key = (id(avp), inner)
                 if key not in seen:
                     seen.add(key)
-                    walk(avp.members, inner)
+                    walk(avp.members, inner, avp)
 
-    walk(members, frozenset())
-    return {identity: frozenset(each) for identity, each in found.items()}
+    walk(members, frozenset(), None)
+    return (
+        {identity: frozenset(each) for identity, each in found.items()},
+        {identity: frozenset(each) for identity, each in defining.items()},
+        {identity: frozenset(each) for identity, each in bodies.items()},
+    )

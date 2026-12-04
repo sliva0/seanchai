@@ -67,15 +67,18 @@ class Stance(enum.StrEnum):
 class Position:
     """Where in a print a row's statement holds: `any` occurrence, listed or
     admitted by `* [ AVP ]`; every `uses`, a listed path ending at the
-    identity; or a use `below` an identity on the listed path."""
+    identity; or a use `below` an identity on the listed path. An
+    occurrence is besides `inside` the grouped AVP holding it where another
+    document than the print's defines that AVP's body: the body's document
+    governs the positions inside it (BUILD-D ruling 6)."""
 
-    kind: Literal["any", "uses", "below"]
+    kind: Literal["any", "uses", "below", "inside"]
     below: Identity | None = None
 
     def __str__(self) -> str:
         if self.below is None:
             return self.kind
-        return f"below {self.below[0]}:{self.below[1]}"
+        return f"{self.kind} {self.below[0]}:{self.below[1]}"
 
 
 ANY = Position("any")
@@ -365,6 +368,20 @@ class Omitted:
 
 
 @dataclass(frozen=True)
+class ValueSet:
+    """An Enumerated AVP's values as the registry's `[[values]]` entry `name`
+    reads its texts (BUILD-D ruling 4): the definition's and those the
+    documents extending it add; `open` where a value none lists is no
+    finding. `document` and `cites` the clause saying so."""
+
+    values: frozenset[int]
+    open: bool
+    document: str
+    cites: str
+    name: str
+
+
+@dataclass(frozen=True)
 class RuleSet:
     documents: tuple[Document, ...]
     prints: tuple[Print, ...]
@@ -390,3 +407,5 @@ class RuleSet:
     # with its commands (TS 29.273's EIR table).
     untargeted: tuple[tuple[str, str | None, str], ...] = ()
     error_forms: tuple[ErrorForm, ...] = ()
+    # Per identity, its values where the registry states them.
+    values: Mapping[Identity, ValueSet] = field(default_factory=dict)

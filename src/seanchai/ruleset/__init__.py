@@ -26,6 +26,7 @@ from ._ir import (
     RuleSet,
     Stance,
     Undecided,
+    ValueSet,
     Where,
 )
 
@@ -45,6 +46,7 @@ __all__ = [
     "RuleSet",
     "Stance",
     "Undecided",
+    "ValueSet",
     "Where",
     "applies",
     "build",

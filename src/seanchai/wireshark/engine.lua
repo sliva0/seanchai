@@ -1100,8 +1100,20 @@ end
 local function eval_presence(ctx, rule, run, anchor, here, path_of)
   local check = rule.c
   local subjects = only(run.items, rule.on)
-  local known = ctx.rules.avps[rule.on]
-  local name = known and known.name or rule.on
+  -- The subject as the print binds it (BUILD-D ruling 7): an occurrence's
+  -- slot or reading, else the print's document's meaning of the identity.
+  local name
+  local info = subjects[1] and ctx.info[subjects[1]]
+  if info then
+    name = info.slot and info.slot.n or info.reading and info.reading.n
+  else
+    local reading = admitted(ctx, rule.on)
+    name = reading and reading.n
+  end
+  if not name then
+    local known = ctx.rules.avps[rule.on]
+    name = known and known.name or rule.on
+  end
   local k = check.k
   if check.t == "count" then
     if k == "present" then
@@ -1253,6 +1265,16 @@ local function flag_entry(ctx, node, info)
         end
       end
     end
+    -- Inside a grouped AVP whose body another document defines: what that
+    -- document and the print's say together.
+    local up = info.holder
+    if up then
+      for _, entry in ipairs(entries) do
+        if entry.pos == "inside" and up.id == entry.bl then
+          return entry
+        end
+      end
+    end
     for _, entry in ipairs(entries) do
       if entry.pos == "uses" then
         return entry
@@ -1354,6 +1376,13 @@ local function check_data(ctx, node, info, place, depth, chain)
         value = value - 4294967296
       end
       local severity, problem = core.enum_problem(old, value)
+      -- The values the texts give the AVP (BUILD-D ruling 4): its
+      -- definition's and those extending it add, a value none lists no
+      -- finding where the enumeration is open.
+      local stated = ctx.rs.values[node.id]
+      if severity == WARN and stated and (stated.x[value] or stated.open) then
+        severity = nil
+      end
       if severity then
         finding(findings, severity, "enum-value", string.format("%d %s", value, problem),
           node.offset, node.span, place, old.at, reading.n)
@@ -1675,8 +1704,11 @@ walk = function(ctx, run, body, holder, path, depth, chain, anchor, owner, old)
       by_id[node.id][#by_id[node.id] + 1] = node
       name = slot.n
     else
+      -- An unlisted AVP is named as the reading it is held to names it:
+      -- the print's document's own meaning of it (BUILD-D ruling 7), else
+      -- its definition's.
       local known = rules.avps[node.id]
-      name = known and known.name
+      name = reading and reading.n or known and known.name
         or string.format("AVP %d (vendor %d)", node.code, node.vendor)
       unlisted = unlisted + 1
     end
@@ -1693,7 +1725,12 @@ walk = function(ctx, run, body, holder, path, depth, chain, anchor, owner, old)
     end
     if reading then
       check_flags(ctx, node, info, place)
-      check_data(ctx, node, info, place, depth, chain)
+      -- What the data is is read only of a settled reading (REVIEW-C B2):
+      -- a wildcard step of a contested identity has none, its header and
+      -- flags alone being what the wire says.
+      if info.sure then
+        check_data(ctx, node, info, place, depth, chain)
+      end
       -- The rules the reading carries, on this AVP.
       for _, id in ipairs(reading.r or {}) do
         local rule = ctx.rs.rules[id]

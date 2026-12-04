@@ -30,6 +30,11 @@
 #   `complete`: the cells are the row's whole statement, a bit they do not name
 #   silent; else such a bit keeps the row's own stance (a re-used row hands it
 #   to its origin).
+# `[[values]]`: the values of the Enumerated AVP `avp` that `document`
+#   defines: the definition's own and those `extended_by` add to it, which
+#   a reading of the definition lacks; `open` where the text leaves the
+#   enumeration open, a value none lists being then no finding. An RFC has
+#   one edition and names none.
 # `[[prose]]`: flag statements of prose on the identities `identities` names,
 #   in the prints of `clause` (an interface clause) or of the whole document.
 #   kind = "override": wins over the document's rows of the identities, where
@@ -39,6 +44,8 @@
 #     delegations of those rows; a cell the document states wins over it.
 #   kind = "adoption": a row at `position` where the document prints none for
 #     the print, delegating to `origin`.
+#   `cites`: the clause `source` quotes, which a finding resting on the entry
+#     cites (every flag finding cites a clause).
 
 [[column]]
 document = "TS32.299"
@@ -339,6 +346,7 @@ name = "TS32.299 7.2.0 re-used 3GPP RADIUS VSAs"
 kind = "override"
 document = "TS32.299"
 edition = "19.0.0"
+cites = "7.2.0"
 identities = { defined_in = "TS29.061", section = "16.4.7" }
 cells = { M = "must" }
 source = """\
@@ -352,6 +360,7 @@ kind = "override"
 document = "TS29.061"
 edition = "19.1.0"
 clause = "17"
+cites = "17.7a"
 identities = { defined_in = "TS29.061", section = "16.4.7" }
 cells = { M = "must", P = "may" }
 source = """\
@@ -365,6 +374,7 @@ kind = "adoption"
 document = "TS29.061"
 edition = "19.1.0"
 clause = "17"
+cites = "17.7a"
 identities = { tabled_in = "RFC6733" }
 origin = "RFC6733"
 position = "uses"
@@ -879,6 +889,7 @@ kind = "default"
 document = "TS29.212"
 edition = "19.1.0"
 clause = "5"
+cites = "5.4.0"
 identities = { defined_in = "TS29.061", section = "16.4.7" }
 cells = { M = "must", P = "may" }
 source = """\
@@ -894,6 +905,7 @@ kind = "default"
 document = "TS29.212"
 edition = "19.1.0"
 clause = "5a"
+cites = "5a.4.0"
 identities = { defined_in = "TS29.061", section = "16.4.7" }
 cells = { M = "must", P = "may" }
 source = """\
@@ -909,6 +921,7 @@ kind = "default"
 document = "TS29.212"
 edition = "19.1.0"
 clause = "5b"
+cites = "5b.4.0"
 identities = { defined_in = "TS29.061", section = "16.4.7" }
 cells = { M = "must", P = "may" }
 source = """\
@@ -924,6 +937,7 @@ kind = "default"
 document = "TS29.214"
 edition = "19.3.0"
 clause = "5"
+cites = "5.4.0"
 identities = { defined_in = "TS29.061", section = "16.4.7" }
 cells = { M = "must", P = "may" }
 source = """\
@@ -941,6 +955,7 @@ kind = "adoption"
 document = "TS29.212"
 edition = "19.1.0"
 clause = "5"
+cites = "5.4.0"
 identities = { tabled_in = "RFC6733" }
 origin = "RFC6733"
 position = "uses"
@@ -956,6 +971,7 @@ kind = "adoption"
 document = "TS29.212"
 edition = "19.1.0"
 clause = "5a"
+cites = "5a.4.0"
 identities = { tabled_in = "RFC6733" }
 origin = "RFC6733"
 position = "uses"
@@ -971,6 +987,7 @@ kind = "adoption"
 document = "TS29.212"
 edition = "19.1.0"
 clause = "5b"
+cites = "5b.4.0"
 identities = { tabled_in = "RFC6733" }
 origin = "RFC6733"
 position = "uses"
@@ -986,6 +1003,7 @@ kind = "adoption"
 document = "TS29.212"
 edition = "19.1.0"
 clause = "5c"
+cites = "5c.4.1"
 identities = { tabled_in = "RFC6733" }
 origin = "RFC6733"
 position = "uses"
@@ -1001,6 +1019,7 @@ kind = "adoption"
 document = "TS29.212"
 edition = "19.1.0"
 clause = "E.6"
+cites = "E.6.4.1"
 identities = { tabled_in = "RFC6733" }
 origin = "RFC6733"
 position = "uses"
@@ -1016,6 +1035,7 @@ kind = "adoption"
 document = "TS29.214"
 edition = "19.3.0"
 clause = "5"
+cites = "5.4.0"
 identities = { tabled_in = "RFC6733" }
 origin = "RFC6733"
 position = "uses"
@@ -1030,6 +1050,7 @@ kind = "adoption"
 document = "TS29.061"
 edition = "19.1.0"
 clause = "20"
+cites = "20.5"
 identities = { tabled_in = "RFC6733" }
 origin = "RFC6733"
 position = "uses"
@@ -1043,6 +1064,7 @@ kind = "override"
 document = "TS29.061"
 edition = "19.1.0"
 clause = "20"
+cites = "20.5"
 identities = { defined_in = "TS29.061", section = "16.4.7" }
 cells = { M = "must", P = "may" }
 source = """\
@@ -1056,9 +1078,24 @@ kind = "adoption"
 document = "3GPP2-X.S0013-014"
 edition = "1.0"
 clause = "5"
+cites = "5.2.3"
 identities = { tabled_in = "RFC6733" }
 origin = "RFC6733"
 position = "uses"
 source = """\
   3GPP2 X.S0013-014 5.2.3: The AVPs from Diameter base protocol are not \
   included in table 5.2, but they are re-used for the Ty reference point."""
+
+[[values]]
+name = "RFC6733 8.15 Termination-Cause values"
+document = "RFC6733"
+avp = "Termination-Cause"
+extended_by = ["RFC4005"]
+open = true
+cites = "11.3.4"
+source = """\
+  RFC 6733 8.15: The currently assigned values for this AVP can be found in \
+  the IANA registry for Termination-Cause AVP Values [IANATCV]. 11.3.4: New \
+  values are available for assignment via IETF Review [RFC5226]. RFC 4005 \
+  9.3.5: This section thus extends the definitions in the "Termination-Cause \
+  AVP" section of the Base Diameter specification."""
