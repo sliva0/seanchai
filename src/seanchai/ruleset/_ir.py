@@ -1,0 +1,339 @@
+"""The resolved rule set's plain data: what the compiler (`_compile`) makes of
+the model, before anything is written for the core to read.
+
+Nothing here is the dictionary format or the export schema; it is internal,
+and step 2 of the applicability migration builds it in shadow: no generator
+reads it yet (docs/development.md)."""
+
+from __future__ import annotations
+
+import enum
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from typing import Literal
+
+from ..dad import ast
+
+# An AVP on the wire: (vendor, code).
+type Identity = tuple[int, int]
+
+
+class Authority(enum.StrEnum):
+    """Why an interpreted rule holds where it does (`applies`)."""
+
+    # The model attached the block to exact prints: `; Command:`, `; Messages:`.
+    ATTACHED = "attached"
+    # A fact about the AVP's own format, with a positive basis: a definition
+    # value rule (`constraints.general` in the defining document).
+    FORMAT = "format"
+    # Carried by a reading; holds where a listing adopts the occurrence.
+    CARRIED = "carried"
+
+
+class Bit(enum.StrEnum):
+    """The header bits flag rows rule on; V is the reading's vendor's."""
+
+    M = "M"
+    P = "P"
+
+
+class Cell(enum.StrEnum):
+    """A flag cell, as the four columns of an AVP table name it."""
+
+    MUST = "must"
+    MAY = "may"
+    SHOULD_NOT = "should_not"
+    MUST_NOT = "must_not"
+
+
+class Stance(enum.StrEnum):
+    """What one row says of one bit."""
+
+    # A cell names the bit.
+    STATED = "stated"
+    # The row is a complete flag statement and names other bits, not this.
+    SILENT = "silent"
+    # The row hands the bit to its origin: a re-used row's blank M cell, or
+    # an AVP-table row with no flag cell set for an AVP its document re-uses.
+    DELEGATED = "delegated"
+    # No flag columns, or a row no evidence is taken from.
+    NONE = "none"
+
+
+@dataclass(frozen=True, order=True)
+class Position:
+    """Where in a print a row's statement holds: `any` occurrence, listed or
+    admitted by `* [ AVP ]`; every `uses`, a listed path ending at the
+    identity; or a use `below` an identity on the listed path."""
+
+    kind: Literal["any", "uses", "below"]
+    below: Identity | None = None
+
+    def __str__(self) -> str:
+        if self.below is None:
+            return self.kind
+        return f"below {self.below[0]}:{self.below[1]}"
+
+
+ANY = Position("any")
+USES = Position("uses")
+
+
+@dataclass(frozen=True, order=True)
+class RowRef:
+    """Where a flag statement is written, kept to the end."""
+
+    document: str
+    version: str | None
+    kind: Literal["avp-table", "reused", "prose"]
+    table: str | None
+    section: str
+    # File order within the table; for prose, the registry entry's index.
+    row: int
+
+    def __str__(self) -> str:
+        edition = "" if self.version is None else f" V{self.version}"
+        table = "" if self.table is None else f" table {self.table}"
+        return f"{self.document}{edition} {self.section}{table} {self.kind}#{self.row}"
+
+
+@dataclass(frozen=True)
+class Scope:
+    """The (print, position) cases a row's statement holds in, and the
+    prints where the registry cannot place it, by position and why."""
+
+    cases: frozenset[tuple[int, Position]] = frozenset()
+    undecided: frozenset[tuple[int, Position, str]] = frozenset()
+
+
+@dataclass(frozen=True)
+class FlagRow:
+    """One row's flag statement, with its provenance."""
+
+    ref: RowRef
+    identity: Identity
+    stance: Mapping[Bit, Stance]
+    # The cell of each STATED bit.
+    cells: Mapping[Bit, Cell]
+    # A re-used row's `From`, or the prose entry's origin.
+    origin: str | None
+    # "editorial": a correction inserted the row (`;; inserted:`); it is
+    # provenance, never a row of its own. "override": a registry entry that
+    # wins over every other row.
+    origin_kind: Literal["reference", "editorial", "override", "adoption"] | None
+    scope: Scope = Scope()
+
+
+@dataclass(frozen=True)
+class Requirement:
+    """A cell a bit is held to at a position: must, must_not or
+    should_not."""
+
+    cell: Cell
+    via: tuple[RowRef, ...]
+
+
+@dataclass(frozen=True)
+class Undecided:
+    """What the rows leave open; the core leaves the bit unchecked."""
+
+    why: str
+
+
+@dataclass(frozen=True)
+class FlagFact:
+    """What one bit of one occurrence is held to."""
+
+    # None: nothing is required at this position.
+    requirement: Requirement | Undecided | None
+    # P only: a row covering the command at any position says P may.
+    permitted: bool | Undecided = False
+    # P only: RFC 6733 section 4.1's "SHOULD be set to 0" applies.
+    default: bool = False
+    permitted_via: tuple[RowRef, ...] = ()
+
+
+# What a bit is held to where no row says anything.
+NOTHING_M = FlagFact(None)
+NOTHING_P = FlagFact(None, False, True)
+
+
+@dataclass(frozen=True)
+class FlagEntry:
+    """One position kind's facts for one identity in one print. The core
+    takes the entry of the occurrence's position (`below` where its listed
+    path passes the identity, else `uses` where listed, else `any`), falling
+    back from `below` to `uses` to `any` to nothing."""
+
+    position: Position
+    m: FlagFact
+    p: FlagFact
+
+
+@dataclass(frozen=True)
+class Document:
+    reference: str
+    version: str | None
+    applications: frozenset[int]
+    prints_commands: bool
+
+
+@dataclass(frozen=True)
+class Slot:
+    identity: Identity | None
+    # The reading's index in `RuleSet.readings`; None for a hole.
+    reading: int | None
+    name: str
+    presence: Literal["fixed", "required", "optional"]
+    min: int
+    # -1: unbounded.
+    max: int
+    hole: str | None = None
+
+
+@dataclass(frozen=True)
+class Body:
+    slots: tuple[Slot, ...]
+    # `* [ AVP ]`'s (min, max), max -1 for unbounded; None where it has none.
+    wildcard: tuple[int, int] | None
+    # Rules on this body's run, anchored at its holder (`; Within:`).
+    rules: tuple[int, ...] = ()
+
+
+@dataclass(frozen=True)
+class Reading:
+    id: int
+    key: str
+    identity: Identity
+    name: str
+    document: str
+    read_through: str
+    type: ast.DataType
+    # Grouped only.
+    body: int | None
+    # Rules on each occurrence held to it: format and carried ones.
+    rules: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class Print:
+    id: int
+    document: str
+    version: str | None
+    section: str
+    name: str
+    code: int
+    request: bool
+    proxiable: bool
+    # None: the header prints no id (the core supplies the effective one).
+    application: int | None
+    governed: frozenset[str]
+    body: int
+    # The `<answer-message>` body an E-bit answer of this print is read
+    # against, its document's or its bases'.
+    error_form: int | None
+    # ATTACHED rules on the top level, and on a path (`; Command:` with
+    # `; Within:`).
+    rules: tuple[int, ...]
+    path_rules: tuple[tuple[tuple[Identity, ...], int], ...]
+    flags: Mapping[Identity, tuple[FlagEntry, ...]]
+    # The reading a `* [ AVP ]` occurrence of an identity is held to, where
+    # it is not `RuleSet.defaults`'.
+    admitted: Mapping[Identity, int]
+
+
+@dataclass(frozen=True, order=True)
+class Locator:
+    """A rule's stable authored identity."""
+
+    document: str
+    version: str | None
+    # "<section>#<n>": the n-th block of the copy's clause, from 0.
+    block: str
+    # The rule's index within the block.
+    rule: int
+
+    def __str__(self) -> str:
+        edition = "" if self.version is None else f" V{self.version}"
+        return f"{self.document}{edition} {self.block}/{self.rule}"
+
+
+@dataclass(frozen=True)
+class Where:
+    authority: Authority
+    # The document whose block it is.
+    author: str
+    # ATTACHED: the prints the model attached it to; else None.
+    prints: frozenset[int] | None
+    # `; Application-ID:`.
+    application: int | None
+
+
+@dataclass(frozen=True)
+class Occurrence:
+    print: int
+    # The print's, or for an unnumbered print the effective one.
+    application: int | None
+    # Every step from the top level down to the subject is listed.
+    listed: bool
+
+
+class Root(enum.StrEnum):
+    SELF = "self"
+    SCOPE = "scope"
+    MESSAGE = "message"
+    REQUEST = "request"
+    HEADER = "header"
+
+
+@dataclass(frozen=True)
+class Rule:
+    """One interpreted rule's binding: what it is on, where it holds and
+    what it reads. Its operator is step 4's."""
+
+    id: int
+    locator: Locator
+    on: Identity
+    said: str
+    where: Where
+    anchor: Literal["subject", "holder"]
+    holder: Identity | None
+    reads: frozenset[Root]
+    reads_request: bool
+    names: Mapping[str, Identity] = field(default_factory=dict)
+
+
+OmittedReason = Literal[
+    "text-only",
+    "default",
+    "unresolved-name",
+    "no-attachment",
+]
+
+
+@dataclass(frozen=True)
+class Omitted:
+    locator: Locator
+    reason: OmittedReason
+
+
+@dataclass(frozen=True)
+class RuleSet:
+    documents: tuple[Document, ...]
+    prints: tuple[Print, ...]
+    readings: tuple[Reading, ...]
+    bodies: tuple[Body, ...]
+    rules: tuple[Rule, ...]
+    omitted: tuple[Omitted, ...]
+    # Every flag row read, with its scope.
+    rows: tuple[FlagRow, ...]
+    # The definition reading per identity.
+    defaults: Mapping[Identity, int]
+    # Identities whose readings over the whole corpus have several types.
+    contested: frozenset[Identity]
+    # RFC 6733's `<answer-message>` body.
+    base_error_form: int | None
+    # (application or None, code, request) -> prints.
+    by_key: Mapping[tuple[int | None, int, bool], tuple[int, ...]]
+    # The registry entries that placed or stated something, by name.
+    sources_used: frozenset[str]

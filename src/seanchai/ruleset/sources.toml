@@ -1,0 +1,310 @@
+# What the applicability compiler (seanchai.ruleset) needs to be told about
+# flag tables, which no table states in a form the parser can read: what a
+# mark column means, which prints a table outside its commands' clause
+# covers, which reference points a print is on, and prose that adopts or
+# overrides a table's flag cells. Closed: a column not listed here leaves its
+# rows undecided. Every entry cites the text it rests on.
+#
+# `[[column]]`: a mark column of `document`'s tables.
+#   meaning = "uses": a mark is a use of the AVP in `command` (code, request),
+#     a dash is no use, a blank cell is undecided.
+#   meaning = "below": a mark is a use below `below` (an AVP name of the
+#     document), in `command` where given, else in any command.
+#   meaning = "reference-points": the marks name reference points, which
+#     `[[reference_points]]` maps to prints.
+#   meaning = "none": the column restricts no flag cell.
+# `[[tables]]`: the prints a table covers (its interface clause holding none).
+#   prints = "document": every print of the document.
+# `[[reference_points]]`: the reference points the prints of `clause` are on;
+#   a message does not say which one, so a row covers them only where it marks
+#   every one.
+# `[[prose]]`: flag statements of prose, `kind` "override" (wins over every
+#   row) or "adoption" (a row where the document prints none, delegating to
+#   `origin`), on the identities `identities` names, in the prints of
+#   `clause` (an interface clause) or of the whole document, at `position`.
+
+[[column]]
+document = "TS32.299"
+column = "ACR"
+meaning = "uses"
+command = [271, true]
+source = """\
+  TS 32.299 7.1.0: Those Diameter AVPs that are used are marked \"M\", \"OM\" \
+  or \"Oc\" in the following table. ... Those Diameter AVPs that are not used \
+  are marked \"-\" in table 7.1.0.1. 7.2.0: For the purpose of offline \
+  charging additional AVPs are used in ACR / ACA and for online charging \
+  additional AVPs are used in CCR / CCA."""
+
+[[column]]
+document = "TS32.299"
+column = "ACA"
+meaning = "uses"
+command = [271, false]
+source = "TS 32.299 7.1.0 and 7.2.0, as ACR's"
+
+[[column]]
+document = "TS32.299"
+column = "CCR"
+meaning = "uses"
+command = [272, true]
+source = "TS 32.299 7.1.0 and 7.2.0, as ACR's"
+
+[[column]]
+document = "TS32.299"
+column = "CCA"
+meaning = "uses"
+command = [272, false]
+source = "TS 32.299 7.1.0 and 7.2.0, as ACR's"
+
+[[column]]
+document = "OMA-DDS-Charging_Data"
+column = "ACR"
+meaning = "uses"
+command = [271, true]
+source = """\
+  OMA-DDS-Charging_Data table 11, its Used In column for the ACR command (at \
+  any depth: Proxy-Host is used inside Proxy-Info)"""
+
+[[column]]
+document = "OMA-DDS-Charging_Data"
+column = "ACA"
+meaning = "uses"
+command = [271, false]
+source = "OMA-DDS-Charging_Data table 11, as ACR's"
+
+[[column]]
+document = "OMA-DDS-Charging_Data"
+column = "CCR"
+meaning = "uses"
+command = [272, true]
+source = "OMA-DDS-Charging_Data table 11, as ACR's"
+
+[[column]]
+document = "OMA-DDS-Charging_Data"
+column = "CCA"
+meaning = "uses"
+command = [272, false]
+source = "OMA-DDS-Charging_Data table 11, as ACR's"
+
+[[column]]
+document = "OMA-DDS-Charging_Data"
+column = "SI"
+meaning = "below"
+below = "Service-Information"
+source = """\
+  OMA-DDS-Charging_Data table 11, its Used In column for the \
+  Service-Information AVP"""
+
+[[column]]
+document = "OMA-DDS-Charging_Data"
+column = "CCR-MSCC"
+meaning = "below"
+below = "Multiple-Services-Credit-Control"
+command = [272, true]
+source = """\
+  OMA-DDS-Charging_Data table 11, its Used In column for the \
+  Multiple-Services-Credit-Control AVP in the CCR command"""
+
+[[column]]
+document = "OMA-DDS-Charging_Data"
+column = "CCA-MSCC"
+meaning = "below"
+below = "Multiple-Services-Credit-Control"
+command = [272, false]
+source = "OMA-DDS-Charging_Data table 11, as CCR-MSCC's for the CCA command"
+
+[[column]]
+document = "oneM2M-TS-0004"
+column = "ACR"
+meaning = "uses"
+command = [271, true]
+source = """\
+  oneM2M TS-0004 table A.4-1, its ACR column (O, M or -, as TS 32.299's Used \
+  in columns)"""
+
+[[column]]
+document = "oneM2M-TS-0004"
+column = "ACA"
+meaning = "uses"
+command = [271, false]
+source = "oneM2M TS-0004 table A.4-1, as ACR's"
+
+[[column]]
+document = "oneM2M-TS-0004"
+column = "CCR"
+meaning = "uses"
+command = [272, true]
+source = "oneM2M TS-0004 table A.4-1, as ACR's"
+
+[[column]]
+document = "oneM2M-TS-0004"
+column = "CCA"
+meaning = "uses"
+command = [272, false]
+source = "oneM2M TS-0004 table A.4-1, as ACR's"
+
+[[column]]
+document = "TS29.061"
+column = "Reference-Points"
+meaning = "reference-points"
+source = "TS 29.061 table 9a, its Applicable Reference Points column"
+
+# The supported features an AVP belongs to, and the IP-CAN access types or
+# function it applies to, say when the AVP is used, not its flags.
+[[column]]
+document = "TS29.212"
+column = "Applicability"
+meaning = "none"
+source = """\
+  TS 29.212 table 5.3.0.1 notes 3 and 9: the function (CC, PC, Both) and the \
+  supported features an AVP is applicable for"""
+
+[[column]]
+document = "TS29.212"
+column = "Acc-Type"
+meaning = "none"
+source = """\
+  TS 29.212 table 5.3.0.1, its Acc. Type column: the IP-CAN access types the \
+  AVP applies to"""
+
+[[column]]
+document = "TS29.214"
+column = "Applicability"
+meaning = "none"
+source = """\
+  TS 29.214 table 5.3.0.1 NOTE 3: AVPs marked with a supported feature (e.g. \
+  \"ProvAFsignalFlow\", \"SponsoredConnectivity\", \"Rel10\" or \"NetLoc\") \
+  are applicable as described in clause 5.4.1"""
+
+[[column]]
+document = "TS29.215"
+column = "Applicability"
+meaning = "none"
+source = "TS 29.215 table 5.3.0.1, as TS 29.212's Applicability column"
+
+[[column]]
+document = "TS29.215"
+column = "Acc-Type"
+meaning = "none"
+source = "TS 29.215 table 5.3.0.1, as TS 29.212's Acc. Type column"
+
+[[column]]
+document = "TS29.061"
+column = "Applicability"
+meaning = "none"
+source = """\
+  TS 29.061 table 20.5a.1 NOTE: AVPs marked with a supported feature are \
+  applicable as described in subclause 20.7."""
+
+[[column]]
+document = "TS29.153"
+column = "Applicability"
+meaning = "none"
+source = """\
+  TS 29.153 table 5.3.1.1, its Applicability column (supported features)"""
+
+[[column]]
+document = "TS29.154"
+column = "Applicability"
+meaning = "none"
+source = """\
+  TS 29.154 tables 5.3.1.1 and A.6.3.1-1, their Applicability column \
+  (supported features)"""
+
+[[column]]
+document = "TS29.217"
+column = "Applicability"
+meaning = "none"
+source = """\
+  TS 29.217 table 5.3.1.1, its Applicability column (supported features)"""
+
+[[column]]
+document = "TS29.219"
+column = "Applicability"
+meaning = "none"
+source = """\
+  TS 29.219 table 5.3.0.1, its Applicability column (supported features)"""
+
+[[column]]
+document = "TS29.368"
+column = "Applicability"
+meaning = "none"
+source = """\
+  TS 29.368 table 6.4.1.1, its Applicability column (supported features)"""
+
+[[column]]
+document = "TS29.468"
+column = "Applicability"
+meaning = "none"
+source = """\
+  TS 29.468 table 6.4.1-1, its Applicability column (supported features)"""
+
+[[column]]
+document = "TS29.561"
+column = "Applicability"
+meaning = "none"
+source = "TS 29.561 table 12.4-1, its Applicability column (supported features)"
+
+[[column]]
+document = "3GPP2-X.S0013-014"
+column = "Acc-Type"
+meaning = "none"
+source = "3GPP2 X.S0013-014 tables 5.1-1 and 5.1-2, their access type column"
+
+[[tables]]
+document = "TS32.299"
+tables = ["7.1.0.1", "7.2.0.1", "7.1", "7.2", "7.3", "7.3.1", "7.4.1", "7.5.1"]
+prints = "document"
+source = """\
+  TS 32.299 7.1.0: The use of the Attribute Value Pairs (AVPs) that are \
+  defined in the Diameter Protocol is specified in clause 6.2 for offline \
+  charging and in clause 6.4 for online charging. 7.2.0: For the purpose of \
+  offline charging additional AVPs are used in ACR / ACA and for online \
+  charging additional AVPs are used in CCR / CCA."""
+
+[[reference_points]]
+document = "TS29.061"
+clause = "16a"
+points = ["Gi", "Sgi"]
+source = """\
+  TS 29.061 16a: Usage of Diameter on Gi/Sgi interface; its messages (16a.4, \
+  Gi/Sgi Diameter messages) are both reference points'"""
+
+[[prose]]
+name = "TS32.299 7.2.0 re-used 3GPP RADIUS VSAs"
+kind = "override"
+document = "TS32.299"
+identities = { defined_in = "TS29.061", section = "16.4.7" }
+position = "uses"
+cells = { M = "must" }
+source = """\
+  TS 32.299 7.2.0: Where 3GPP RADIUS VSAs are re-used, they shall be \
+  translated to Diameter AVPs as described in RFC 4005 [407] with the \
+  exception that the 'M' flag shall be set."""
+
+[[prose]]
+name = "TS29.061 17.7a Gmb re-used RADIUS VSAs"
+kind = "override"
+document = "TS29.061"
+clause = "17"
+identities = { defined_in = "TS29.061", section = "16.4.7" }
+position = "uses"
+cells = { M = "must", P = "may" }
+source = """\
+  TS 29.061 17.7a: Where RADIUS VSAs are re-used, they shall be translated to \
+  Diameter AVPs as described in IETF RFC 7155 [120] with the exception that \
+  the 'M' flag shall be set and the 'P' flag may be set."""
+
+[[prose]]
+name = "TS29.061 17.7a Gmb base protocol AVPs"
+kind = "adoption"
+document = "TS29.061"
+clause = "17"
+identities = { tabled_in = "RFC6733" }
+origin = "RFC6733"
+position = "uses"
+source = """\
+  TS 29.061 17.7a: The AVPs from Diameter base protocol are not included in \
+  table 17.7a.1, but they are re-used for the Gmb reference point. Unless \
+  otherwise stated, re-used AVPs shall maintain their 'M', 'P' and 'V' flag \
+  settings."""

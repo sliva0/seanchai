@@ -91,6 +91,19 @@ runs on GitHub and on Forgejo, which reads `.github/workflows/` while
   adds only its note, an answer without its request adds nothing, an
   application's build says what the whole does, and every Lua says the same.
   None of these says whether a finding is right; the conformance cases do.
+- `tests/test_ruleset.py` holds the resolved rule set
+  (`src/seanchai/ruleset/`), which the applicability migration compiles in
+  shadow: nothing else reads it yet. It checks the registry of what tables
+  do not state (`sources.toml`: mark columns, tables outside their commands'
+  clause, reference points, prose overriding or adopting flag cells, each
+  cited), the flag evidence of the cases the reviews named, each rule's
+  class and `applies`, and pins the totals in
+  `tests/fixtures/applicability-totals.json`. After a change to the corpus,
+  the model or the registry, rewrite them with
+  `uv run python -m seanchai.ruleset totals` and review the diff;
+  `uv run python -m seanchai.ruleset explain`, with `--document`,
+  `--application` or `--identity V:C`, says why a print holds an
+  identity's flags as it does and where each rule holds.
 
 - `tests/test_syntax.py` holds the editors' highlighting to
   `tests/fixtures/syntax/sample.dad`, a file holding every shape of line the
