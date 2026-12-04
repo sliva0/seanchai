@@ -103,3 +103,20 @@ def test_the_cases_cover_the_named_findings():
         "forms",
     } <= families
     assert len(ids) == len(ALL) >= 20
+    assert {
+        "b1-filter-id-wildcard-in-ro-ccr-m-clear",
+        "b2-flows-wildcard-in-ro-ccr-p-set",
+        "b3-foreign-procedure-on-wildcard-child",
+        "b3-own-procedure-in-own-request",
+        "c-contested-holder-read-as-scalar",
+        "s1-subscription-id-extension-two-identifiers",
+        "s2-guarded-flag-finding-names-its-request",
+        "charging-id-listed-in-ro-ccr-m-set",
+        "review-a-b1-sgsn-mcc-mnc-listed-in-gx-ccr-m-set",
+        "review-a-b1-sgsn-mcc-mnc-listed-in-gx-ccr-m-clear",
+        "review-a-b1-sgsn-mcc-mnc-listed-in-rx-aaa-m-set",
+        "review-a-b2-framed-ipv6-prefix-in-etsi-udr-m-clear",
+        "review-a-b2-af-application-identifier-in-etsi-udr-m-clear",
+        "review-a-b3-cc-time-wildcard-in-rfc8506-ccr-m-clear",
+        "review-a-b3-cc-time-listed-in-rfc8506-ccr-m-clear",
+    } <= ids

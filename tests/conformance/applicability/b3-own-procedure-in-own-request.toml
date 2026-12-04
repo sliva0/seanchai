@@ -1,11 +1,13 @@
 # Control of RECHECK-6 B3: TS 29.990's own request, whose Ow-G admits
-# Ow-A, held to TS 29.990's own procedure.
+# Ow-A, held to the procedure TS 29.990 states for Ow-A within Ow-G in that
+# command. REVIEW-A B4: the block names its command; a `; Within:` block
+# naming none holds only where a body lists the child, which Ow-G's does not.
 [case]
 id = "b3-own-procedure-in-own-request"
 quote = [
   """\
     TS 29.990 (synthetic) 6.2.1: Ow-G ::= < AVP header: 1 10415 > *[ AVP ]; a \
-    block within Ow-G: Ow-A absent-if @header/R""",
+    block of Home-Own-Request, within Ow-G: Ow-A absent-if @header/R""",
 ]
 corpus = "documents"
 
@@ -61,6 +63,7 @@ Ow-B              3      6.2.3     Unsigned32    V      -     M
 
 ; Type: Interpreted Constraints
 ; AVP: Ow-A
+; Command: Home-Own-Request
 ; Within: Ow-G
 ; Section: 6.2
 ; Versions: 19.0.0

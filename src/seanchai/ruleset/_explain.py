@@ -35,6 +35,8 @@ def _requirement(found: Requirement | Undecided | None) -> str:
     if found is None:
         return "nothing"
     if isinstance(found, Undecided):
+        if found.via:
+            return f"undecided ({found.why}) of {'; '.join(map(str, found.via))}"
         return f"undecided ({found.why})"
     return f"{found.cell} via {'; '.join(map(str, found.via))}"
 
@@ -55,9 +57,12 @@ def _fact(bit: str, fact: FlagFact) -> str:
 def _print(each: Print) -> str:
     edition = "" if each.version is None else f" V{each.version}"
     kind = "request" if each.request else "answer"
+    application = f"application {each.application}"
+    if each.effective_application != each.application:
+        application += f", effective {each.effective_application}"
     return (
         f"print {each.id} {each.document}{edition} {each.section} {each.name}"
-        f" ({each.code} {kind}, application {each.application})"
+        f" ({each.code} {kind}, {application})"
     )
 
 
@@ -75,6 +80,8 @@ def _rule(rule: Rule) -> str:
         said += f", within {_identity(rule.holder)}"
     if rule.reads_request:
         said += ", reads the request"
+        if rule.request is not None:
+            said += f" of {rule.request}"
     return said
 
 
@@ -91,7 +98,10 @@ def explain(
     shown = [
         each
         for each in rules.prints
-        if (application is None or each.application == application)
+        if (
+            application is None
+            or application in (each.application, each.effective_application)
+        )
         and (document is None or each.document == document)
     ]
     kept = {each.id for each in shown}
@@ -124,6 +134,13 @@ def explain(
     for left in rules.omitted:
         if document is None or left.locator.document == document:
             yield f"omitted {left.locator}: {left.reason}"
+    for table_document, table, clause in rules.untargeted:
+        if document is None or table_document == document:
+            yield (
+                f"untargeted {table_document} table {table or '-'} ({clause}):"
+                " its clause holds no print, the document's other flag tables"
+                " sit with their commands"
+            )
 
 
 def totals(rules: RuleSet) -> dict[str, Any]:
@@ -182,5 +199,6 @@ def totals(rules: RuleSet) -> dict[str, Any]:
         "flag stances": dict(sorted(stance.items())),
         "flag entries": dict(sorted(entries.items())),
         "prints with flag entries": sum(1 for each in rules.prints if each.flags),
+        "untargeted tables": len(rules.untargeted),
         "sources used": sorted(rules.sources_used),
     }

@@ -1,0 +1,40 @@
+# REVIEW-A B1: the same 3GPP-SGSN-MCC-MNC with the M bit clear, which TS
+# 29.212 5.4.0 asks set.
+[case]
+id = "review-a-b1-sgsn-mcc-mnc-listed-in-gx-ccr-m-clear"
+quote = [
+  """\
+    TS 29.212 5.4.0: Unless otherwise stated, re-used AVPs shall maintain \
+    their 'M', 'P' and 'V' flag settings. Where 3GPP Radius VSAs are re-used, \
+    unless otherwise stated, they shall be translated to Diameter AVPs as \
+    described in RFC 4005 [12] with the exception that the 'M' flag shall be \
+    set and the 'P' flag may be set.""",
+  """\
+    TS 29.212 table 5.4.0.1: 3GPP-SGSN-MCC-MNC, Reference 3GPP TS 29.061 [11], \
+    no comment stating its flags.""",
+  "TS 29.212 5.6.2: <CC-Request> ::= ... [ 3GPP-SGSN-MCC-MNC ]",
+]
+pin = "TS29.212"
+xfail = """\
+  REVIEW-A B1: the core holds a Gx 3GPP RADIUS VSA to TS 29.061 table 9a's \
+  M must-not"""
+
+[message]
+header = { code = 272, application = 16777238, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "pcef.example.com;1;1" },
+  { name = "Auth-Application-Id", code = 258, u32 = 16777238 },
+  { name = "Origin-Host", code = 264, utf8 = "pcef.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "CC-Request-Type", code = 416, u32 = 2 },
+  { name = "CC-Request-Number", code = 415, u32 = 1 },
+  { code = 18, vendor = 10415, flags = "V", utf8 = "26201", name = """\
+    3GPP-SGSN-MCC-MNC""" },
+]
+
+[expect]
+print = { document = "TS29.212", section = "5.6.2" }
+findings = [
+  { severity = "error", rule = "flag-must", path = "3GPP-SGSN-MCC-MNC" },
+]

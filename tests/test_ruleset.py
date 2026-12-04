@@ -8,9 +8,12 @@ Regenerate the totals with `python -m seanchai.ruleset totals`."""
 
 import json
 import re
+import shutil
 from pathlib import Path
 
+import conformance_cases as conformance
 import pytest
+from seanchai_corpus import CORPUS_DIR
 
 from seanchai import ruleset
 from seanchai.corpus import Corpus
@@ -26,6 +29,7 @@ from seanchai.ruleset._ir import (
     Position,
     Print,
     Root,
+    Stance,
     Where,
 )
 
@@ -43,6 +47,16 @@ IMSI = (10415, 1)
 FEATURE_LIST_ID = (10415, 629)
 FINAL_UNIT_INDICATION = (0, 430)
 MSCC = (0, 456)
+SGSN_MCC_MNC = (10415, 18)
+CHARGING_CHARACTERISTICS = (10415, 13)
+SELECTION_MODE = (10415, 12)
+ORIGIN_STATE_ID = (0, 278)
+FRAMED_IPV6_PREFIX = (0, 97)
+AF_APPLICATION_IDENTIFIER = (10415, 504)
+CC_TIME = (0, 420)
+EVENT_TRIGGER = (10415, 1006)
+SUPPORTED_FEATURES = (10415, 628)
+VENDOR_ID = (0, 266)
 
 
 @pytest.fixture(scope="module")
@@ -100,6 +114,21 @@ def test_the_registry_parses_and_cites_every_entry():
         assert column.source
     for prose in registry.prose:
         assert prose.source and prose.name
+    assert registry.rows
+    for entry in registry.entries():
+        assert entry.source and entry.edition, entry
+
+
+def test_every_registry_entry_cites_the_edition_the_corpus_holds(built):
+    """An entry is read in the edition it names: a newer copy in the corpus
+    is to be read again before the entry is carried to it."""
+    resolved, _ = built
+    stale = {
+        (entry.name, entry.edition, resolved.version(entry.document))
+        for entry in _sources.registry().entries()
+        if entry.edition != resolved.version(entry.document)
+    }
+    assert stale == set()
 
 
 @pytest.mark.parametrize(
@@ -112,11 +141,50 @@ def test_the_registry_parses_and_cites_every_entry():
         ),
         (
             '[[column]]\ndocument = "X"\ncolumn = "C"\nmeaning = "uses"\n'
-            'source = "s"\n',
+            'edition = "1"\nsource = "s"\n',
             "names its command",
         ),
         ('[[column]]\ndocument = "X"\ncolumn = "C"\nmeaning = "none"\n', "source"),
         ("[[other]]\n", "unknown sections"),
+        (
+            '[[column]]\ndocument = "X"\ncolumn = "C"\nmeaning = "uses"\n'
+            'command = [1, true]\nedition = "1"\nsource = "s"\n',
+            "marks of a use",
+        ),
+        (
+            '[[tables]]\ndocument = "X"\nprints = "document"\ntables = []\n'
+            'source = "s"\n',
+            "edition",
+        ),
+        (
+            '[[row]]\nname = "n"\ndocument = "X"\nedition = "1"\ntable = "1"\n'
+            'names = []\ncomplete = true\nsource = "s"\n',
+            "names lists the rows",
+        ),
+        (
+            '[[row]]\nname = "n"\ndocument = "X"\nedition = "1"\ntable = "1"\n'
+            'names = ["A"]\ncomplete = false\nsource = "s"\n',
+            "states cells or is complete",
+        ),
+        (
+            '[[row]]\nname = "n"\ndocument = "X"\nedition = "1"\ntable = "1"\n'
+            'names = ["A"]\ncells = { M = "sometimes" }\ncomplete = true\n'
+            'source = "s"\n',
+            "sometimes",
+        ),
+        (
+            '[[row]]\nname = "n"\ndocument = "X"\nedition = "1"\ntable = "1"\n'
+            'names = ["A"]\ncomplete = true\nsource = "s"\n'
+            '[[row]]\nname = "m"\ndocument = "X"\nedition = "1"\ntable = "1"\n'
+            'names = ["A"]\ncomplete = true\nsource = "s"\n',
+            "twice",
+        ),
+        (
+            '[[prose]]\nname = "n"\nkind = "adoption"\ndocument = "X"\n'
+            'edition = "1"\nidentities = { tabled_in = "Y" }\nposition = "uses"\n'
+            'source = "s"\n',
+            "an adoption an origin",
+        ),
         (
             '[[prose]]\nname = "n"\nkind = "override"\ndocument = "X"\n'
             'identities = { tabled_in = "Y" }\nposition = "uses"\nsource = "s"\n',
@@ -148,14 +216,22 @@ def test_every_mark_column_of_a_flag_table_is_registered():
 
 def test_every_registry_entry_is_used(rules):
     """Each entry places or states something in the installed corpus."""
-    registry = _sources.registry()
-    named = (
-        {each.name for each in registry.columns.values()}
-        | {each.name for each in registry.tables.values()}
-        | {each.name for each in registry.reference_points.values()}
-        | {each.name for each in registry.prose}
-    )
+    named = {each.name for each in _sources.registry().entries()}
     assert named - rules.sources_used == set()
+
+
+def test_every_registry_row_states_a_row_of_its_table(rules):
+    """A `[[row]]` entry names rows of one table; each is a row the corpus
+    prints there, so the cells reach the row they transcribe."""
+    registry = _sources.registry()
+    cited = [
+        (each.ref.document, each.ref.table, each.ref.cited)
+        for each in rules.rows
+        if each.ref.cited is not None
+    ]
+    for entry in dict.fromkeys(registry.rows.values()):
+        held = cited.count((entry.document, entry.table, entry.name))
+        assert held == len(entry.names), entry.name
 
 
 # --- flags: the named cases --------------------------------------------------
@@ -272,6 +348,142 @@ def test_rfc_6733_table_covers_its_own_commands(rules):
     assert _cell(m) == "must"
 
 
+# --- flags: REVIEW-A's blockers ------------------------------------------------
+
+
+def test_review_a_b1_gx_holds_re_used_vsas_to_m(rules):
+    """REVIEW-A B1: TS 29.212 5.4.0, "Unless otherwise stated, 3GPP RADIUS
+    VSAs re-used ... shall be translated to Diameter AVPs as described in
+    TS 29.061 [12] ... with the exception that the 'M' flag shall be set and
+    the 'P' flag may be set": a Gx CCR's 3GPP-SGSN-MCC-MNC is asked M set,
+    not TS 29.061 table 9a's `M.not M` for Gi/SGi."""
+    for section in ("5.6.2", "5.6.3"):
+        place = _print(rules, "TS29.212", section, section == "5.6.2")
+        m, p = _facts(place, SGSN_MCC_MNC, ANY)
+        assert _cell(m) == "must"
+        assert p.permitted is True
+        assert isinstance(m.requirement, ruleset.Requirement)
+        (cited, *_) = m.requirement.via
+        assert cited.cited == "TS29.212 5.4.0 Gx re-used 3GPP RADIUS VSAs"
+
+
+def test_review_a_b1_gx_rows_stating_m_cleared_win_over_the_default(rules):
+    """ "Otherwise stated": table 5.4.0.1 says of 3GPP-Charging-
+    Characteristics and 3GPP-Selection-Mode "This AVP shall have the 'M'
+    bit cleared"."""
+    ccr = _print(rules, "TS29.212", "5.6.2", True)
+    for identity in (CHARGING_CHARACTERISTICS, SELECTION_MODE):
+        m, _ = _facts(ccr, identity, ANY)
+        assert _cell(m) == "must_not", identity
+
+
+def test_review_a_b1_control_rx_states_sgsn_mcc_mnc_m_cleared(rules):
+    """TS 29.214 table 5.4.0.1 states the M bit of 3GPP-SGSN-MCC-MNC
+    cleared in Rx: the document's statement wins over its default."""
+    aar = _print(rules, "TS29.214", "5.6.1", True)
+    m, _ = _facts(aar, SGSN_MCC_MNC, ANY)
+    assert _cell(m) == "must_not"
+
+
+def test_review_a_b1_gx_base_protocol_avps_keep_rfc_6733s_flags(rules):
+    """TS 29.212 5.4.0: "The AVPs from Diameter base protocol are not
+    included in table 5.4.0.1, but they are re-used for the Gx reference
+    point": RFC 6733's table, at the uses Gx prints."""
+    ccr = _print(rules, "TS29.212", "5.6.2", True)
+    m, _ = _facts(ccr, ORIGIN_STATE_ID, USES)
+    assert _cell(m) == "must"
+
+
+def test_review_a_b2_a_documents_own_columns_win_over_the_origin(rules):
+    """REVIEW-A B2: ETSI ES 283 034 table 11 prints Framed-IPv6-Prefix's M
+    and P "in the context of the present document" blank and its M `May`
+    columns as the user's: no M is asked of it, whatever RFC 7155's table
+    says; AF-Application-Identifier's own `M` is asked."""
+    udr = _print(rules, "ETSI-ES283.034", "7.1.1", True)
+    for at in (ANY, USES):
+        m, p = _facts(udr, FRAMED_IPV6_PREFIX, at)
+        assert m.requirement is None
+        assert p.requirement is None
+    m, _ = _facts(udr, AF_APPLICATION_IDENTIFIER, ANY)
+    assert _cell(m) == "must"
+
+
+def test_review_a_b2_every_transcribed_etsi_row_is_its_documents(rules):
+    """Each row of the registry's ETSI tables decides its bits by the
+    document's own cells: none is handed to its origin."""
+    for each in rules.rows:
+        if each.ref.cited and each.ref.document.startswith("ETSI-"):
+            assert set(each.stance.values()) <= {Stance.STATED, Stance.SILENT}, each
+
+
+@pytest.mark.parametrize("document", ["RFC4006", "RFC8506"])
+def test_review_a_b3_the_credit_control_table_asks_only_what_ccr_lists(rules, document):
+    """REVIEW-A B3: RFC 4006's (and RFC 8506's) section 8 table sits apart
+    from its commands; it covers CC-Time where a body lists it (in
+    Used-Service-Unit), not a top-level CC-Time the CCR's `* [ AVP ]` admits
+    (RFC 6733 2.3: "Implementations MAY add arbitrary optional AVPs with the
+    M-bit cleared ... but only if the command's CCF syntax specification
+    allows for it")."""
+    ccr = _print(rules, document, "3.1", True)
+    m, _ = _facts(ccr, CC_TIME, ANY)
+    assert m.requirement is None
+    m, _ = _facts(ccr, CC_TIME, USES)
+    assert _cell(m) == "must"
+
+
+def test_review_a_b3_rfc_6733_asks_nothing_of_an_admitted_proxy_host(rules):
+    """A Proxy-Host at the top level of a CER is admitted by `* [ AVP ]`,
+    listed nowhere there: RFC 6733's table asks nothing of it."""
+    cer = _print(rules, "RFC6733", "5.3.1", True)
+    m, _ = _facts(cer, PROXY_HOST, ANY)
+    assert m.requirement is None
+    m, _ = _facts(cer, VENDOR_ID, USES)
+    assert _cell(m) == "must"
+
+
+def test_review_a_s1_a_self_citing_row_reads_its_documents_own_table(rules):
+    """TS 29.212's Gxx table re-uses Event-Trigger "from" TS 29.212 itself:
+    the row reads the Gx AVP table's M, not nothing."""
+    rar = _print(rules, "TS29.212", "5a.6.4", True)
+    m, _ = _facts(rar, EVENT_TRIGGER, ANY)
+    assert _cell(m) == "must"
+
+
+def test_review_a_s1_an_override_holds_where_the_document_has_no_row(rules):
+    """TS 32.299 7.2.0's VSA override is placed by the document's rows of
+    each VSA: it asks nothing of 3GPP-Charging-Id in a CCA, where
+    table 7.2.0.1 marks it `-`."""
+    cca = _print(rules, "TS32.299", "6.4.3", False)
+    assert CHARGING_ID not in cca.flags
+
+
+def test_review_a_s1_a_local_row_wins_over_the_origin_it_cites(rules):
+    """TS 32.299 table 7.2.0.1 prints Supported-Features' M `M`: its own
+    cell decides, no origin's row is read for it."""
+    ccr = _print(rules, "TS32.299", "6.4.2", True)
+    m, _ = _facts(ccr, SUPPORTED_FEATURES, USES)
+    assert _cell(m) == "must"
+    assert isinstance(m.requirement, ruleset.Requirement)
+    assert {each.document for each in m.requirement.via} == {"TS32.299"}
+
+
+def test_review_a_sgmb_re_used_vsas_are_held_to_m(rules):
+    """TS 29.061 20.5: "Where RADIUS VSAs are re-used, they shall be
+    translated ... with the exception that the 'M' flag shall be set"."""
+    for place in rules.prints:
+        if place.document == "TS29.061" and place.section.startswith("20."):
+            for entry in place.flags.get((10415, 6), ()):
+                assert _cell(entry.m) == "must", place
+
+
+def test_tables_apart_from_prints_holding_tables_cover_no_print(rules):
+    """TS 29.273 11.2.3.1/1 and TS 29.561 17.4-1 sit in clauses holding no
+    print, while the documents' other flag tables sit with their commands:
+    their rows cover nothing, and the rule set lists them."""
+    documents = {document for document, _, _ in rules.untargeted}
+    assert documents == {"TS29.273", "TS29.561"}
+
+
 # --- classification ------------------------------------------------------------
 
 
@@ -333,6 +545,232 @@ def test_ts_29_214_5_3_16_is_carried(rules):
     assert {rule.where.authority for rule in found} == {ruleset.Authority.CARRIED}
 
 
+# --- binding (REVIEW-A S3) -------------------------------------------------------
+
+
+def test_a_path_is_read_through_the_grouped_avp_it_names(built):
+    """TS 29.128 5.2.1's `User-Identifier/MSISDN`: MSISDN is the member
+    User-Identifier's body lists, a name TS 29.128 does not define."""
+    resolved, rules = built
+    user = resolved.definition((10415, 3102))
+    assert user is not None
+    members = {each.name: each.avp.identity for each in user.members if each.avp}
+    (rule,) = [
+        each
+        for each in rules.rules
+        if each.locator.document == "TS29.128"
+        and each.locator.block == "5.2.1#0"
+        and each.locator.rule == 0
+    ]
+    assert rule.names["MSISDN"] == members["MSISDN"]
+    assert rule.names["External-Identifier"] == members["External-Identifier"]
+
+
+_29990 = """\
+; Specification: 3GPP TS 29.990
+; Version: 19.0.0
+; Vendor-ID: 10415
+; Bases: RFC6733
+
+
+; Type: Grouped AVP
+; Name: H1
+; Section: 6.2.1
+H1 ::= < AVP header: 1 10415 >
+        [ X ]
+      * [ AVP ]
+
+
+; Type: AVP Table
+; Section: 6.2
+; Columns: Name   Code   Section   Type          Must   May   M.not
+H1                1      6.2.1     Grouped       V      M     -
+X                 10     6.2.2     Unsigned32    V      M     -
+"""
+
+_29991 = """\
+; Specification: 3GPP TS 29.991
+; Version: 19.0.0
+; Vendor-ID: 10415
+; Bases: RFC6733
+
+
+; Type: Grouped AVP
+; Name: H2
+; Section: 6.2.1
+H2 ::= < AVP header: 2 10415 >
+        [ X ]
+      * [ AVP ]
+
+
+; Type: AVP Table
+; Section: 6.2
+; Columns: Name   Code   Section   Type          Must   May   M.not
+H2                2      6.2.1     Grouped       V      M     -
+X                 20     6.2.2     Unsigned32    V      M     -
+"""
+
+_29992 = """\
+; Specification: 3GPP TS 29.992
+; Version: 19.0.0
+; Vendor-ID: 10415
+; Bases: RFC6733
+
+
+; Type: Message
+; Name: Home-Request, HOR
+; Section: 6.1.1
+<Home-Request> ::= < Diameter Header: 9, REQ, PXY, 16777990 >
+        < Session-Id >
+        { Origin-Host }
+        { Origin-Realm }
+        { Destination-Realm }
+        [ H1 ]
+        [ H2 ]
+      * [ AVP ]
+
+
+; Type: Reused AVPs
+; Section: 6.3
+; Columns: Name From
+H1 TS29.990
+H2 TS29.991
+X TS29.991
+
+
+; Type: Interpreted Constraints
+; AVP: H2
+; Command: Home-Request
+; Section: 6.1.1
+; Versions: 19.0.0
+> Read.
+    requires H1/X
+
+
+; Type: Interpreted Constraints
+; AVP: H1
+; Command: Home-Request
+; Section: 6.1.1
+; Versions: 19.0.0
+> Read.
+    requires H1/X and H2/X
+"""
+
+
+def test_a_name_is_bound_by_the_body_it_is_read_in(tmp_path):
+    """TS 29.992 (synthetic) re-uses X from TS 29.991, and lists TS 29.990's
+    H1, whose body holds TS 29.990's own X: `H1/X` is that X, not the one
+    TS 29.992's name means; a rule reading `H1/X` and `H2/X` gives one
+    spelling two identities and is omitted, said so."""
+    shutil.copy(CORPUS_DIR / "rfc" / "rfc6733.dad", tmp_path / "rfc6733.dad")
+    for name, text in (
+        ("29990-j00.dad", _29990),
+        ("29991-j00.dad", _29991),
+        ("29992-j00.dad", _29992),
+    ):
+        (tmp_path / name).write_text(text, "utf-8")
+    books = Corpus.load([tmp_path])
+    built = ruleset.build(books, Model.build(books))
+    (rule,) = [each for each in built.rules if each.locator.document == "TS29.992"]
+    assert rule.locator.block == "6.1.1#0"
+    assert rule.names["X"] == (10415, 10)
+    assert [
+        (each.locator.block, each.reason)
+        for each in built.omitted
+        if each.locator.document == "TS29.992"
+    ] == [("6.1.1#1", "ambiguous-name")]
+
+
+def test_no_identity_is_guessed_from_the_corpus(rules):
+    """TS 29.229 6.3.43 reads Wildcarded-IMPU, which its table prints with
+    no code: no name is bound to the one identity the corpus spells so
+    elsewhere, and the rule is omitted, said so."""
+    left = {
+        (each.locator.document, each.locator.block, each.reason)
+        for each in rules.omitted
+    }
+    assert ("TS29.229", "6.3.43#0", "unresolved-name") in left
+
+
+def test_a_request_reading_rule_names_its_request(rules):
+    """RFC 6733 6.2's rules read the request: on RFC 4006's CCA each binding
+    names the clause of the CCR, the request the model pairs with it."""
+    cca = _print(rules, "RFC4006", "3.2", False)
+    held = [
+        rules.rules[index] for index in cca.rules if rules.rules[index].reads_request
+    ]
+    assert {rule.locator.document for rule in held} == {"RFC4006", "RFC6733"}
+    assert {rule.request for rule in held} == {"3.1"}
+
+
+def test_every_path_rule_has_its_path(rules):
+    """A `; Within:` path a print's body does not resolve leaves the block's
+    rules omitted there, never held on an empty path."""
+    for place in rules.prints:
+        for path, _ in place.path_rules:
+            assert path, place
+
+
+# --- REVIEW-A S6: RECHECK-6 B1 to B3 as compiled pairs -------------------------
+
+
+def _case_rules(tmp_path: Path, case_id: str) -> ruleset.RuleSet:
+    """The rule set of a conformance case's own documents beside RFC
+    6733."""
+    (case,) = [each for each in conformance.cases() if each.id == case_id]
+    shutil.copy(CORPUS_DIR / "rfc" / "rfc6733.dad", tmp_path / "rfc6733.dad")
+    for name, text in case.documents:
+        (tmp_path / name).write_text(text, "utf-8")
+    books = Corpus.load([tmp_path])
+    return ruleset.build(books, Model.build(books))
+
+
+def test_recheck_6_b3_a_foreign_within_rule_holds_where_listed_alone(tmp_path):
+    """TS 29.990's procedure on Ow-A within Ow-G, naming no command, is
+    carried: TS 29.991's request, whose Ow-G's `* [ AVP ]` admits Ow-A, is
+    not held to it; a body listing Ow-A down from the top level would be."""
+    built = _case_rules(tmp_path, "b3-foreign-procedure-on-wildcard-child")
+    (rule,) = [each for each in built.rules if each.on == (10415, 2)]
+    assert rule.where.authority is ruleset.Authority.CARRIED
+    (away,) = [each for each in built.prints if each.document == "TS29.991"]
+    assert not ruleset.applies(rule.where, Occurrence(away.id, 16777991, False))
+    assert ruleset.applies(rule.where, Occurrence(away.id, 16777991, True))
+
+
+def test_recheck_6_b3_the_own_procedure_holds_where_attached(tmp_path):
+    """The control: the same procedure in a block naming TS 29.990's
+    command holds on that command's Ow-A within Ow-G, which a `* [ AVP ]`
+    admits, and on no other print."""
+    built = _case_rules(tmp_path, "b3-own-procedure-in-own-request")
+    (rule,) = [each for each in built.rules if each.on == (10415, 2)]
+    assert rule.where.authority is ruleset.Authority.ATTACHED
+    home = next(each for each in built.prints if each.name == "Home-Own-Request")
+    away = next(each for each in built.prints if each.document == "TS29.991")
+    assert ruleset.applies(rule.where, Occurrence(home.id, 16777990, False))
+    assert not ruleset.applies(rule.where, Occurrence(away.id, 16777991, False))
+
+
+@pytest.mark.parametrize(
+    ("identity", "dash", "listed"),
+    [
+        # B1: table 7.1.0.1's `-` under CCR, its `OC` under CCA.
+        (FILTER_ID, ("6.4.2", True), ("6.4.3", False)),
+        # B2: Flows' P, permitted by TS 29.214 for an admitted Flows as for
+        # the one MSCC lists; its M asked of the listed one alone.
+        (FLOWS, ("6.4.2", True), ("6.4.2", True)),
+    ],
+)
+def test_recheck_6_b1_b2_a_wildcard_occurrence_and_its_listed_twin(
+    rules, identity, dash, listed
+):
+    """The same identity admitted by `* [ AVP ]` and listed: the table's
+    cell is asked of the listed one alone."""
+    wildcard, _ = _facts(_print(rules, "TS32.299", *dash), identity, ANY)
+    named, _ = _facts(_print(rules, "TS32.299", *listed), identity, USES)
+    assert wildcard.requirement is None
+    assert _cell(named) == "must"
+
+
 # --- applies -------------------------------------------------------------------
 
 
@@ -368,6 +806,16 @@ def test_the_explain_dump_says_why(rules):
     flows = [line for line in lines if "flag 10415:510 at uses" in line]
     assert flows and "TS29.214" in flows[0]
     assert any(line.startswith("print ") for line in lines)
+
+
+def test_the_dump_filters_by_the_effective_application(rules):
+    """REVIEW-A S4: Gx's commands print no application id in the header
+    line; `--application 16777238` still shows them."""
+    lines = list(ruleset.explain(rules, application=16777238))
+    assert any(
+        line.startswith("print ") and "TS29.212" in line and " 5.6.2 " in line
+        for line in lines
+    )
 
 
 def test_the_totals_are_pinned(rules):

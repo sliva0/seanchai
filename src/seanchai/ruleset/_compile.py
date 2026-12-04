@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import dataclasses
 from collections import defaultdict
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 
 from .. import corpus, dictionary, model
 from ..dad import ast
@@ -43,6 +43,25 @@ _ROOTS = {
 }
 
 
+# A run a name is read in: its explicit slots by the name they print, and
+# whether a `* [ AVP ]` admits others.
+type _Run = tuple[Mapping[str, model.Avp], bool]
+
+
+def _run(members: Sequence[model.Member]) -> _Run:
+    return (
+        {member.name: member.avp for member in members if member.avp is not None},
+        any(
+            member.avp is None and member.hole is None and member.name == "AVP"
+            for member in members
+        ),
+    )
+
+
+def _members(avp: model.Avp | None) -> _Run | None:
+    return _run(avp.members) if isinstance(avp, model.Grouped) else None
+
+
 def _blockless(block: model.Constraint) -> model.Constraint:
     """`block` as its document holds it, without what a command's copy adds
     (the request's clause)."""
@@ -64,9 +83,11 @@ class _Compiler:
         self.bodies: list[Body] = []
         self.body_of: dict[Body, int] = {}
         self.rules: list[Rule] = []
-        self.rule_of: dict[Locator, int] = {}
-        self.omitted: dict[Locator, Omitted] = {}
-        self.attached: dict[Locator, set[int]] = defaultdict(set)
+        # A rule per binding: one locator read in two contexts that bind its
+        # names apart is two rules.
+        self.rule_of: dict[tuple, int] = {}
+        self.omitted: dict[tuple[Locator, OmittedReason], Omitted] = {}
+        self.attached: dict[int, set[int]] = defaultdict(set)
         self._blocks: dict[
             tuple[str, str | None], dict[str, list[model.Constraint]]
         ] = {}
@@ -95,71 +116,100 @@ class _Compiler:
         return self._definitions[identity]
 
     def name(
-        self, block: model.Constraint, name: str, also: str | None = None
-    ) -> Identity | None:
-        """`name` as `block`'s document reads it; else as `also`, the
-        document of the print the block is attached to, reads it (a
-        companion's block, TS 29.228's on TS 29.229's commands, reads the
-        command's names); else the one identity the corpus gives the name."""
+        self,
+        block: model.Constraint,
+        name: str,
+        also: str | None = None,
+        run: _Run | None = None,
+    ) -> model.Avp | None:
+        """`name` as the run it is read in lists it (`run`, the body of the
+        command, the request or the grouped AVP the block's scope selects);
+        else as `block`'s document reads it; else as `also`, the document of
+        the print the block is attached to, reads it (a companion's block,
+        TS 29.228's on TS 29.229's commands, reads the command's names).
+        None where none of them does: no identity is guessed from the
+        corpus."""
+        if run is not None and name in run[0]:
+            return run[0][name]
         avp = self.model.resolve(block.reference, name, version=block.version)
         if avp is None and also is not None:
             avp = self.model.resolve(also, name)
-        if avp is not None:
-            return avp.identity
-        identities = {each.identity for each in self.model.readings(name)}
-        return identities.pop() if len(identities) == 1 else None
+        return avp
+
+    def omit_at(self, locator: Locator, reason: OmittedReason) -> None:
+        self.omitted.setdefault((locator, reason), Omitted(locator, reason))
 
     def block_rules(
         self,
         block: model.Constraint,
         holder: Identity | None,
         also: str | None = None,
+        *,
+        scope: _Run | None = None,
+        message: _Run | None = None,
+        request: _Run | None = None,
     ) -> list[int]:
-        """The ids of `block`'s rules, compiling each the first time; `also`
-        is the document of the print it is attached to."""
+        """The ids of `block`'s rules bound in a context: `also` is the
+        document of the print it is attached to; `scope` the run its
+        unrooted names are read in (the grouped AVP of `; Within:`, the
+        command's body), `message` and `request` those of `@message/` and
+        `@request/`. A rule whose names its context does not resolve is
+        omitted there; one bound apart in two contexts is two rules."""
         where = self.locate(block)
         found = []
-        subject = self.name(block, block.avp, also)
+        scoped = (
+            block.command is not None
+            or block.within is not None
+            or block.messages is not None
+        )
+        subject_avp = self.name(block, block.avp, also, scope if scoped else None)
+        subject = None if subject_avp is None else subject_avp.identity
         for index, rule in enumerate(block.rules):
             locator = Locator(block.reference, block.version, where, index)
-            if locator in self.rule_of:
-                found.append(self.rule_of[locator])
-                continue
-            if locator in self.omitted:
-                continue
             reason = self.omit(block, rule, subject)
             if reason is not None:
-                self.omitted[locator] = Omitted(locator, reason)
+                self.omit_at(locator, reason)
                 continue
             assert subject is not None
             names = {block.avp: subject}
-            scoped = (
-                block.command is not None
-                or block.within is not None
-                or block.messages is not None
-            )
             reads = {Root.SELF} if str(rule.kind) not in _ON_HOLDER else set()
-            unresolved = False
+            unresolved = ambiguous = False
             for reference in ast.references_of(rule):
                 if reference.root is ast.Root.HEADER:
                     reads.add(Root.HEADER)
                     continue
                 if reference.root is None:
                     reads.add(Root.SCOPE if scoped else Root.SELF)
+                    run = scope if scoped else _members(subject_avp)
                 else:
                     reads.add(_ROOTS[reference.root])
+                    run = request if reference.root is ast.Root.REQUEST else message
                 for step in reference.path:
-                    if step not in names:
-                        identity = self.name(block, step, also)
-                        if identity is None:
-                            unresolved = True
-                            break
-                        names[step] = identity
-            if unresolved:
-                self.omitted[locator] = Omitted(locator, "unresolved-name")
+                    avp = self.name(block, step, also, run)
+                    if avp is None:
+                        unresolved = True
+                        break
+                    if names.setdefault(step, avp.identity) != avp.identity:
+                        ambiguous = True
+                    run = _members(avp)
+            if unresolved or ambiguous:
+                self.omit_at(
+                    locator, "unresolved-name" if unresolved else "ambiguous-name"
+                )
+                continue
+            request_section = block.request_section if ast.reads_request(rule) else None
+            key = (
+                locator,
+                subject,
+                holder,
+                tuple(sorted(names.items())),
+                request_section,
+            )
+            if key in self.rule_of:
+                found.append(self.rule_of[key])
                 continue
             authority = _classify.authority(block, rule, self.defining(subject))
-            self.rule_of[locator] = len(self.rules)
+            self.rule_of[key] = len(self.rules)
             self.rules.append(
                 Rule(
                     len(self.rules),
@@ -172,9 +222,10 @@ class _Compiler:
                     frozenset(reads),
                     ast.reads_request(rule),
                     names,
+                    request_section,
                 )
             )
-            found.append(self.rule_of[locator])
+            found.append(self.rule_of[key])
         return found
 
     def omit(
@@ -255,7 +306,9 @@ class _Compiler:
                 rule
                 for block in avp.member_constraints
                 for rule in self.block_rules(
-                    block, avp.identity if block.within is not None else None
+                    block,
+                    avp.identity if block.within is not None else None,
+                    scope=_run(avp.members) if block.within is not None else None,
                 )
             ]
             body = self.body(avp.members, inner)
@@ -267,23 +320,44 @@ class _Compiler:
 
 def _attached(
     compiler: _Compiler,
-    blocks: Iterable[model.Constraint],
+    message: model.Message,
     at: int,
-    document: str,
+    request: model.Message | None,
 ):
-    """The ids of `blocks`' rules, recorded as attached to print `at`; the
-    path rules apart, with their paths."""
+    """The ids of `message`'s rules, bound in its body (and the request's,
+    `request`) and recorded as attached to print `at`; the path rules apart,
+    with their paths. A block whose `; Within:` path the body does not
+    resolve is omitted there."""
     top, pathed = [], []
-    for block in blocks:
+    document = message.defined_in
+    body = _run(message.avps)
+    asked = None if request is None else _run(request.avps)
+    for block in message.constraints:
         holder = None
         path: tuple[Identity, ...] = ()
+        scope: _Run | None = body
         if block.within_path:
-            steps = [compiler.name(block, each, document) for each in block.within_path]
-            if all(each is not None for each in steps):
-                path = tuple(each for each in steps if each is not None)
-                holder = path[-1]
-        for rule in compiler.block_rules(block, holder, document):
-            compiler.attached[compiler.rules[rule].locator].add(at)
+            steps = []
+            for each in block.within_path:
+                avp = compiler.name(block, each, document, scope)
+                if avp is None:
+                    break
+                steps.append(avp.identity)
+                scope = _members(avp)
+            if len(steps) != len(block.within_path):
+                where = compiler.locate(block)
+                for index in range(len(block.rules)):
+                    compiler.omit_at(
+                        Locator(block.reference, block.version, where, index),
+                        "unresolved-name",
+                    )
+                continue
+            path = tuple(steps)
+            holder = path[-1]
+        for rule in compiler.block_rules(
+            block, holder, document, scope=scope, message=body, request=asked
+        ):
+            compiler.attached[rule].add(at)
             if block.within_path:
                 pathed.append((path, rule))
             else:
@@ -338,10 +412,21 @@ def build(
     }
     places = []
     drafts = []
+    requests = {
+        (message.defined_in, message.section): message
+        for _, message in messages
+        if message.is_request
+    }
     for index, (application, message) in enumerate(messages):
-        top, pathed = _attached(
-            compiler, message.constraints, index, message.defined_in
-        )
+        request = None
+        sections = {
+            block.request_section
+            for block in message.constraints
+            if block.request_section is not None
+        }
+        if len(sections) == 1:
+            request = requests.get((message.defined_in, sections.pop()))
+        top, pathed = _attached(compiler, message, index, request)
         places.append(
             _flags.PrintPlace(
                 index,
@@ -362,16 +447,17 @@ def build(
             for index, (_, message) in enumerate(messages)
             if not message.is_request and form_of.get(message.defined_in) == key
         ]
+        form = _run(answer.avps)
         held = [
             rule
             for block in answer.constraints
-            for rule in compiler.block_rules(block, None)
+            for rule in compiler.block_rules(block, None, scope=form, message=form)
         ]
         for rule in held:
-            compiler.attached[compiler.rules[rule].locator].update(answering)
+            compiler.attached[rule].update(answering)
         forms[key] = compiler.body(answer.avps, held)
     rows = _flags.read_rows(books, resolved, places, registry)
-    resolver = _flags.Resolver(rows, resolved)
+    resolver = _flags.Resolver(rows, resolved, books)
     admitted = _admitted(compiler, resolved)
     prints = []
     by_key: dict[tuple[int | None, int, bool], list[int]] = defaultdict(list)
@@ -402,6 +488,7 @@ def build(
                 pathed,
                 flags,
                 admitted.get(message.defined_in, {}),
+                message.application_id,
             )
         )
         by_key[message.application_id, message.command_code, message.is_request].append(
@@ -411,7 +498,7 @@ def build(
         dataclasses.replace(
             rule,
             where=dataclasses.replace(
-                rule.where, prints=frozenset(compiler.attached.get(rule.locator, ()))
+                rule.where, prints=frozenset(compiler.attached.get(rule.id, ()))
             ),
         )
         if rule.where.authority is Authority.ATTACHED
@@ -433,7 +520,12 @@ def build(
         readings=tuple(compiler.readings),
         bodies=tuple(compiler.bodies),
         rules=tuple(rules),
-        omitted=tuple(sorted(compiler.omitted.values(), key=lambda each: each.locator)),
+        omitted=tuple(
+            sorted(
+                compiler.omitted.values(),
+                key=lambda each: (each.locator, each.reason),
+            )
+        ),
         rows=tuple(rows.all()),
         defaults=defaults,
         contested=frozenset(
@@ -442,6 +534,7 @@ def build(
         base_error_form=None if base is None else forms[base],
         by_key={key: tuple(found) for key, found in by_key.items()},
         sources_used=frozenset(rows.used),
+        untargeted=tuple(sorted(rows.untargeted, key=str)),
     )
 
 

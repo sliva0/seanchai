@@ -90,11 +90,15 @@ class RowRef:
     section: str
     # File order within the table; for prose, the registry entry's index.
     row: int
+    # The registry entry that states what the row's cells do not (a `[[row]]`
+    # or a `[[prose]]` entry), by name.
+    cited: str | None = None
 
     def __str__(self) -> str:
         edition = "" if self.version is None else f" V{self.version}"
         table = "" if self.table is None else f" table {self.table}"
-        return f"{self.document}{edition} {self.section}{table} {self.kind}#{self.row}"
+        said = f"{self.document}{edition} {self.section}{table} {self.kind}#{self.row}"
+        return said if self.cited is None else f"{said} [{self.cited}]"
 
 
 @dataclass(frozen=True)
@@ -117,10 +121,16 @@ class FlagRow:
     cells: Mapping[Bit, Cell]
     # A re-used row's `From`, or the prose entry's origin.
     origin: str | None
-    # "editorial": a correction inserted the row (`;; inserted:`); it is
-    # provenance, never a row of its own. "override": a registry entry that
-    # wins over every other row.
-    origin_kind: Literal["reference", "editorial", "override", "adoption"] | None
+    # "reference": a re-used row citing another document; "self": one citing
+    # its own (TS 29.212's Gxx table citing its Gx clauses), whose bits are
+    # its AVP-table rows'; "editorial": a correction inserted the row
+    # (`;; inserted:`): provenance, never a row of its own. Prose: "override"
+    # wins over the document's rows, "default" over their delegations,
+    # "adoption" is a row where the document prints none.
+    origin_kind: (
+        Literal["reference", "self", "editorial", "override", "default", "adoption"]
+        | None
+    )
     scope: Scope = Scope()
 
 
@@ -135,9 +145,11 @@ class Requirement:
 
 @dataclass(frozen=True)
 class Undecided:
-    """What the rows leave open; the core leaves the bit unchecked."""
+    """What the rows leave open; the core leaves the bit unchecked. `via`:
+    the rows that disagree, where some do."""
 
     why: str
+    via: tuple[RowRef, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -240,6 +252,9 @@ class Print:
     # The reading a `* [ AVP ]` occurrence of an identity is held to, where
     # it is not `RuleSet.defaults`'.
     admitted: Mapping[Identity, int]
+    # The application the print's messages are of: the header's, else the
+    # one the model reads for it (`model.Message.application_id`).
+    effective_application: int | None = None
 
 
 @dataclass(frozen=True, order=True)
@@ -301,12 +316,16 @@ class Rule:
     reads: frozenset[Root]
     reads_request: bool
     names: Mapping[str, Identity] = field(default_factory=dict)
+    # The clause of the request a rule reading `@request/` reads, as the
+    # model pairs it (`model.Constraint.request_section`).
+    request: str | None = None
 
 
 OmittedReason = Literal[
     "text-only",
     "default",
     "unresolved-name",
+    "ambiguous-name",
     "no-attachment",
 ]
 
@@ -337,3 +356,7 @@ class RuleSet:
     by_key: Mapping[tuple[int | None, int, bool], tuple[int, ...]]
     # The registry entries that placed or stated something, by name.
     sources_used: frozenset[str]
+    # (document, table, clause) of the flag tables ruling on no print: their
+    # interface clause holds none while other flag tables of the document sit
+    # with its commands (TS 29.273's EIR table).
+    untargeted: tuple[tuple[str, str | None, str], ...] = ()

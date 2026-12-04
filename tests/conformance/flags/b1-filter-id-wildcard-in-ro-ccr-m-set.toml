@@ -1,5 +1,8 @@
-# Control of RECHECK-6 B1: the same optional Filter-Id with the M bit set.
-# Nothing asks it clear; table 7.1.0.1's column says CCR does not use it.
+# A narrow control of RECHECK-6 B1: the same optional Filter-Id with the M
+# bit set. Table 7.1.0.1's `-` under CCR says the table asks nothing of a
+# CCR's Filter-Id, so no flag finding is the checker's; this is no claim
+# that an M-set extension is conformant, RFC 6733 2.3 allowing optional
+# extensions "with the M-bit cleared". REVIEW-A minor 2.
 [case]
 id = "b1-filter-id-wildcard-in-ro-ccr-m-set"
 quote = [

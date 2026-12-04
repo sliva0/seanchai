@@ -5,8 +5,8 @@ id = "c-listed-holder-is-grouped"
 quote = [
   """\
     TS 29.990 (synthetic) 6.2: Ow-G 1 Grouped, Ow-G ::= < AVP header: 1 10415 \
-    > [ Ow-A ] [ Ow-B ]; Home-Own-Request lists Ow-B and admits Ow-G by *[ AVP \
-    ] alone; on it, Ow-B excludes Ow-G/Ow-A = 1""",
+    > [ Ow-A ] [ Ow-B ]; <Home-Own-Request> ::= ... [ Ow-G ] [ Ow-A ] [ Ow-B ] \
+    *[ AVP ]; on it, Ow-B excludes Ow-G/Ow-A = 1""",
   """\
     TS 29.991 (synthetic) 6.2: Ow-G 1 OctetString, listed by Away-Own-Request \
     of the same application""",

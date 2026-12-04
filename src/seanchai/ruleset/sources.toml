@@ -1,32 +1,50 @@
 # What the applicability compiler (seanchai.ruleset) needs to be told about
 # flag tables, which no table states in a form the parser can read: what a
 # mark column means, which prints a table outside its commands' clause
-# covers, which reference points a print is on, and prose that adopts or
-# overrides a table's flag cells. Closed: a column not listed here leaves its
-# rows undecided. Every entry cites the text it rests on.
+# covers, which reference points a print is on, the flag cells a table prints
+# that its corpus file keeps in prose or comments, and prose that adopts or
+# overrides a table's flag cells. Closed: a column not listed here, or a mark
+# a column does not list, leaves its rows undecided. Every entry cites the
+# text it rests on and the `edition` of the document it was read in, which
+# is the edition the corpus holds newest (test_ruleset holds that).
 #
 # `[[column]]`: a mark column of `document`'s tables.
-#   meaning = "uses": a mark is a use of the AVP in `command` (code, request),
-#     a dash is no use, a blank cell is undecided.
-#   meaning = "below": a mark is a use below `below` (an AVP name of the
-#     document), in `command` where given, else in any command.
+#   meaning = "uses": a mark of `marks` is a use of the AVP in `command`
+#     (code, request), a dash is no use, a blank cell or another mark is
+#     undecided.
+#   meaning = "below": a mark of `marks` is a use below `below` (an AVP name
+#     of the document), in `command` where given, else in any command.
 #   meaning = "reference-points": the marks name reference points, which
 #     `[[reference_points]]` maps to prints.
 #   meaning = "none": the column restricts no flag cell.
-# `[[tables]]`: the prints a table covers (its interface clause holding none).
+# `[[tables]]`: the prints a table covers (its interface clause holding none),
+#   at the uses its columns mark.
 #   prints = "document": every print of the document.
 # `[[reference_points]]`: the reference points the prints of `clause` are on;
 #   a message does not say which one, so a row covers them only where it marks
 #   every one.
-# `[[prose]]`: flag statements of prose, `kind` "override" (wins over every
-#   row) or "adoption" (a row where the document prints none, delegating to
-#   `origin`), on the identities `identities` names, in the prints of
-#   `clause` (an interface clause) or of the whole document, at `position`.
+# `[[row]]`: the flag `cells` a table prints for the rows `names` that the
+#   corpus file holds as no cell: an ETSI table of imported AVPs ("Flags values
+#   are described in the context of the present document"), a 3GPP re-used
+#   table's description ("This AVP shall have the 'M' bit cleared").
+#   `complete`: the cells are the row's whole statement, a bit they do not name
+#   silent; else such a bit keeps the row's own stance (a re-used row hands it
+#   to its origin).
+# `[[prose]]`: flag statements of prose on the identities `identities` names,
+#   in the prints of `clause` (an interface clause) or of the whole document.
+#   kind = "override": wins over the document's rows of the identities, where
+#     they hold (a document re-uses an AVP where a row of it holds).
+#   kind = "default": "unless otherwise stated", stands in for the
+#     delegations of those rows; a cell the document states wins over it.
+#   kind = "adoption": a row at `position` where the document prints none for
+#     the print, delegating to `origin`.
 
 [[column]]
 document = "TS32.299"
+edition = "19.0.0"
 column = "ACR"
 meaning = "uses"
+marks = ["M", "OM", "OC", "X"]
 command = [271, true]
 source = """\
   TS 32.299 7.1.0: Those Diameter AVPs that are used are marked \"M\", \"OM\" \
@@ -37,29 +55,37 @@ source = """\
 
 [[column]]
 document = "TS32.299"
+edition = "19.0.0"
 column = "ACA"
 meaning = "uses"
+marks = ["M", "OM", "OC", "X"]
 command = [271, false]
 source = "TS 32.299 7.1.0 and 7.2.0, as ACR's"
 
 [[column]]
 document = "TS32.299"
+edition = "19.0.0"
 column = "CCR"
 meaning = "uses"
+marks = ["M", "OM", "OC", "X"]
 command = [272, true]
 source = "TS 32.299 7.1.0 and 7.2.0, as ACR's"
 
 [[column]]
 document = "TS32.299"
+edition = "19.0.0"
 column = "CCA"
 meaning = "uses"
+marks = ["M", "OM", "OC", "X"]
 command = [272, false]
 source = "TS 32.299 7.1.0 and 7.2.0, as ACR's"
 
 [[column]]
 document = "OMA-DDS-Charging_Data"
+edition = "1.0"
 column = "ACR"
 meaning = "uses"
+marks = ["M", "O"]
 command = [271, true]
 source = """\
   OMA-DDS-Charging_Data table 11, its Used In column for the ACR command (at \
@@ -67,29 +93,37 @@ source = """\
 
 [[column]]
 document = "OMA-DDS-Charging_Data"
+edition = "1.0"
 column = "ACA"
 meaning = "uses"
+marks = ["M", "O"]
 command = [271, false]
 source = "OMA-DDS-Charging_Data table 11, as ACR's"
 
 [[column]]
 document = "OMA-DDS-Charging_Data"
+edition = "1.0"
 column = "CCR"
 meaning = "uses"
+marks = ["M", "O"]
 command = [272, true]
 source = "OMA-DDS-Charging_Data table 11, as ACR's"
 
 [[column]]
 document = "OMA-DDS-Charging_Data"
+edition = "1.0"
 column = "CCA"
 meaning = "uses"
+marks = ["M", "O"]
 command = [272, false]
 source = "OMA-DDS-Charging_Data table 11, as ACR's"
 
 [[column]]
 document = "OMA-DDS-Charging_Data"
+edition = "1.0"
 column = "SI"
 meaning = "below"
+marks = ["M", "O"]
 below = "Service-Information"
 source = """\
   OMA-DDS-Charging_Data table 11, its Used In column for the \
@@ -97,8 +131,10 @@ source = """\
 
 [[column]]
 document = "OMA-DDS-Charging_Data"
+edition = "1.0"
 column = "CCR-MSCC"
 meaning = "below"
+marks = ["M", "O"]
 below = "Multiple-Services-Credit-Control"
 command = [272, true]
 source = """\
@@ -107,16 +143,20 @@ source = """\
 
 [[column]]
 document = "OMA-DDS-Charging_Data"
+edition = "1.0"
 column = "CCA-MSCC"
 meaning = "below"
+marks = ["M", "O"]
 below = "Multiple-Services-Credit-Control"
 command = [272, false]
 source = "OMA-DDS-Charging_Data table 11, as CCR-MSCC's for the CCA command"
 
 [[column]]
 document = "oneM2M-TS-0004"
+edition = "2.35.0"
 column = "ACR"
 meaning = "uses"
+marks = ["M", "O"]
 command = [271, true]
 source = """\
   oneM2M TS-0004 table A.4-1, its ACR column (O, M or -, as TS 32.299's Used \
@@ -124,27 +164,34 @@ source = """\
 
 [[column]]
 document = "oneM2M-TS-0004"
+edition = "2.35.0"
 column = "ACA"
 meaning = "uses"
+marks = ["M", "O"]
 command = [271, false]
 source = "oneM2M TS-0004 table A.4-1, as ACR's"
 
 [[column]]
 document = "oneM2M-TS-0004"
+edition = "2.35.0"
 column = "CCR"
 meaning = "uses"
+marks = ["M", "O"]
 command = [272, true]
 source = "oneM2M TS-0004 table A.4-1, as ACR's"
 
 [[column]]
 document = "oneM2M-TS-0004"
+edition = "2.35.0"
 column = "CCA"
 meaning = "uses"
+marks = ["M", "O"]
 command = [272, false]
 source = "oneM2M TS-0004 table A.4-1, as ACR's"
 
 [[column]]
 document = "TS29.061"
+edition = "19.1.0"
 column = "Reference-Points"
 meaning = "reference-points"
 source = "TS 29.061 table 9a, its Applicable Reference Points column"
@@ -153,6 +200,7 @@ source = "TS 29.061 table 9a, its Applicable Reference Points column"
 # function it applies to, say when the AVP is used, not its flags.
 [[column]]
 document = "TS29.212"
+edition = "19.1.0"
 column = "Applicability"
 meaning = "none"
 source = """\
@@ -161,6 +209,7 @@ source = """\
 
 [[column]]
 document = "TS29.212"
+edition = "19.1.0"
 column = "Acc-Type"
 meaning = "none"
 source = """\
@@ -169,6 +218,7 @@ source = """\
 
 [[column]]
 document = "TS29.214"
+edition = "19.3.0"
 column = "Applicability"
 meaning = "none"
 source = """\
@@ -178,18 +228,21 @@ source = """\
 
 [[column]]
 document = "TS29.215"
+edition = "19.0.0"
 column = "Applicability"
 meaning = "none"
 source = "TS 29.215 table 5.3.0.1, as TS 29.212's Applicability column"
 
 [[column]]
 document = "TS29.215"
+edition = "19.0.0"
 column = "Acc-Type"
 meaning = "none"
 source = "TS 29.215 table 5.3.0.1, as TS 29.212's Acc. Type column"
 
 [[column]]
 document = "TS29.061"
+edition = "19.1.0"
 column = "Applicability"
 meaning = "none"
 source = """\
@@ -198,6 +251,7 @@ source = """\
 
 [[column]]
 document = "TS29.153"
+edition = "19.0.0"
 column = "Applicability"
 meaning = "none"
 source = """\
@@ -205,6 +259,7 @@ source = """\
 
 [[column]]
 document = "TS29.154"
+edition = "19.0.0"
 column = "Applicability"
 meaning = "none"
 source = """\
@@ -213,6 +268,7 @@ source = """\
 
 [[column]]
 document = "TS29.217"
+edition = "19.0.0"
 column = "Applicability"
 meaning = "none"
 source = """\
@@ -220,6 +276,7 @@ source = """\
 
 [[column]]
 document = "TS29.219"
+edition = "19.0.0"
 column = "Applicability"
 meaning = "none"
 source = """\
@@ -227,6 +284,7 @@ source = """\
 
 [[column]]
 document = "TS29.368"
+edition = "19.0.0"
 column = "Applicability"
 meaning = "none"
 source = """\
@@ -234,6 +292,7 @@ source = """\
 
 [[column]]
 document = "TS29.468"
+edition = "19.0.0"
 column = "Applicability"
 meaning = "none"
 source = """\
@@ -241,18 +300,21 @@ source = """\
 
 [[column]]
 document = "TS29.561"
+edition = "19.6.0"
 column = "Applicability"
 meaning = "none"
 source = "TS 29.561 table 12.4-1, its Applicability column (supported features)"
 
 [[column]]
 document = "3GPP2-X.S0013-014"
+edition = "1.0"
 column = "Acc-Type"
 meaning = "none"
 source = "3GPP2 X.S0013-014 tables 5.1-1 and 5.1-2, their access type column"
 
 [[tables]]
 document = "TS32.299"
+edition = "19.0.0"
 tables = ["7.1.0.1", "7.2.0.1", "7.1", "7.2", "7.3", "7.3.1", "7.4.1", "7.5.1"]
 prints = "document"
 source = """\
@@ -264,6 +326,7 @@ source = """\
 
 [[reference_points]]
 document = "TS29.061"
+edition = "19.1.0"
 clause = "16a"
 points = ["Gi", "Sgi"]
 source = """\
@@ -274,6 +337,7 @@ source = """\
 name = "TS32.299 7.2.0 re-used 3GPP RADIUS VSAs"
 kind = "override"
 document = "TS32.299"
+edition = "19.0.0"
 identities = { defined_in = "TS29.061", section = "16.4.7" }
 position = "uses"
 cells = { M = "must" }
@@ -286,6 +350,7 @@ source = """\
 name = "TS29.061 17.7a Gmb re-used RADIUS VSAs"
 kind = "override"
 document = "TS29.061"
+edition = "19.1.0"
 clause = "17"
 identities = { defined_in = "TS29.061", section = "16.4.7" }
 position = "uses"
@@ -299,6 +364,7 @@ source = """\
 name = "TS29.061 17.7a Gmb base protocol AVPs"
 kind = "adoption"
 document = "TS29.061"
+edition = "19.1.0"
 clause = "17"
 identities = { tabled_in = "RFC6733" }
 origin = "RFC6733"
@@ -308,3 +374,697 @@ source = """\
   table 17.7a.1, but they are re-used for the Gmb reference point. Unless \
   otherwise stated, re-used AVPs shall maintain their 'M', 'P' and 'V' flag \
   settings."""
+
+# --- flag cells the corpus files keep in comments or prose --------------------
+
+[[row]]
+name = "ETSI-ES283.034 table 11, M may"
+document = "ETSI-ES283.034"
+edition = "2.2.0"
+table = "11"
+names = ["Media-Type"]
+cells = { M = "may" }
+complete = true
+source = """\
+  ETSI ES 283 034 7.3: Flags values are described in the context of the \
+  present document rather than in the context of the application where they \
+  are defined. Table 11: Media-Type 520 See TS 129 209 [5] Enumerated, Must V, \
+  May M."""
+
+[[row]]
+name = "ETSI-ES283.034 table 11, M must"
+document = "ETSI-ES283.034"
+edition = "2.2.0"
+table = "11"
+names = ["AF-Application-Identifier"]
+cells = { M = "must" }
+complete = true
+source = """\
+  ETSI ES 283 034 7.3, table 11: AF-Application-Identifier 504 See TS 129 209 \
+  [5] OctetString, Must M,V."""
+
+[[row]]
+name = "ETSI-ES283.034 table 12"
+document = "ETSI-ES283.034"
+edition = "2.2.0"
+table = "12"
+names = [
+  "NAS-Port-Type",
+  "NAS-Filter-Rule",
+  "Framed-IP-Address",
+  "Framed-IPv6-Prefix",
+]
+cells = { M = "may" }
+complete = true
+source = """\
+  ETSI ES 283 034 7.3: Flags values are described in the context of the \
+  present document rather than in the context of the application where they \
+  are defined. Table 12: NAS-Port-Type, NAS-Filter-Rule, Framed-IP-Address, \
+  Framed-IPv6-Prefix, May M, Must not V."""
+
+[[row]]
+name = "ETSI-ES283.034 table 13"
+document = "ETSI-ES283.034"
+edition = "2.2.0"
+table = "13"
+names = ["Reservation-Priority"]
+cells = { M = "must_not" }
+complete = true
+source = """\
+  ETSI ES 283 034 7.3, table 13: Reservation-Priority 458 See TS 183 017 [12] \
+  Unsigned32, Must V, Must not M."""
+
+[[row]]
+name = "ETSI-ES283.035 table 5"
+document = "ETSI-ES283.035"
+edition = "2.5.1"
+table = "5"
+names = ["AF-Application-Identifier"]
+cells = { M = "must" }
+complete = true
+source = """\
+  ETSI ES 283 035 7.3, table 5: AF-Application-Identifier 504 See TS 129 209 \
+  [8] OctetString, Must M,V."""
+
+[[row]]
+name = "ETSI-ES283.035 table 6, M must"
+document = "ETSI-ES283.035"
+edition = "2.5.1"
+table = "6"
+names = ["Globally-Unique-Address"]
+cells = { M = "must" }
+complete = true
+source = """\
+  ETSI ES 283 035 7.3: Flags values are described in the context of the \
+  present document rather than in the context of the application where they \
+  are defined. Table 6: Globally-Unique-Address, Must M,V."""
+
+[[row]]
+name = "ETSI-ES283.035 table 6, M may"
+document = "ETSI-ES283.035"
+edition = "2.5.1"
+table = "6"
+names = [
+  "Logical-Access-ID",
+  "Access-Network-Type",
+  "Initial-Gate-Setting-Description",
+  "QoS-Profile-Description",
+  "IP-Connectivity-Status",
+  "Physical-Access-ID",
+]
+cells = { M = "may" }
+complete = true
+source = """\
+  ETSI ES 283 035 7.3, table 6: Logical-Access-Id, Access-Network-Type, \
+  Initial-Gate-Setting, QoS-Profile, IP-Connectivity-Status, \
+  Physical-Access-ID, Must V, May M."""
+
+[[row]]
+name = "ETSI-ES283.035 table 7a, M must_not"
+document = "ETSI-ES283.035"
+edition = "2.5.1"
+table = "7a"
+names = ["Expiry-Time"]
+cells = { M = "must_not" }
+complete = true
+source = """\
+  ETSI ES 283 035 7.3: Flags values are described in the context of the \
+  present document rather than in the context of the application where they \
+  are defined. Table 7a: Expiry-Time 709 See TS 129 329 [7] Time, Must V, \
+  Must not M."""
+
+[[row]]
+name = "ETSI-ES283.035 table 7a, M must"
+document = "ETSI-ES283.035"
+edition = "2.5.1"
+table = "7a"
+names = ["Subs-Req-Type"]
+cells = { M = "must" }
+complete = true
+source = """\
+  ETSI ES 283 035 7.3, table 7a: Subs-Req-Type 705 See TS 129 329 [7] \
+  Enumerated, Must M,V."""
+
+[[row]]
+name = "ETSI-ES283.026 table 6"
+document = "ETSI-ES283.026"
+edition = "1.6.0"
+table = "6"
+names = [
+  "Abort-Cause",
+  "AF-Application-Identifier",
+  "AF-Charging-Identifier",
+  "Flow-Description",
+  "Flow-Grouping",
+  "Flow-Number",
+  "Flows",
+  "Flow-Status",
+  "Flow-Usage",
+  "Specific-Action",
+  "Max-Requested-Bandwidth-DL",
+  "Max-Requested-Bandwidth-UL",
+  "Media-Component-Description",
+  "Media-Component-Number",
+  "Media-Sub-Component",
+  "Media-Type",
+]
+cells = { M = "must", P = "may" }
+complete = true
+source = """\
+  ETSI ES 283 026 6.4.2: Flags values are described in the context of the \
+  present document rather than in the context of the application where they \
+  are defined. Table 6: each row Must M,V (Flow-Grouping printed M.V), May \
+  P."""
+
+[[row]]
+name = "ETSI-ES283.026 table 7, M must"
+document = "ETSI-ES283.026"
+edition = "1.6.0"
+table = "7"
+names = ["Reservation-Class"]
+cells = { M = "must", P = "may" }
+complete = true
+source = """\
+  ETSI ES 283 026 6.4.3, table 7: Reservation-Class 456 Unsigned32, Must M,V, \
+  May P (Reservation-Priority's flag cells are blank)."""
+
+[[row]]
+name = "ETSI-ES283.026 table 7, M must_not"
+document = "ETSI-ES283.026"
+edition = "1.6.0"
+table = "7"
+names = ["Service-Class"]
+cells = { M = "must_not" }
+complete = true
+source = """\
+  ETSI ES 283 026 6.4.3, table 7: Service-Class 459 UTF8String, Must V, Must \
+  not M."""
+
+[[row]]
+name = "ETSI-ES283.026 table 8, M must"
+document = "ETSI-ES283.026"
+edition = "1.6.0"
+table = "8"
+names = ["Globally-Unique-Address", "Address-Realm"]
+cells = { M = "must" }
+complete = true
+source = """\
+  ETSI ES 283 026 6.4.4: Flags values are described in the context of the \
+  present document rather than in the context of the application where they \
+  are defined. Table 8: Globally-Unique-Address, Address-Realm, Must M, V."""
+
+[[row]]
+name = "ETSI-ES283.026 table 8, M may"
+document = "ETSI-ES283.026"
+edition = "1.6.0"
+table = "8"
+names = ["Transport-Class"]
+cells = { M = "may" }
+complete = true
+source = """\
+  ETSI ES 283 026 6.4.4, table 8: Transport-Class 311 Unsigned32, Must V, May \
+  M."""
+
+[[row]]
+name = "ETSI-TS183.017 table 7.3.2, M must_not"
+document = "ETSI-TS183.017"
+edition = "3.2.1"
+table = "7.3.2"
+names = ["Globally-Unique-Address", "Address-Realm"]
+cells = { M = "must_not" }
+complete = true
+source = """\
+  ETSI TS 183 017 7.3, table 7.3.2: Globally-Unique-Address, Address-Realm, \
+  Must V, Must not M."""
+
+[[row]]
+name = "ETSI-TS183.017 table 7.3.2, M may"
+document = "ETSI-TS183.017"
+edition = "3.2.1"
+table = "7.3.2"
+names = ["Logical-Access-ID", "Transport-Class"]
+cells = { M = "may" }
+complete = true
+source = """\
+  ETSI TS 183 017 7.3, table 7.3.2: Logical-Access-Id, Transport-Class, Must \
+  V, May M."""
+
+[[row]]
+name = "ETSI-TS183.017 table 7.3.3"
+document = "ETSI-TS183.017"
+edition = "3.2.1"
+table = "7.3.3"
+names = [
+  "Abort-Cause",
+  "AF-Application-Identifier",
+  "AF-Charging-Identifier",
+  "Flow-Description",
+  "Flow-Grouping",
+  "Flow-Number",
+  "Flows",
+  "Flow-Status",
+  "Flow-Usage",
+  "Specific-Action",
+  "Max-Requested-Bandwidth-DL",
+  "Max-Requested-Bandwidth-UL",
+  "Media-Component-Description",
+  "Media-Component-Number",
+  "Media-Sub-Component",
+  "Media-Type",
+  "RR-Bandwidth",
+  "RS-Bandwidth",
+  "SIP-Forking-Indication",
+]
+cells = { M = "must", P = "may" }
+complete = true
+source = """\
+  ETSI TS 183 017 7.3, table 7.3.3 (AVP flag rules): each row Must M,V, May \
+  P."""
+
+[[row]]
+name = "ETSI-TS183.017 table 7.3.4"
+document = "ETSI-TS183.017"
+edition = "3.2.1"
+table = "7.3.4"
+names = ["Framed-IP-Address", "Framed-IPv6-Prefix"]
+cells = { M = "must_not" }
+complete = true
+source = """\
+  ETSI TS 183 017 7.3: Flags values are described in the context of the \
+  present document rather than in the context of the application where they \
+  are defined. Table 7.3.4: Framed-IP-Address, Framed-IPv6-Prefix, Must not \
+  V,M."""
+
+[[row]]
+name = "ETSI-TS183.017 table 7.3.5"
+document = "ETSI-TS183.017"
+edition = "3.2.1"
+table = "7.3.5"
+names = ["Codec-Data"]
+cells = { M = "must_not", P = "may" }
+complete = true
+source = """\
+  ETSI TS 183 017 7.3, table 7.3.5: Codec-Data 524 OctetString, Must V, May \
+  P, Must not M."""
+
+[[row]]
+name = "ETSI-TS183.059-1 table 7.2"
+document = "ETSI-TS183.059-1"
+edition = "2.1.1"
+table = "7.2"
+names = ["Terminal-Type"]
+cells = { M = "may" }
+complete = true
+source = """\
+  ETSI TS 183 059-1 7.3: Flags values are described in the context of the \
+  present document rather than in the context of the application where they \
+  are defined. Table 7.2: Terminal-Type, Must V, May M."""
+
+[[row]]
+name = "ETSI-TS183.059-1 table 7.3"
+document = "ETSI-TS183.059-1"
+edition = "2.1.1"
+table = "7.3"
+names = [
+  "Logical-Access-ID",
+  "Physical-Access-ID",
+  "Access-Network-Type",
+  "IP-Connectivity-Status",
+]
+cells = { M = "may" }
+complete = true
+source = """\
+  ETSI TS 183 059-1 7.3, table 7.3: Logical-Access-Id, Physical-Access-Id, \
+  Access-Network-Type, IP-Connectivity-Status, Must V, May M."""
+
+[[row]]
+name = "ETSI-TS183.059-1 table 7.4"
+document = "ETSI-TS183.059-1"
+edition = "2.1.1"
+table = "7.4"
+names = ["Location-Data"]
+cells = { M = "may" }
+complete = true
+source = """\
+  ETSI TS 183 059-1 7.3, table 7.4: Location-Data 128, May M, Must not V."""
+
+[[row]]
+name = "ETSI-TS183.066 table 7.3, M must"
+document = "ETSI-TS183.066"
+edition = "2.1.1"
+table = "7.3"
+names = ["Globally-Unique-Address"]
+cells = { M = "must" }
+complete = true
+source = """\
+  ETSI TS 183 066 7.3: Flags values are described in the context of the \
+  present document rather than in the context of the application where they \
+  are defined. Table 7.3: Globally-Unique-Address, Must M,V."""
+
+[[row]]
+name = "ETSI-TS183.066 table 7.3, M may"
+document = "ETSI-TS183.066"
+edition = "2.1.1"
+table = "7.3"
+names = [
+  "Logical-Access-ID",
+  "Initial-Gate-Setting-Description",
+  "QoS-Profile-Description",
+  "Physical-Access-ID",
+  "Initial-Gate-Setting-ID",
+  "QoS-Profile-ID",
+]
+cells = { M = "may" }
+complete = true
+source = """\
+  ETSI TS 183 066 7.3, table 7.3: the other rows Must V, May M."""
+
+[[row]]
+name = "ETSI-TS183.066 table 7.5"
+document = "ETSI-TS183.066"
+edition = "2.1.1"
+table = "7.5"
+names = ["SIP-Outbound-Proxy", "CNGCF-Address"]
+cells = { M = "may" }
+complete = true
+source = """\
+  ETSI TS 183 066 7.3, table 7.5: SIP-Outbound-Proxy, CNGCF-Address, Must V, \
+  May M."""
+
+[[row]]
+name = "TS29.212 table 5.4.0.1, M cleared"
+document = "TS29.212"
+edition = "19.1.0"
+table = "5.4.0.1"
+names = [
+  "3GPP-Charging-Characteristics",
+  "3GPP-GGSN-Address",
+  "3GPP-GGSN-IPv6-Address",
+  "3GPP-Selection-Mode",
+  "3GPP2-BSID",
+  "AN-Trusted",
+  "Dynamic-Address-Flag",
+  "Dynamic-Address-Flag-Extension",
+  "Granted-Service-Unit",
+  "Load",
+  "Logical-Access-ID",
+  "PDN-Connection-Charging-ID",
+  "Physical-Access-ID",
+  "Quota-Consumption-Time",
+  "Trace-Data",
+  "Trace-Reference",
+  "Used-Service-Unit",
+]
+cells = { M = "must_not" }
+complete = false
+source = """\
+  TS 29.212 table 5.4.0.1, the Description of each row named: This AVP shall \
+  have the 'M' bit cleared. (Load: This AVP and all AVPs within this grouped \
+  AVP shall have the 'M' bit cleared.)"""
+
+[[row]]
+name = "TS29.212 table 5a.4.0.1, M cleared"
+document = "TS29.212"
+edition = "19.1.0"
+table = "5a.4.0.1"
+names = ["Load", "User-CSG-Information"]
+cells = { M = "must_not" }
+complete = false
+source = """\
+  TS 29.212 table 5a.4.0.1, the Description of Load and of \
+  User-CSG-Information: ... shall have the 'M' bit cleared."""
+
+[[row]]
+name = "TS29.212 table 5b.4.0.1, M cleared"
+document = "TS29.212"
+edition = "19.1.0"
+table = "5b.4.0.1"
+names = [
+  "AN-Trusted",
+  "Dynamic-Address-Flag",
+  "Dynamic-Address-Flag-Extension",
+  "Granted-Service-Unit",
+  "Load",
+  "Logical-Access-ID",
+  "Monitoring-Flags",
+  "PDN-Connection-Charging-ID",
+  "Physical-Access-ID",
+  "Quota-Consumption-Time",
+  "Used-Service-Unit",
+  "3GPP-Charging-Characteristics",
+  "3GPP-GGSN-Address",
+  "3GPP-GGSN-IPv6-Address",
+  "3GPP-Selection-Mode",
+  "3GPP2-BSID",
+]
+cells = { M = "must_not" }
+complete = false
+source = """\
+  TS 29.212 table 5b.4.0.1, the Description of each row named: This AVP shall \
+  have the 'M' bit cleared."""
+
+[[row]]
+name = "TS29.212 table 5c.4.1.1, M cleared"
+document = "TS29.212"
+edition = "19.1.0"
+table = "5c.4.1.1"
+names = ["Load"]
+cells = { M = "must_not" }
+complete = false
+source = """\
+  TS 29.212 table 5c.4.1.1, the Description of Load: ... shall have the 'M' \
+  bit cleared."""
+
+[[row]]
+name = "TS29.212 table E.6.4.1.1, M cleared"
+document = "TS29.212"
+edition = "19.1.0"
+table = "E.6.4.1.1"
+names = ["Load"]
+cells = { M = "must_not" }
+complete = false
+source = """\
+  TS 29.212 table E.6.4.1.1, the Description of Load: This AVP and all AVPs \
+  within this grouped AVP shall have the 'M' bit cleared."""
+
+[[row]]
+name = "TS29.214 table 5.4.0.1, M cleared"
+document = "TS29.214"
+edition = "19.3.0"
+table = "5.4.0.1"
+names = [
+  "3GPP-MS-TimeZone",
+  "3GPP-SGSN-MCC-MNC",
+  "3GPP-User-Location-Info",
+  "AN-GW-Address",
+  "AN-Trusted",
+  "Granted-Service-Unit",
+  "Load",
+  "TCP-Source-Port",
+  "TWAN-Identifier",
+  "UDP-Source-Port",
+  "UE-Local-IP-Address",
+  "Used-Service-Unit",
+]
+cells = { M = "must_not" }
+complete = false
+source = """\
+  TS 29.214 table 5.4.0.1, the Comments of each row named: This AVP shall \
+  have the 'M' bit cleared."""
+
+# --- prose: "unless otherwise stated" defaults for re-used RADIUS VSAs -------
+
+[[prose]]
+name = "TS29.212 5.4.0 Gx re-used 3GPP RADIUS VSAs"
+kind = "default"
+document = "TS29.212"
+edition = "19.1.0"
+clause = "5"
+identities = { defined_in = "TS29.061", section = "16.4.7" }
+position = "uses"
+cells = { M = "must", P = "may" }
+source = """\
+  TS 29.212 5.4.0: Unless otherwise stated, re-used AVPs shall maintain their \
+  'M', 'P' and 'V' flag settings. Where 3GPP Radius VSAs are re-used, unless \
+  otherwise stated, they shall be translated to Diameter AVPs as described in \
+  RFC 4005 [12] with the exception that the 'M' flag shall be set and the 'P' \
+  flag may be set."""
+
+[[prose]]
+name = "TS29.212 5a.4.0 Gxx re-used RADIUS VSAs"
+kind = "default"
+document = "TS29.212"
+edition = "19.1.0"
+clause = "5a"
+identities = { defined_in = "TS29.061", section = "16.4.7" }
+position = "uses"
+cells = { M = "must", P = "may" }
+source = """\
+  TS 29.212 5a.4.0: Unless otherwise stated, re-used AVPs shall maintain \
+  their 'M', 'P' and 'V' flag settings. Where RADIUS VSAs are re-used, unless \
+  otherwise stated, they shall be translated to Diameter AVPs as described in \
+  IETF RFC 4005 [12] with the exception that the 'M' flag shall be set and the \
+  'P' flag may be set."""
+
+[[prose]]
+name = "TS29.212 5b.4.0 Sd re-used 3GPP RADIUS VSAs"
+kind = "default"
+document = "TS29.212"
+edition = "19.1.0"
+clause = "5b"
+identities = { defined_in = "TS29.061", section = "16.4.7" }
+position = "uses"
+cells = { M = "must", P = "may" }
+source = """\
+  TS 29.212 5b.4.0: Unless otherwise stated, re-used AVPs shall maintain \
+  their 'M', 'P' and 'V' flag settings. Where 3GPP Radius VSAs are re-used, \
+  unless otherwise stated, they shall be translated to Diameter AVPs as \
+  described in IETF RFC 4005 [12] with the exception that the 'M' flag shall \
+  be set and the 'P' flag may be set."""
+
+[[prose]]
+name = "TS29.214 5.4.0 Rx re-used 3GPP RADIUS VSAs"
+kind = "default"
+document = "TS29.214"
+edition = "19.3.0"
+clause = "5"
+identities = { defined_in = "TS29.061", section = "16.4.7" }
+position = "uses"
+cells = { M = "must", P = "may" }
+source = """\
+  TS 29.214 5.4.0: Unless otherwise stated, re-used AVPs shall maintain their \
+  'M', 'P' and 'V' flag settings. Where 3GPP Radius VSAs are re-used, unless \
+  otherwise stated, they shall be translated to Diameter AVPs as described in \
+  RFC 4005 [12] with the exception that the 'M' flag shall be set and the 'P' \
+  flag may be set."""
+
+# --- prose: the base protocol's AVPs, re-used with their flags ----------------
+
+[[prose]]
+name = "TS29.212 5.4.0 Gx base protocol AVPs"
+kind = "adoption"
+document = "TS29.212"
+edition = "19.1.0"
+clause = "5"
+identities = { tabled_in = "RFC6733" }
+origin = "RFC6733"
+position = "uses"
+source = """\
+  TS 29.212 5.4.0: The AVPs from Diameter base protocol are not included in \
+  table 5.4.0.1, but they are re-used for the Gx reference point. Unless \
+  otherwise stated, re-used AVPs shall maintain their 'M', 'P' and 'V' flag \
+  settings."""
+
+[[prose]]
+name = "TS29.212 5a.4.0 Gxx base protocol AVPs"
+kind = "adoption"
+document = "TS29.212"
+edition = "19.1.0"
+clause = "5a"
+identities = { tabled_in = "RFC6733" }
+origin = "RFC6733"
+position = "uses"
+source = """\
+  TS 29.212 5a.4.0: The AVPs from Diameter base protocol are not included in \
+  table 5a.4, but they are re-used for the Gxx reference point. Unless \
+  otherwise stated, re-used AVPs shall maintain their 'M', 'P' and 'V' flag \
+  settings."""
+
+[[prose]]
+name = "TS29.212 5b.4.0 Sd base protocol AVPs"
+kind = "adoption"
+document = "TS29.212"
+edition = "19.1.0"
+clause = "5b"
+identities = { tabled_in = "RFC6733" }
+origin = "RFC6733"
+position = "uses"
+source = """\
+  TS 29.212 5b.4.0: The AVPs from Diameter base protocol are not included in \
+  table 5b.4.0.1, but they are re-used for the Sd reference point. Unless \
+  otherwise stated, re-used AVPs shall maintain their 'M', 'P' and 'V' flag \
+  settings."""
+
+[[prose]]
+name = "TS29.212 5c.4.1 St base protocol AVPs"
+kind = "adoption"
+document = "TS29.212"
+edition = "19.1.0"
+clause = "5c"
+identities = { tabled_in = "RFC6733" }
+origin = "RFC6733"
+position = "uses"
+source = """\
+  TS 29.212 5c.4.1: The AVPs from Diameter base protocol are not included in \
+  table 5c.4.1.1, but they are re-used for the St reference point. Unless \
+  otherwise stated, re-used AVPs shall maintain their 'M', 'P' and 'V' flag \
+  settings."""
+
+[[prose]]
+name = "TS29.212 E.6.4.1 S15 base protocol AVPs"
+kind = "adoption"
+document = "TS29.212"
+edition = "19.1.0"
+clause = "E.6"
+identities = { tabled_in = "RFC6733" }
+origin = "RFC6733"
+position = "uses"
+source = """\
+  TS 29.212 E.6.4.1: The AVPs from Diameter base protocol are not included in \
+  table E.6.4.1.1, but they are re-used for the S15 reference point. Unless \
+  otherwise stated, re-used AVPs shall maintain their 'M', 'P' and 'V' flag \
+  settings."""
+
+[[prose]]
+name = "TS29.214 5.4.0 Rx base protocol AVPs"
+kind = "adoption"
+document = "TS29.214"
+edition = "19.3.0"
+clause = "5"
+identities = { tabled_in = "RFC6733" }
+origin = "RFC6733"
+position = "uses"
+source = """\
+  TS 29.214 5.4.0: The AVPs from Diameter Base Protocol are not included in \
+  table 5.4.0.1, but they are re-used for the Rx protocol. Unless otherwise \
+  stated, re-used AVPs shall maintain their 'M', 'P' and 'V' flag settings."""
+
+[[prose]]
+name = "TS29.061 20.5 SGmb base protocol AVPs"
+kind = "adoption"
+document = "TS29.061"
+edition = "19.1.0"
+clause = "20"
+identities = { tabled_in = "RFC6733" }
+origin = "RFC6733"
+position = "uses"
+source = """\
+  TS 29.061 20.5: The AVPs from Diameter base protocol are not included in \
+  table 20.5.1, but they are re-used for the SGmb reference point."""
+
+[[prose]]
+name = "TS29.061 20.5 SGmb re-used RADIUS VSAs"
+kind = "override"
+document = "TS29.061"
+edition = "19.1.0"
+clause = "20"
+identities = { defined_in = "TS29.061", section = "16.4.7" }
+position = "uses"
+cells = { M = "must", P = "may" }
+source = """\
+  TS 29.061 20.5: Where RADIUS VSAs are re-used, they shall be translated to \
+  Diameter AVPs as described in RFC 7155 [120] with the exception that the \
+  'M' flag shall be set and the 'P' flag may be set."""
+
+[[prose]]
+name = "3GPP2-X.S0013-014 5.2.3 Ty base protocol AVPs"
+kind = "adoption"
+document = "3GPP2-X.S0013-014"
+edition = "1.0"
+clause = "5"
+identities = { tabled_in = "RFC6733" }
+origin = "RFC6733"
+position = "uses"
+source = """\
+  3GPP2 X.S0013-014 5.2.3: The AVPs from Diameter base protocol are not \
+  included in table 5.2, but they are re-used for the Ty reference point."""

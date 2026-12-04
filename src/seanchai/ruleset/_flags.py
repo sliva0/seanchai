@@ -3,13 +3,17 @@
 Rows are read from the AST with their provenance: which table, which
 section, which edition, what each says of each bit (`Stance`), and where
 in which prints it holds (`Scope`), the registry (`_sources`) telling what
-mark columns mean. A bit of an occurrence is held to a cell only where a
-row of its print's document, or a row such a row hands the bit to, holds at
-the occurrence's position; a permission for P needs a row covering the
-command anywhere in it."""
+mark columns mean and what a table prints that its file keeps in prose. A
+bit of an occurrence is held to a cell only where a row of its print's
+document, or a row such a row hands the bit to, holds at the occurrence's
+position; a permission for P needs a row covering the command anywhere in
+it. Of a document's rows the first of these that holds decides: a prose
+override, the document's own statements (a cell, or a complete row silent
+on the bit), a prose default, delegations to the copy each cites."""
 
 from __future__ import annotations
 
+import dataclasses
 import re
 from collections import defaultdict
 from collections.abc import Iterable, Iterator, Mapping
@@ -190,44 +194,76 @@ def _avp_stance(
     return stance, cells
 
 
-def _reused_stance(
-    row: ast.ReusedAvpRow, table: _Table
-) -> tuple[dict[Bit, Stance], dict[Bit, Cell]]:
+def _reused_stance(row: ast.ReusedAvpRow) -> tuple[dict[Bit, Stance], dict[Bit, Cell]]:
     cells: dict[Bit, Cell] = {}
     stance = {Bit.M: Stance.DELEGATED, Bit.P: Stance.DELEGATED}
     if row.m_bit is ast.MBitOverride.MUST:
         stance[Bit.M], cells[Bit.M] = Stance.STATED, Cell.MUST
     elif row.m_bit is ast.MBitOverride.MUST_NOT:
         stance[Bit.M], cells[Bit.M] = Stance.STATED, Cell.MUST_NOT
-    del table
+    return stance, cells
+
+
+def _transcribed(
+    stance: dict[Bit, Stance], cells: dict[Bit, Cell], entry: _sources.Row
+) -> tuple[dict[Bit, Stance], dict[Bit, Cell]]:
+    """A row's stance once a `[[row]]` entry says what its table prints."""
+    stance, cells = dict(stance), dict(cells)
+    named = dict(entry.cells)
+    for bit in Bit:
+        if bit in named:
+            stance[bit], cells[bit] = Stance.STATED, named[bit]
+        elif entry.complete:
+            stance[bit] = Stance.SILENT
+            cells.pop(bit, None)
     return stance, cells
 
 
 @dataclass
 class _Covered:
-    """The prints a table covers, or why it can place its rows in none."""
+    """The prints a table covers, and at which position: every occurrence
+    for a table in its commands' interface clause, the uses elsewhere."""
 
     prints: tuple[PrintPlace, ...]
-    undecided: str | None
+    position: Position
     via: str | None = None
+
+
+# One copy of a document: (reference, version).
+type Copy = tuple[str, str | None]
 
 
 @dataclass
 class Rows:
-    """Every flag row the corpus's newest copies print, with its scope in
-    the prints given, and the registry entries that placed or stated
-    something."""
+    """Every flag row the corpus's copies print: the newest copies' with
+    their scope in the prints given, every copy's for a delegation citing
+    it; the registry entries that placed or stated something; the tables
+    covering no print."""
 
     by: dict[tuple[str, Identity], list[FlagRow]] = field(
         default_factory=lambda: defaultdict(list)
     )
+    copies: dict[tuple[str, str | None, Identity], list[FlagRow]] = field(
+        default_factory=lambda: defaultdict(list)
+    )
+    entries: dict[Copy, corpus.Entry] = field(default_factory=dict)
     used: set[str] = field(default_factory=set)
-    # The (document, identity) pairs a reference re-used row names, with its
-    # origin: the origin every delegation of the document's rows follows.
-    reused_origin: dict[tuple[str, Identity], str] = field(default_factory=dict)
-    # The document each (document, identity)'s reading takes the AVP from,
-    # where it is another: the reading's `read_through`, else `defined_in`.
-    reading_origin: dict[tuple[str, Identity], str] = field(default_factory=dict)
+    # The (document, table, name) keys of `[[row]]` entries applied.
+    transcribed: set[tuple[str, str, str]] = field(default_factory=set)
+    # Per (document, version, identity), the origin a reference re-used row
+    # names: the origin every delegation of the copy's rows follows.
+    reused_origin: dict[tuple[str, str | None, Identity], str] = field(
+        default_factory=dict
+    )
+    # Per (document, version, identity), the document its reading takes the
+    # AVP from, where it is another: `read_through`, else `defined_in`.
+    reading_origin: dict[tuple[str, str | None, Identity], str] = field(
+        default_factory=dict
+    )
+    # (document, table, clause) of the newest copies' flag tables whose
+    # interface clause holds no print while other flag tables of the
+    # document sit with its commands: they rule on no print here.
+    untargeted: set[tuple[str, str | None, str]] = field(default_factory=set)
 
     def all(self) -> Iterator[FlagRow]:
         for found in self.by.values():
@@ -249,12 +285,20 @@ class _Reader:
         for each in prints:
             self.prints[each.document].append(each)
         self.rows = Rows()
-        self._identities: dict[tuple[str, str], Identity | None] = {}
+        self._identities: dict[tuple[str, str | None, str], Identity | None] = {}
 
-    def identity(self, document: str, name: str) -> Identity | None:
-        key = (document, name)
+    def avp(self, document: str, version: str | None, name: str) -> model.Avp | None:
+        try:
+            return self.model.resolve(document, name, version=version)
+        except model.ModelError:
+            return None
+
+    def identity(
+        self, document: str, version: str | None, name: str
+    ) -> Identity | None:
+        key = (document, version, name)
         if key not in self._identities:
-            avp = self.model.resolve(document, name)
+            avp = self.avp(document, version, name)
             self._identities[key] = None if avp is None else avp.identity
         return self._identities[key]
 
@@ -264,29 +308,27 @@ class _Reader:
         except model.ModelError:
             return None
 
-    def newest(self) -> Iterator[tuple[str, corpus.Entry]]:
-        """Each document's newest copy, with its reference as the model
-        spells it."""
+    def copies(self) -> Iterator[tuple[str, corpus.Entry, bool]]:
+        """Each copy, with its reference as the model spells it and whether
+        it is the newest."""
         for entry in self.books:
-            try:
-                reference = self.model.canonical(entry.reference)
-            except model.ModelError:
+            reference = self._spelled(entry.reference)
+            if reference is None:
                 continue
-            if entry.spec.version == self.model.version(reference):
-                yield reference, entry
+            yield reference, entry, entry.spec.version == self.model.version(reference)
 
     def covered(self, table: _Table, tables: list[_Table]) -> _Covered:
         prints = self.prints.get(table.document, [])
         listed = self.registry.tables.get(table.document)
         if listed is not None and table.label in listed.tables:
             self.rows.used.add(listed.name)
-            return _Covered(tuple(prints), None, listed.name)
+            return _Covered(tuple(prints), USES, listed.name)
         clause = ast.interface_clause(table.clause)
         here = tuple(
             each for each in prints if ast.interface_clause(each.section) == clause
         )
         if here:
-            return _Covered(here, None)
+            return _Covered(here, ANY)
         clauses = {ast.interface_clause(each.section) for each in prints}
         if not any(
             ast.interface_clause(each.clause) in clauses
@@ -294,9 +336,13 @@ class _Reader:
             if each.states_flags
         ):
             # No flag table of the document sits with its commands: its
-            # tables are the document's, as an RFC's are (RFC 6733 4.5).
-            return _Covered(tuple(prints), None)
-        return _Covered(tuple(prints), "no print in the table's clause")
+            # tables are the document's, as an RFC's are (RFC 6733 4.5), and
+            # rule on the AVPs its commands list, not on what `* [ AVP ]`
+            # admits (RFC 6733 2.3).
+            return _Covered(tuple(prints), USES)
+        if table.states_flags:
+            self.rows.untargeted.add((table.document, table.label, table.clause))
+        return _Covered((), ANY)
 
     def scope(
         self,
@@ -306,16 +352,14 @@ class _Reader:
     ) -> Scope:
         cases: set[tuple[int, Position]] = set()
         undecided: set[tuple[int, Position, str]] = set()
-        if covered.undecided is not None:
-            for place in covered.prints:
-                undecided.add((place.id, ANY, covered.undecided))
-            return Scope(frozenset(), frozenset(undecided))
         columns = []
         for column in table.marks:
             meaning = self.registry.columns.get((table.document, column))
             if meaning is None:
                 for place in covered.prints:
-                    undecided.add((place.id, ANY, f"no meaning for column {column}"))
+                    undecided.add(
+                        (place.id, covered.position, f"no meaning for column {column}")
+                    )
                 continue
             columns.append(meaning)
         uses = [each for each in columns if each.meaning in ("uses", "below")]
@@ -333,7 +377,9 @@ class _Reader:
                     position = USES
                     if column.meaning == "below":
                         assert column.below is not None
-                        anchor = self.identity(table.document, column.below)
+                        anchor = self.identity(
+                            table.document, table.version, column.below
+                        )
                         if anchor is None:
                             undecided.add(
                                 (place.id, USES, f"{column.below} not resolved")
@@ -345,6 +391,14 @@ class _Reader:
                         undecided.add(
                             (place.id, position, f"blank {column.column} cell")
                         )
+                    elif not set(cell) <= column.marks:
+                        undecided.add(
+                            (
+                                place.id,
+                                position,
+                                f"{column.column} marks {', '.join(cell)}",
+                            )
+                        )
                     elif cell:
                         cases.add((place.id, position))
             elif points:
@@ -355,126 +409,189 @@ class _Reader:
                         (table.document, ast.interface_clause(place.section))
                     )
                     if cell is None:
-                        undecided.add((place.id, ANY, f"blank {column.column} cell"))
+                        undecided.add(
+                            (place.id, covered.position, f"blank {column.column} cell")
+                        )
                     elif mapped is None:
                         undecided.add(
-                            (place.id, ANY, "no reference points for the print")
+                            (
+                                place.id,
+                                covered.position,
+                                "no reference points for the print",
+                            )
                         )
                     else:
                         self.rows.used.add(mapped.name)
                         marked = {each.casefold() for each in cell}
                         on = {each.casefold() for each in mapped.points}
                         if on <= marked:
-                            cases.add((place.id, ANY))
+                            cases.add((place.id, covered.position))
                         elif on & marked:
                             undecided.add(
-                                (place.id, ANY, "a reference point of several")
+                                (
+                                    place.id,
+                                    covered.position,
+                                    "a reference point of several",
+                                )
                             )
             else:
-                cases.add((place.id, ANY))
+                cases.add((place.id, covered.position))
         return Scope(frozenset(cases), frozenset(undecided))
 
     def read(self) -> Rows:
-        for reference, entry in self.newest():
+        for reference, entry, newest in self.copies():
             tables = _tables(entry, reference)
             if not tables:
                 continue
+            version = entry.spec.version
+            self.rows.entries[reference, version] = entry
             editorial = editorial_rows(entry)
             for table in tables:
-                covered = self.covered(table, tables)
+                covered = self.covered(table, tables) if newest else None
                 for index, row in enumerate(table.section.rows):
-                    identity = self.identity(reference, row.name)
+                    identity = self.identity(reference, version, row.name)
                     if identity is None:
                         continue
-                    ref = RowRef(
+                    self.row(
                         reference,
-                        entry.spec.version,
-                        "avp-table"
-                        if isinstance(table.section, ast.AvpTable)
-                        else "reused",
-                        table.label,
-                        table.clause,
+                        version,
+                        table,
                         index,
-                    )
-                    origin: str | None = None
-                    kind: Literal["reference", "editorial"] | None = None
-                    if isinstance(row, ast.ReusedAvpRow):
-                        stance, cells = _reused_stance(row, table)
-                        origin = str(row.origin)
-                        kind = (
-                            "editorial"
-                            if (table.clause, table.label, row.name) in editorial
-                            else "reference"
-                        )
-                        if self._spelled(origin) == reference:
-                            # A table citing its own document (TS 29.212's
-                            # Gxx tables) re-uses nothing: it hands no bit on.
-                            origin = None
-                            stance = {
-                                bit: Stance.NONE if said is Stance.DELEGATED else said
-                                for bit, said in stance.items()
-                            }
-                        elif kind == "reference":
-                            self.rows.reused_origin.setdefault(
-                                (reference, identity), origin
-                            )
-                    else:
-                        avp = self.model.resolve(reference, row.name)
-                        taken = None
-                        if avp is not None:
-                            taken = next(
-                                (
-                                    each
-                                    for each in (
-                                        avp.read_through.partition(" V")[0],
-                                        avp.defined_in,
-                                    )
-                                    if each and each != reference
-                                ),
-                                None,
-                            )
-                        if taken is not None:
-                            self.rows.reading_origin[reference, identity] = taken
-                        stance, cells = _avp_stance(row, table, taken is not None)
-                    self.rows.by[reference, identity].append(
-                        FlagRow(
-                            ref,
-                            identity,
-                            stance,
-                            cells,
-                            origin,
-                            kind,
-                            self.scope(table, covered, table.marks_of(row)),
-                        )
+                        row,
+                        identity,
+                        editorial,
+                        covered,
                     )
         self.prose()
         return self.rows
 
+    def row(
+        self,
+        reference: str,
+        version: str | None,
+        table: _Table,
+        index: int,
+        row: ast.AvpTableRow | ast.ReusedAvpRow,
+        identity: Identity,
+        editorial: frozenset[tuple[str, str | None, str]],
+        covered: _Covered | None,
+    ) -> None:
+        ref = RowRef(
+            reference,
+            version,
+            "avp-table" if isinstance(table.section, ast.AvpTable) else "reused",
+            table.label,
+            table.clause,
+            index,
+        )
+        origin: str | None = None
+        kind: Literal["reference", "self", "editorial"] | None = None
+        if isinstance(row, ast.ReusedAvpRow):
+            stance, cells = _reused_stance(row)
+            origin = str(row.origin)
+            kind = (
+                "editorial"
+                if (table.clause, table.label, row.name) in editorial
+                else "reference"
+            )
+            if kind == "reference" and self._spelled(origin) == reference:
+                # A table citing its own document (TS 29.212's Gxx and Sd
+                # tables citing its Gx clauses) hands its bits to the
+                # document's own AVP tables.
+                kind = "self"
+            elif kind == "reference":
+                self.rows.reused_origin.setdefault(
+                    (reference, version, identity), origin
+                )
+        else:
+            avp = self.avp(reference, version, row.name)
+            taken = None
+            if avp is not None:
+                taken = next(
+                    (
+                        each
+                        for each in (
+                            avp.read_through.partition(" V")[0],
+                            avp.defined_in,
+                        )
+                        if each and each != reference
+                    ),
+                    None,
+                )
+            if taken is not None:
+                self.rows.reading_origin[reference, version, identity] = taken
+            stance, cells = _avp_stance(row, table, taken is not None)
+        stated = (
+            None
+            if table.label is None or kind == "editorial"
+            else self.registry.rows.get((reference, table.label, row.name))
+        )
+        if stated is not None and stated.edition == version:
+            stance, cells = _transcribed(stance, cells, stated)
+            ref = dataclasses.replace(ref, cited=stated.name)
+            self.rows.used.add(stated.name)
+            self.rows.transcribed.add((reference, table.label or "", row.name))
+        flag = FlagRow(
+            ref,
+            identity,
+            stance,
+            cells,
+            origin,
+            kind,
+            Scope()
+            if covered is None
+            else self.scope(table, covered, table.marks_of(row)),
+        )
+        self.rows.copies[reference, version, identity].append(flag)
+        if covered is not None:
+            self.rows.by[reference, identity].append(flag)
+
+    def version(self, document: str) -> str | None:
+        """The newest version of `document`; None where the corpus holds no
+        copy (a corpus of a consumer's own documents)."""
+        try:
+            return self.model.version(document)
+        except model.ModelError:
+            return None
+
     def prose(self) -> None:
         for index, entry in enumerate(self.registry.prose):
-            prints = [
-                each
+            if entry.edition != self.version(entry.document):
+                continue
+            prints = {
+                each.id
                 for each in self.prints.get(entry.document, [])
                 if entry.clause is None
                 or ast.interface_clause(each.section) == entry.clause
-            ]
+            }
             if not prints:
                 continue
-            position = ANY if entry.position == "any" else USES
-            scope = Scope(frozenset((each.id, position) for each in prints))
             ref = RowRef(
                 entry.document,
-                self.model.version(entry.document),
+                entry.edition,
                 "prose",
                 None,
-                entry.clause or "",
+                entry.clause or "-",
                 index,
+                entry.name,
             )
             for identity in self.class_of(entry):
-                local = self.rows.by.get((entry.document, identity), [])
+                local = [
+                    each
+                    for each in self.rows.by.get((entry.document, identity), [])
+                    if each.ref.kind != "prose" and each.origin_kind != "editorial"
+                ]
                 if entry.kind == "adoption":
-                    # A row where the document prints none.
-                    if any(each.ref.kind != "prose" for each in local):
+                    # A row where the document prints none for the print.
+                    placed = {place for each in local for place, _ in each.scope.cases}
+                    placed |= {
+                        place for each in local for place, _, _ in each.scope.undecided
+                    }
+                    position = ANY if entry.position == "any" else USES
+                    cases = frozenset(
+                        (place, position) for place in prints if place not in placed
+                    )
+                    if not cases:
                         continue
                     row = FlagRow(
                         ref,
@@ -483,9 +600,26 @@ class _Reader:
                         {},
                         entry.origin,
                         "adoption",
-                        scope,
+                        Scope(cases),
                     )
                 else:
+                    # Where the document re-uses the AVP: where its rows hold.
+                    scope = Scope(
+                        frozenset(
+                            case
+                            for each in local
+                            for case in each.scope.cases
+                            if case[0] in prints
+                        ),
+                        frozenset(
+                            case
+                            for each in local
+                            for case in each.scope.undecided
+                            if case[0] in prints
+                        ),
+                    )
+                    if not scope.cases and not scope.undecided:
+                        continue
                     cells = dict(entry.cells)
                     row = FlagRow(
                         ref,
@@ -496,7 +630,7 @@ class _Reader:
                         },
                         cells,
                         None,
-                        "override",
+                        entry.kind,
                         scope,
                     )
                 self.rows.used.add(entry.name)
@@ -513,13 +647,14 @@ class _Reader:
                 }
             )
         found = set()
-        for reference, copy in self.newest():
-            if reference != document:
+        for reference, copy, newest in self.copies():
+            if reference != document or not newest:
                 continue
             for table in _tables(copy, reference):
                 if isinstance(table.section, ast.AvpTable):
                     for row in table.section.rows:
-                        if (identity := self.identity(document, row.name)) is not None:
+                        identity = self.identity(document, copy.spec.version, row.name)
+                        if identity is not None:
                             found.add(identity)
         return sorted(found)
 
@@ -530,7 +665,7 @@ def read_rows(
     prints: Iterable[PrintPlace],
     registry: _sources.Registry | None = None,
 ) -> Rows:
-    """Every flag row of the corpus's newest copies, with its scope in
+    """Every flag row of the corpus's copies, the newest with its scope in
     `prints`, and the registry's prose entries as rows."""
     return _Reader(books, resolved, prints, registry or _sources.registry()).read()
 
@@ -549,21 +684,53 @@ def _combined(found: list[_Said]) -> _Said:
     if not cells:
         return None
     distinct = {cell for cell, _ in cells}
+    via = tuple(dict.fromkeys(ref for _, refs in cells for ref in refs))
     if len(distinct) > 1:
         return Undecided(
-            "rows differ: " + ", ".join(sorted(str(each) for each in distinct))
+            "rows differ: " + ", ".join(sorted(str(each) for each in distinct)), via
         )
-    via = tuple(dict.fromkeys(ref for _, refs in cells for ref in refs))
     return (distinct.pop(), via)
 
 
-class Resolver:
-    """`fact(print, identity, position, bit)` over the rows read."""
+def _tiers(rows: list[FlagRow], bit: Bit) -> list[list[FlagRow]]:
+    """A document's rows for one bit, by precedence: a prose override; the
+    document's own statements, a cell or a complete row silent on the bit;
+    a prose default ("unless otherwise stated"); delegations to an origin,
+    an adoption's among them."""
+    said = [(each, each.stance.get(bit, Stance.NONE)) for each in rows]
+    return [
+        [
+            each
+            for each, stance in said
+            if each.origin_kind == "override" and stance is Stance.STATED
+        ],
+        [
+            each
+            for each, stance in said
+            if each.ref.kind != "prose" and stance in (Stance.STATED, Stance.SILENT)
+        ],
+        [
+            each
+            for each, stance in said
+            if each.origin_kind == "default" and stance is Stance.STATED
+        ],
+        [
+            each
+            for each, stance in said
+            if (each.ref.kind != "prose" or each.origin_kind == "adoption")
+            and stance is Stance.DELEGATED
+        ],
+    ]
 
-    def __init__(self, rows: Rows, resolved: model.Model) -> None:
+
+class Resolver:
+    """`facts(print, document, identity, position)` over the rows read."""
+
+    def __init__(self, rows: Rows, resolved: model.Model, books: corpus.Corpus) -> None:
         self.rows = rows
         self.model = resolved
-        self._origins: dict[tuple[str, Identity], str | Undecided | None] = {}
+        self.books = books
+        self._cited: dict[tuple[RowRef, Identity], Copy | Undecided | None] = {}
         # The identities each print has a row of its document for, placed or
         # undecided there.
         self.placed: dict[int, set[Identity]] = defaultdict(set)
@@ -582,114 +749,138 @@ class Resolver:
             if each.origin_kind != "editorial"
         ]
 
-    def origin(self, row: FlagRow, document: str) -> str | Undecided | None:
-        """The document `row`, of `document`, hands a bit to: its own origin,
-        else the one the document's re-used row for the AVP names, else the
-        document its reading takes the AVP from. None where the document
-        defines the AVP itself."""
-        if row.origin is not None:
-            return self.canonical(row.origin)
-        key = (document, row.identity)
-        if key not in self._origins:
-            named = self.rows.reused_origin.get(key) or self.rows.reading_origin.get(
-                key
-            )
-            self._origins[key] = None if named is None else self.canonical(named)
-        return self._origins[key]
+    def cited(self, row: FlagRow) -> Copy | Undecided | None:
+        """The copy a row hands a bit to: its origin, else the one the
+        copy's re-used row for the AVP names, else the document its reading
+        takes the AVP from, each as the copy cites it (its edition). None
+        where the document defines the AVP itself."""
+        key = (row.ref, row.identity)
+        if key in self._cited:
+            return self._cited[key]
+        copy = (row.ref.document, row.ref.version, row.identity)
+        named = (
+            row.origin
+            or self.rows.reused_origin.get(copy)
+            or self.rows.reading_origin.get(copy)
+        )
+        found: Copy | Undecided | None = None
+        if named is not None:
+            citing = self.rows.entries.get((row.ref.document, row.ref.version))
+            entry = None
+            if citing is not None:
+                entry, _ = self.books.resolution(named, like=citing.spec)
+            if entry is None:
+                found = Undecided(f"origin {named} is not in the corpus")
+            else:
+                try:
+                    found = (self.model.canonical(entry.reference), entry.spec.version)
+                except model.ModelError:
+                    found = Undecided(f"origin {named} is not in the corpus")
+        self._cited[key] = found
+        return found
 
-    def canonical(self, reference: str) -> str | Undecided:
-        try:
-            return self.model.canonical(reference)
-        except model.ModelError:
-            return Undecided(f"origin {reference} is not in the corpus")
-
-    def said(
-        self, row: FlagRow, document: str, bit: Bit, seen: tuple[str, ...]
-    ) -> _Said:
+    def said(self, row: FlagRow, bit: Bit, seen: tuple[Copy, ...]) -> _Said:
         stance = row.stance.get(bit, Stance.NONE)
         if stance is Stance.STATED:
             return (row.cells[bit], (row.ref,))
         if stance is not Stance.DELEGATED:
             return None
-        origin = self.origin(row, document)
-        if origin is None or isinstance(origin, Undecided):
-            return origin
-        found = self.follow(origin, row.identity, bit, (*seen, document))
+        if row.origin_kind == "self":
+            found = self.tiered(
+                [
+                    each
+                    for each in self.rows.copies.get(
+                        (row.ref.document, row.ref.version, row.identity), []
+                    )
+                    if each.ref.kind == "avp-table"
+                ],
+                bit,
+                seen,
+            )
+        else:
+            origin = self.cited(row)
+            if origin is None or isinstance(origin, Undecided):
+                return origin
+            found = self.follow(origin, row.identity, bit, seen)
         if isinstance(found, tuple):
             return (found[0], (row.ref, *found[1]))
         return found
 
+    def tiered(self, rows: list[FlagRow], bit: Bit, seen: tuple[Copy, ...]) -> _Said:
+        """What rows say of `bit`, whatever commands their columns name:
+        the document's own statements, else its delegations."""
+        rows = [each for each in rows if each.origin_kind != "editorial"]
+        _, own, _, delegated = _tiers(rows, bit)
+        if own:
+            return _combined([self.said(each, bit, seen) for each in own])
+        return _combined([self.said(each, bit, seen) for each in delegated])
+
     def follow(
-        self, document: str, identity: Identity, bit: Bit, seen: tuple[str, ...]
+        self, copy: Copy, identity: Identity, bit: Bit, seen: tuple[Copy, ...]
     ) -> _Said:
-        """What `document`'s rows say of `bit` of `identity`, whatever
-        commands their columns name."""
-        if document in seen:
-            return Undecided(f"a cycle of origins through {document}")
-        return _combined(
-            [
-                self.said(each, document, bit, seen)
-                for each in self.local(document, identity)
-                if each.ref.kind != "prose"
-            ]
+        """What the copy's rows say of `bit` of `identity`."""
+        if copy in seen:
+            return Undecided(f"a cycle of origins through {copy[0]}")
+        return self.tiered(
+            self.rows.copies.get((*copy, identity), []), bit, (*seen, copy)
         )
 
     def requirement(
         self, print_id: int, document: str, identity: Identity, at: Position, bit: Bit
     ) -> Requirement | Undecided | None:
-        local = self.local(document, identity)
-        holding = [
-            each
-            for each in local
-            if any(
-                place == print_id and contains(case, at)
-                for place, case in each.scope.cases
-            )
-        ]
-        overrides = [
-            self.said(each, document, bit, ())
-            for each in holding
-            if each.origin_kind == "override" and each.stance.get(bit) is Stance.STATED
-        ]
-        found = _combined(overrides) if overrides else None
-        if found is None:
-            for each in local:
-                if each.stance.get(bit) not in (Stance.STATED, Stance.DELEGATED):
-                    continue
+        for tier in _tiers(self.local(document, identity), bit):
+            for each in tier:
                 for place, case, why in each.scope.undecided:
                     if place == print_id and contains(case, at):
-                        return Undecided(why)
-            found = _combined(
-                [
-                    self.said(each, document, bit, ())
-                    for each in holding
-                    if each.origin_kind != "override"
-                ]
-            )
-        if found is None or isinstance(found, Undecided):
-            return found
-        cell, via = found
-        return None if cell is Cell.MAY else Requirement(cell, via)
+                        return Undecided(why, (each.ref,))
+            holding = [
+                each
+                for each in tier
+                if any(
+                    place == print_id and contains(case, at)
+                    for place, case in each.scope.cases
+                )
+            ]
+            if not holding:
+                continue
+            found = _combined([self.said(each, bit, ()) for each in holding])
+            if found is None or isinstance(found, Undecided):
+                return found
+            cell, via = found
+            return None if cell is Cell.MAY else Requirement(cell, via)
+        return None
 
     def permitted(
         self, print_id: int, document: str, identity: Identity
     ) -> tuple[bool | Undecided, tuple[RowRef, ...]]:
-        """Whether a row covering the command at any position says P may."""
-        local = self.local(document, identity)
-        open_: Undecided | None = None
-        for each in local:
-            if not any(place == print_id for place, _ in each.scope.cases):
-                if any(place == print_id for place, _, _ in each.scope.undecided) and (
-                    each.stance.get(Bit.P) in (Stance.STATED, Stance.DELEGATED)
-                ):
-                    open_ = open_ or Undecided("a row that may permit P is undecided")
+        """Whether the rows covering the command at any position, at the
+        first precedence holding some, say P may."""
+        for tier in _tiers(self.local(document, identity), Bit.P):
+            covering = [
+                each
+                for each in tier
+                if any(place == print_id for place, _ in each.scope.cases)
+            ]
+            open_ = [
+                each
+                for each in tier
+                if any(place == print_id for place, _, _ in each.scope.undecided)
+            ]
+            if not covering and not open_:
                 continue
-            said = self.said(each, document, Bit.P, ())
-            if isinstance(said, Undecided):
-                open_ = open_ or said
-            elif said is not None and said[0] is Cell.MAY:
-                return True, said[1]
-        return (open_ if open_ is not None else False), ()
+            undecided: Undecided | None = None
+            for each in covering:
+                said = self.said(each, Bit.P, ())
+                if isinstance(said, Undecided):
+                    undecided = undecided or said
+                elif said is not None and said[0] is Cell.MAY:
+                    return True, said[1]
+            if undecided is None and open_:
+                undecided = Undecided(
+                    "a row that may permit P is undecided", (open_[0].ref,)
+                )
+            return (undecided if undecided is not None else False), ()
+        return False, ()
 
     def facts(
         self, print_id: int, document: str, identity: Identity, at: Position
