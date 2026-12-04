@@ -15,7 +15,7 @@ import contextlib
 import dataclasses
 import re
 from collections.abc import Callable, Iterable, Sequence
-from typing import TYPE_CHECKING, Annotated, Any, Literal, cast
+from typing import TYPE_CHECKING, Annotated, Any, Literal, Protocol, cast
 
 import pydantic
 from pydantic.json_schema import models_json_schema
@@ -2181,11 +2181,41 @@ def listing(
     )
 
 
+class _Scoped(Protocol):
+    """A constraint as the model or the dictionary writes it, as much as
+    `feature_bit` reads of it."""
+
+    @property
+    def reference(self) -> str: ...
+    @property
+    def version(self) -> str | None: ...
+    @property
+    def application_id(self) -> int | None: ...
+
+
+class _BitTested(Protocol):
+    """A condition as the AST or the dictionary writes it, as much as
+    `feature_bit` reads of it."""
+
+    @property
+    def root(self) -> object: ...
+    @property
+    def path(self) -> tuple[str, ...]: ...
+    @property
+    def value(self) -> object: ...
+    @property
+    def negated(self) -> bool: ...
+    @property
+    def bit(self) -> int | str | None: ...
+    @property
+    def avp(self) -> str: ...
+
+
 def feature_bit(
     built: Dictionary,
-    constraint: Constraint,
-    conjunction: Sequence[Condition],
-    condition: Condition,
+    constraint: _Scoped,
+    conjunction: Sequence[_BitTested],
+    condition: _BitTested,
 ) -> int | None:
     """The bit `condition`'s bit name stands for where it is a feature's
     (`Feature-List bit "Update-Eff"`): the bit the features tables of the

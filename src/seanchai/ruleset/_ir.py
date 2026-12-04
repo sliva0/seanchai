@@ -10,9 +10,12 @@ from __future__ import annotations
 import enum
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from ..dad import ast
+
+if TYPE_CHECKING:
+    from ._lower import Check
 
 # An AVP on the wire: (vendor, code).
 type Identity = tuple[int, int]
@@ -319,6 +322,9 @@ class Rule:
     # The clause of the request a rule reading `@request/` reads, as the
     # model pairs it (`model.Constraint.request_section`).
     request: str | None = None
+    # What the core evaluates (`_lower`), where the rule set was built with
+    # a lowering.
+    check: Check | None = None
 
 
 OmittedReason = Literal[
@@ -327,6 +333,9 @@ OmittedReason = Literal[
     "unresolved-name",
     "ambiguous-name",
     "no-attachment",
+    "no-number",
+    "element-unchecked",
+    "unsupported-codec",
 ]
 
 
@@ -360,3 +369,6 @@ class RuleSet:
     # interface clause holds none while other flag tables of the document sit
     # with its commands (TS 29.273's EIR table).
     untargeted: tuple[tuple[str, str | None, str], ...] = ()
+    # Each error form's body: the document and clause of its
+    # `<answer-message>`.
+    forms: Mapping[int, tuple[str, str]] = field(default_factory=dict)

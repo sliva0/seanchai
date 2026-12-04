@@ -11,7 +11,7 @@ from collections.abc import Iterable, Mapping, Sequence
 
 from .. import corpus, dictionary, model
 from ..dad import ast
-from . import _classify, _flags, _sources
+from . import _classify, _flags, _lower, _sources
 from ._ir import (
     Authority,
     Body,
@@ -74,10 +74,14 @@ class _Compiler:
         books: corpus.Corpus,
         resolved: model.Model,
         registry: _sources.Registry,
+        lowering: _lower.Lowering | None = None,
     ) -> None:
         self.books = books
         self.model = resolved
         self.registry = registry
+        # Where given, each rule's check (`_lower`); a rule it cannot lower
+        # is omitted with its reason.
+        self.lowering = lowering
         self.readings: list[Reading] = []
         self.reading_of: dict[str, int] = {}
         self.bodies: list[Body] = []
@@ -208,6 +212,23 @@ class _Compiler:
             if key in self.rule_of:
                 found.append(self.rule_of[key])
                 continue
+            check = None
+            if self.lowering is not None:
+                assert subject_avp is not None
+                try:
+                    check = self.lower(
+                        block,
+                        rule,
+                        subject_avp,
+                        also,
+                        scoped=scoped,
+                        scope=scope,
+                        message=message,
+                        request=request,
+                    )
+                except _lower.Unlowered as missed:
+                    self.omit_at(locator, missed.reason)
+                    continue
             authority = _classify.authority(block, rule, self.defining(subject))
             self.rule_of[key] = len(self.rules)
             self.rules.append(
@@ -223,10 +244,40 @@ class _Compiler:
                     ast.reads_request(rule),
                     names,
                     request_section,
+                    check,
                 )
             )
             found.append(self.rule_of[key])
         return found
+
+    def lower(
+        self,
+        block: model.Constraint,
+        rule: ast.ConstraintRule,
+        subject: model.Avp,
+        also: str | None,
+        *,
+        scoped: bool,
+        scope: _Run | None,
+        message: _Run | None,
+        request: _Run | None,
+    ) -> _lower.Check:
+        """`rule`'s check, its names read as `block_rules` binds them."""
+        assert self.lowering is not None
+
+        def first(root: ast.Root | None, name: str) -> model.Avp | None:
+            if root is None:
+                run = scope if scoped else _members(subject)
+            elif root is ast.Root.REQUEST:
+                run = request
+            else:
+                run = message
+            return self.name(block, name, also, run)
+
+        def member(avp: model.Avp, name: str) -> model.Avp | None:
+            return self.name(block, name, also, _members(avp))
+
+        return self.lowering.lower(block, rule, subject, first, member, scoped=scoped)
 
     def omit(
         self,
@@ -266,9 +317,11 @@ class _Compiler:
                     member.rule.presence.value,
                     member.min_occurs,
                     maximum,
-                    None
-                    if member.hole is None
-                    else ",".join(each.value for each in member.hole.missing),
+                    f"{member.hole.document}/{member.hole.name}"
+                    if member.hole is not None
+                    else "undefined"
+                    if avp is None
+                    else None,
                 )
             )
         made = Body(tuple(slots), wildcard, tuple(sorted(set(rules))))
@@ -369,10 +422,14 @@ def build(
     books: corpus.Corpus,
     resolved: model.Model,
     registry: _sources.Registry | None = None,
+    *,
+    lowering: _lower.Lowering | None = None,
 ) -> RuleSet:
-    """The rule set of the whole corpus `resolved` was built from."""
+    """The rule set of the whole corpus `resolved` was built from. With
+    `lowering`, each rule carries its check (`Rule.check`), and a rule the
+    core cannot check is omitted with its reason."""
     registry = registry or _sources.registry()
-    compiler = _Compiler(books, resolved, registry)
+    compiler = _Compiler(books, resolved, registry, lowering)
     everything = dictionary.every_reading(resolved)
     for avp in sorted(everything, key=lambda each: dictionary.avp_id(resolved, each)):
         compiler.reading(avp)
@@ -532,6 +589,7 @@ def build(
             identity for identity, found in types.items() if len(found) > 1
         ),
         base_error_form=None if base is None else forms[base],
+        forms={body: (key[0], key[1]) for key, body in forms.items()},
         by_key={key: tuple(found) for key, found in by_key.items()},
         sources_used=frozenset(rows.used),
         untargeted=tuple(sorted(rows.untargeted, key=str)),

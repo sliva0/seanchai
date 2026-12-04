@@ -875,14 +875,20 @@ def test_the_totals_are_pinned(rules):
 
 
 def test_nothing_reads_the_rule_set_yet():
-    """Step 2 builds it in shadow: no module outside the package imports
-    it, so the plugin's output cannot depend on it."""
-    importing = [
-        path.relative_to(ROOT)
+    """Step 2 builds it in shadow, step 4 reads it on a private path the
+    tests alone take (`wireshark._engine`, `wireshark._lua`): no other
+    module imports the rule set or that path, so the plugin's output cannot
+    depend on it."""
+    private = {"_engine", "_lua"}
+    importing = sorted(
+        str(path.relative_to(ROOT / "src" / "seanchai"))
         for path in (ROOT / "src" / "seanchai").rglob("*.py")
         if "ruleset" not in path.parts
+        and path.stem not in private
         and re.search(
-            r"^\s*(from|import)\s.*\bruleset\b", path.read_text("utf-8"), re.M
+            r"^\s*(from|import)\s.*\b(ruleset|_engine|_lua)\b",
+            path.read_text("utf-8"),
+            re.M,
         )
-    ]
+    )
     assert importing == []

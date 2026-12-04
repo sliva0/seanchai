@@ -107,6 +107,12 @@ runs on GitHub and on Forgejo, which reads `.github/workflows/` while
   `uv run python -m seanchai.ruleset explain`, with `--document`,
   `--application` or `--identity V:C`, says why a print holds an
   identity's flags as it does and where each rule holds.
+- `tests/test_rule_form.py` holds the rule set's compiled form: every
+  interpreted rule lowered to one check of the operator table
+  (`src/seanchai/ruleset/_lower.py`) or omitted with its reason, and the
+  writer (`src/seanchai/wireshark/_lua.py`) that puts the form into Lua by
+  type alone, which every Lua must read byte for byte (octets with the high
+  bit, an escaped zero before a digit, integer keys up to 2^64 - 1).
 
 - `tests/test_syntax.py` holds the editors' highlighting to
   `tests/fixtures/syntax/sample.dad`, a file holding every shape of line the

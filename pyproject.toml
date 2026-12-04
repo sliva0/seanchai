@@ -83,6 +83,11 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
 
+# The rule form's field helper (`_lower.lua`) is `dataclasses.field` with
+# the name the core reads the field by.
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["seanchai.ruleset._lower.lua"]
+
 [tool.rumdl]
 # Line length only: the check is about formatting, not Markdown style.
 enable = ["MD013"]
