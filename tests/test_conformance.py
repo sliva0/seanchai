@@ -4,6 +4,7 @@ build of the case's application: what the core reports of each message must
 be what the case's author read in the specifications. Cases the core gets
 wrong today are strict expected failures, each saying why."""
 
+import dataclasses
 from pathlib import Path
 
 import conformance_cases as conformance
@@ -29,14 +30,13 @@ def judged(tmp_path_factory):
     """What each Lua reported of every case, by (case, Lua, build), and the
     names the whole builds give the identities the cases name."""
     work = tmp_path_factory.mktemp("conformance")
-    groups: dict[Path, list[conformance.Case]] = {}
+    groups: dict[tuple[Path, str], list[conformance.Case]] = {}
     for build in BUILDS:
         for case in ALL:
-            groups.setdefault(_rules(work, case, build), []).append(case)
+            groups.setdefault((_rules(work, case, build), build), []).append(case)
     found: dict[tuple[str, str, str], conformance.Judged] = {}
     names: dict[str, dict[str, str]] = {}
-    for rules, cases in groups.items():
-        build = "whole" if rules.stem.endswith("whole") else "application"
+    for (rules, build), cases in groups.items():
         for lua in conformance.LUAS:
             each, named = conformance.run(lua, rules, work, cases)
             for case, judgement in zip(cases, each, strict=True):
@@ -120,3 +120,79 @@ def test_the_cases_cover_the_named_findings():
         "review-a-b3-cc-time-wildcard-in-rfc8506-ccr-m-clear",
         "review-a-b3-cc-time-listed-in-rfc8506-ccr-m-clear",
     } <= ids
+
+
+# --- REVIEW-B B4: the harness hides nothing
+
+
+def _case_file(tmp_path, text):
+    path = tmp_path / "flags" / "x.toml"
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(text, "utf-8")
+    return path
+
+
+_MINIMAL = """\
+[case]
+id = "x"
+quote = ["RFC6733 4.1 quoted"]
+
+[message]
+header = { code = 257, application = 0, flags = "R" }
+avps = [{ name = "Origin-Host", code = 264, utf8 = "a" }]
+
+[expect]
+print = { document = "RFC6733" }
+findings = []
+"""
+
+
+def test_a_case_file_key_the_harness_does_not_read_is_refused(tmp_path):
+    conformance.load(_case_file(tmp_path, _MINIMAL))
+    for text in (
+        _MINIMAL.replace("[expect]\n", "[expect]\nrequest_link = true\n"),
+        _MINIMAL.replace('id = "x"\n', 'id = "x"\nxfial = "typo"\n'),
+        _MINIMAL.replace('utf8 = "a" }', 'utf8 = "a", vendr = 10415 }'),
+    ):
+        with pytest.raises(conformance.CaseError):
+            conformance.load(_case_file(tmp_path, text))
+
+
+def test_a_vendor_avp_with_no_v_flag_is_refused():
+    """With no V the Vendor-ID is not written: the AVP sent would be vendor
+    0's under another's name."""
+    assert conformance.encode_avp({"code": 1, "vendor": 10415, "u32": 1})
+    with pytest.raises(conformance.CaseError):
+        conformance.encode_avp({"code": 1, "vendor": 10415, "flags": "M", "u32": 1})
+
+
+def test_an_unpinned_case_passes_no_pin(tmp_path):
+    case = conformance.load(_case_file(tmp_path, _MINIMAL))
+    assert case.pin is None
+    assert 'pin ~= "-" and pin or nil' in conformance._RUNNER
+
+
+_CLEAN = conformance.Judged("RFC6733", "-", "command", False, 0, 0, (), ())
+
+
+def _judged(**changed):
+    return dataclasses.replace(_CLEAN, **changed)
+
+
+def test_rules_left_unchecked_fail_a_case_that_does_not_say_so(tmp_path):
+    case = conformance.load(_case_file(tmp_path, _MINIMAL))
+    assert conformance.mismatches(case, _judged()) == []
+    assert conformance.mismatches(case, _judged(request_unchecked=1))
+    assert conformance.mismatches(case, _judged(untyped_unchecked=2))
+    assert conformance.mismatches(case, _judged(unchecked=(("untyped", 1),)))
+
+
+def test_a_note_listed_twice_must_be_reported_twice(tmp_path):
+    text = _MINIMAL + (
+        'notes = [{ severity = "note", rule = "unknown-avp", path = "X" },'
+        ' { severity = "note", rule = "unknown-avp", path = "X" }]\n'
+    )
+    case = conformance.load(_case_file(tmp_path, text))
+    once = conformance.Found("note", "unknown-avp", "X", False, "")
+    assert conformance.mismatches(case, _judged(findings=(once,)))
+    assert conformance.mismatches(case, _judged(findings=(once, once))) == []

@@ -243,13 +243,19 @@ def _body(
 def _outside(block: ast.InterpretedConstraints) -> str | None:
     """Why `block`, marked `; Holds: format`, is no format fact: it names a
     command or messages, holds a `flag` rule (RFC 6733 section 4.1: the M
-    bit is the using application's) or reads past the AVP, or past its
-    `; Within:` grouped AVP (a path from the request, the header or the
-    message's top level). None where it is one."""
+    bit is the using application's), a `unique` rule (which compares the
+    instances beside its grouped AVP, in the run holding them) or reads past
+    the AVP, or past its `; Within:` grouped AVP (a path from the request,
+    the header or the message's top level). None where it is one."""
     if block.command is not None or block.messages is not None:
         return "names a command or messages; a format fact holds wherever the AVP goes"
     if any(str(rule.kind) == "flag" for rule in block.rules):
         return "holds a flag rule; the M bit is the using application's"
+    if any(str(rule.kind) == "unique" for rule in block.rules):
+        return (
+            "holds a unique rule, which compares the instances beside"
+            f" {block.within or block.avp}, outside it"
+        )
     for rule in block.rules:
         for reference in ast.references_of(rule):
             if reference.root is not None:

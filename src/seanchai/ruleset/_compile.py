@@ -16,6 +16,7 @@ from ._ir import (
     Authority,
     Body,
     Document,
+    ErrorForm,
     FlagEntry,
     Identity,
     Locator,
@@ -43,19 +44,12 @@ _ROOTS = {
 }
 
 
-# A run a name is read in: its explicit slots by the name they print, and
-# whether a `* [ AVP ]` admits others.
-type _Run = tuple[Mapping[str, model.Avp], bool]
+# A run a name is read in: its explicit slots by the name they print.
+type _Run = Mapping[str, model.Avp]
 
 
 def _run(members: Sequence[model.Member]) -> _Run:
-    return (
-        {member.name: member.avp for member in members if member.avp is not None},
-        any(
-            member.avp is None and member.hole is None and member.name == "AVP"
-            for member in members
-        ),
-    )
+    return {member.name: member.avp for member in members if member.avp is not None}
 
 
 def _members(avp: model.Avp | None) -> _Run | None:
@@ -82,6 +76,8 @@ class _Compiler:
         # Where given, each rule's check (`_lower`); a rule it cannot lower
         # is omitted with its reason.
         self.lowering = lowering
+        # The error forms each ATTACHED rule is attached to.
+        self.form_attached: dict[int, set[int]] = defaultdict(set)
         self.readings: list[Reading] = []
         self.reading_of: dict[str, int] = {}
         self.bodies: list[Body] = []
@@ -133,8 +129,8 @@ class _Compiler:
         TS 29.228's on TS 29.229's commands, reads the command's names).
         None where none of them does: no identity is guessed from the
         corpus."""
-        if run is not None and name in run[0]:
-            return run[0][name]
+        if run is not None and name in run:
+            return run[name]
         avp = self.model.resolve(block.reference, name, version=block.version)
         if avp is None and also is not None:
             avp = self.model.resolve(also, name)
@@ -157,8 +153,11 @@ class _Compiler:
         document of the print it is attached to; `scope` the run its
         unrooted names are read in (the grouped AVP of `; Within:`, the
         command's body), `message` and `request` those of `@message/` and
-        `@request/`. A rule whose names its context does not resolve is
-        omitted there; one bound apart in two contexts is two rules."""
+        `@request/`. Each path is bound step by step, a selector's tests
+        in the members of their step and a `members` rule's names in the
+        subject's (`Rule.paths`). A rule whose names its context does not
+        resolve is omitted there; one bound apart in two contexts is two
+        rules."""
         where = self.locate(block)
         found = []
         scoped = (
@@ -175,38 +174,27 @@ class _Compiler:
                 self.omit_at(locator, reason)
                 continue
             assert subject is not None
-            names = {block.avp: subject}
             reads = {Root.SELF} if str(rule.kind) not in _ON_HOLDER else set()
-            unresolved = ambiguous = False
-            for reference in ast.references_of(rule):
-                if reference.root is ast.Root.HEADER:
-                    reads.add(Root.HEADER)
-                    continue
-                if reference.root is None:
-                    reads.add(Root.SCOPE if scoped else Root.SELF)
-                    run = scope if scoped else _members(subject_avp)
-                else:
-                    reads.add(_ROOTS[reference.root])
-                    run = request if reference.root is ast.Root.REQUEST else message
-                for step in reference.path:
-                    avp = self.name(block, step, also, run)
-                    if avp is None:
-                        unresolved = True
-                        break
-                    if names.setdefault(step, avp.identity) != avp.identity:
-                        ambiguous = True
-                    run = _members(avp)
-            if unresolved or ambiguous:
-                self.omit_at(
-                    locator, "unresolved-name" if unresolved else "ambiguous-name"
-                )
+            paths = self.paths(
+                block,
+                rule,
+                subject_avp,
+                also,
+                reads,
+                scoped=scoped,
+                scope=scope,
+                message=message,
+                request=request,
+            )
+            if paths is None:
+                self.omit_at(locator, "unresolved-name")
                 continue
             request_section = block.request_section if ast.reads_request(rule) else None
             key = (
                 locator,
                 subject,
                 holder,
-                tuple(sorted(names.items())),
+                tuple(sorted(paths.items())),
                 request_section,
             )
             if key in self.rule_of:
@@ -242,13 +230,67 @@ class _Compiler:
                     holder,
                     frozenset(reads),
                     ast.reads_request(rule),
-                    names,
+                    paths,
                     request_section,
                     check,
                 )
             )
             found.append(self.rule_of[key])
         return found
+
+    def paths(
+        self,
+        block: model.Constraint,
+        rule: ast.ConstraintRule,
+        subject: model.Avp | None,
+        also: str | None,
+        reads: set[Root],
+        *,
+        scoped: bool,
+        scope: _Run | None,
+        message: _Run | None,
+        request: _Run | None,
+    ) -> dict[str, tuple[Identity, ...]] | None:
+        """Every path `rule` reads, as written, with the identity of each
+        step, adding to `reads` the roots it reads; None where a name is
+        not resolved in the run it is read in."""
+        assert subject is not None
+        paths: dict[str, tuple[Identity, ...]] = {block.avp: (subject.identity,)}
+        for reference in ast.references_of(rule):
+            if reference.root is ast.Root.HEADER:
+                reads.add(Root.HEADER)
+                continue
+            if reference.root is None:
+                reads.add(Root.SCOPE if scoped else Root.SELF)
+                run = scope if scoped else _members(subject)
+                written = ""
+            else:
+                reads.add(_ROOTS[reference.root])
+                run = request if reference.root is ast.Root.REQUEST else message
+                written = f"{reference.root}/"
+            selected = {each.step: each.tests for each in reference.where}
+            steps: list[Identity] = []
+            for at, step in enumerate(reference.path):
+                avp = self.name(block, step, also, run)
+                if avp is None:
+                    return None
+                steps.append(avp.identity)
+                written += step
+                run = _members(avp)
+                for test in selected.get(at, ()):
+                    member = self.name(block, test.avp, also, run)
+                    if member is None:
+                        return None
+                    paths[f"{written}[{test.avp}]"] = (*steps, member.identity)
+                written += "/"
+            paths[written.removesuffix("/")] = tuple(steps)
+        if isinstance(rule, ast.MembersRule):
+            for name in rule.members:
+                member = self.name(block, name, also, _members(subject))
+                if member is None:
+                    return None
+                paths[f"{block.avp}/{name}"] = (subject.identity, member.identity)
+        return paths
 
     def lower(
         self,
@@ -375,17 +417,23 @@ def _attached(
     compiler: _Compiler,
     message: model.Message,
     at: int,
-    request: model.Message | None,
+    requests: Mapping[tuple[str, str], model.Message],
+    paired: model.Message | None,
 ):
-    """The ids of `message`'s rules, bound in its body (and the request's,
-    `request`) and recorded as attached to print `at`; the path rules apart,
-    with their paths. A block whose `; Within:` path the body does not
-    resolve is omitted there."""
+    """The ids of `message`'s rules, bound in its body and recorded as
+    attached to print `at`; the path rules apart, with their paths. A rule
+    reading the request is bound in the request its block names
+    (`; Request-Section:`, REVIEW-B S7), else in `paired`, the one request
+    the answer's document prints for its code and application. A block whose
+    `; Within:` path the body does not resolve is omitted there."""
     top, pathed = [], []
     document = message.defined_in
     body = _run(message.avps)
-    asked = None if request is None else _run(request.avps)
     for block in message.constraints:
+        request = paired
+        if block.request_section is not None:
+            request = requests.get((document, block.request_section))
+        asked = None if request is None else _run(request.avps)
         holder = None
         path: tuple[Identity, ...] = ()
         scope: _Run | None = body
@@ -446,7 +494,6 @@ def build(
                     for each in applications
                     if each.application_id is not None
                 ),
-                any(each.messages for each in applications),
             )
         )
         messages.extend(
@@ -474,16 +521,21 @@ def build(
         for _, message in messages
         if message.is_request
     }
+    # Per answer's document, code and application, the requests printed
+    # for it: one pairs with a block naming no `; Request-Section:`.
+    asking: dict[tuple[str, int, int | None], list[model.Message]] = defaultdict(list)
+    for _, message in messages:
+        if message.is_request:
+            key = (message.defined_in, message.command_code, message.application_id)
+            asking[key].append(message)
     for index, (application, message) in enumerate(messages):
-        request = None
-        sections = {
-            block.request_section
-            for block in message.constraints
-            if block.request_section is not None
-        }
-        if len(sections) == 1:
-            request = requests.get((message.defined_in, sections.pop()))
-        top, pathed = _attached(compiler, message, index, request)
+        paired = None
+        if not message.is_request:
+            found = asking.get(
+                (message.defined_in, message.command_code, message.application_id), []
+            )
+            paired = found[0] if len(found) == 1 else None
+        top, pathed = _attached(compiler, message, index, requests, paired)
         places.append(
             _flags.PrintPlace(
                 index,
@@ -495,24 +547,33 @@ def build(
             )
         )
         drafts.append((application, message, top, pathed))
-    # The rules every answer's error form holds, attached to every answer of
-    # a document taking the form.
+    # The error forms, each with the rules its blocks attach to it: apart
+    # from the prints' (REVIEW-B B2), held on an E-bit answer alone.
     forms: dict[tuple[str, str, str], int] = {}
+    error_forms: list[ErrorForm] = []
     for key, answer in answers.items():
-        answering = [
-            index
-            for index, (_, message) in enumerate(messages)
-            if not message.is_request and form_of.get(message.defined_in) == key
-        ]
         form = _run(answer.avps)
-        held = [
-            rule
-            for block in answer.constraints
-            for rule in compiler.block_rules(block, None, scope=form, message=form)
-        ]
+        held = tuple(
+            dict.fromkeys(
+                rule
+                for block in answer.constraints
+                for rule in compiler.block_rules(
+                    block, None, answer.defined_in, scope=form, message=form
+                )
+            )
+        )
+        forms[key] = len(error_forms)
         for rule in held:
-            compiler.attached[rule].update(answering)
-        forms[key] = compiler.body(answer.avps, held)
+            compiler.form_attached[rule].add(forms[key])
+        error_forms.append(
+            ErrorForm(
+                forms[key],
+                answer.defined_in,
+                answer.section,
+                compiler.body(answer.avps),
+                held,
+            )
+        )
     rows = _flags.read_rows(books, resolved, places, registry)
     resolver = _flags.Resolver(rows, resolved, books)
     admitted = _admitted(compiler, resolved)
@@ -533,10 +594,6 @@ def build(
                 message.is_request,
                 ast.CommandFlag.PROXIABLE in message.flags,
                 message.header_application_id,
-                frozenset(
-                    {message.defined_in}
-                    | {element.reference for element in message.elements}
-                ),
                 compiler.body(message.avps),
                 None
                 if message.is_request or message.defined_in not in form_of
@@ -555,7 +612,9 @@ def build(
         dataclasses.replace(
             rule,
             where=dataclasses.replace(
-                rule.where, prints=frozenset(compiler.attached.get(rule.id, ()))
+                rule.where,
+                prints=frozenset(compiler.attached.get(rule.id, ())),
+                forms=frozenset(compiler.form_attached.get(rule.id, ())),
             ),
         )
         if rule.where.authority is Authority.ATTACHED
@@ -589,7 +648,7 @@ def build(
             identity for identity, found in types.items() if len(found) > 1
         ),
         base_error_form=None if base is None else forms[base],
-        forms={body: (key[0], key[1]) for key, body in forms.items()},
+        error_forms=tuple(error_forms),
         by_key={key: tuple(found) for key, found in by_key.items()},
         sources_used=frozenset(rows.used),
         untargeted=tuple(sorted(rows.untargeted, key=str)),

@@ -23,7 +23,7 @@ quote = [                    # each clause the verdict rests on, quoted
   "TS 32.299 7.1.0: Those Diameter AVPs that are not used are marked ...",
 ]
 corpus = "installed"         # or "documents", with [[document]] blocks
-pin = "TS32.299"             # the document the message is held to
+pin = "TS32.299"             # the document the message is held to, if any
 xfail = "RECHECK-6 B1: ..."  # only while the core gets it wrong
 
 [message]                    # or hex = "..." for raw octets
@@ -45,16 +45,17 @@ findings = [
   { severity = "error", rule = "flag-must", path = "Filter-Id" },
 ]
 notes = []                   # other notes that must be there
-unchecked = { request = 0, untyped = 0 }
+unchecked = { request = 0, untyped = 0 }  # 0 where not given
 asked = false                # whether the request was read
 ```
 
 An AVP is sent as written: `code`, `vendor` (0 if absent), `flags` (with
-none given, M, and V for a vendor's AVP), one payload (`u32`, `u64`,
-`i32`, `i64`, `utf8`, `hex`, `ip`, or `avps` for a grouped AVP), and
-optionally `length` (the header's length field, for an AVP that does not
-frame) or `raw` (the whole AVP's octets). `name` is for the reader; a test
-checks it is the name the corpus gives that vendor and code.
+none given, M, and V for a vendor's AVP; a vendor's AVP whose flags lack V is
+refused, its Vendor-ID not being written: `raw` sends one), one payload
+(`u32`, `u64`, `i32`, `i64`, `utf8`, `hex`, `ip`, or `avps` for a grouped
+AVP), and optionally `length` (the header's length field, for an AVP that
+does not frame) or `raw` (the whole AVP's octets). `name` is for the
+reader; a test checks it is the name the corpus gives that vendor and code.
 
 A case keeps to 80 columns, as every TOML file does
 (`tests/test_toml_files.py`): a longer string is a multi-line one, `"""\`,
@@ -64,7 +65,11 @@ break or the next line's indentation.
 `findings` lists every error and warning and every note of an interpreted
 rule (`constraint-*`), compared exactly as (severity, rule, path); a finding
 may add `request = true` (it says it read the request) or `says` (text its
-message holds). Other notes are compared only where `notes` lists them.
+message holds). Other notes are compared only where `notes` lists them, each
+as many times as it is listed. Rules left unchecked for want of the request
+or of a type are compared too, 0 where `unchecked` does not say: a core that
+stops checking fails. A key the harness does not read, in any table, is
+refused.
 
 ## Expected failures
 

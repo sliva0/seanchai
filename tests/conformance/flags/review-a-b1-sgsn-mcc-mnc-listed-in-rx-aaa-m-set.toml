@@ -26,3 +26,7 @@ print = { document = "TS29.214", section = "5.6.2" }
 findings = [
   { severity = "error", rule = "flag-must-not", path = "3GPP-SGSN-MCC-MNC" },
 ]
+# Judged without its AAR: RFC 6733 6.2's three rules on the request
+# (Session-Id present and equal, Proxy-Info) and TS 29.214's three
+# (4.4.7's two on Auth-Session-State, 5.4.1's on Supported-Features).
+unchecked = { request = 6 }

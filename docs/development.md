@@ -88,8 +88,9 @@ runs on GitHub and on Forgejo, which reads `.github/workflows/` while
 - `tests/test_metamorphic.py` holds the core to properties over the vectors
   of a seeded sample of applications (`SEANCHAI_SEED` draws another): a cut
   or unframed message adds no finding but of framing, a neutral extension
-  adds only its note, an answer without its request adds nothing, an
-  application's build says what the whole does, and every Lua says the same.
+  of a well-formed vector adds only its note, an answer without its request
+  adds nothing, an application's build says what the whole does, and every
+  Lua says the same.
   None of these says whether a finding is right; the conformance cases do.
 - `tests/test_ruleset.py` holds the resolved rule set
   (`src/seanchai/ruleset/`), which the applicability migration compiles in
@@ -98,8 +99,10 @@ runs on GitHub and on Forgejo, which reads `.github/workflows/` while
   clause, reference points, rows whose cells the corpus file keeps in prose,
   prose overriding, defaulting or adopting flag cells, each cited with the
   edition it was read in, which must be the corpus's newest), the flag
-  evidence of the cases the reviews named, how each rule's names are bound,
-  each rule's class (a block marked `; Holds: format` among them) and
+  evidence of the cases the reviews named, how each rule's names are bound
+  (per path, each step in the body of the grouped AVP before it), each
+  rule's class (a block marked `; Holds: format` among them), the error
+  forms, whose rules hold on an E-bit answer apart from every print's, and
   `applies`, and pins the totals in
   `tests/fixtures/applicability-totals.json`. After a change to the corpus,
   the model or the registry, rewrite them with

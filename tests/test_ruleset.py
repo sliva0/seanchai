@@ -11,6 +11,7 @@ import json
 import re
 import shutil
 from pathlib import Path
+from typing import Any, Literal, cast
 
 import conformance_cases as conformance
 import pytest
@@ -25,12 +26,19 @@ from seanchai.ruleset._ir import (
     NOTHING_M,
     NOTHING_P,
     USES,
+    Bit,
+    Cell,
     FlagFact,
+    FlagRow,
     Occurrence,
     Position,
     Print,
+    Requirement,
     Root,
+    RowRef,
+    Scope,
     Stance,
+    Undecided,
     Where,
 )
 
@@ -154,14 +162,14 @@ def test_every_registry_entry_cites_the_edition_the_corpus_holds(built):
             "marks of a use",
         ),
         (
-            '[[tables]]\ndocument = "X"\nprints = "document"\ntables = []\n'
+            '[[tables]]\ndocument = "X"\nprints = "document"\ntables = ["7.1"]\n'
             'source = "s"\n',
             "edition",
         ),
         (
             '[[row]]\nname = "n"\ndocument = "X"\nedition = "1"\ntable = "1"\n'
             'names = []\ncomplete = true\nsource = "s"\n',
-            "names lists the rows",
+            "names lists non-empty strings",
         ),
         (
             '[[row]]\nname = "n"\ndocument = "X"\nedition = "1"\ntable = "1"\n'
@@ -189,7 +197,7 @@ def test_every_registry_entry_cites_the_edition_the_corpus_holds(built):
         ),
         (
             '[[prose]]\nname = "n"\nkind = "override"\ndocument = "X"\n'
-            'identities = { tabled_in = "Y" }\nposition = "uses"\nsource = "s"\n',
+            'identities = { tabled_in = "Y" }\nsource = "s"\n',
             "states cells",
         ),
     ],
@@ -451,7 +459,7 @@ def test_review_a_s1_a_self_citing_row_reads_its_documents_own_table(rules):
     assert _cell(m) == "must"
 
 
-def test_review_a_s1_an_override_holds_where_the_document_has_no_row(rules):
+def test_review_a_s1_an_override_does_not_hold_where_the_row_is_dashed(rules):
     """TS 32.299 7.2.0's VSA override is placed by the document's rows of
     each VSA: it asks nothing of 3GPP-Charging-Id in a CCA, where
     table 7.2.0.1 marks it `-`."""
@@ -612,8 +620,11 @@ def test_a_path_is_read_through_the_grouped_avp_it_names(built):
         and each.locator.block == "5.2.1#0"
         and each.locator.rule == 0
     ]
-    assert rule.names["MSISDN"] == members["MSISDN"]
-    assert rule.names["External-Identifier"] == members["External-Identifier"]
+    assert rule.paths["User-Identifier/MSISDN"] == ((10415, 3102), members["MSISDN"])
+    assert rule.paths["User-Identifier/External-Identifier"] == (
+        (10415, 3102),
+        members["External-Identifier"],
+    )
 
 
 _29990 = """\
@@ -710,8 +721,7 @@ X TS29.991
 def test_a_name_is_bound_by_the_body_it_is_read_in(tmp_path):
     """TS 29.992 (synthetic) re-uses X from TS 29.991, and lists TS 29.990's
     H1, whose body holds TS 29.990's own X: `H1/X` is that X, not the one
-    TS 29.992's name means; a rule reading `H1/X` and `H2/X` gives one
-    spelling two identities and is omitted, said so."""
+    TS 29.992's name means."""
     shutil.copy(CORPUS_DIR / "rfc" / "rfc6733.dad", tmp_path / "rfc6733.dad")
     for name, text in (
         ("29990-j00.dad", _29990),
@@ -721,14 +731,12 @@ def test_a_name_is_bound_by_the_body_it_is_read_in(tmp_path):
         (tmp_path / name).write_text(text, "utf-8")
     books = Corpus.load([tmp_path])
     built = ruleset.build(books, Model.build(books))
-    (rule,) = [each for each in built.rules if each.locator.document == "TS29.992"]
-    assert rule.locator.block == "6.1.1#0"
-    assert rule.names["X"] == (10415, 10)
-    assert [
-        (each.locator.block, each.reason)
-        for each in built.omitted
-        if each.locator.document == "TS29.992"
-    ] == [("6.1.1#1", "ambiguous-name")]
+    (rule,) = [
+        each
+        for each in built.rules
+        if each.locator.document == "TS29.992" and each.locator.block == "6.1.1#0"
+    ]
+    assert rule.paths["H1/X"] == ((10415, 1), (10415, 10))
 
 
 def test_no_identity_is_guessed_from_the_corpus(rules):
@@ -892,3 +900,303 @@ def test_nothing_reads_the_rule_set_yet():
         )
     )
     assert importing == []
+
+
+# --- REVIEW-B -------------------------------------------------------------------
+# B1: a complete row silent on a bit disagrees with one stating it.
+
+
+def _row(
+    row: int,
+    stance: Stance,
+    cell: Cell | None = None,
+    *,
+    kind: Literal["avp-table", "reused"] = "avp-table",
+    origin_kind: Literal["self"] | None = None,
+    places: frozenset = frozenset({(0, ANY)}),
+) -> FlagRow:
+    return FlagRow(
+        RowRef("TS29.990", "19.0.0", kind, "6.2", "6.2", row),
+        (10415, 10),
+        {Bit.M: stance},
+        {} if cell is None else {Bit.M: cell},
+        None,
+        origin_kind,
+        Scope(places),
+    )
+
+
+def _resolver(*rows: FlagRow) -> _flags.Resolver:
+    """A resolver of `rows` alone: no model or corpus is read, the rows
+    citing nothing outside their document."""
+    held = _flags.Rows()
+    for each in rows:
+        held.by[each.ref.document, each.identity].append(each)
+        held.copies[each.ref.document, each.ref.version, each.identity].append(each)
+    return _flags.Resolver(held, cast(Any, None), cast(Any, None))
+
+
+def test_review_b_b1_a_silent_row_beside_a_stating_one_is_undecided():
+    """Two complete rows of one document covering a print, one stating M
+    must and one silent on M: the rows disagree, and no requirement is
+    imposed."""
+    resolver = _resolver(_row(0, Stance.STATED, Cell.MUST), _row(1, Stance.SILENT))
+    found = resolver.requirement(0, "TS29.990", (10415, 10), ANY, Bit.M)
+    assert isinstance(found, Undecided)
+    assert "silent" in found.why
+
+
+def test_review_b_b1_rows_alike_still_agree():
+    agreeing = _resolver(
+        _row(0, Stance.STATED, Cell.MUST), _row(1, Stance.STATED, Cell.MUST)
+    )
+    found = agreeing.requirement(0, "TS29.990", (10415, 10), ANY, Bit.M)
+    assert isinstance(found, Requirement)
+    assert found.cell is Cell.MUST
+    silent = _resolver(_row(0, Stance.SILENT), _row(1, Stance.SILENT))
+    assert silent.requirement(0, "TS29.990", (10415, 10), ANY, Bit.M) is None
+
+
+def test_review_b_b1_a_delegation_to_rows_differing_by_silence_is_undecided():
+    """A re-used row handing M to its own document's AVP-table rows
+    (`origin self`), one stating M must-not and one silent on M."""
+    reused = _row(0, Stance.DELEGATED, kind="reused", origin_kind="self")
+    stating = _row(1, Stance.STATED, Cell.MUST_NOT, places=frozenset())
+    silent = _row(2, Stance.SILENT, places=frozenset())
+    found = _resolver(reused, stating, silent).requirement(
+        0, "TS29.990", (10415, 10), ANY, Bit.M
+    )
+    assert isinstance(found, Undecided)
+    assert "silent" in found.why
+
+
+# B2: an error form's rules are its own, held on an E-bit answer alone.
+
+
+def test_review_b_b2_the_base_error_forms_rules_hold_on_an_e_bit_answer(rules):
+    """RFC 6733's `<answer-message>` holds its rules on an E-bit answer of a
+    code no print defines, where there is no print."""
+    assert rules.base_error_form is not None
+    form = rules.error_forms[rules.base_error_form]
+    assert form.document == "RFC6733"
+    assert form.rules
+    for index in form.rules:
+        rule = rules.rules[index]
+        occurrence = Occurrence(None, None, True, form=form.id)
+        assert ruleset.applies(rule.where, occurrence), rule.locator
+
+
+def test_review_b_b2_an_error_form_adds_no_print_to_a_rule(rules):
+    """A rule holds on a print's own body only where the model attached it
+    to that print: its rules or its path rules, never because the print's
+    E-bit answers take an error form holding it."""
+    attached = {index: set() for index in range(len(rules.rules))}
+    for place in rules.prints:
+        for index in (*place.rules, *(rule for _, rule in place.path_rules)):
+            attached[index].add(place.id)
+    for rule in rules.rules:
+        if rule.where.authority is ruleset.Authority.ATTACHED:
+            assert rule.where.prints == frozenset(attached[rule.id]), rule.locator
+    for form in rules.error_forms:
+        for index in form.rules:
+            assert form.id in rules.rules[index].where.forms
+
+
+# S1: a members rule's names and a selector's tests are bound.
+
+
+def test_review_b_s1_a_members_rules_names_are_bound(rules):
+    """RFC 8506 8.58: Subscription-Id-Extension holds exactly one of five
+    members; each is bound in its body."""
+    (rule,) = [
+        each
+        for each in rules.rules
+        if each.locator.document == "RFC8506"
+        and each.locator.block == "8.58#0"
+        and each.locator.rule == 2
+    ]
+    assert rule.paths["Subscription-Id-Extension/Subscription-Id-E164"] == (
+        (0, 659),
+        (0, 660),
+    )
+    assert rule.paths["Subscription-Id-Extension/Subscription-Id-Private"] == (
+        (0, 659),
+        (0, 664),
+    )
+
+
+_29993 = _29992.replace(
+    """    requires H1/X and H2/X
+""",
+    """    requires H1/X and H2/X
+
+
+; Type: Interpreted Constraints
+; AVP: H2
+; Command: Home-Request
+; Section: 6.1.1
+; Versions: 19.0.0
+> Read.
+    requires H1[X = 1]
+""",
+)
+
+
+def test_review_b_s1_s2_names_are_bound_per_path_and_selector(tmp_path):
+    """REVIEW-B S2: `H1/X` and `H2/X` read two Xs, each bound in the body
+    of the grouped AVP its path steps through, where one spelling for the
+    whole rule omitted the rule. S1: a selector's test of X reads H1's."""
+    shutil.copy(CORPUS_DIR / "rfc" / "rfc6733.dad", tmp_path / "rfc6733.dad")
+    for name, text in (
+        ("29990-j00.dad", _29990),
+        ("29991-j00.dad", _29991),
+        ("29992-j00.dad", _29993),
+    ):
+        (tmp_path / name).write_text(text, "utf-8")
+    books = Corpus.load([tmp_path])
+    built = ruleset.build(books, Model.build(books))
+    found = {
+        each.locator.block: each
+        for each in built.rules
+        if each.locator.document == "TS29.992"
+    }
+    assert found["6.1.1#1"].paths["H1/X"] == ((10415, 1), (10415, 10))
+    assert found["6.1.1#1"].paths["H2/X"] == ((10415, 2), (10415, 20))
+    assert found["6.1.1#2"].paths["H1[X]"] == ((10415, 1), (10415, 10))
+    assert [each for each in built.omitted if each.locator.document == "TS29.992"] == []
+
+
+# S4: an entry read in another edition is not applied.
+
+
+def test_review_b_s4_no_entry_of_another_edition_is_applied(built):
+    resolved, _ = built
+    registry = _sources.registry()
+    stale = _sources.Registry(
+        {k: dataclasses.replace(v, edition="0") for k, v in registry.columns.items()},
+        {k: dataclasses.replace(v, edition="0") for k, v in registry.tables.items()},
+        {
+            k: dataclasses.replace(v, edition="0")
+            for k, v in registry.reference_points.items()
+        },
+        tuple(dataclasses.replace(v, edition="0") for v in registry.prose),
+        {k: dataclasses.replace(v, edition="0") for k, v in registry.rows.items()},
+    )
+    books = Corpus.installed()
+    assert ruleset.build(books, resolved, stale).sources_used == frozenset()
+
+
+# S5: the registry parses strictly and is read-only.
+
+
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        ("[[column]\n", "not TOML"),
+        (
+            '[[prose]]\nname = "n"\nkind = "override"\ndocument = "X"\n'
+            'edition = "1"\nclauses = "5"\nidentities = { tabled_in = "Y" }\n'
+            'cells = { M = "must" }\nsource = "s"\n',
+            "reads no",
+        ),
+        (
+            '[[tables]]\ndocument = "X"\nedition = "1"\ntables = ["1"]\n'
+            'prints = "document"\nsource = "s"\n' * 2,
+            "twice",
+        ),
+        (
+            '[[reference_points]]\ndocument = "X"\nedition = "1"\nclause = "5"\n'
+            'points = ["Gi"]\nsource = "s"\n' * 2,
+            "twice",
+        ),
+        (
+            '[[tables]]\ndocument = "X"\nedition = "1"\ntables = "7.1"\n'
+            'prints = "document"\nsource = "s"\n',
+            "lists non-empty strings",
+        ),
+        (
+            '[[reference_points]]\ndocument = "X"\nedition = "1"\nclause = "5"\n'
+            'points = []\nsource = "s"\n',
+            "lists non-empty strings",
+        ),
+        (
+            '[[column]]\ndocument = "X"\nedition = "1"\ncolumn = "C"\n'
+            'meaning = "uses"\nmarks = ["M"]\ncommand = [true, true]\n'
+            'source = "s"\n',
+            "command is",
+        ),
+        (
+            '[[prose]]\nname = "n"\nkind = "default"\ndocument = "X"\n'
+            'edition = "1"\nidentities = { tabled_in = "Y" }\nposition = "uses"\n'
+            'cells = { M = "must" }\nsource = "s"\n',
+            "names none",
+        ),
+    ],
+)
+def test_review_b_s5_the_registry_refuses_what_it_does_not_read(text, said):
+    with pytest.raises(_sources.RegistryError, match=said):
+        _sources.parse(text)
+
+
+def test_review_b_s5_the_shared_registry_is_read_only():
+    registry = _sources.registry()
+    with pytest.raises(TypeError):
+        cast(Any, registry.columns)[("X", "Y")] = None
+
+
+# S6: a `below` column says nothing of a print listing no use below it.
+
+
+def test_review_b_s6_a_below_column_holds_where_the_print_lists_its_anchor(rules):
+    """OMA's SI column marks uses below Service-Information; OMA's ACA lists
+    no Service-Information, so no row is placed below it there, and its
+    flags hold no entry the SI column gave."""
+    (aca,) = [
+        each
+        for each in rules.prints
+        if each.document == "OMA-DDS-Charging_Data"
+        and each.code == 271
+        and not each.request
+    ]
+    service_information = (10415, 873)
+    for row in rules.rows:
+        if row.ref.document == "OMA-DDS-Charging_Data":
+            assert (aca.id, Position("below", service_information)) not in (
+                row.scope.cases
+            ), row.ref
+    (acr,) = [
+        each
+        for each in rules.prints
+        if each.document == "OMA-DDS-Charging_Data"
+        and each.code == 271
+        and each.request
+    ]
+    assert any(
+        (acr.id, Position("below", service_information)) in row.scope.cases
+        for row in rules.rows
+        if row.ref.document == "OMA-DDS-Charging_Data"
+    )
+
+
+# B3: a `unique` rule reads the holder's siblings, never only its AVP.
+
+
+def test_review_b_b3_a_unique_rule_of_a_format_block_is_carried():
+    from types import SimpleNamespace
+
+    from seanchai.dad import ast
+    from seanchai.ruleset import _classify
+
+    block = SimpleNamespace(
+        command=None,
+        messages=None,
+        holds="format",
+        within="Example-Group",
+        reference="TS29.990",
+    )
+    said = _classify.authority(cast(Any, block), ast.UniqueRule(), "TS29.990")
+    assert said is ruleset.Authority.CARRIED
+    ranged = _classify.authority(
+        cast(Any, block), ast.RangeRule(low=1, high=2), "TS29.990"
+    )
+    assert ranged is ruleset.Authority.FORMAT

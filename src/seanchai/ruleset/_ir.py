@@ -190,7 +190,6 @@ class Document:
     reference: str
     version: str | None
     applications: frozenset[int]
-    prints_commands: bool
 
 
 @dataclass(frozen=True)
@@ -242,10 +241,9 @@ class Print:
     proxiable: bool
     # None: the header prints no id (the core supplies the effective one).
     application: int | None
-    governed: frozenset[str]
     body: int
-    # The `<answer-message>` body an E-bit answer of this print is read
-    # against, its document's or its bases'.
+    # The error form (`RuleSet.error_forms`) an E-bit answer of this print
+    # is read against, its document's `<answer-message>` or its bases'.
     error_form: int | None
     # ATTACHED rules on the top level, and on a path (`; Command:` with
     # `; Within:`).
@@ -258,6 +256,19 @@ class Print:
     # The application the print's messages are of: the header's, else the
     # one the model reads for it (`model.Message.application_id`).
     effective_application: int | None = None
+
+
+@dataclass(frozen=True)
+class ErrorForm:
+    """A document's `<answer-message>`: the body an E-bit answer of the
+    document's commands is held to, and the rules its blocks attach to it
+    (`Where.forms`), apart from every print's (REVIEW-B B2)."""
+
+    id: int
+    document: str
+    section: str
+    body: int
+    rules: tuple[int, ...]
 
 
 @dataclass(frozen=True, order=True)
@@ -285,15 +296,21 @@ class Where:
     prints: frozenset[int] | None
     # `; Application-ID:`.
     application: int | None
+    # ATTACHED: the error forms (`RuleSet.error_forms`) it is attached to,
+    # which hold it on an E-bit answer alone.
+    forms: frozenset[int] = frozenset()
 
 
 @dataclass(frozen=True)
 class Occurrence:
-    print: int
+    # The print, None where an E-bit answer's code has none.
+    print: int | None
     # The print's, or for an unnumbered print the effective one.
     application: int | None
     # Every step from the top level down to the subject is listed.
     listed: bool
+    # The error form an E-bit answer is held to; None for a print's body.
+    form: int | None = None
 
 
 class Root(enum.StrEnum):
@@ -318,7 +335,11 @@ class Rule:
     holder: Identity | None
     reads: frozenset[Root]
     reads_request: bool
-    names: Mapping[str, Identity] = field(default_factory=dict)
+    # Each path the rule reads, as it is written (`H1/X`, `request/Origin-Host`,
+    # `G[A]` for a selector's test of A, `Subject/M` for a `members` rule's
+    # member), and the identity of each of its steps: names bound per path,
+    # never one spelling for the whole rule (REVIEW-B S1, S2).
+    paths: Mapping[str, tuple[Identity, ...]] = field(default_factory=dict)
     # The clause of the request a rule reading `@request/` reads, as the
     # model pairs it (`model.Constraint.request_section`).
     request: str | None = None
@@ -331,8 +352,6 @@ OmittedReason = Literal[
     "text-only",
     "default",
     "unresolved-name",
-    "ambiguous-name",
-    "no-attachment",
     "no-number",
     "element-unchecked",
     "unsupported-codec",
@@ -359,7 +378,8 @@ class RuleSet:
     defaults: Mapping[Identity, int]
     # Identities whose readings over the whole corpus have several types.
     contested: frozenset[Identity]
-    # RFC 6733's `<answer-message>` body.
+    # RFC 6733's error form (`error_forms`), for an E-bit answer of a code
+    # no print defines.
     base_error_form: int | None
     # (application or None, code, request) -> prints.
     by_key: Mapping[tuple[int | None, int, bool], tuple[int, ...]]
@@ -369,6 +389,4 @@ class RuleSet:
     # interface clause holds none while other flag tables of the document sit
     # with its commands (TS 29.273's EIR table).
     untargeted: tuple[tuple[str, str | None, str], ...] = ()
-    # Each error form's body: the document and clause of its
-    # `<answer-message>`.
-    forms: Mapping[int, tuple[str, str]] = field(default_factory=dict)
+    error_forms: tuple[ErrorForm, ...] = ()

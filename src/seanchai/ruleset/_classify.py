@@ -19,12 +19,19 @@ def authority(
     it to exact prints. FORMAT: a block marked `; Holds: format`, or an
     unscoped block of the defining document, the rule saying what the AVP's
     own value is and its conditions reading nothing but the AVP
-    (`constraints.general`); a `flag` rule never is.
+    (`constraints.general`); a `flag` rule never is, nor a `unique` rule,
+    which compares the instances beside the grouped AVP, nor one reading
+    the request, the header or the message's top level (REVIEW-B B3: the
+    linter refuses all of these under `; Holds: format`).
     CARRIED: every other rule, which holds where a listing adopts the
     occurrence."""
     if block.command is not None or block.messages is not None:
         return Authority.ATTACHED
-    if block.holds == "format" and str(rule.kind) != "flag":
+    if (
+        block.holds == "format"
+        and str(rule.kind) not in ("flag", "unique")
+        and all(each.root is None for each in ast.references_of(rule))
+    ):
         return Authority.FORMAT
     if (
         block.within is None

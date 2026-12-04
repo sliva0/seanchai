@@ -20,7 +20,10 @@ two of the core's own judgements must relate (docs/development.md).
 
 The sample: S6a, Ro, Rf, Gx and Sh, and three applications more drawn by
 `SEED` (`SEANCHAI_SEED` to draw others); each mutation's place is drawn from
-the seed, the vector and the property.
+the seed, the vector and the property, each property from its own stream.
+A grouped AVP is overrun only where every top-level AVP frames as the
+vector's tree says, and a neutral extension is added to the vectors that
+break no rule, whose framing it cannot repair or break further.
 """
 
 import dataclasses
@@ -66,6 +69,8 @@ class Probe:
 
     kind: str
     vector: str
+    # The vector's kind: `minimal`, `maximal` or `negative`.
+    built: str
     application: int
     pin: str
     octets: bytes
@@ -115,18 +120,30 @@ def _open_wildcard(model: Model, vector: vectors.Vector) -> bool:
     return False
 
 
+def _rng(vector: vectors.Vector, prop: str) -> random.Random:
+    """A draw of its own per vector and property: one property's draws do
+    not move another's."""
+    return random.Random(f"{SEED}:{vector.id}:{prop}")
+
+
 def _probes(model: Model, application: int, built: Sequence[vectors.Vector]):
     for vector in built:
         octets = bytes.fromhex(vector.octets)
         request = bytes.fromhex(vector.request.octets) if vector.request else None
-        rng = random.Random(f"{SEED}:{vector.id}")
+
         original = Probe(
-            "original", vector.id, application, vector.document, octets, request
+            "original",
+            vector.id,
+            vector.kind,
+            application,
+            vector.document,
+            octets,
+            request,
         )
         yield original, None
         top = _top(octets)
         if len(top) > 1:
-            offset = rng.choice(top[1:])[0]
+            offset = _rng(vector, "cut-boundary").choice(top[1:])[0]
             yield (
                 dataclasses.replace(
                     original, kind="cut-boundary", octets=octets[:offset]
@@ -134,26 +151,30 @@ def _probes(model: Model, application: int, built: Sequence[vectors.Vector]):
                 0,
             )
         if len(octets) > 21:
-            cut = rng.randrange(21, len(octets))
+            cut = _rng(vector, "cut-octet").randrange(21, len(octets))
             yield (
                 dataclasses.replace(original, kind="cut-octet", octets=octets[:cut]),
                 0,
             )
-        grouped = [
-            (avp, node)
-            for avp, node in zip(top, vector.tree, strict=False)
-            if node.children
-        ]
+        grouped = (
+            [
+                (avp, node)
+                for avp, node in zip(top, vector.tree, strict=True)
+                if node.children and avp[0] + avp[1] + 8 <= len(octets)
+            ]
+            if len(top) == len(vector.tree)
+            else []
+        )
         if grouped:
-            (offset, header, _), _ = rng.choice(grouped)
+            (offset, header, _), _ = _rng(vector, "overrun").choice(grouped)
             inner = offset + header
             length = int.from_bytes(octets[offset + 5 : offset + 8], "big")
             # Past the group's own end: no reading frames the group.
             overrun = (length - header + 8).to_bytes(3, "big")
             mutated = octets[: inner + 5] + overrun + octets[inner + 8 :]
             yield dataclasses.replace(original, kind="overrun", octets=mutated), 0
-        if _open_wildcard(model, vector):
-            extended = _relength(octets + _neutral(rng))
+        if vector.kind != "negative" and _open_wildcard(model, vector):
+            extended = _relength(octets + _neutral(_rng(vector, "extension")))
             yield dataclasses.replace(original, kind="extension", octets=extended), 0
         if request is not None:
             yield dataclasses.replace(original, kind="unpaired", request=None), 0
@@ -165,6 +186,11 @@ class _Sampled:
     whole: Path
     own: dict[int, Path]
     work: Path
+    # What each Lua wrote of the probes, by Lua and build ("whole" or an
+    # application id).
+    out: dict[tuple[str, str | int], list[str]] = dataclasses.field(
+        default_factory=dict
+    )
 
 
 @pytest.fixture(scope="module")
@@ -212,23 +238,18 @@ def sampled(tmp_path_factory) -> _Sampled:
     return _Sampled(probes, rules, own, work)
 
 
-# What each Lua wrote of the probes, by Lua and build ("whole" or an
-# application id).
-_OUT: dict[tuple[str, str | int], list[str]] = {}
-
-
 def _judged(sampled: _Sampled, lua: str, build: str | int = "whole") -> list[str]:
-    if (lua, build) not in _OUT:
+    if (lua, build) not in sampled.out:
         probes = (
             sampled.probes
             if build == "whole"
             else [p for p in sampled.probes if p.application == build]
         )
         rules = sampled.whole if build == "whole" else sampled.own[int(build)]
-        _OUT[lua, build] = conformance.judge_lines(
+        sampled.out[lua, build] = conformance.judge_lines(
             lua, rules, sampled.work, [(p.pin, p.octets, p.request) for p in probes]
         )
-    return _OUT[lua, build]
+    return sampled.out[lua, build]
 
 
 def _pairs(sampled: _Sampled, lua: str, kinds: set[str]):
@@ -287,7 +308,7 @@ def test_p2_a_neutral_extension_adds_nothing_but_its_note(sampled, lua):
         notes = {key for key in added if key[0] == "unknown-avp"}
         if added - notes or lost or len(notes) != 1:
             wrong.append((probe.vector, sorted(added), sorted(lost)))
-    assert compared > 300
+    assert compared > 100
     assert wrong == []
 
 

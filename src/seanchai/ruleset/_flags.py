@@ -226,7 +226,6 @@ class _Covered:
 
     prints: tuple[PrintPlace, ...]
     position: Position
-    via: str | None = None
 
 
 # One copy of a document: (reference, version).
@@ -248,8 +247,6 @@ class Rows:
     )
     entries: dict[Copy, corpus.Entry] = field(default_factory=dict)
     used: set[str] = field(default_factory=set)
-    # The (document, table, name) keys of `[[row]]` entries applied.
-    transcribed: set[tuple[str, str, str]] = field(default_factory=set)
     # Per (document, version, identity), the origin a reference re-used row
     # names: the origin every delegation of the copy's rows follows.
     reused_origin: dict[tuple[str, str | None, Identity], str] = field(
@@ -320,9 +317,13 @@ class _Reader:
     def covered(self, table: _Table, tables: list[_Table]) -> _Covered:
         prints = self.prints.get(table.document, [])
         listed = self.registry.tables.get(table.document)
-        if listed is not None and table.label in listed.tables:
+        if (
+            listed is not None
+            and listed.edition == table.version
+            and table.label in listed.tables
+        ):
             self.rows.used.add(listed.name)
-            return _Covered(tuple(prints), USES, listed.name)
+            return _Covered(tuple(prints), USES)
         clause = ast.interface_clause(table.clause)
         here = tuple(
             each for each in prints if ast.interface_clause(each.section) == clause
@@ -355,6 +356,9 @@ class _Reader:
         columns = []
         for column in table.marks:
             meaning = self.registry.columns.get((table.document, column))
+            if meaning is not None and meaning.edition != table.version:
+                # Read in another edition: not applied (REVIEW-B S4).
+                meaning = None
             if meaning is None:
                 for place in covered.prints:
                     undecided.add(
@@ -385,6 +389,10 @@ class _Reader:
                                 (place.id, USES, f"{column.below} not resolved")
                             )
                             continue
+                        if anchor not in place.listed:
+                            # The print lists no use below the anchor: the
+                            # column says nothing of it (REVIEW-B S6).
+                            continue
                         position = Position("below", anchor)
                     cell = marks.get(column.column)
                     if cell is None:
@@ -408,6 +416,8 @@ class _Reader:
                     mapped = self.registry.reference_points.get(
                         (table.document, ast.interface_clause(place.section))
                     )
+                    if mapped is not None and mapped.edition != table.version:
+                        mapped = None
                     if cell is None:
                         undecided.add(
                             (place.id, covered.position, f"blank {column.column} cell")
@@ -530,7 +540,6 @@ class _Reader:
             stance, cells = _transcribed(stance, cells, stated)
             ref = dataclasses.replace(ref, cited=stated.name)
             self.rows.used.add(stated.name)
-            self.rows.transcribed.add((reference, table.label or "", row.name))
         flag = FlagRow(
             ref,
             identity,
@@ -670,26 +679,36 @@ def read_rows(
     return _Reader(books, resolved, prints, registry or _sources.registry()).read()
 
 
-# What a bit comes to: a cell with the rows it rests on, nothing, or open.
-type _Said = tuple[Cell, tuple[RowRef, ...]] | Undecided | None
+# What a bit comes to: a cell with the rows it rests on, a complete row's
+# silence on it (`None` with the rows), nothing (`None`), or open.
+type _Said = tuple[Cell | None, tuple[RowRef, ...]] | Undecided | None
 
 
 def _combined(found: list[_Said]) -> _Said:
-    cells: list[tuple[Cell, tuple[RowRef, ...]]] = []
+    """What rows of one tier say together: their cell where they agree,
+    undecided where one states a cell and another another or is silent on
+    the bit (REVIEW-B B1), nothing where every one is silent or says
+    nothing."""
+    cells: list[tuple[Cell | None, tuple[RowRef, ...]]] = []
     for each in found:
         if isinstance(each, Undecided):
             return each
         if each is not None:
             cells.append(each)
-    if not cells:
-        return None
     distinct = {cell for cell, _ in cells}
     via = tuple(dict.fromkeys(ref for _, refs in cells for ref in refs))
     if len(distinct) > 1:
         return Undecided(
-            "rows differ: " + ", ".join(sorted(str(each) for each in distinct)), via
+            "rows differ: "
+            + ", ".join(
+                sorted("silent" if each is None else str(each) for each in distinct)
+            ),
+            via,
         )
-    return (distinct.pop(), via)
+    if not distinct or None in distinct:
+        return None
+    (cell,) = distinct
+    return (cell, via)
 
 
 def _tiers(rows: list[FlagRow], bit: Bit) -> list[list[FlagRow]]:
@@ -783,6 +802,8 @@ class Resolver:
         stance = row.stance.get(bit, Stance.NONE)
         if stance is Stance.STATED:
             return (row.cells[bit], (row.ref,))
+        if stance is Stance.SILENT:
+            return (None, (row.ref,))
         if stance is not Stance.DELEGATED:
             return None
         if row.origin_kind == "self":
@@ -795,7 +816,9 @@ class Resolver:
                     if each.ref.kind == "avp-table"
                 ],
                 bit,
-                seen,
+                # The copy is visited: a delegation back to it is a cycle
+                # (REVIEW-B minor 4).
+                (*seen, (row.ref.document, row.ref.version)),
             )
         else:
             origin = self.cited(row)
@@ -830,7 +853,7 @@ class Resolver:
     ) -> Requirement | Undecided | None:
         for tier in _tiers(self.local(document, identity), bit):
             for each in tier:
-                for place, case, why in each.scope.undecided:
+                for place, case, why in sorted(each.scope.undecided, key=str):
                     if place == print_id and contains(case, at):
                         return Undecided(why, (each.ref,))
             holding = [
@@ -847,6 +870,8 @@ class Resolver:
             if found is None or isinstance(found, Undecided):
                 return found
             cell, via = found
+            # `_combined` gives a silent row's None as nothing, never a cell.
+            assert cell is not None
             return None if cell is Cell.MAY else Requirement(cell, via)
         return None
 

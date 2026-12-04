@@ -76,6 +76,8 @@ def _rule(rule: Rule) -> str:
         said += f", application {where.application}"
     if where.prints is not None:
         said += f", {len(where.prints)} prints"
+    if where.forms:
+        said += f", {len(where.forms)} error forms"
     if rule.holder is not None:
         said += f", within {_identity(rule.holder)}"
     if rule.reads_request:
@@ -192,8 +194,12 @@ def totals(rules: RuleSet) -> dict[str, Any]:
         "attached rules on no print": sum(
             1
             for rule in rules.rules
-            if rule.where.prints is not None and not rule.where.prints
+            if rule.where.prints is not None
+            and not rule.where.prints
+            and not rule.where.forms
         ),
+        "error forms": len(rules.error_forms),
+        "error form rules": sum(len(each.rules) for each in rules.error_forms),
         "omitted": dict(sorted(Counter(each.reason for each in rules.omitted).items())),
         "flag rows": dict(sorted(rows.items())),
         "flag stances": dict(sorted(stance.items())),

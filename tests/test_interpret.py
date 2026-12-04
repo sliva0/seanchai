@@ -311,6 +311,8 @@ def test_a_block_with_no_scope_may_name_its_application_and_hold_format():
         (("; Command: Example-Request",), "range 1..2", "names a command"),
         (("; Messages: answers",), "range 1..2", "names a command or messages"),
         ((), "flag M set", "holds a flag rule"),
+        # REVIEW-B B3: `unique` compares the holder's siblings, outside it.
+        (("; Within: Example-Group",), "unique", "holds a unique rule"),
         ((), "present-if @message/Session-Id", "reads @message/Session-Id"),
         ((), "present-if @header/R", "reads @header/R"),
         ((), "range 1..2", None),

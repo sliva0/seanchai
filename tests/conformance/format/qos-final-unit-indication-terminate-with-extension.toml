@@ -41,3 +41,7 @@ findings = [
   { severity = "note", rule = "constraint-members", path = """\
     Multiple-Services-Credit-Control > QoS-Final-Unit-Indication""" },
 ]
+# Judged without its CCR: RFC 6733 6.2's three rules on the request
+# (Session-Id present and equal, Proxy-Info) and RFC 8506's three (6.1's
+# Cost-Information, 6.2 and 8.6's on Check-Balance-Result).
+unchecked = { request = 6 }

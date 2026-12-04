@@ -35,6 +35,19 @@ CORE = Path(wireshark.__file__).parent / "core.lua"
 LUAS = [name for name in ("lua5.1", "lua5.2", "lua5.3", "lua5.4") if shutil.which(name)]
 
 _AVP_FLAGS = {"V": 0x80, "M": 0x40, "P": 0x20}
+_PAYLOADS = ("u32", "u64", "i32", "i64", "utf8", "hex", "avps", "ip")
+_AVP_KEYS = frozenset({"name", "code", "vendor", "flags", "length", "raw", *_PAYLOADS})
+# What each table of a case file may hold; any other key is a mistake.
+_KEYS = {
+    "": frozenset({"case", "message", "request", "expect", "document"}),
+    "case": frozenset({"id", "quote", "corpus", "application", "pin", "xfail"}),
+    "message": frozenset({"header", "avps", "hex", "cut"}),
+    "request": frozenset({"header", "avps", "hex", "cut"}),
+    "header": frozenset({"code", "application", "flags", "hop", "end"}),
+    "expect": frozenset({"findings", "notes", "print", "unchecked", "asked"}),
+    "print": frozenset({"document", "section", "form"}),
+    "document": frozenset({"file", "text"}),
+}
 _COMMAND_FLAGS = {"R": 0x80, "P": 0x40, "E": 0x20, "T": 0x10}
 # Severities as the core writes them; notes other than those of interpreted
 # rules are compared only where a case lists them.
@@ -56,11 +69,7 @@ def _flags(letters: str, table: Mapping[str, int], what: str) -> int:
 
 def _payload(spec: Mapping[str, Any]) -> bytes:
     """The octets of one AVP's data, from exactly one payload key."""
-    kinds = [
-        key
-        for key in ("u32", "u64", "i32", "i64", "utf8", "hex", "avps", "ip")
-        if key in spec
-    ]
+    kinds = [key for key in _PAYLOADS if key in spec]
     if len(kinds) != 1:
         raise CaseError(f"an AVP needs exactly one payload, not {kinds}: {spec}")
     kind = kinds[0]
@@ -89,11 +98,18 @@ def encode_avp(spec: Mapping[str, Any]) -> bytes:
     `flags`, M is set and V where the vendor is not 0. `length` overrides the
     header's length field (a malformed AVP); `raw` is the whole AVP's octets,
     taken as they are."""
+    unknown = set(spec) - _AVP_KEYS
+    if unknown:
+        raise CaseError(f"an AVP holds no {sorted(unknown)}: {spec}")
     if "raw" in spec:
         return bytes.fromhex(spec["raw"])
     vendor = spec.get("vendor", 0)
     default = "VM" if vendor else "M"
     flags = _flags(spec.get("flags", default), _AVP_FLAGS, "AVP")
+    if vendor and not flags & _AVP_FLAGS["V"]:
+        # The Vendor-ID would not be written: an AVP of vendor 0 would be
+        # sent under the name of another. A malformed AVP is given `raw`.
+        raise CaseError(f"vendor {vendor} with no V flag: {spec}")
     data = _payload(spec)
     vendored = bool(flags & _AVP_FLAGS["V"])
     size = (12 if vendored else 8) + len(data)
@@ -159,7 +175,7 @@ class Case:
     corpus: str
     documents: tuple[tuple[str, str], ...]
     application: int | None
-    pin: str
+    pin: str | None
     message: bytes
     request: bytes | None
     findings: tuple[Expected, ...]
@@ -193,9 +209,27 @@ def _expected(items: Sequence[Mapping[str, Any]], where: Path) -> tuple[Expected
     return tuple(found)
 
 
+def _known(table: Mapping[str, Any], what: str, path: Path) -> None:
+    unknown = set(table) - _KEYS[what]
+    if unknown:
+        raise CaseError(f"{path}: [{what or 'top'}] holds no {sorted(unknown)}")
+
+
 def load(path: Path) -> Case:
-    """One case file, checked for what every case must say."""
+    """One case file, checked for what every case must say and for any key
+    it does not read."""
     data = tomllib.loads(path.read_text("utf-8"))
+    _known(data, "", path)
+    for what in ("case", "message", "request", "expect"):
+        _known(data.get(what, {}), what, path)
+    for what in ("message", "request"):
+        _known(data.get(what, {}).get("header", {}), "header", path)
+    _known(data.get("expect", {}).get("print", {}), "print", path)
+    for each in data.get("document", ()):
+        _known(each, "document", path)
+    unchecked = data.get("expect", {}).get("unchecked", {})
+    if not set(unchecked) <= {"request", "untyped"}:
+        raise CaseError(f"{path}: unchecked counts {sorted(unchecked)}")
     case, expect = data.get("case", {}), data.get("expect")
     if expect is None or "message" not in data:
         raise CaseError(f"{path}: a case has [case], [message] and [expect]")
@@ -227,7 +261,7 @@ def load(path: Path) -> Case:
         corpus=corpus,
         documents=documents,
         application=application,
-        pin=case.get("pin", "-"),
+        pin=case.get("pin"),
         message=octets,
         request=None if request is None else encode_message(request),
         findings=_expected(expect.get("findings", ()), path),
@@ -248,10 +282,11 @@ def cases() -> list[Case]:
     return found
 
 
-# One line per message: `PIN \t MESSAGE \t REQUEST` in hex (REQUEST empty for
-# none), or `name \t VENDOR:CODE`. Writes per message the selected document,
-# section and form, whether the request was read, the rules left unchecked
-# for want of a request and of a type, and each finding as
+# One line per message: `PIN \t MESSAGE \t REQUEST` in hex (PIN `-` for none,
+# REQUEST empty for none), or `name \t VENDOR:CODE`. Writes per message the
+# selected document, section and form, whether the request was read, the
+# rules left unchecked for want of a request and of a type, every count of
+# rules not checked by reason, and each finding as
 # severity|rule|path|request|message; per name, the name the rules give it.
 _RUNNER = """
 local core = dofile(arg[1])
@@ -267,11 +302,18 @@ for line in io.lines(arg[3]) do
     io.write(avp and avp.name or "-", "\\n")
   else
     local request = asked ~= "" and core.request_values(rules, unhex(asked)) or nil
-    local result = core.validate(rules, unhex(octets), { pin = pin }, request)
+    local prefs = { pin = pin ~= "-" and pin or nil }
+    local result = core.validate(rules, unhex(octets), prefs, request)
     local command = result.command or {}
+    local counts = {}
+    for reason, count in pairs(result.unchecked or {}) do
+      counts[#counts + 1] = reason .. "=" .. count
+    end
+    table.sort(counts)
     local parts = { command.document or "-", command.section or "-",
       result.form or "-", tostring(result.asked or false),
-      tostring(result.request_unchecked or 0), tostring(result.untyped_unchecked or 0) }
+      tostring(result.request_unchecked or 0), tostring(result.untyped_unchecked or 0),
+      table.concat(counts, ",") }
     for _, each in ipairs(result.findings) do
       parts[#parts + 1] = table.concat({ each.severity, each.rule, each.path or "",
         tostring(each.request or false),
@@ -302,11 +344,19 @@ class Judged:
     asked: bool
     request_unchecked: int
     untyped_unchecked: int
+    # Every count of rules not checked, by reason (the engine's alone).
+    unchecked: tuple[tuple[str, int], ...]
     findings: tuple[Found, ...]
 
     @classmethod
     def parse(cls, line: str) -> Judged:
-        document, section, form, asked, request, untyped, *found = line.split("\t")
+        document, section, form, asked, request, untyped, counts, *found = line.split(
+            "\t"
+        )
+        unchecked = []
+        for each in filter(None, counts.split(",")):
+            reason, _, count = each.partition("=")
+            unchecked.append((reason, int(count)))
         findings = []
         for each in found:
             severity, rule, path, request_read, message = each.split("|", 4)
@@ -320,6 +370,7 @@ class Judged:
             asked == "true",
             int(request),
             int(untyped),
+            tuple(unchecked),
             tuple(findings),
         )
 
@@ -328,7 +379,7 @@ def judge_lines(
     lua: str,
     rules: Path,
     work: Path,
-    messages: Sequence[tuple[str, bytes, bytes | None]],
+    messages: Sequence[tuple[str | None, bytes, bytes | None]],
     identities: Sequence[str] = (),
 ) -> list[str]:
     """What `lua` writes of each (pin, message, request) with `rules`, a
@@ -336,7 +387,7 @@ def judge_lines(
     lines = work / f"lines-{rules.stem}.txt"
     lines.write_text(
         "".join(
-            f"{pin}\t{octets.hex()}\t{request.hex() if request else ''}\n"
+            f"{pin or '-'}\t{octets.hex()}\t{request.hex() if request else ''}\n"
             for pin, octets, request in messages
         )
         + "".join(f"name\t{identity}\n" for identity in identities)
@@ -394,6 +445,11 @@ def mismatches(case: Case, judged: Judged) -> list[str]:
             f"findings: {sorted(reported.elements())}, expected"
             f" {sorted(expected.elements())}"
         )
+    listed = Counter((each.severity, each.rule, each.path) for each in case.notes)
+    held = Counter((each.severity, each.rule, each.path) for each in judged.findings)
+    for key, count in listed.items():
+        if 0 < held[key] < count:
+            wrong.append(f"{key[1]} at {key[2]!r}: {held[key]} times, expected {count}")
     for each in case.findings + case.notes:
         matching = [
             found
@@ -416,10 +472,14 @@ def mismatches(case: Case, judged: Judged) -> list[str]:
     unchecked = {
         "request": judged.request_unchecked,
         "untyped": judged.untyped_unchecked,
+        **dict(judged.unchecked),
     }
-    for key, value in case.unchecked.items():
-        if unchecked.get(key) != value:
-            wrong.append(f"unchecked {key}: {unchecked.get(key)}, expected {value}")
+    # A rule left unchecked for want of a request or of a type is counted
+    # where the case does not say it is: a core that stops checking fails.
+    stated = {"request": 0, "untyped": 0, **case.unchecked}
+    for key, value in stated.items():
+        if unchecked.get(key, 0) != value:
+            wrong.append(f"unchecked {key}: {unchecked.get(key, 0)}, expected {value}")
     if case.asked is not None and judged.asked != case.asked:
         wrong.append(f"asked: {judged.asked}, expected {case.asked}")
     return wrong

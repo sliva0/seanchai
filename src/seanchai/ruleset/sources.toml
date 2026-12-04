@@ -33,7 +33,8 @@
 # `[[prose]]`: flag statements of prose on the identities `identities` names,
 #   in the prints of `clause` (an interface clause) or of the whole document.
 #   kind = "override": wins over the document's rows of the identities, where
-#     they hold (a document re-uses an AVP where a row of it holds).
+#     they hold and at their positions, so it names none (a document re-uses
+#     an AVP where a row of it holds); a "default" likewise.
 #   kind = "default": "unless otherwise stated", stands in for the
 #     delegations of those rows; a cell the document states wins over it.
 #   kind = "adoption": a row at `position` where the document prints none for
@@ -339,7 +340,6 @@ kind = "override"
 document = "TS32.299"
 edition = "19.0.0"
 identities = { defined_in = "TS29.061", section = "16.4.7" }
-position = "uses"
 cells = { M = "must" }
 source = """\
   TS 32.299 7.2.0: Where 3GPP RADIUS VSAs are re-used, they shall be \
@@ -353,7 +353,6 @@ document = "TS29.061"
 edition = "19.1.0"
 clause = "17"
 identities = { defined_in = "TS29.061", section = "16.4.7" }
-position = "uses"
 cells = { M = "must", P = "may" }
 source = """\
   TS 29.061 17.7a: Where RADIUS VSAs are re-used, they shall be translated to \
@@ -881,7 +880,6 @@ document = "TS29.212"
 edition = "19.1.0"
 clause = "5"
 identities = { defined_in = "TS29.061", section = "16.4.7" }
-position = "uses"
 cells = { M = "must", P = "may" }
 source = """\
   TS 29.212 5.4.0: Unless otherwise stated, re-used AVPs shall maintain their \
@@ -897,7 +895,6 @@ document = "TS29.212"
 edition = "19.1.0"
 clause = "5a"
 identities = { defined_in = "TS29.061", section = "16.4.7" }
-position = "uses"
 cells = { M = "must", P = "may" }
 source = """\
   TS 29.212 5a.4.0: Unless otherwise stated, re-used AVPs shall maintain \
@@ -913,7 +910,6 @@ document = "TS29.212"
 edition = "19.1.0"
 clause = "5b"
 identities = { defined_in = "TS29.061", section = "16.4.7" }
-position = "uses"
 cells = { M = "must", P = "may" }
 source = """\
   TS 29.212 5b.4.0: Unless otherwise stated, re-used AVPs shall maintain \
@@ -929,7 +925,6 @@ document = "TS29.214"
 edition = "19.3.0"
 clause = "5"
 identities = { defined_in = "TS29.061", section = "16.4.7" }
-position = "uses"
 cells = { M = "must", P = "may" }
 source = """\
   TS 29.214 5.4.0: Unless otherwise stated, re-used AVPs shall maintain their \
@@ -1049,7 +1044,6 @@ document = "TS29.061"
 edition = "19.1.0"
 clause = "20"
 identities = { defined_in = "TS29.061", section = "16.4.7" }
-position = "uses"
 cells = { M = "must", P = "may" }
 source = """\
   TS 29.061 20.5: Where RADIUS VSAs are re-used, they shall be translated to \

@@ -859,7 +859,8 @@ them (TS 29.272 clauses 7.3.35 and 5.2.2.2.1):
   inside the Subscription-Id-Extension AVP"), and one naming an interface takes
   `; Application-ID:` as well (TS 29.272 section 7.3.37, "cannot be sent over
   S6a/S6d"). The block has no `; Command:` or `; Messages:`, no `flag` rule
-  (the M bit is the using application's, RFC 6733 section 4.1), and no path
+  (the M bit is the using application's, RFC 6733 section 4.1), no `unique`
+  rule (which compares the instances beside its grouped AVP), and no path
   from `request/`, `@header/` or `@message/`: it reads nothing past the AVP,
   or past its `; Within:` grouped AVP. The linter refuses it otherwise
   (`holds-format-reads-outside`). The applicability migration's rule set holds

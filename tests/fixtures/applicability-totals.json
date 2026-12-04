@@ -1,18 +1,20 @@
 {
   "attached rules on no print": 0,
-  "bodies": 1085,
+  "bodies": 1083,
   "contested": 1,
   "documents": 81,
+  "error form rules": 580,
+  "error forms": 81,
   "flag entries": {
     "M must": 12684,
     "M must_not": 11606,
     "M undecided": 56,
     "P default": 16849,
     "P must_not": 1042,
-    "P permitted": 8588,
+    "P permitted": 8513,
     "P permitted undecided": 46,
     "P undecided": 42,
-    "at any": 23707,
+    "at any": 23632,
     "at below": 43,
     "at uses": 2775
   },
