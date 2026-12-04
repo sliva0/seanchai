@@ -1,0 +1,26 @@
+# A Ro CCA with the E bit set and a protocol error: held to RFC 6733 7.2's
+# answer-message, not to the CCA's body, whose required AVPs it lacks.
+[case]
+id = "e-bit-answer-is-an-answer-message"
+quote = [
+  """\
+    RFC 6733 7.2: <answer-message> ::= < Diameter Header: code, ERR [, PXY] > \
+    0*1< Session-Id > { Origin-Host } { Origin-Realm } { Result-Code } [ \
+    Origin-State-Id ] [ Error-Message ] [ Error-Reporting-Host ] [ Failed-AVP \
+    ] [ Experimental-Result ] * [ Proxy-Info ] * [ AVP ]""",
+  "RFC 6733 7.1.3: DIAMETER_COMMAND_UNSUPPORTED 3001",
+]
+pin = "TS32.299"
+
+[message]
+header = { code = 272, application = 4, flags = "PE" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Origin-Host", code = 264, utf8 = "server.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Result-Code", code = 268, u32 = 3001 },
+]
+
+[expect]
+print = { form = "answer-message" }
+findings = []

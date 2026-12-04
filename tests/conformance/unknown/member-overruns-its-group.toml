@@ -1,0 +1,39 @@
+# A Gx CCR whose Subscription-Id holds a member longer than the group: the
+# group does not frame, so nothing is said of what it holds or lacks.
+[case]
+id = "member-overruns-its-group"
+quote = [
+  """\
+    RFC 6733 4.1: AVP Length: The AVP Length field is three octets, and \
+    indicates the number of octets in this AVP including the AVP Code field, \
+    AVP Length field, AVP Flags field, Vendor-ID field (if present), and the \
+    AVP Data field.""",
+  """\
+    RFC 8506 8.46: Subscription-Id ::= < AVP Header: 443 > { \
+    Subscription-Id-Type } { Subscription-Id-Data }""",
+]
+pin = "TS29.212"
+
+[message]
+header = { code = 272, application = 16777238, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Auth-Application-Id", code = 258, u32 = 16777238 },
+  { name = "Origin-Host", code = 264, utf8 = "client.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "CC-Request-Type", code = 416, u32 = 1 },
+  { name = "CC-Request-Number", code = 415, u32 = 0 },
+  { name = "Subscription-Id", code = 443, avps = [
+    { name = "Subscription-Id-Type", code = 450, u32 = 1, length = 40 },
+    { name = "Subscription-Id-Data", code = 444, utf8 = "001010123456789" },
+  ] },
+  { name = "IP-CAN-Type", code = 1027, vendor = 10415, u32 = 5 },
+]
+
+[expect]
+print = { document = "TS29.212", section = "5.6.2" }
+findings = [
+  { severity = "error", rule = "avp-length", path = """\
+    Subscription-Id > Subscription-Id-Type""" },
+]

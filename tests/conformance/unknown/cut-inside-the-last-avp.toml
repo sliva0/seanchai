@@ -1,0 +1,39 @@
+# A capture holding a Ro CCR in part: the octets end two short of the
+# length its header states, inside CC-Request-Number. What the capture
+# lacks is not missing from the message.
+[case]
+id = "cut-inside-the-last-avp"
+quote = [
+  """\
+    RFC 6733 3: Message Length: The Message Length field is three octets and \
+    indicates the length of the Diameter message including the header fields \
+    and the padded AVPs.""",
+  """\
+    RFC 6733 4.1: AVP Length: The AVP Length field is three octets, and \
+    indicates the number of octets in this AVP including the AVP Code field, \
+    AVP Length field, AVP Flags field, Vendor-ID field (if present), and the \
+    AVP Data field.""",
+  "TS 32.299 6.4.2: <Credit-Control-Request> ::= ... { CC-Request-Number } ...",
+]
+pin = "TS32.299"
+
+[message]
+header = { code = 272, application = 4, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Origin-Host", code = 264, utf8 = "client.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Auth-Application-Id", code = 258, u32 = 4 },
+  { name = "Service-Context-Id", code = 461, utf8 = "32260@3gpp.org" },
+  { name = "CC-Request-Type", code = 416, u32 = 1 },
+  { name = "CC-Request-Number", code = 415, u32 = 0 },
+]
+cut = 2
+
+[expect]
+print = { document = "TS32.299", section = "6.4.2" }
+findings = [
+  { severity = "error", rule = "header-length", path = "Header" },
+  { severity = "error", rule = "avp-length", path = "CC-Request-Number" },
+]

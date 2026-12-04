@@ -79,6 +79,18 @@ runs on GitHub and on Forgejo, which reads `.github/workflows/` while
   `core.lua` (`src/seanchai/wireshark/`) under each of `lua5.1` to `lua5.4`
   and the plugin `seanchai wireshark-plugin` writes under `tshark`.
   Interpreters not on PATH are skipped.
+- `tests/test_conformance.py` holds the core to the cases of
+  `tests/conformance/` ([its README](../tests/conformance/README.md)): one
+  message each and the findings a person read from the quoted clauses, under
+  every Lua with the whole build and the case's application's. A case the
+  core gets wrong today is a strict expected failure naming the review that
+  found it; the commit that fixes the core removes its `xfail`.
+- `tests/test_metamorphic.py` holds the core to properties over the vectors
+  of a seeded sample of applications (`SEANCHAI_SEED` draws another): a cut
+  or unframed message adds no finding but of framing, a neutral extension
+  adds only its note, an answer without its request adds nothing, an
+  application's build says what the whole does, and every Lua says the same.
+  None of these says whether a finding is right; the conformance cases do.
 
 - `tests/test_syntax.py` holds the editors' highlighting to
   `tests/fixtures/syntax/sample.dad`, a file holding every shape of line the

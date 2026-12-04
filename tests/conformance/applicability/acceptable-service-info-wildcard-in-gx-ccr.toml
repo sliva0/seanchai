@@ -1,0 +1,54 @@
+# DESIGN-REVIEW 3: the same Acceptable-Service-Info as an extension of a Gx
+# CCR. TS 29.214 5.3.16 rules on the AA-Answer rejection use alone; it
+# reads only members, but it is a procedure, not the AVP's format.
+[case]
+id = "acceptable-service-info-wildcard-in-gx-ccr"
+quote = [
+  """\
+    TS 29.214 5.3.16: The PCRF may provide the Media-Component-Description \
+    AVP(s) within the Acceptable-Service-Info AVP in the AA-Answer command if \
+    the service information received from the AF is rejected.""",
+  """\
+    TS 29.214 5.3.16: For this usage, the Media-Component-Description AVP \
+    shall only include the appropriate Media-Component-Number AVP and the \
+    Max-Requested-Bandwidth-UL and/or Max-Requested-Bandwidth-DL AVPs and/ or \
+    the Extended-Max-Requested-BW-UL AVP and/or the \
+    Extended-Max-Requested-BW-DL AVP (see clause 4.4.10) indicating the \
+    maximum acceptable bandwidth.""",
+  "TS 29.212 5.6.2: <CC-Request> ::= ... *[ AVP ]",
+  """\
+    RFC 6733 2.3: Implementations MAY add arbitrary optional AVPs with the \
+    M-bit cleared (including vendor-specific AVPs) to a command defined in an \
+    application, but only if the command's CCF syntax specification allows for \
+    it.""",
+]
+pin = "TS29.212"
+
+[message]
+header = { code = 272, application = 16777238, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Auth-Application-Id", code = 258, u32 = 16777238 },
+  { name = "Origin-Host", code = 264, utf8 = "client.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "CC-Request-Type", code = 416, u32 = 1 },
+  { name = "CC-Request-Number", code = 415, u32 = 0 },
+  { name = "Subscription-Id", code = 443, avps = [
+    { name = "Subscription-Id-Type", code = 450, u32 = 1 },
+    { name = "Subscription-Id-Data", code = 444, utf8 = "001010123456789" },
+  ] },
+  { name = "IP-CAN-Type", code = 1027, vendor = 10415, u32 = 5 },
+  { name = """\
+    Acceptable-Service-In\
+    fo""", code = 526, vendor = 10415, flags = "V", avps = [
+    { name = "Media-Component-Description", code = 517, vendor = 10415, avps = [
+      { name = "Media-Component-Number", code = 518, vendor = 10415, u32 = 1 },
+      { name = "Media-Type", code = 520, vendor = 10415, u32 = 0 },
+    ] },
+  ] },
+]
+
+[expect]
+print = { document = "TS29.212", section = "5.6.2" }
+findings = []

@@ -1,0 +1,125 @@
+# RECHECK-6 B3: TS 29.991 lists TS 29.990's Ow-G, whose body is a
+# `* [ AVP ]`; TS 29.990's procedure on Ow-A within Ow-G is not TS 29.991's.
+[case]
+id = "b3-foreign-procedure-on-wildcard-child"
+quote = [
+  """\
+    TS 29.990 (synthetic) 6.2.1: Ow-G ::= < AVP header: 1 10415 > *[ AVP ]; a \
+    block within Ow-G: Ow-A absent-if @header/R""",
+  """\
+    TS 29.991 (synthetic) 6.1.1: <Away-Own-Request> ::= < Diameter Header: 11, \
+    REQ, PXY, 16777991 > ... [ Ow-G ] *[ AVP ]; re-uses Ow-G from TS 29.990 \
+    and lists no Ow-A""",
+  """\
+    RFC 6733 2.3: Implementations MAY add arbitrary optional AVPs with the \
+    M-bit cleared (including vendor-specific AVPs) to a command defined in an \
+    application, but only if the command's CCF syntax specification allows for \
+    it.""",
+]
+corpus = "documents"
+xfail = """\
+  RECHECK-6 B3: the core holds a foreign Within procedure on a wildcard child \
+  of a listed group"""
+
+[[document]]
+file = "29990-j00.dad"
+text = '''
+; Specification: 3GPP TS 29.990
+; Version: 19.0.0
+; Vendor-ID: 10415
+; Bases: RFC6733
+
+
+; Type: Message
+; Name: Home-Own-Request, HOR
+; Section: 6.1.1
+<Home-Own-Request> ::= < Diameter Header: 9, REQ, PXY, 16777990 >
+        < Session-Id >
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        { Destination-Realm }
+        [ Ow-G ]
+        [ Ow-A ]
+        *[ AVP ]
+
+
+; Type: Message
+; Name: Home-Second-Request, HSR
+; Section: 6.1.2
+<Home-Second-Request> ::= < Diameter Header: 10, REQ, PXY, 16777992 >
+        < Session-Id >
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        { Destination-Realm }
+        *[ AVP ]
+
+
+; Type: Grouped AVP
+; Name: Ow-G
+; Section: 6.2.1
+Ow-G ::= < AVP header: 1 10415 >
+        *[ AVP ]
+
+
+; Type: AVP Table
+; Section: 6.2
+; Columns: Name   Code   Section   Type          Must   May   M.not
+Ow-G              1      6.2.1     Grouped       V      M     -
+Ow-A              2      6.2.2     Unsigned32    V      M     P
+Ow-B              3      6.2.3     Unsigned32    V      -     M
+
+
+; Type: Interpreted Constraints
+; AVP: Ow-A
+; Within: Ow-G
+; Section: 6.2
+; Versions: 19.0.0
+> Read.
+    absent-if @header/R
+'''
+
+[[document]]
+file = "29991-j00.dad"
+text = '''
+; Specification: 3GPP TS 29.991
+; Version: 19.0.0
+; Vendor-ID: 10415
+; Bases: RFC6733
+
+
+; Type: Message
+; Name: Away-Own-Request, AOR
+; Section: 6.1.1
+<Away-Own-Request> ::= < Diameter Header: 11, REQ, PXY, 16777991 >
+        < Session-Id >
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        { Destination-Realm }
+        [ Ow-G ]
+        *[ AVP ]
+
+; Type: Reused AVPs
+; Section: 6.3
+; Columns: Name From
+Ow-G TS29.990
+'''
+
+[message]
+header = { code = 11, application = 16777991, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "client.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Ow-G", code = 1, vendor = 10415, flags = "V", avps = [
+    { name = "Ow-A", code = 2, vendor = 10415, flags = "V", u32 = 1 },
+  ] },
+]
+
+[expect]
+print = { document = "TS29.991" }
+findings = []

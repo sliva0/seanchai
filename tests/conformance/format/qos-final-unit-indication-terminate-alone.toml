@@ -1,0 +1,38 @@
+# Control: TERMINATE with no other member.
+[case]
+id = "qos-final-unit-indication-terminate-alone"
+quote = [
+  """\
+    RFC 8506 8.68: If the Final-Unit-Action AVP is set to TERMINATE, the \
+    QoS-Final-Unit-Indication group AVP MUST NOT contain any other AVPs.""",
+  """\
+    RFC 8506 8.68: QoS-Final-Unit-Indication ::= < AVP Header: 669 > { \
+    Final-Unit-Action } *[ Filter-Rule ] *[ Filter-Id ] [ \
+    Redirect-Server-Extension ] *[ AVP ]""",
+  "RFC 8506 8.35: TERMINATE 0",
+  """\
+    RFC 8506 8.16: Multiple-Services-Credit-Control ::= ... [ \
+    QoS-Final-Unit-Indication ] ...""",
+]
+pin = "RFC8506"
+
+[message]
+header = { code = 272, application = 4, flags = "P" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Result-Code", code = 268, u32 = 2001 },
+  { name = "Origin-Host", code = 264, utf8 = "server.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Auth-Application-Id", code = 258, u32 = 4 },
+  { name = "CC-Request-Type", code = 416, u32 = 1 },
+  { name = "CC-Request-Number", code = 415, u32 = 0 },
+  { name = "Multiple-Services-Credit-Control", code = 456, avps = [
+    { name = "QoS-Final-Unit-Indication", code = 669, flags = "", avps = [
+      { name = "Final-Unit-Action", code = 449, u32 = 0 },
+    ] },
+  ] },
+]
+
+[expect]
+print = { document = "RFC8506", section = "3.2" }
+findings = []

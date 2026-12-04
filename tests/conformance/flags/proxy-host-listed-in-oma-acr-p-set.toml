@@ -1,0 +1,38 @@
+# DESIGN-REVIEW 2: OMA's table marks Proxy-Host as used in ACR and puts P
+# under Must-not; the ACR lists Proxy-Info, and RFC 6733 lists Proxy-Host
+# within it.
+[case]
+id = "proxy-host-listed-in-oma-acr-p-set"
+quote = [
+  """\
+    OMA-DDS-Charging_Data table 11: Proxy-Host 280, ACR M, ACA M, CCR M, CCA \
+    M, DiameterIdentity, Must M, Must not V,P.""",
+  "OMA-DDS-Charging_Data 8.1.1: <Accounting-Request> ::= ... * [ Proxy-Info ]",
+  """\
+    RFC 6733 6.7.2: Proxy-Info ::= < AVP Header: 284 > { Proxy-Host } { \
+    Proxy-State } * [ AVP ]""",
+]
+pin = "OMA-DDS-Charging_Data"
+
+[message]
+header = { code = 271, application = 3, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Origin-Host", code = 264, utf8 = "client.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Accounting-Record-Type", code = 480, u32 = 1 },
+  { name = "Accounting-Record-Number", code = 485, u32 = 0 },
+  { name = "Proxy-Info", code = 284, avps = [
+    { name = "Proxy-Host", code = 280, flags = "MP", utf8 = """\
+      proxy.example.com""" },
+    { name = "Proxy-State", code = 33, utf8 = "state" },
+  ] },
+]
+
+[expect]
+print = { document = "OMA-DDS-Charging_Data", section = "8.1.1" }
+findings = [
+  { severity = "error", rule = "flag-must-not", path = """\
+    Proxy-Info > Proxy-Host""" },
+]

@@ -1,0 +1,30 @@
+# DESIGN-REVIEW 1's control: in TS 29.061's own Gi/SGi AA-Request, whose
+# table 9a puts the M bit of 3GPP-Charging-Id under Must-not.
+[case]
+id = "charging-id-listed-in-gi-aar-m-set"
+quote = [
+  """\
+    TS 29.061 table 9a (16a.5): 3GPP-Charging-Id 2, Must V, May P, Must not M, \
+    Reference-Points Gi, SGi.""",
+  "TS 29.061 16a.4.1: <AA-Request> ::= ... [ 3GPP-Charging-Id ]",
+]
+pin = "TS29.061"
+
+[message]
+header = { code = 265, application = 1, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Auth-Application-Id", code = 258, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "client.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Auth-Request-Type", code = 274, u32 = 1 },
+  { name = """\
+    3GPP-Charging-Id""", code = 2, vendor = 10415, flags = "VM", u32 = 1234 },
+]
+
+[expect]
+print = { document = "TS29.061", section = "16a.4.1" }
+findings = [
+  { severity = "error", rule = "flag-must-not", path = "3GPP-Charging-Id" },
+]

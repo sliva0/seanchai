@@ -1,0 +1,32 @@
+# A capture holding a Ro CCR in part, cut at an AVP boundary before
+# CC-Request-Number: the capture does not show it, the message may hold it.
+[case]
+id = "cut-before-a-required-avp"
+quote = [
+  """\
+    RFC 6733 3: Message Length: The Message Length field is three octets and \
+    indicates the length of the Diameter message including the header fields \
+    and the padded AVPs.""",
+  "TS 32.299 6.4.2: <Credit-Control-Request> ::= ... { CC-Request-Number } ...",
+]
+pin = "TS32.299"
+
+[message]
+header = { code = 272, application = 4, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Origin-Host", code = 264, utf8 = "client.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Auth-Application-Id", code = 258, u32 = 4 },
+  { name = "Service-Context-Id", code = 461, utf8 = "32260@3gpp.org" },
+  { name = "CC-Request-Type", code = 416, u32 = 1 },
+  { name = "CC-Request-Number", code = 415, u32 = 0 },
+]
+cut = 12
+
+[expect]
+print = { document = "TS32.299", section = "6.4.2" }
+findings = [
+  { severity = "error", rule = "header-length", path = "Header" },
+]

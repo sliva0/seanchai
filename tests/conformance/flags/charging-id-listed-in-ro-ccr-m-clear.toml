@@ -1,0 +1,48 @@
+# DESIGN-REVIEW 1: the same 3GPP-Charging-Id with M clear, which TS 32.299
+# 7.2.0 requires set.
+[case]
+id = "charging-id-listed-in-ro-ccr-m-clear"
+quote = [
+  """\
+    TS 32.299 7.2.0: Where 3GPP RADIUS VSAs are re-used, they shall be \
+    translated to Diameter AVPs as described in RFC 4005 [407] with the \
+    exception that the 'M' flag shall be set.""",
+  """\
+    TS 32.299 table 7.2.0.1: 3GPP-Charging-Id 2, ACR X, ACA -, CCR X, CCA -; \
+    re-used from TS 29.061.""",
+  """\
+    TS 32.299 7.2.158: PS-Information ::= < AVP Header: 874 > ... [ \
+    3GPP-Charging-Id ]; 7.2.192: Service-Information ::= ... [ \
+    PS-Information ]""",
+]
+pin = "TS32.299"
+xfail = """\
+  DESIGN-REVIEW 1: TS 32.299 7.2.0's prose sets the M flag of re-used 3GPP \
+  VSAs; no flag row says so, so nothing asks it"""
+
+[message]
+header = { code = 272, application = 4, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Origin-Host", code = 264, utf8 = "client.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Auth-Application-Id", code = 258, u32 = 4 },
+  { name = "Service-Context-Id", code = 461, utf8 = "32260@3gpp.org" },
+  { name = "CC-Request-Type", code = 416, u32 = 1 },
+  { name = "CC-Request-Number", code = 415, u32 = 0 },
+  { name = "Service-Information", code = 873, vendor = 10415, avps = [
+    { name = "PS-Information", code = 874, vendor = 10415, avps = [
+      { name = """\
+        3GPP-Charging-\
+        Id""", code = 2, vendor = 10415, flags = "V", u32 = 1234 },
+    ] },
+  ] },
+]
+
+[expect]
+print = { document = "TS32.299", section = "6.4.2" }
+findings = [
+  { severity = "error", rule = "flag-must", path = """\
+    Service-Information > PS-Information > 3GPP-Charging-Id""" },
+]

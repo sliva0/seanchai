@@ -1,0 +1,44 @@
+# RECHECK-6 B1's second sample: Accounting-Input-Octets, which table
+# 7.1.0.1 marks as used in ACR alone, optional in a Ro CCA with M clear.
+[case]
+id = "b1-accounting-input-octets-wildcard-in-ro-cca-m-clear"
+quote = [
+  """\
+    TS 32.299 table 7.1.0.1: Accounting-Input-Octets 363, ACR OC, ACA -, CCR \
+    -, CCA -, Unsigned64, Must M, M.not V.""",
+  """\
+    TS 32.299 7.1.0: Those Diameter AVPs that are not used are marked \"-\" in \
+    table 7.1.0.1.""",
+  """\
+    RFC 6733 2.3: Implementations MAY add arbitrary optional AVPs with the \
+    M-bit cleared (including vendor-specific AVPs) to a command defined in an \
+    application, but only if the command's CCF syntax specification allows for \
+    it.""",
+  """\
+    RFC 6733 4.1: The 'M' bit MUST be set according to the rules defined in \
+    the application specification that introduces or reuses this AVP. Within a \
+    given application, the M-bit setting for an AVP is defined either for all \
+    command types or for each command type.""",
+  "TS 32.299 6.4.3: <Credit-Control-Answer> ::= ... * [ AVP ]",
+]
+pin = "TS32.299"
+xfail = """\
+  RECHECK-6 B1: the core asks an ACR-only row's M cell of a wildcard AVP in \
+  CCA"""
+
+[message]
+header = { code = 272, application = 4, flags = "P" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Result-Code", code = 268, u32 = 2001 },
+  { name = "Origin-Host", code = 264, utf8 = "server.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Auth-Application-Id", code = 258, u32 = 4 },
+  { name = "CC-Request-Type", code = 416, u32 = 1 },
+  { name = "CC-Request-Number", code = 415, u32 = 0 },
+  { name = "Accounting-Input-Octets", code = 363, flags = "", u64 = 1 },
+]
+
+[expect]
+print = { document = "TS32.299", section = "6.4.3" }
+findings = []

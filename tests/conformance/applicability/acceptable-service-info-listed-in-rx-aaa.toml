@@ -1,0 +1,48 @@
+# TS 29.214 5.3.16's AA-Answer procedure, where Rx's AA-Answer lists
+# Acceptable-Service-Info: a Media-Type is none of the members it allows.
+[case]
+id = "acceptable-service-info-listed-in-rx-aaa"
+quote = [
+  """\
+    TS 29.214 5.3.16: The PCRF may provide the Media-Component-Description \
+    AVP(s) within the Acceptable-Service-Info AVP in the AA-Answer command if \
+    the service information received from the AF is rejected.""",
+  """\
+    TS 29.214 5.3.16: For this usage, the Media-Component-Description AVP \
+    shall only include the appropriate Media-Component-Number AVP and the \
+    Max-Requested-Bandwidth-UL and/or Max-Requested-Bandwidth-DL AVPs and/ or \
+    the Extended-Max-Requested-BW-UL AVP and/or the \
+    Extended-Max-Requested-BW-DL AVP (see clause 4.4.10) indicating the \
+    maximum acceptable bandwidth.""",
+  "TS 29.214 5.6.2: <AA-Answer> ::= ... [ Acceptable-Service-Info ] ...",
+  "TS 29.214 5.5.1: REQUESTED_SERVICE_NOT_AUTHORIZED (5063)",
+]
+pin = "TS29.214"
+
+[message]
+header = { code = 265, application = 16777236, flags = "P" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Auth-Application-Id", code = 258, u32 = 16777236 },
+  { name = "Origin-Host", code = 264, utf8 = "server.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Experimental-Result", code = 297, avps = [
+    { name = "Vendor-Id", code = 266, u32 = 10415 },
+    { name = "Experimental-Result-Code", code = 298, u32 = 5063 },
+  ] },
+  { name = """\
+    Acceptable-Service-I\
+    nfo""", code = 526, vendor = 10415, flags = "VM", avps = [
+    { name = "Media-Component-Description", code = 517, vendor = 10415, avps = [
+      { name = "Media-Component-Number", code = 518, vendor = 10415, u32 = 1 },
+      { name = "Media-Type", code = 520, vendor = 10415, u32 = 0 },
+    ] },
+  ] },
+]
+
+[expect]
+print = { document = "TS29.214", section = "5.6.2" }
+findings = [
+  { severity = "note", rule = "constraint-members", path = """\
+    Acceptable-Service-Info > Media-Component-Description""" },
+]

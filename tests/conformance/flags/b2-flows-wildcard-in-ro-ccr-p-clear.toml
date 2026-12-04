@@ -1,0 +1,41 @@
+# Control of RECHECK-6 B2: the standalone optional Flows with P and M clear.
+[case]
+id = "b2-flows-wildcard-in-ro-ccr-p-clear"
+quote = [
+  """\
+    TS 32.299 table 7.2.0.1: Flows 510, ACR -, ACA -, CCR X, CCA -; re-used \
+    Flows from TS 29.214 with no M-bit override.""",
+  "TS 29.214 table 5.3.0.1: Flows, Must M,V, May P.",
+  """\
+    TS 32.299 7.2.11: AF-Correlation-Information ::= < AVP Header: 1276 > { \
+    AF-Charging-Identifier } *[ Flows ]""",
+  """\
+    RFC 6733 2.3: Implementations MAY add arbitrary optional AVPs with the \
+    M-bit cleared (including vendor-specific AVPs) to a command defined in an \
+    application, but only if the command's CCF syntax specification allows for \
+    it.""",
+  """\
+    RFC 6733 4.1: At the time of writing, there are no end-to-end security \
+    mechanisms specified; therefore, the 'P' bit SHOULD be set to 0.""",
+]
+pin = "TS32.299"
+
+[message]
+header = { code = 272, application = 4, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Origin-Host", code = 264, utf8 = "client.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Auth-Application-Id", code = 258, u32 = 4 },
+  { name = "Service-Context-Id", code = 461, utf8 = "32260@3gpp.org" },
+  { name = "CC-Request-Type", code = 416, u32 = 1 },
+  { name = "CC-Request-Number", code = 415, u32 = 0 },
+  { name = "Flows", code = 510, vendor = 10415, flags = "V", avps = [
+    { name = "Media-Component-Number", code = 518, vendor = 10415, u32 = 1 },
+  ] },
+]
+
+[expect]
+print = { document = "TS32.299", section = "6.4.2" }
+findings = []
