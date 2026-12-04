@@ -25,7 +25,6 @@ _LEFT = {
     ("name-disagrees", "RFC4005", "Framed-AppleTalk-Link"),
     ("name-disagrees", "RFC4005", "Framed-AppleTalk-Network"),
     ("name-disagrees", "RFC4005", "Framed-AppleTalk-Zone"),
-    ("type-disagrees", "RFC4005", "Framed-IPX-Network"),
     # One name per AVP: another document's AVP holds it, and aliases.toml
     # gives none.
     ("name-disagrees", "TS29.154", "Time-Window"),

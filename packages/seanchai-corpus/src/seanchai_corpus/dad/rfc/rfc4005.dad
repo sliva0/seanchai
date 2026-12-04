@@ -592,7 +592,7 @@ Framed-Interface-Id        96     6.11.5    Unsigned64      M      P     -      
 Framed-IPv6-Prefix         97     6.11.6    OctetString     M      P     -       V       Yes
 Framed-IPv6-Route          99     6.11.7    UTF8String      M      P     -       V       Yes
 Framed-IPv6-Pool           100    6.11.8    OctetString     M      P     -       V       Yes
-Framed-IPX-Network         23     6.12.1    UTF8String      M      P     -       V       Yes
+Framed-IPX-Network         23     6.12.1    Unsigned32      M      P     -       V       Yes ;; corrected: (RFC4005.py#framed-ipx-network-table-type)
 Framed-AppleTalk-Link      37     6.13.1    Unsigned32      M      P     -       V       Yes ;; corrected: (RFC4005.py#framed-appletalk-link-table-case)
 Framed-AppleTalk-Network   38     6.13.2    Unsigned32      M      P     -       V       Yes ;; corrected: (RFC4005.py#framed-appletalk-network-table-case)
 Framed-AppleTalk-Zone      39     6.13.3    OctetString     M      P     -       V       Yes ;; corrected: (RFC4005.py#framed-appletalk-zone-table-case)

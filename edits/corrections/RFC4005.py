@@ -209,3 +209,19 @@ CORRECTIONS += [
     )
     for avp, (clause, citation, title, registry, values) in _RADIUS_ADDED.items()
 ]
+
+# The AVP table (section 6) types Framed-IPX-Network UTF8String; clause 6.12.1,
+# which defines it, says "is of type Unsigned32", as RFC 7155's clause
+# 4.4.10.6.1 and AVP table, its successor, do.
+CORRECTIONS += [
+    Correction(
+        id="framed-ipx-network-table-type",
+        target=table_row("Framed-IPX-Network"),
+        field="data_type",
+        expect=ast.DataType.UTF8_STRING,
+        replace=ast.DataType.UNSIGNED32,
+        reason="clause 6.12.1 says the Framed-IPX-Network AVP (AVP Code 23)"
+        ' "is of type Unsigned32" and gives two special values as 32-bit'
+        " numbers; the AVP table's UTF8String contradicts its own clause",
+    ),
+]

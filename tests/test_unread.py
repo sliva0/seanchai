@@ -730,22 +730,16 @@ def test_the_limit_is_one_number():
 
 
 def test_no_rule_of_the_corpus_reads_a_value_of_two_types():
-    """Framed-IPX-Network is the one AVP two documents type in two ways, and the
-    rules on it say it is absent: one that reads its value is checked as
-    docs/wireshark-plugin.md#what-is-not-read says, and the vectors, which know
-    nothing of that, would have to."""
+    """No AVP is typed in two ways by the corpus's documents (RFC 4005's
+    table typed Framed-IPX-Network UTF8String against its clause 6.12.1,
+    corrected), so that no rule reads a value as
+    docs/wireshark-plugin.md#what-is-not-read says of a contested one, which
+    the vectors, knowing nothing of that, would have to."""
     rules = wireshark.generate(rules_only=True).text
     contested = [
         line for line in rules.splitlines() if line.startswith("rs.contested=")
     ]
-    assert contested == ['rs.contested={["0:23"]=true}']
-    on = [
-        line
-        for line in rules.splitlines()
-        if line.startswith("rs.rules[") and ',on="0:23",' in line
-    ]
-    assert len(on) == 3
-    assert all(',k="absent",' in line for line in on)
+    assert contested == ["rs.contested={}"]
     # Nor does it hold one AVP unique twice in a scope.
     found = [
         each

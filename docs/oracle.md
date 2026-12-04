@@ -142,8 +142,9 @@ cannot settle gets None. `Oracle.name_for` does the lookup.
   oneM2M's do not: the dictionary declares no vendor 45687, and adding one
   needs a different kind of merge request.
 - Untriaged:
-  - RFC 7155's `Framed-IPX-Network`, Unsigned32 against Wireshark's
-    UTF8String, where RFC 4005 disagrees with itself;
+  - RFC 7155's and RFC 4005's `Framed-IPX-Network`, Unsigned32 against
+    Wireshark's UTF8String (RFC 4005's table says UTF8String against its
+    clause 6.12.1, corrected to Unsigned32 in `edits/corrections/RFC4005.py`);
   - RFC 7155's `Framed-Appletalk-*` against everyone else's `AppleTalk`;
   - `Tunnel-Connection-ID` for RFC 4005's `Acct-Tunnel-Connection`, intent
     unverified;

@@ -7,8 +7,9 @@ position, and, for every rule it does not check, why. Before, it judged by
 the old dictionary's applicability (`dictionary.rule_applications`) and the
 rules `_rules.py` wrote from it. This page compares the default plugin's
 output at 3635690, the last revision with the old applicability, with this
-revision's, over the corpus's vectors, and classes every difference by which
-side the specification's text bears out.
+revision's (the switch, a88d171, with RFC 4005's Framed-IPX-Network type
+corrected after it), over the corpus's vectors, and classes every difference
+by which side the specification's text bears out.
 
 ## Method
 
@@ -40,9 +41,9 @@ side the specification's text bears out.
 | | HEAD vectors | regenerated vectors |
 | --- | --- | --- |
 | vectors | 11,980 | 12,245 |
-| differ in print or findings | 2,578 (2,482 negative, 95 maximal, 1 minimal) | 2,096 (2,017 negative, 78 maximal, 1 minimal) |
+| differ in print or findings | 2,697 (2,594 negative, 102 maximal, 1 minimal) | 2,095 (2,016 negative, 78 maximal, 1 minimal) |
 | differ only in the new unchecked counts | 588 | 1,213 |
-| identical | 8,814 | 8,936 |
+| identical | 8,695 | 8,937 |
 
 Neither side crashes on any vector. The new side's own run over the
 regenerated vectors, each pinned to its clause, makes of every vector it reads
@@ -173,14 +174,25 @@ Result-Code nor Experimental-Result. RFC 6733 section 7.6 asks a
 Result-Code where no Experimental-Result is; the old core did not hold the
 error form's rules on Gmb's answers.
 
-### 7. Framed-IPX-Network's length (old right)
+### 7. Framed-IPX-Network's type (new right)
 
-HEAD and regenerated: old only, `data-length`, 1 / 1: a NASREQ AAR whose
-Framed-IPX-Network is eight octets. RFC 4005 clause 6.12.1 says the AVP "is
-of type Unsigned32", as RFC 7155 does; the corpus's RFC 4005 AVP table types
-it UTF8String, which the new side reads in RFC 4005's prints. The following
-commit corrects the table row (`framed-ipx-network-table-type`), after which
-the new side makes the finding.
+| side, finding, vector kind | HEAD | regenerated |
+| --- | --- | --- |
+| new only, `data-length`, negative (another rule) | 109 / 100 | 0 |
+| new only, `data-length`, valid | 7 / 6 | 0 |
+| new only, `data-length`, negative (its rule) | 4 / 3 | 0 |
+
+RFC 4005 clause 6.12.1 says the Framed-IPX-Network AVP "is of type
+Unsigned32", as RFC 7155 does; RFC 4005's AVP table types it UTF8String,
+which `edits/corrections/RFC4005.py` corrects
+(`framed-ipx-network-table-type`). The HEAD vectors were built to the
+table's type, and 121 hold an eight-octet Framed-IPX-Network. The old core
+read it as Unsigned32 in one, a NASREQ AAR, and as RFC 4005's UTF8String in
+the other 120, RFC 4072's DER and DEA and TS 29.234's AAA and DEA; the new
+side reads it as Unsigned32 in all 121. The regenerated vectors hold it as
+four octets, and neither side reports it. At the switch, before the
+correction, the new side read the table's UTF8String in all 121, so that the
+AAR's finding was the old side's alone, and right.
 
 ## Unchecked only
 

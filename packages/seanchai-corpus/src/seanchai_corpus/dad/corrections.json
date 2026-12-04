@@ -27908,6 +27908,10 @@
      "kind": "correction",
      "reason": "clause 6.13.3 heads and defines Framed-AppleTalk-Zone, as do the Accounting-Request ABNF and Wireshark's dictionary; the AVP table lowercases the T"
     },
+    "RFC4005.py#framed-ipx-network-table-type": {
+     "kind": "correction",
+     "reason": "clause 6.12.1 says the Framed-IPX-Network AVP (AVP Code 23) \"is of type Unsigned32\" and gives two special values as 32-bit numbers; the AVP table's UTF8String contradicts its own clause"
+    },
     "RFC4005.py#framed-protocol-values": {
      "kind": "supply",
      "reason": "clause 6.10.1 cites [RADIUSTypes] for the values; IANA's RADIUS Types registry, 'Values for RADIUS Attribute 7, Framed-Protocol' (radius-types-5), as Last Updated 2026-10-09, adds these to the values the clause prints"
