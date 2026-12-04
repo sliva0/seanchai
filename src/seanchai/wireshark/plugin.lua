@@ -72,6 +72,8 @@ local fields = {
   other_rule = ProtoField.string("seanchai.other_rule", "Rule of another reading"),
   other_path = ProtoField.string("seanchai.other_path", "Path in another reading"),
   other_more = ProtoField.uint32("seanchai.other_more", "Other readings not shown"),
+  unchecked = ProtoField.uint32("seanchai.unchecked", "Rules not checked"),
+  unchecked_reason = ProtoField.string("seanchai.unchecked.reason", "Not checked"),
 }
 proto.fields = {
   fields.command, fields.document, fields.section, fields.form, fields.errors,
@@ -80,6 +82,7 @@ proto.fields = {
   fields.corpus, fields.reference, fields.cited, fields.url, fields.explorer,
   fields.request_missing, fields.untyped, fields.request_frame, fields.other_reading,
   fields.other_finding, fields.other_rule, fields.other_path, fields.other_more,
+  fields.unchecked, fields.unchecked_reason,
 }
 
 local experts = {
@@ -366,6 +369,20 @@ function proto.dissector(tvb, pinfo, tree)
     if result.untyped_unchecked and result.untyped_unchecked > 0 then
       subtree:add(fields.untyped, clamp(range, 0, 0), result.untyped_unchecked)
         :set_generated()
+    end
+    -- What the rule set's engine left unchecked, by reason; today's core
+    -- says none of it.
+    if result.unchecked_total and result.unchecked_total > 0 then
+      local item = subtree:add(fields.unchecked, clamp(range, 0, 0),
+        result.unchecked_total)
+      item:set_generated()
+      for _, reason in ipairs(core.REASON_ORDER or {}) do
+        local count = result.unchecked[reason]
+        if count and count > 0 then
+          item:add(fields.unchecked_reason, clamp(range, 0, 0),
+            string.format("%s: %d", reason, count)):set_generated()
+        end
+      end
     end
     subtree:add(fields.errors, clamp(range, 0, 0), counts.error)
     subtree:add(fields.warnings, clamp(range, 0, 0), counts.warn)

@@ -42,3 +42,7 @@ avps = [
 [expect]
 print = { document = "TS32.299", section = "6.4.3" }
 findings = []
+# Judged without its CCR: RFC 6733 6.2's three rules on the request
+# (Session-Id present and equal, Proxy-Info) and TS 32.299's eight (6.3.3
+# to 6.3.5's seven on CC-Request-Type, 6.5.10.3's on Supported-Features).
+unchecked = { request = 11 }

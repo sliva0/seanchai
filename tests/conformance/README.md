@@ -68,7 +68,12 @@ may add `request = true` (it says it read the request) or `says` (text its
 message holds). Other notes are compared only where `notes` lists them, each
 as many times as it is listed. Rules left unchecked for want of the request
 or of a type are compared too, 0 where `unchecked` does not say: a core that
-stops checking fails. A key the harness does not read, in any table, is
+stops checking fails. Every case runs under both engines, the plugin's core
+and the rule set's engine (`seanchai.wireshark._engine`); the engine's other
+reasons (`truncated`, `unframed`, `deep`, `failed`, `unreadable`, `codec`,
+`request-incomplete`, `flag-scope`) are held to it alone, 0 where
+`unchecked` does not say, and an `xfail` is the core's alone: the engine
+must get every case right. A key the harness does not read, in any table, is
 refused.
 
 ## Expected failures

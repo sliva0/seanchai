@@ -591,6 +591,8 @@ the two lines.
 | `seanchai.request_frame` | the request an answer was read against            |
 | `seanchai.request_missing` | how many rules on the request went unchecked, the request not in the capture, or another application's |
 | `seanchai.untyped`   | how many rules went unchecked, the type of a value they read not known ([What is not read](#what-is-not-read)) |
+| `seanchai.unchecked` | the rule set's engine alone (a private build, [development](development.md)): how many rules it did not check |
+| `seanchai.unchecked.reason` | one reason and its count, as `untyped: 2`: `truncated`, `unframed`, `deep`, `failed`, `untyped`, `unreadable`, `codec`, `request-unavailable`, `request-incomplete`, `flag-scope` |
 
 The findings are expert info too ([Findings](#findings)).
 

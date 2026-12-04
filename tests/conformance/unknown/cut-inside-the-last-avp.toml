@@ -37,3 +37,8 @@ findings = [
   { severity = "error", rule = "header-length", path = "Header" },
   { severity = "error", rule = "avp-length", path = "CC-Request-Number" },
 ]
+# The capture does not show whether the message holds the AVPs of two
+# rules on a CCR (TS 32.299 7.2.160's on Multiple-Services-Credit-Control,
+# 7.2.175's on Reporting-Reason): the rule set's engine leaves both
+# unchecked; the core counts no such rule.
+unchecked = { truncated = 2 }

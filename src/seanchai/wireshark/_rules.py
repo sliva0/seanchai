@@ -317,6 +317,21 @@ class Places:
         source = reused.source
         return self._cite(entry, source.section, source.page, reused.table)
 
+    def flag_table(self, document: str, clause: str, table: str) -> int | None:
+        """The AVP table or re-used table `table` of `document`'s `clause`,
+        as its clause, page and label; failing one, the clause."""
+        entry = self.entry(document)
+        if entry is None:
+            return None
+        for section in entry.spec.sections:
+            if (
+                isinstance(section, ast.AvpTable | ast.ReusedAvps)
+                and section.source.section == clause
+                and section.table == table
+            ):
+                return self._cite(entry, clause, section.source.page, table)
+        return self.clause(document, clause)
+
     def table(self, table: dictionary.ValueTable | model.ValueTable) -> int | None:
         """A value table, as its block's clause, page and label."""
         document = table.reference
@@ -1929,6 +1944,9 @@ def rules_chunk(
     *,
     documents: Iterable[str] = (),
     application_ids: Sequence[int] = (),
+    names: _Names | None = None,
+    before: Sequence[str] = (),
+    returned: Sequence[str] = (),
 ) -> Rules:
     """The rules as a Lua chunk returning the table `core.validate` reads.
 
@@ -1942,7 +1960,11 @@ def rules_chunk(
 
     `explorer` is the explorer site's address, which each reference links to
     at its clause; empty for no such links. The plugin leaves it empty and
-    hands `core.validate` its preference instead."""
+    hands `core.validate` its preference instead.
+
+    `names`, `before` and `returned` are the engine's (`_engine`): the numbers
+    names stand for, element entries already numbered among them; lines
+    written before the table is returned; and fields it is returned with."""
     lines = [
         "local function m(id, name, presence, min, max)",
         "  return {id=id, name=name, presence=presence, min=min, max=max}",
@@ -1960,7 +1982,7 @@ def rules_chunk(
         "local applications, contested = {}, {}",
     ]
     readings: dict[str, list[str]] = defaultdict(list)
-    names = _Names(built, resolved)
+    names = _Names(built, resolved) if names is None else names
     holding = _Holding(resolved, places)
     lines.extend(holding.lua())
     lines.extend(names.contested_lua())
@@ -2116,6 +2138,7 @@ def rules_chunk(
     for kind, (clause, page) in BASE_SECTIONS.items():
         if (at := places.base(clause, page)) is not None:
             lines.append(f"base.{kind}={at}")
+    lines.extend(before)
     lines.extend(names.element_lines())
     lines.extend(places.lua())
     lines.append(
@@ -2126,7 +2149,9 @@ def rules_chunk(
         f" contested=contested, depth={constraints.MAX_DEPTH},"
         f" cites=cites, base=base, base_answer={lua_string(BASE_ANSWER)},"
         f" explorer={lua_string(explorer) if explorer else 'nil'},"
-        f" corpus={lua_string(versions(built))}}}"
+        f" corpus={lua_string(versions(built))}"
+        + "".join(f", {each}" for each in returned)
+        + "}"
     )
     return Rules(
         "\n".join(lines) + "\n",

@@ -3781,5 +3781,15 @@ M.ikey_within = ikey_within
 M.ikey_decimal = ikey_decimal
 M.identity_problem = identity_problem
 M.uri_problem = uri_problem
+-- What the rule set's engine (`engine.lua`) reads of the core besides.
+M.character_count = character_count
+M.filter_problem = filter_problem
+M.octet_bit = octet_bit
+M.bit_reader = bit_reader
+M.set_bits_problem = bits_problem
+M.enum_problem = enum_problem
+M.relayed_application = relayed_application
+M.name_less = name_less
+M.time_key = time_key
 
 return M

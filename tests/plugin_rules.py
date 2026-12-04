@@ -254,6 +254,9 @@ def judge_vectors(tmp_path: Path, document: str):
 _PLUGIN_RUNNER = """
 local unpack = table.unpack or unpack
 core = dofile(arg[1])
+if arg[5] and arg[5] ~= "" then
+  core = assert(loadfile(arg[5]))(core)
+end
 RULES = dofile(arg[2])
 EXPLORER = ""
 local pdus, paired = {}, {}
@@ -372,34 +375,52 @@ for line in io.lines(arg[4]) do
       dst = words[5], src_port = 3868, dst_port = 3868,
       cols = { info = { append = function() end } } }
     proto.dissector(nil, pinfo, Item(record))
-    local request, missing, rules = "-", "-", {}
-    for _, each in ipairs(record) do
-      if each[1] == "seanchai.request_frame" and request == "-" then
-        request = tostring(each[2])
-      elseif each[1] == "seanchai.request_missing" then
-        missing = tostring(each[2])
-      elseif each[1] == "seanchai.rule" then
-        rules[#rules + 1] = each[2]
+    if words[1] == "fields" then
+      -- Every field the plugin added, in order: `abbr=value`.
+      local shown = {}
+      for _, each in ipairs(record) do
+        shown[#shown + 1] = each[1] .. "=" .. tostring(each[2])
       end
+      io.write(table.concat(shown, "\\t"), "\\n")
+    else
+      local request, missing, rules = "-", "-", {}
+      for _, each in ipairs(record) do
+        if each[1] == "seanchai.request_frame" and request == "-" then
+          request = tostring(each[2])
+        elseif each[1] == "seanchai.request_missing" then
+          missing = tostring(each[2])
+        elseif each[1] == "seanchai.rule" then
+          rules[#rules + 1] = each[2]
+        end
+      end
+      io.write(string.format("%d\\t%s\\t%s\\t%s\\n", number, request, missing,
+        table.concat(rules, ",")))
     end
-    io.write(string.format("%d\\t%s\\t%s\\t%s\\n", number, request, missing,
-      table.concat(rules, ",")))
   end
 end
 """
 
 
 def dissect(
-    lua: str, rules: Path, tmp_path: Path, script: Sequence[str]
+    lua: str,
+    rules: Path,
+    tmp_path: Path,
+    script: Sequence[str],
+    engine: Path | None = None,
 ) -> list[list[str]]:
     """`script`'s lines, as `_PLUGIN_RUNNER` reads them, run through
-    plugin.lua under `lua` with `rules`; each line written, split."""
+    plugin.lua under `lua` with `rules`, judged by the core or `engine`
+    (`engine.lua`); each line written, split. A line starting `fields`
+    writes every field the plugin added."""
     lines = tmp_path / "frames.txt"
     lines.write_text("".join(f"{each}\n" for each in script))
     runner = tmp_path / "plugin_runner.lua"
     runner.write_text(_PLUGIN_RUNNER, "utf-8")
     done = subprocess.run(
-        [lua, str(runner), str(CORE), str(rules), str(PLUGIN), str(lines)],
+        [
+            *(lua, str(runner), str(CORE), str(rules), str(PLUGIN), str(lines)),
+            "" if engine is None else str(engine),
+        ],
         check=True,
         capture_output=True,
         text=True,
