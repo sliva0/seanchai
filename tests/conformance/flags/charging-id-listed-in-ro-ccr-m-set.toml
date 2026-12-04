@@ -17,9 +17,6 @@ quote = [
     PS-Information ]""",
 ]
 pin = "TS32.299"
-xfail = """\
-  DESIGN-REVIEW 1: the core asks TS 29.061's Gi/SGi Must-not M of a VSA TS \
-  32.299 re-uses with the M flag set"""
 
 [message]
 header = { code = 272, application = 4, flags = "RP" }

@@ -8,9 +8,6 @@ quote = [
     Home-Own-Request lists [ Ow-B ]""",
 ]
 corpus = "documents"
-xfail = """\
-  REVIEW-C B4: the core holds a listed AVP's own presence rule \
-  on an occurrence alone"""
 
 [[document]]
 file = "29990-j00.dad"

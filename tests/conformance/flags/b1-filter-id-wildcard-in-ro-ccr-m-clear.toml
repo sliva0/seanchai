@@ -22,9 +22,6 @@ quote = [
   "TS 32.299 6.4.2: <Credit-Control-Request> ::= ... * [ AVP ]",
 ]
 pin = "TS32.299"
-xfail = """\
-  RECHECK-6 B1: the core asks table 7.1.0.1's M cell of a wildcard Filter-Id \
-  in CCR, whose column marks it unused"""
 
 [message]
 header = { code = 272, application = 4, flags = "RP" }

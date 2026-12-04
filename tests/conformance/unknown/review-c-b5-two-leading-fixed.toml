@@ -10,9 +10,6 @@ quote = [
     RFC 6733 3.2: fixed = [qual] "<" avp-spec ">"""",
 ]
 corpus = "documents"
-xfail = """\
-  REVIEW-C B5: the core places each fixed slot once, whatever its \
-  repetition count"""
 
 [[document]]
 file = "29990-j00.dad"

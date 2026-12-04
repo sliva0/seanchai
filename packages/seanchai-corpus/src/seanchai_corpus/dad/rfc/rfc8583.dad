@@ -6,6 +6,7 @@
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC8583.dadx#load-endpoint-members)
 ; AVP: Load
+; Holds: format
 ; Section: 6.1.1
 ; Page: 11
 > A Diameter endpoint that supports the Diameter Load mechanism MUST include a

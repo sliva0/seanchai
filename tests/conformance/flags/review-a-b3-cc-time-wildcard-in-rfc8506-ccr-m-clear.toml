@@ -15,9 +15,6 @@ quote = [
     ...""",
 ]
 pin = "RFC8506"
-xfail = """\
-  REVIEW-A B3: the core holds an admitted AVP to a table apart from the \
-  commands"""
 
 [message]
 header = { code = 272, application = 4, flags = "RP" }

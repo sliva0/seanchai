@@ -1,8 +1,9 @@
 """`seanchai vectors`: the messages it writes, and the Wireshark plugin's
 core as their end-to-end test. Every valid vector draws no error, warning
 or note of an interpreted rule from `core.lua`, and every negative one
-exactly the finding it expects, under
-each Lua on PATH; the generated plugin under tshark reads the capture alike.
+exactly the finding it expects, each read against its own print (its
+document and clause pinned), under each Lua on PATH; the generated plugin
+under tshark reads the capture alike.
 """
 
 import collections
@@ -21,8 +22,7 @@ from seanchai_corpus import CORPUS_DIR
 from seanchai import dictionary, vectors, wireshark
 from seanchai.cli import main
 from seanchai.corpus import Corpus
-from seanchai.model import Model
-from seanchai.wireshark import _rules as generator
+from seanchai.wireshark import _engine
 
 CORE = Path(wireshark.__file__).parent / "core.lua"
 LUAS = [name for name in ("lua5.1", "lua5.2", "lua5.3", "lua5.4") if shutil.which(name)]
@@ -31,17 +31,21 @@ S6A = 16777251
 
 @pytest.fixture(scope="module")
 def built():
+    """The installed corpus, its model and the rule set's chunk builder
+    (`_engine.Engine`), whose rule set the vectors' flags are read from."""
     books = Corpus.installed()
-    return books, Model.build(books)
+    engine = _engine.Engine(books)
+    return books, engine.resolved, engine
 
 
 def _vectors(built, *applications: int) -> vectors.Vectors:
-    books, model = built
+    books, model, engine = built
     return vectors.build(
         dictionary.build(
             model, application_ids=applications, corpus_version=books.version
         ),
         vectors.pages_of(books),
+        engine.ruleset,
     )
 
 
@@ -132,17 +136,6 @@ def test_a_negative_vector_cites_the_rule_it_breaks(s6a):
     )
 
 
-def test_a_negative_another_print_of_the_command_accepts_is_skipped(built):
-    s6b = _vectors(built, 16777272)
-    # TS 29.273 prints S6b's AA-Answer twice, a rule of each print being no
-    # rule of the other: the plugin may hold the message to either.
-    assert {(s.command, s.what) for s in s6b.skipped} >= {
-        ("16777272/AAA", "constraint-absent-if/APN-Configuration/9.1.2.2.1"),
-        ("16777272/AAA", "constraint-present-if/MIP-Session-Key/9.1.2.6.1"),
-    }
-    assert any(v.request is not None for v in s6b.vectors)
-
-
 def test_a_command_requiring_what_the_corpus_cannot_complete_is_skipped(built):
     nta = _vectors(built, 16777358)
     assert {(s.command, s.what) for s in nta.skipped} >= {
@@ -219,9 +212,14 @@ local function unhex(text)
   return (text:gsub("..", function(pair) return string.char(tonumber(pair, 16)) end))
 end
 for line in io.lines(arg[3]) do
-  local pin, octets, request = line:match("^(%S+)\\t(%x+)\\t(%x*)$")
+  -- `document \\t clause \\t message \\t request`, or with no clause.
+  local pin, section, octets, request = line:match("^(%S+)\\t(%S+)\\t(%x+)\\t(%x*)$")
+  if not pin then
+    pin, octets, request = line:match("^(%S+)\\t(%x+)\\t(%x*)$")
+  end
   local values = request ~= "" and core.request_values(rules, unhex(request)) or nil
-  local result = core.validate(rules, unhex(octets), { pin = pin }, values)
+  local prefs = { pin = pin, section = section }
+  local result = core.validate(rules, unhex(octets), prefs, values)
   local parts = { result.command and result.command.document or "-" }
   for _, each in ipairs(result.findings) do
     parts[#parts + 1] = each.severity .. " " .. each.rule
@@ -264,11 +262,6 @@ class _Checked:
     own_rules: dict[_Key, Path]
     lines: dict[_Key, Path]
     runner: Path
-    # The negatives another print of the command accepts (`vectors.build`'s
-    # `elsewhere`), read with no document pinned, and their applications.
-    elsewhere: list[_Kept]
-    elsewhere_lines: Path
-    elsewhere_applications: list[int | None]
 
 
 @pytest.fixture(scope="module")
@@ -279,12 +272,11 @@ def checked(built, tmp_path_factory) -> _Checked:
     that plugin holds to the newer one (RFC 4005's to RFC 7155), with the
     rules of a plugin of that document (`--document`); of each vector only
     what the test reads is kept."""
-    books, model = built
+    books, model, engine = built
     work = tmp_path_factory.mktemp("vectors")
-    whole = dictionary.build(model, corpus_version=books.version)
-    places = generator.Places(books)
+    whole = engine.built
     rules = work / "rules.lua"
-    rules.write_text(generator.rules_chunk(whole, model, places).text, "utf-8")
+    rules.write_text(engine.text(), "utf-8")
     obsolete = {r for r in model.references() if model.obsoleted_by(r)}
     # Each interpreted document's applications are among them.
     assert {each.application_id for each in whole.applications} >= {
@@ -301,9 +293,7 @@ def checked(built, tmp_path_factory) -> _Checked:
     for each in whole.applications:
         groups.setdefault(each.application_id, []).append(each)
     pages = vectors.pages_of(books)
-    checked = _Checked(
-        {}, rules, {}, {}, work / "runner.lua", [], work / "elsewhere.txt", []
-    )
+    checked = _Checked({}, rules, {}, {}, work / "runner.lua")
     checked.runner.write_text(_RUNNER, "utf-8")
     # One application id at a time, as `seanchai vectors --application`
     # builds them: from the dictionary of that application alone, whose
@@ -322,18 +312,14 @@ def checked(built, tmp_path_factory) -> _Checked:
         )
         own = work / f"rules-{key}.lua"
         selected = () if key is None else (key,)
-        own.write_text(
-            generator.rules_chunk(whole, model, places, application_ids=selected).text,
-            "utf-8",
-        )
+        own.write_text(engine.text(selected), "utf-8")
         checked.own_rules[key] = own
         kept = checked.kept[key] = []
         lines = checked.lines[key] = work / f"vectors-{key}.txt"
-        elsewhere: list[vectors.Vector] = []
         with lines.open("w") as out:
-            for v in vectors.build(part, pages, elsewhere=elsewhere).vectors:
+            for v in vectors.build(part, pages, engine.ruleset).vectors:
                 request = v.request.octets if v.request else ""
-                line = f"{v.document}\t{v.octets}\t{request}\n"
+                line = f"{v.document}\t{v.section}\t{v.octets}\t{request}\n"
                 if v.document in obsolete:
                     checked.kept.setdefault(v.document, []).append(
                         _Kept(v.id, v.document, v.expected)
@@ -345,22 +331,11 @@ def checked(built, tmp_path_factory) -> _Checked:
                     continue
                 out.write(line)
                 kept.append(_Kept(v.id, v.document, v.expected))
-        with checked.elsewhere_lines.open("a") as out:
-            for v in elsewhere:
-                if v.document in obsolete:
-                    continue
-                request = v.request.octets if v.request else ""
-                out.write(f"-\t{v.octets}\t{request}\n")
-                checked.elsewhere.append(_Kept(v.id, v.document, v.expected))
-                checked.elsewhere_applications.append(v.application_id)
         del part
         gc.collect()
     for reference in sorted(obsolete & {str(key) for key in checked.kept}):
         own = checked.own_rules[reference] = work / f"rules-{reference}.lua"
-        own.write_text(
-            generator.rules_chunk(whole, model, places, documents=(reference,)).text,
-            "utf-8",
-        )
+        own.write_text(engine.text(documents=(reference,)), "utf-8")
     return checked
 
 
@@ -448,65 +423,6 @@ def test_an_obsoleted_documents_vectors_are_held_to_its_own_rules(lua, checked):
         assert not wrong, wrong[:5]
         assert count > 50
         assert held == 0
-
-
-@pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
-@pytest.mark.parametrize("lua", LUAS)
-def test_a_negative_another_print_accepts_is_shown_as_one_reading_or_another(
-    lua, checked
-):
-    """The negatives `skipped` because another print of the command holds no
-    such rule (TS 29.273's S6b AA-Request and AA-Answer and STa's
-    Diameter-EAP-Answer, and Gq's commands, which ETSI TS 183 017 prints
-    after TS 29.209), built all the same and read with no document pinned:
-    each draws the errors and warnings it expects, and the interpreted rule
-    it breaks either from the print it is held to or, the message fitting
-    the other as well, as that print's other reading. One
-    held to no definition of its document is not read: a command printing
-    no application id goes out in application 0 (RFC 6733's RAR, which RFC
-    5866's defines there)."""
-    done = subprocess.run(
-        [
-            lua,
-            str(checked.runner),
-            str(CORE),
-            str(checked.rules),
-            str(checked.elsewhere_lines),
-        ],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-    wrong, shown, held = [], set(), 0
-    for vector, application, line in zip(
-        checked.elsewhere,
-        checked.elsewhere_applications,
-        done.stdout.splitlines(),
-        strict=True,
-    ):
-        chosen, *found = line.split("\t")
-        candidates = {
-            each.split(" ")[1] for each in found if each.startswith("candidate ")
-        }
-        if vector.document not in candidates | {chosen}:
-            held += 1
-            continue
-        found = [each for each in found if not each.startswith("candidate ")]
-        said = sorted(
-            each for each in found if not each.startswith(("note ", "other "))
-        )
-        noted = {each.split(" ")[1] for each in found if each.startswith("note ")}
-        other = {each.split(" ")[1] for each in found if each.startswith("other ")}
-        expected = vector.expected
-        if said != sorted(
-            f"{e.severity} {e.rule}" for e in expected if e.severity != "note"
-        ) or not all(e.rule in noted | other for e in expected if e.severity == "note"):
-            wrong.append((vector.id, expected, found))
-        if any(e.rule in other - noted for e in expected):
-            shown.add(application)
-    assert not wrong, wrong[:5]
-    assert {16777272, 16777250, 16777222} <= shown
-    assert held < len(checked.elsewhere) / 10
 
 
 @pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
@@ -2060,11 +1976,11 @@ def test_a_result_code_of_a_document_its_application_is_built_on_is_named(
     RFC 5778 (`; Bases:`), names through it: the negative is built, and the
     plugin of S6b alone draws from it the rule it breaks and no warning of
     an unnamed code."""
-    books, model = built
+    books, model, engine = built
     part = dictionary.build(
         model, application_ids=(16777272,), corpus_version=books.version
     )
-    s6b = vectors.build(part, vectors.pages_of(books))
+    s6b = vectors.build(part, vectors.pages_of(books), engine.ruleset)
     assert not [s for s in s6b.skipped if s.reason == vectors._UNNAMED_CODE]
     negative = next(
         v
@@ -2078,17 +1994,9 @@ def test_a_result_code_of_a_document_its_application_is_built_on_is_named(
     if lua is None:
         return
     rules = tmp_path / "r.lua"
-    rules.write_text(
-        generator.rules_chunk(
-            dictionary.build(model),
-            model,
-            generator.Places(books),
-            application_ids=part.application_ids,
-        ).text,
-        "utf-8",
-    )
+    rules.write_text(engine.text(part.application_ids), "utf-8")
     lines = tmp_path / "lines.txt"
-    lines.write_text(f"{negative.document}\t{negative.octets}\t\n")
+    lines.write_text(f"{negative.document}\t{negative.section}\t{negative.octets}\t\n")
     runner = tmp_path / "runner.lua"
     runner.write_text(_RUNNER, "utf-8")
     done = subprocess.run(
@@ -2181,7 +2089,7 @@ def test_a_character_length_is_broken_by_octets_no_utf8_text_holds(built):
     (section 4.1), beside its element's 2 to 253 octets: no shorter text
     breaks the one and keeps the other, so TS 29.234's ACR, printing no
     application id, is sent one of non-UTF-8 octets."""
-    books, model = built
+    books, model, engine = built
     whole = dictionary.build(model, corpus_version=books.version)
     part = whole.model_copy(
         update={
@@ -2190,7 +2098,10 @@ def test_a_character_length_is_broken_by_octets_no_utf8_text_holds(built):
             ]
         }
     )
-    found = {v.id: v for v in vectors.build(part, vectors.pages_of(books)).vectors}
+    found = {
+        v.id: v
+        for v in vectors.build(part, vectors.pages_of(books), engine.ruleset).vectors
+    }
     broken = found["TS29.234/ACR/negative/constraint-length/Operator-Name/4.1"]
     (name,) = [node for node in broken.tree if node.name == "Operator-Name"]
     assert name.data is not None

@@ -2291,7 +2291,10 @@ def test_vectors_hold_a_first_name_the_body_admits_alone(tmp_path):
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
 def test_a_first_name_a_grouped_avps_body_admits_alone_is_read(lua, tmp_path):
     # Within Rl-G, whose body is Rl-V and `* [ AVP ]`: an operand, and the
-    # block's own AVP, admitted through it, compared as its own type.
+    # block's own AVP, admitted through it, compared as its own type. A rule
+    # on an AVP the `* [ AVP ]` alone admits holds there where its block says
+    # it holds wherever the AVP goes (`; Holds: format`; a carried one holds
+    # where its AVP is listed, APPLICABILITY-2).
     open_g = _DOCUMENT.replace(
         "        [ Rl-V ]\n", "        [ Rl-V ]\n        *[ AVP ]\n"
     )
@@ -2301,9 +2304,10 @@ def test_a_first_name_a_grouped_avps_body_admits_alone_is_read(lua, tmp_path):
         ("Rl-A", "at-most Rl-N", (_u32(1, 2), _u32(11, 1)), "above the value of Rl-N"),
         ("Rl-A", "range 1 if Rl-N", (_u32(1, 2), _u32(11, 1)), "2, not 1"),
     ):
+        holds = "; Holds: format\n" if avp == "Rl-A" else ""
         document = open_g + (
             f"\n\n; Type: Interpreted Constraints\n; AVP: {avp}\n; Within: Rl-G\n"
-            f"; Section: 6.2.15\n; Versions: 19.0.0\n> Read.\n    {line}\n"
+            f"{holds}; Section: 6.2.15\n; Versions: 19.0.0\n> Read.\n    {line}\n"
         )
         _clean(document)
         rules = plugin_rules.write_rules(tmp_path, document, 16777990)

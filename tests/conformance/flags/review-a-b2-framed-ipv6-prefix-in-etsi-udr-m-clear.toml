@@ -19,9 +19,6 @@ quote = [
     Globally-Unique-Address ]""",
 ]
 pin = "ETSI-ES283.034"
-xfail = """\
-  REVIEW-A B2: the core holds an ETSI table's imported AVP to its origin's \
-  M must"""
 
 [message]
 header = { code = 306, application = 16777231, flags = "RP" }

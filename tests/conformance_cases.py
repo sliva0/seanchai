@@ -7,8 +7,7 @@ one, or documents of its own beside RFC 6733); the message, built here from
 explicit codes, vendors, flags and payloads or given as raw octets; and what
 the core must report. Nothing here computes a verdict: this module encodes
 messages, runs `core.lua` and compares what it reports with what the case
-expects. A case the core gets wrong today says so (`xfail`), and runs as a
-strict expected failure, so that it fails the day the core gets it right.
+expects. Every case must pass.
 """
 
 from __future__ import annotations
@@ -30,18 +29,11 @@ from seanchai_corpus import CORPUS_DIR
 
 from seanchai import wireshark
 from seanchai.cli import main
-from seanchai.corpus import Corpus
 from seanchai.wireshark import _engine
 
 CASES = Path(__file__).parent / "conformance"
 CORE = Path(wireshark.__file__).parent / "core.lua"
-ENGINE = Path(wireshark.__file__).parent / "engine.lua"
-# The core the plugin ships, and the rule set's engine on its private path
-# (`seanchai.wireshark._engine`), which must get every case right.
-CORE_ENGINE, RULESET_ENGINE = "core", "ruleset"
-ENGINES = (CORE_ENGINE, RULESET_ENGINE)
-# Why a rule set's engine leaves a rule unchecked (engine.lua's
-# REASON_ORDER).
+# Why the core leaves a rule unchecked (core.lua's REASON_ORDER).
 UNCHECKED_REASONS = (
     "truncated",
     "unframed",
@@ -62,7 +54,7 @@ _AVP_KEYS = frozenset({"name", "code", "vendor", "flags", "length", "raw", *_PAY
 # What each table of a case file may hold; any other key is a mistake.
 _KEYS = {
     "": frozenset({"case", "message", "request", "expect", "document"}),
-    "case": frozenset({"id", "quote", "corpus", "application", "pin", "xfail"}),
+    "case": frozenset({"id", "quote", "corpus", "application", "pin"}),
     "message": frozenset({"header", "avps", "hex", "cut"}),
     "request": frozenset({"header", "avps", "hex", "cut"}),
     "header": frozenset({"code", "application", "flags", "hop", "end"}),
@@ -205,7 +197,6 @@ class Case:
     print: Mapping[str, str]
     unchecked: Mapping[str, int]
     asked: bool | None
-    xfail: str | None
     names: tuple[tuple[str, str], ...]
 
     @property
@@ -291,7 +282,6 @@ def load(path: Path) -> Case:
         print=expect.get("print", {}),
         unchecked=expect.get("unchecked", {}),
         asked=expect.get("asked"),
-        xfail=case.get("xfail"),
         names=names,
     )
 
@@ -308,15 +298,10 @@ def cases() -> list[Case]:
 # REQUEST empty for none), or `name \t VENDOR:CODE`. Writes per message the
 # selected document, section and form, whether the request was read, the
 # rules left unchecked for want of a request and of a type, every count of
-# rules not checked by reason (the rule set's engine alone says them), and
-# each finding as severity|rule|path|request|message; per name, the name the
-# rules give it. With a fourth argument, the engine (`engine.lua`) judges,
-# standing in for the core.
+# rules not checked by reason, and each finding as
+# severity|rule|path|request|message; per name, the name the rules give it.
 _RUNNER = """
 local core = dofile(arg[1])
-if arg[4] and arg[4] ~= "" then
-  core = assert(loadfile(arg[4]))(core)
-end
 local rules = dofile(arg[2])
 local function unhex(text)
   return (text:gsub("..", function(pair) return string.char(tonumber(pair, 16)) end))
@@ -371,7 +356,7 @@ class Judged:
     asked: bool
     request_unchecked: int
     untyped_unchecked: int
-    # Every count of rules not checked, by reason (the engine's alone).
+    # Every count of rules not checked, by reason.
     unchecked: tuple[tuple[str, int], ...]
     findings: tuple[Found, ...]
 
@@ -408,12 +393,10 @@ def judge_lines(
     work: Path,
     messages: Sequence[tuple[str | None, bytes, bytes | None]],
     identities: Sequence[str] = (),
-    engine: str = CORE_ENGINE,
 ) -> list[str]:
     """What `lua` writes of each (pin, message, request) with `rules`, a
-    line each, then the name the rules give each identity; `engine` the one
-    judging (`ENGINES`)."""
-    lines = work / f"lines-{rules.stem}-{engine}.txt"
+    line each, then the name the rules give each identity."""
+    lines = work / f"lines-{rules.stem}.txt"
     lines.write_text(
         "".join(
             f"{pin or '-'}\t{octets.hex()}\t{request.hex() if request else ''}\n"
@@ -424,10 +407,7 @@ def judge_lines(
     runner = work / "runner.lua"
     runner.write_text(_RUNNER, "utf-8")
     done = subprocess.run(
-        [
-            *(lua, str(runner), str(CORE), str(rules), str(lines)),
-            str(ENGINE) if engine == RULESET_ENGINE else "",
-        ],
+        [lua, str(runner), str(CORE), str(rules), str(lines)],
         check=True,
         capture_output=True,
         text=True,
@@ -440,10 +420,9 @@ def run(
     rules: Path,
     work: Path,
     cases: Sequence[Case],
-    engine: str = CORE_ENGINE,
 ) -> tuple[list[Judged], dict[str, str]]:
-    """Each case's message as `lua` judges it with `rules` and `engine`,
-    and the names the rules give every identity the cases name."""
+    """Each case's message as `lua` judges it with `rules`, and the names
+    the rules give every identity the cases name."""
     identities = sorted({identity for case in cases for identity, _ in case.names})
     out = judge_lines(
         lua,
@@ -451,7 +430,6 @@ def run(
         work,
         [(case.pin, case.message, case.request) for case in cases],
         identities,
-        engine,
     )
     judged = [Judged.parse(line) for line in out[: len(cases)]]
     names = dict(zip(identities, out[len(cases) :], strict=True))
@@ -464,8 +442,8 @@ def _compared(found: Found) -> bool:
     return found.severity != "note" or found.rule.startswith("constraint-")
 
 
-def mismatches(case: Case, judged: Judged, engine: str = CORE_ENGINE) -> list[str]:
-    """How what `engine` reported differs from what the case expects."""
+def mismatches(case: Case, judged: Judged) -> list[str]:
+    """How what the core reported differs from what the case expects."""
     wrong = []
     for key, value in case.print.items():
         got = getattr(judged, key, None)
@@ -512,31 +490,21 @@ def mismatches(case: Case, judged: Judged, engine: str = CORE_ENGINE) -> list[st
         "untyped": judged.untyped_unchecked,
         **dict(judged.unchecked),
     }
-    # A rule left unchecked for want of a request or of a type, and under
-    # the rule set's engine for any of its other reasons, is counted where
-    # the case does not say it is: an engine that stops checking fails. The
-    # core counts no other reason, so a case's count of one holds the
-    # engine alone.
+    # A rule left unchecked for any reason is counted where the case does
+    # not say it is: a core that stops checking fails.
     others = [
         reason
         for reason in UNCHECKED_REASONS
         if reason not in ("request-unavailable", "untyped")
     ]
     stated = {"request": 0, "untyped": 0, **dict.fromkeys(others, 0), **case.unchecked}
-    if engine == CORE_ENGINE:
-        stated = {key: stated[key] for key in ("request", "untyped")}
     for key, value in stated.items():
         if unchecked.get(key, 0) != value:
             wrong.append(f"unchecked {key}: {unchecked.get(key, 0)}, expected {value}")
     # A reason no case may state is a mismatch, never ignored; a rule on a
     # request not given is the `request` count.
     for key, value in unchecked.items():
-        if (
-            value
-            and key not in stated
-            and key != "request-unavailable"
-            and engine != CORE_ENGINE
-        ):
+        if value and key not in stated and key != "request-unavailable":
             wrong.append(f"unchecked {key}: {value}, a reason no case states")
     if case.asked is not None and judged.asked != case.asked:
         wrong.append(f"asked: {judged.asked}, expected {case.asked}")
@@ -549,41 +517,28 @@ def _installed_engine() -> _engine.Engine:
     return _engine.Engine()
 
 
-def installed_rules(
-    work: Path, application: int | None = None, engine: str = CORE_ENGINE
-) -> Path:
+def installed_rules(work: Path, application: int | None = None) -> Path:
     """The installed corpus's rules, the whole build's or one
-    application's, for `engine`."""
+    application's."""
     suffix = "whole" if application is None else str(application)
-    out = work / f"rules-{engine}-{suffix}.lua"
+    out = work / f"rules-{suffix}.lua"
     if not out.exists():
         ids = () if application is None else (application,)
-        if engine == RULESET_ENGINE:
-            text = _installed_engine().text(ids)
-        else:
-            text = wireshark.generate(rules_only=True, application_ids=ids).text
-        out.write_text(text, "utf-8")
+        out.write_text(_installed_engine().text(ids), "utf-8")
     return out
 
 
-def documents_rules(
-    work: Path, case: Case, application: int | None = None, engine: str = CORE_ENGINE
-) -> Path:
-    """The rules of a case's own documents beside RFC 6733, the whole build's
-    or its application's, for `engine`."""
+def documents_rules(work: Path, case: Case, application: int | None = None) -> Path:
+    """The rules `seanchai wireshark-plugin --rules-only` writes of a case's
+    own documents beside RFC 6733, the whole build's or its
+    application's."""
     corpus = work / f"corpus-{case.id}"
     corpus.mkdir(exist_ok=True)
     shutil.copy(CORPUS_DIR / "rfc" / "rfc6733.dad", corpus / "rfc6733.dad")
     for file, text in case.documents:
         (corpus / file).write_text(text, "utf-8")
     suffix = "whole" if application is None else str(application)
-    out = work / f"rules-{case.id}-{engine}-{suffix}.lua"
-    if engine == RULESET_ENGINE:
-        if not out.exists():
-            ids = () if application is None else (application,)
-            text = _engine.rules_text(Corpus.load([corpus]), application_ids=ids).text
-            out.write_text(text, "utf-8")
-        return out
+    out = work / f"rules-{case.id}-{suffix}.lua"
     options = () if application is None else ("--application", str(application))
     done = CliRunner().invoke(
         main,

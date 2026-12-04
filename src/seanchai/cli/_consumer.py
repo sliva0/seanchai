@@ -1000,7 +1000,7 @@ def vectors_command(
     """
     import json
 
-    from .. import vectors
+    from .. import ruleset, vectors
     from ..dictionary import build
     from ..model import Model, UndefinedPolicy
 
@@ -1028,6 +1028,7 @@ def vectors_command(
                 application_ids=application_ids,
             ),
             vectors.pages_of(books),
+            ruleset.build(books, built),
         )
     _write_text(output, vectors.dumps(written))
     if pcap is not None:

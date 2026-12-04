@@ -13,9 +13,6 @@ quote = [
   "TS 29.338 5.3.2.3: <Send-Routing-Info-for-SM-Request> ::= ... *[ AVP ]",
 ]
 pin = "TS29.338"
-xfail = """\
-  RECHECK-6 S1: the core holds no rule of RFC 8506's Subscription-Id-Extension \
-  format on a wildcard occurrence"""
 
 [message]
 header = { code = 8388647, application = 16777312, flags = "RP" }

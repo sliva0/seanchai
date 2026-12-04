@@ -370,8 +370,7 @@ function proto.dissector(tvb, pinfo, tree)
       subtree:add(fields.untyped, clamp(range, 0, 0), result.untyped_unchecked)
         :set_generated()
     end
-    -- What the rule set's engine left unchecked, by reason; today's core
-    -- says none of it.
+    -- What the core left unchecked, by reason.
     if result.unchecked_total and result.unchecked_total > 0 then
       local item = subtree:add(fields.unchecked, clamp(range, 0, 0),
         result.unchecked_total)

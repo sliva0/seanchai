@@ -24,7 +24,6 @@ quote = [                    # each clause the verdict rests on, quoted
 ]
 corpus = "installed"         # or "documents", with [[document]] blocks
 pin = "TS32.299"             # the document the message is held to, if any
-xfail = "RECHECK-6 B1: ..."  # only while the core gets it wrong
 
 [message]                    # or hex = "..." for raw octets
 header = { code = 272, application = 4, flags = "RP" }
@@ -68,18 +67,11 @@ may add `request = true` (it says it read the request) or `says` (text its
 message holds). Other notes are compared only where `notes` lists them, each
 exactly as many times as it is listed. Rules left unchecked for want of the
 request or of a type are compared too, 0 where `unchecked` does not say: a
-core that stops checking fails. Every case runs under both engines, the
-plugin's core and the rule set's engine (`seanchai.wireshark._engine`); the
-engine's other reasons (`truncated`, `unframed`, `deep`, `failed`,
-`unreadable`, `codec`, `request-incomplete`, `flag-scope`) are held to it
-alone, 0 where `unchecked` does not say, and an `xfail` is the core's alone:
-the engine must get every case right, and a reason of its that the harness
-does not know fails it. A key the harness does not read, in any table, is
+core that stops checking fails. The plugin's core's other reasons
+(`truncated`, `unframed`, `deep`, `failed`, `unreadable`, `codec`,
+`request-incomplete`, `flag-scope`) are compared the same way, and a reason
+the harness does not know fails the case. Every case runs under every Lua
+the machine has and both builds, the installed corpus's whole plugin and
+one application's. A key the harness does not read, in any table, is
 refused.
 
-## Expected failures
-
-A case the core gets wrong today carries `xfail`, saying why and naming the
-review that found it. It runs as a strict expected failure: the day the core
-gets it right the suite fails, and the commit that fixes the core removes the
-`xfail`.

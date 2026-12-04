@@ -18,8 +18,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from ..ruleset._lower import IKey, Wire
-from ._rules import _octets as lua_bytes
-from ._rules import integer_key, lua_string
+from ._rules import integer_key, lua_bytes, lua_string
 
 # The integers every Lua reads exactly as a number: Lua 5.1's are doubles
 # (REVIEW-C S5). A wider one is an `IKey`, written as its 9-octet key.

@@ -5,7 +5,7 @@ words for the findings, once, at compile time.
 
 The check is plain data the serializer (`seanchai.wireshark._lua`) writes as
 it is: each class's `LUA` tag and fields' `lua` names are the table the core
-reads (`engine.lua`). A rule the core cannot check is not lowered: the
+reads (`core.lua`). A rule the core cannot check is not lowered: the
 reason is the rule set's `Omitted` (`no-number`: a value or bit name stands
 for no number, or a relation compares nothing; `element-unchecked`: the
 element registry checks nothing of it; `unsupported-codec`: a codec the core

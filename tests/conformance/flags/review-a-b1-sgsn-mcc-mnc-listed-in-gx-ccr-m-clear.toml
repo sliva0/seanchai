@@ -15,9 +15,6 @@ quote = [
   "TS 29.212 5.6.2: <CC-Request> ::= ... [ 3GPP-SGSN-MCC-MNC ]",
 ]
 pin = "TS29.212"
-xfail = """\
-  REVIEW-A B1: the core holds a Gx 3GPP RADIUS VSA to TS 29.061 table 9a's \
-  M must-not"""
 
 [message]
 header = { code = 272, application = 16777238, flags = "RP" }

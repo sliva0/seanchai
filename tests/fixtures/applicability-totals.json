@@ -56,8 +56,8 @@
   "readings": 3136,
   "rules": {
     "attached": 2710,
-    "carried": 281,
-    "format": 393
+    "carried": 274,
+    "format": 400
   },
   "rules reading the request": 833,
   "rules with an application": 476,

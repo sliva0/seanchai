@@ -254,9 +254,6 @@ def judge_vectors(tmp_path: Path, document: str):
 _PLUGIN_RUNNER = """
 local unpack = table.unpack or unpack
 core = dofile(arg[1])
-if arg[5] and arg[5] ~= "" then
-  core = assert(loadfile(arg[5]))(core)
-end
 RULES = dofile(arg[2])
 EXPLORER = ""
 local pdus, paired = {}, {}
@@ -406,21 +403,16 @@ def dissect(
     rules: Path,
     tmp_path: Path,
     script: Sequence[str],
-    engine: Path | None = None,
 ) -> list[list[str]]:
     """`script`'s lines, as `_PLUGIN_RUNNER` reads them, run through
-    plugin.lua under `lua` with `rules`, judged by the core or `engine`
-    (`engine.lua`); each line written, split. A line starting `fields`
-    writes every field the plugin added."""
+    plugin.lua under `lua` with `rules`; each line written, split. A line
+    starting `fields` writes every field the plugin added."""
     lines = tmp_path / "frames.txt"
     lines.write_text("".join(f"{each}\n" for each in script))
     runner = tmp_path / "plugin_runner.lua"
     runner.write_text(_PLUGIN_RUNNER, "utf-8")
     done = subprocess.run(
-        [
-            *(lua, str(runner), str(CORE), str(rules), str(PLUGIN), str(lines)),
-            "" if engine is None else str(engine),
-        ],
+        [lua, str(runner), str(CORE), str(rules), str(PLUGIN), str(lines)],
         check=True,
         capture_output=True,
         text=True,

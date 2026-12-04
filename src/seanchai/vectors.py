@@ -36,7 +36,7 @@ from typing import Annotated, Any, Literal
 import pydantic
 from pydantic.json_schema import models_json_schema
 
-from . import __version__, constraints, dictionary, elements
+from . import __version__, constraints, dictionary, elements, ruleset
 from .dad import ast
 from .errors import SeanchaiError
 
@@ -346,12 +346,11 @@ def _set_bits(rules: Sequence[dictionary.Rule]) -> int:
     )
 
 
-def _m_free(avp: dictionary.Avp) -> bool:
-    """Whether `avp`'s AVP table leaves its M flag to the sender: neither
-    must, must not nor should not."""
-    rules = avp.flag_rules
-    fixed = {*rules.must, *rules.must_not, *rules.should_not}
-    return ast.AvpFlag.MANDATORY not in fixed
+def _m_free(node: _Avp) -> bool:
+    """Whether the rule set leaves `node`'s M flag to the sender at its
+    position in the print (`_Held`): neither must, must not nor should not.
+    A node no print has placed yet is held to nothing."""
+    return node.cells[0] is None
 
 
 def _flag_broken(node: _Avp, rule: dictionary.Rule) -> bool:
@@ -375,7 +374,7 @@ def _set_flag(node: _Avp, rule: dictionary.Rule) -> bool:
     wanted = rule.relation is ast.BitsRelation.SET
     done = True
     if bool(node.flags & _M) != wanted:
-        if not _m_free(node.avp):
+        if not _m_free(node):
             done = False
         else:
             node.flags = node.flags | _M if wanted else node.flags & ~_M
@@ -653,6 +652,9 @@ class _Avp:
     children: list[_Avp] = dataclasses.field(default_factory=list)
     # The member it fills, for predicates and positions.
     member: dictionary.Member | None = None
+    # The M and P cells the rule set holds it to where the message places
+    # it (`_Held`); None where nothing is required.
+    cells: tuple[ruleset.Cell | None, ruleset.Cell | None] = (None, None)
 
     def data(self) -> bytes:
         """The AVP's data: its payload, or its members encoded."""
@@ -703,6 +705,8 @@ def _checked(node: _Avp) -> constraints.Avp:
 
 
 def _flags(avp: dictionary.Avp) -> int:
+    """The flags an AVP is built with before its print places it
+    (`_Held`): V for a vendor's, M where its definition's table asks."""
     rules = avp.flag_rules
     flags = 0
     if ast.AvpFlag.MANDATORY in rules.must:
@@ -710,6 +714,164 @@ def _flags(avp: dictionary.Avp) -> int:
     if avp.vendor_id != 0 or ast.AvpFlag.VENDOR in rules.must:
         flags |= _V
     return flags
+
+
+# The cells a bit is set or cleared for.
+_CLEARED = frozenset({ruleset.Cell.MUST_NOT, ruleset.Cell.SHOULD_NOT})
+
+
+def _cell(fact: ruleset.FlagFact) -> ruleset.Cell | None:
+    """The cell a bit is held to, None where nothing is or the rows leave it
+    undecided (the plugin leaves it unchecked)."""
+    held = fact.requirement
+    return held.cell if isinstance(held, ruleset.Requirement) else None
+
+
+def _entry(
+    entries: Sequence[ruleset.FlagEntry],
+    listed: bool,
+    chain: Sequence[tuple[int, int]],
+) -> ruleset.FlagEntry | None:
+    """The flag entry an occurrence is held to, as the plugin takes it: where
+    every step down to it is listed, one `below` a grouped AVP on its path,
+    else one `inside` the grouped AVP holding it, else its `uses`; else the
+    entry for `any` occurrence."""
+    if listed:
+        for entry in entries:
+            if entry.position.kind == "below" and entry.position.below in chain:
+                return entry
+        if chain:
+            for entry in entries:
+                if (
+                    entry.position.kind == "inside"
+                    and entry.position.below == chain[-1]
+                ):
+                    return entry
+        for entry in entries:
+            if entry.position.kind == "uses":
+                return entry
+    for entry in entries:
+        if entry.position.kind == "any":
+            return entry
+    return None
+
+
+class _Held:
+    """The M and P bits the rule set holds each AVP of a message to, by the
+    print the message is of (APPLICABILITY-2 step 5): the flag entry of the
+    AVP's position, its reading the print's slot's, else the one `* [ AVP ]`
+    admits."""
+
+    def __init__(self, rules: ruleset.RuleSet) -> None:
+        self.rules = rules
+        self.prints: dict[tuple[str, str, int, bool], ruleset.Print] = {}
+        for each in rules.prints:
+            self.prints.setdefault(
+                (each.document, each.section, each.code, each.request), each
+            )
+        # The clauses, by document, of the blocks whose rules the rule set
+        # attaches to each print, with the AVP each rule is on.
+        self.attached: dict[int, set[tuple[str, str, tuple[int, int]]]] = {}
+        for rule in rules.rules:
+            if rule.where.authority is not ruleset.Authority.ATTACHED:
+                continue
+            clause = rule.locator.document, rule.locator.block.split("#")[0]
+            for each in rule.where.prints or ():
+                self.attached.setdefault(each, set()).add((*clause, rule.on))
+
+    def holds_every(
+        self,
+        command: dictionary.Command,
+        each: dictionary.Constraint,
+        avps: Mapping[str, dictionary.Avp],
+    ) -> bool:
+        """Whether a block holding in every answer or request (RFC 6733's)
+        holds in `command`'s print, as the rule set attaches it: in every
+        print whose body reaches what it reads (TS 29.061's Gmb STA, RFC 6733
+        7.6's Result-Code or Experimental-Result), where the dictionary
+        reads the documents built on RFC 6733 alone."""
+        print_ = self.print_of(command)
+        if print_ is None:
+            return True
+        attached = self.attached.get(print_.id, set())
+        return any(
+            (each.reference, each.section, (avp.vendor_id, avp.code)) in attached
+            for avp_id in each.avp_ids
+            if (avp := avps.get(avp_id)) is not None
+        )
+
+    def print_of(self, command: dictionary.Command) -> ruleset.Print | None:
+        return self.prints.get(
+            (
+                command.defined_in,
+                command.section,
+                command.command_code,
+                command.is_request,
+            )
+        )
+
+    def place(self, message: _Message, kept: Sequence[_Avp] = ()) -> None:
+        """Give every AVP of `message` the cells its position holds it to,
+        and the bits they ask (must: set; must not, should not: clear;
+        otherwise as built), but those of `kept`, which a negative breaks."""
+        rules = self.rules
+        print_ = self.print_of(message.command)
+        if print_ is None:
+            return
+        body = rules.bodies[print_.body]
+        if message.error_bit and not message.command.is_request:
+            form = (
+                print_.error_form
+                if print_.error_form is not None
+                else rules.base_error_form
+            )
+            if form is None:
+                return
+            body = rules.bodies[rules.error_forms[form].body]
+        spared = {id(node) for node in kept}
+
+        def walk(
+            nodes: Sequence[_Avp],
+            body: ruleset.Body | None,
+            chain: tuple[tuple[int, int], ...],
+            above: bool,
+        ) -> None:
+            for node in nodes:
+                identity = (node.avp.vendor_id, node.avp.code)
+                slot = (
+                    None
+                    if body is None
+                    else next((s for s in body.slots if s.identity == identity), None)
+                )
+                if slot is not None and slot.reading is not None:
+                    reading: int | None = slot.reading
+                    listed = above
+                else:
+                    reading = print_.admitted.get(
+                        identity, rules.defaults.get(identity)
+                    )
+                    listed = False
+                entry = _entry(print_.flags.get(identity, ()), listed, chain)
+                cells = (
+                    (None, None) if entry is None else (_cell(entry.m), _cell(entry.p))
+                )
+                node.cells = cells
+                if id(node) not in spared:
+                    for cell, bit in zip(cells, (_M, _P), strict=True):
+                        if cell is ruleset.Cell.MUST:
+                            node.flags |= bit
+                        elif cell in _CLEARED:
+                            node.flags &= ~bit
+                if node.children and reading is not None:
+                    inner = rules.readings[reading].body
+                    walk(
+                        node.children,
+                        None if inner is None else rules.bodies[inner],
+                        (*chain, identity),
+                        listed,
+                    )
+
+        walk(message.nodes, body, (), True)
 
 
 class _Unbuildable(SeanchaiError):
@@ -905,6 +1067,19 @@ def _tests_at(
 ) -> tuple[dictionary.Condition, ...]:
     """The tests of `reference`'s selector on `step`, none where it has none."""
     return next((each.tests for each in reference.where if each.step == step), ())
+
+
+def _presence(condition: dictionary.Condition) -> bool:
+    """Whether `condition` asks only whether a sibling is there."""
+    return (
+        condition.root is None
+        and len(condition.path) == 1
+        and not condition.where
+        and not condition.count
+        and condition.value is None
+        and condition.bit is None
+        and not condition.values
+    )
 
 
 def _reads_request(rule: dictionary.Rule) -> bool:
@@ -1857,6 +2032,10 @@ class _Builder:
                             continue
                         if all(
                             c.root == ast.Root.HEADER
+                            # Whether an AVP the body cannot hold is there:
+                            # never (RFC 6733 7.6's Result-Code "not
+                            # Experimental-Result" in TS 29.061's Gmb STA).
+                            or (_presence(c) and resolves(c) is None)
                             or (
                                 (avp := resolves(c)) is not None
                                 and (
@@ -2788,6 +2967,8 @@ class _Message:
     error_bit: bool = False
     # The request an answer answers, where its rules read one.
     request: _Message | None = None
+    # The AVPs whose bits a negative breaks, which `_Held.place` leaves.
+    kept: list[_Avp] = dataclasses.field(default_factory=list)
 
     @property
     def asked(self) -> list[_Avp] | None:
@@ -2811,6 +2992,7 @@ class _Message:
             self,
             nodes=[n.copy() for n in self.nodes],
             request=None if self.request is None else self.request.copy(),
+            kept=[],
         )
 
 
@@ -2851,15 +3033,27 @@ class _Generator:
         self,
         built: dictionary.Dictionary,
         pages: Mapping[tuple[str, str | None, str], int],
+        rules: ruleset.RuleSet,
     ) -> None:
         self.built = built
+        self.held = _Held(rules)
         self.builder = _Builder(built)
+        # The blocks holding in every answer, or every request, of the
+        # dictionary, once each.
+        self.every: dict[str, list[dictionary.Constraint]] = {
+            "answers": [],
+            "requests": [],
+        }
+        seen: set[tuple[str, str, str]] = set()
+        for each in built.constraints:
+            key = (each.reference, each.section, each.avp)
+            if each.messages is not None and key not in seen:
+                seen.add(key)
+                self.every[each.messages].append(each)
         self.pages = _Pages(pages)
         self.answers = {answer.id: answer for answer in built.answer_messages}
         self.vectors: list[Vector] = []
         self.skipped: list[Skipped] = []
-        # The negatives another print of the command accepts, skipped.
-        self.elsewhere: list[Vector] = []
         # The rules holding in every answer or request of the documents built
         # on another (RFC 6733's), broken in one command of each application
         # carrying them, by rule and application id; and of those no command
@@ -2896,7 +3090,23 @@ class _Generator:
         request: dictionary.Command | None = None,
     ) -> _Scope:
         rules: dict[str, list[dictionary.Constraint]] = {}
-        for each in command.constraints:
+        held = [
+            each
+            for each in command.constraints
+            if each.messages is None
+            or self.held.holds_every(command, each, self.builder.avps)
+        ]
+        # Those holding in every answer or request the rule set attaches to
+        # the print and the dictionary does not list for the command.
+        listed = {(each.reference, each.section, each.avp) for each in held}
+        kind = "requests" if command.is_request else "answers"
+        held += [
+            each
+            for each in self.every[kind]
+            if (each.reference, each.section, each.avp) not in listed
+            and self.held.holds_every(command, each, self.builder.avps)
+        ]
+        for each in held:
             # One on a path within the command is its grouped AVP's
             # (`_Builder.scope_of`).
             if not each.within_path:
@@ -2964,11 +3174,13 @@ class _Generator:
     def settled(self, message: _Message) -> None:
         """`message` as sent: its blocks with no scope's flag rules after
         `if` held where what was built or broken makes their conditions
-        hold (`_Builder.guarded_flags`)."""
+        hold (`_Builder.guarded_flags`), and each AVP's M and P bits as the
+        rule set holds them at its position (`_Held`)."""
         top = self.builder.top
         self.builder.top = message.nodes
         self.builder.guarded_flags(message.nodes)
         self.builder.top = top
+        self.held.place(message, message.kept)
 
     def vector(
         self,
@@ -3132,120 +3344,12 @@ class _Negatives:
         severity: Severity,
         also: Iterable[Expected] = (),
     ) -> None:
-        if (other := self.accepted_elsewhere(what, rule)) is not None:
-            self.skip(
-                what,
-                f"the command's print in clause {other} holds no such rule, and"
-                " a checker may hold the message to it",
-            )
-            self.generator.elsewhere.append(
-                self.generator.vector(
-                    message,
-                    "negative",
-                    what,
-                    breaks,
-                    [Expected(rule=rule, severity=severity), *also],
-                )
-            )
-            return
         self.generator.emit(
             message,
             "negative",
             what,
             breaks,
             [Expected(rule=rule, severity=severity), *also],
-        )
-
-    def accepted_elsewhere(self, what: str, rule: str) -> str | None:
-        """The clause of another print of the command under the application,
-        by the command's document (TS 29.273's S6b AA-Answer, clauses
-        9.2.2.2.2 and 9.2.2.5.2) or by one preceding it (ETSI TS 183 017's
-        Gq commands, which TS 29.209 precedes), holding
-        no rule of the kind a negative breaks on its AVP, which this print
-        holds as its member's, or as the AVP's wherever read where it lists
-        the member and the other leaves it to `* [ AVP ]` (TS 29.273's
-        Visited-Network-Identifier in STa's and SWa's Diameter-EAP-Request):
-        the plugin may hold the message to that print, which it breaks
-        nothing of. None where no such print is."""
-        if not rule.startswith("constraint-") or "/" not in what:
-            return None
-        kind, name = rule.removeprefix("constraint-"), what.split("/")[1]
-        # An element's rule is an encoding's.
-        kind = "encoding" if kind == "element" else kind
-
-        def of_kind(each: dictionary.Constraint) -> bool:
-            return any(
-                each_rule.kind == kind
-                for reading in each.readings
-                for each_rule in reading.rules
-            )
-
-        # The AVP-wide rules of each reading of the AVP: a print listing the
-        # member holds them, one leaving it to `* [ AVP ]` does not.
-        wide = {
-            avp_id
-            for each in self.generator.built.constraints
-            if each.avp == name
-            and each.command is None
-            and each.within is None
-            and each.messages is None
-            and of_kind(each)
-            for avp_id in each.avp_ids
-        }
-
-        def holds(command: dictionary.Command) -> bool:
-            return any(
-                each.avp == name and of_kind(each) for each in command.constraints
-            ) or any(
-                member.name == name and member.avp in wide for member in command.members
-            )
-
-        if not holds(self.command):
-            return None
-        # Another interface's print counts too: TS 29.273 prints SWd's
-        # Diameter-EAP-Answer under STa's application id. Another document's
-        # counts where it precedes the command's (`Application.precedence`):
-        # interpreted rules rank one document's prints alone, so a message
-        # fitting both alike is held to the first document's, and the rule
-        # it breaks here is that print's other reading. One after it holds
-        # the message only where it lists more of its AVPs, which a message
-        # built from this print cannot make it.
-        for printing, other in (
-            (application, each)
-            for application in self.generator.built.applications
-            for each in application.commands
-            if each.application_id == self.command.application_id
-        ):
-            if (
-                other is not self.command
-                and other.command_code == self.command.command_code
-                and other.is_request == self.command.is_request
-                and (
-                    other.section != self.command.section
-                    if other.defined_in == self.command.defined_in
-                    else printing.precedence < self.application.precedence
-                )
-                and not holds(other)
-            ):
-                return other.section
-        return None
-
-    def printed_again(self) -> bool:
-        """Whether the command's document prints it again under its
-        application, so that a checker may hold a message to another print
-        of its own blocks: TS 29.273's Diameter-EAP-Answer for SWa, STa and
-        SWd under 16777250. Another document's print holding no such rule,
-        where that document precedes the command's, takes the negative as
-        `elsewhere`."""
-        return any(
-            other is not self.command
-            and other.defined_in == self.command.defined_in
-            and other.application_id == self.command.application_id
-            and other.command_code == self.command.command_code
-            and other.is_request == self.command.is_request
-            and other.section != self.command.section
-            for application in self.generator.built.applications
-            for other in application.commands
         )
 
     def elsewhere(self, each: dictionary.Constraint) -> bool:
@@ -3289,9 +3393,8 @@ class _Negatives:
         )
 
     def built_count(self) -> int:
-        """How many negatives the generator has built, those another print
-        holds no such rule of among them."""
-        return len(self.generator.vectors) + len(self.generator.elsewhere)
+        """How many negatives the generator has built."""
+        return len(self.generator.vectors)
 
     def skip(self, what: str, reason: str) -> None:
         self.generator.skipped.append(
@@ -3422,10 +3525,11 @@ class _Negatives:
 
     def flags(self) -> None:
         message = self.full()
+        self.generator.held.place(message)
         cleared = set_ = None
         for index, node in enumerate(message.nodes):
             rules = node.avp.flag_rules
-            if cleared is None and ast.AvpFlag.MANDATORY in rules.must:
+            if cleared is None and node.cells[0] is ruleset.Cell.MUST:
                 cleared = index
             if (
                 set_ is None
@@ -3437,6 +3541,7 @@ class _Negatives:
             trial = message.copy()
             node = trial.nodes[cleared]
             node.flags &= ~_M
+            trial.kept.append(node)
             self.emit(
                 trial,
                 f"flag-must/{node.avp.name}/M",
@@ -3999,7 +4104,7 @@ class _Negatives:
                         if rule.kind != "flag" or rule.conditions or key in done:
                             continue
                         what = f"constraint-flag/{node.avp.name}/{each.section}"
-                        if not _m_free(node.avp):
+                        if not _m_free(node):
                             self.skip(what, "M bit fixed by the AVP table")
                             continue
                         done.add(key)
@@ -4030,10 +4135,7 @@ class _Negatives:
         rule: dictionary.Rule,
     ) -> list[str]:
         """The clauses of the other blocks of `held` holding `rule` word for
-        word, which `breaking` breaks with it; none where another print of
-        the command may be read instead (`printed_again`)."""
-        if self.printed_again():
-            return []
+        word, which `breaking` breaks with it."""
         return [
             other.section
             for other in held
@@ -4123,9 +4225,23 @@ class _Negatives:
                         # run holding the AVP whose paths reach into it: TS
                         # 29.336's CIR requires its User-Identifier to hold
                         # an External-Identifier or MSISDN.
-                        if self.break_members(
-                            target, inner, rule
-                        ) and not self.builder.broken(outer, run):
+                        # And the AVP's other `members` rules: RFC 4005's ACR
+                        # holds Vendor-Specific-Application-Id to an
+                        # Acct-Application-Id, RFC 6733 section 6.11 to one of
+                        # the two ids, which no member breaks together.
+                        if (
+                            self.break_members(target, inner, rule)
+                            and not self.builder.broken(outer, run)
+                            and all(
+                                self.members_kept(target, kept)
+                                for other in held
+                                for kept_reading in other.readings
+                                for kept in kept_reading.rules
+                                if kept is not rule
+                                and kept.kind in ("members", "members-total")
+                                and self.builder.members_apply(kept, target, run)
+                            )
+                        ):
                             done.add(key)
                             self.emit(
                                 trial,
@@ -4607,12 +4723,11 @@ class _Negatives:
         ):
             candidates.append(broken(good))
         # A rule word for word another block's is broken with it
-        # (`value_twins`), unless another print may be read instead.
-        alike = not self.printed_again()
+        # (`value_twins`).
         for payload in candidates:
             if _holds(rule, payload, data_type, codec):
                 continue
-            others = [r for r in rules if r is not rule and not (alike and r == rule)]
+            others = [r for r in rules if r is not rule and r != rule]
             if not all(_holds(r, payload, data_type, codec) for r in others):
                 continue
             if data_type is ast.DataType.ENUMERATED:
@@ -4760,7 +4875,7 @@ class _Negatives:
             ):
                 return "its conditions cannot be made to hold"
             # Its own M flag the other way, where its table leaves it free.
-            if not _m_free(subject.avp) or not _set_flag(subject, rule):
+            if not _m_free(subject) or not _set_flag(subject, rule):
                 return "M bit fixed by the AVP table"
             subject.flags ^= _M
             if not self.keeps_flag(message, subject):
@@ -4903,10 +5018,6 @@ class _Negatives:
             # present-if a PEER_REPORT in sections 6.2.4 and 7.2.
             same = [r for n, k, _, r in broken if (n, k) == (name, rule.kind)]
             twins = max(sum(1 for r in same if r == rule) - 1, 0)
-            if twins and self.printed_again():
-                # Another print the checker may hold the message to need
-                # not hold both blocks.
-                twins = 0
             if [(n, k) for n, k, _, _ in broken] != [(name, rule.kind)] * (1 + twins):
                 return "breaking it breaks another predicate too"
             if not self.counts_hold(nodes, scope):
@@ -5551,7 +5662,7 @@ class _Negatives:
                 self.settle(negative, name, rule)
         if any(self.unnamed_code(n) for n in negative.nodes):
             return _UNNAMED_CODE
-        twins = 0 if self.printed_again() else self.twins(negative, name, rule)
+        twins = self.twins(negative, name, rule)
         # The request's AVPs the rule's conditions want absent, which the
         # request's own rules may ask for.
         forced = frozenset(
@@ -5661,8 +5772,7 @@ class _Negatives:
         """How many other blocks of the scope `negative` breaks with the rule
         `rule` on `name` word for word, which no message breaks apart: TS
         32.299's CCA, clauses 6.3.4 and 6.3.5 each giving an INITIAL_REQUEST's
-        success its request's CC-Request-Type. None counts where another
-        print of the command may be read instead (`printed_again`)."""
+        success its request's CC-Request-Type."""
         request = negative.request
         found = self.builder.broken_rules(
             self.scope, negative.nodes, None if request is None else request.nodes
@@ -5898,6 +6008,21 @@ class _Negatives:
                 else None
             )
             number = None if bit is None else (held or 0) | 1 << bit
+            if (
+                bit is not None
+                and number is not None
+                and held
+                and node.avp.data_type in _FIXED
+                and not self.keeps_rules(
+                    node,
+                    scope or self.scope,
+                    _integer(node.avp.data_type, number),
+                )
+            ):
+                # The bits it held beside break its own rules (TS 29.273's
+                # TWAN-Connection-Mode, SC-MODE and MC-MODE at most one of
+                # them): the bit alone.
+                number = 1 << bit
         if number is None or node.avp.data_type not in _FIXED:
             return False
         if (
@@ -6319,21 +6444,16 @@ def _span(low: int | None, high: int | None) -> str:
 
 def build(
     built: dictionary.Dictionary,
-    pages: Mapping[tuple[str, str | None, str], int] | None = None,
-    *,
-    elsewhere: list[Vector] | None = None,
+    pages: Mapping[tuple[str, str | None, str], int] | None,
+    rules: ruleset.RuleSet,
 ) -> Vectors:
-    """The vectors of every command `built` holds. `pages` gives each clause's
-    page, by document, version and clause (`pages_of`), for `Breaks.page`.
-    `elsewhere`, where given, is extended with the negatives `skipped` lists
-    because another print of the command holds no such rule, built all the
-    same: a checker choosing that print reports the rule broken, if at all,
-    as the other print's (the Wireshark plugin's other readings)."""
-    generator = _Generator(_own_numbers(built), pages or {})
-    done = generator.run()
-    if elsewhere is not None:
-        elsewhere.extend(generator.elsewhere)
-    return done
+    """The vectors of every command `built` holds, each AVP's M and P bits
+    as `rules`, the whole corpus's rule set, holds them in its print. `pages`
+    gives each clause's page, by document, version and clause (`pages_of`),
+    for `Breaks.page`. A vector names its print by document and clause
+    (`Vector.document`, `Vector.section`), which a checker reading it pins:
+    a negative breaks a rule of that print."""
+    return _Generator(_own_numbers(built), pages or {}, rules).run()
 
 
 def _own_numbers(built: dictionary.Dictionary) -> dictionary.Dictionary:

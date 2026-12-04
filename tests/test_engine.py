@@ -1,9 +1,8 @@
-"""The rule set's engine (`src/seanchai/wireshark/engine.lua`) on its private
-path (`seanchai.wireshark._engine`, APPLICABILITY-2 step 4), over the
-installed corpus: the chunk every Lua loads, what it leaves unchecked and
-why, its fields in the plugin, and that the plugin's default build does not
-take it. The verdicts themselves are the conformance cases' and the
-metamorphic properties', held to both engines there."""
+"""The plugin's core reading the compiled rule set (`seanchai.wireshark.
+_engine`, APPLICABILITY-2), over the installed corpus: the chunk every Lua
+loads, what the core leaves unchecked and why, and its fields in the plugin.
+The verdicts themselves are the conformance cases' and the metamorphic
+properties'."""
 
 import struct
 import subprocess
@@ -15,9 +14,7 @@ import pytest
 from seanchai import ruleset, wireshark
 from seanchai.wireshark import _engine
 
-HERE = Path(wireshark.__file__).parent
-CORE = HERE / "core.lua"
-ENGINE = HERE / "engine.lua"
+CORE = Path(wireshark.__file__).parent / "core.lua"
 
 pytestmark = pytest.mark.skipif(
     not plugin_rules.LUAS, reason="no Lua interpreter on PATH"
@@ -76,7 +73,6 @@ CCA = _message(
 
 _RUN = """
 local core = dofile(arg[1])
-if arg[3] ~= "" then core = assert(loadfile(arg[3]))(core) end
 local rules = dofile(arg[2])
 local function unhex(text)
   return (text:gsub("..", function(pair) return string.char(tonumber(pair, 16)) end))
@@ -96,17 +92,11 @@ end
 """
 
 
-def _run(lua: str, rules: Path, work: Path, messages, engine: Path | None = ENGINE):
+def _run(lua: str, rules: Path, work: Path, messages):
     script = work / "run.lua"
     script.write_text(_RUN, "utf-8")
     done = subprocess.run(
-        [
-            lua,
-            str(script),
-            str(CORE),
-            str(rules),
-            "" if engine is None else str(engine),
-        ],
+        [lua, str(script), str(CORE), str(rules)],
         input="".join(each.hex() + "\n" for each in messages),
         capture_output=True,
         text=True,
@@ -146,8 +136,7 @@ def test_every_lua_loads_the_rule_set(built, lua):
 def test_rules_on_the_request_are_counted_unchecked_with_their_reason(built, lua):
     """A CCA judged without its CCR: the six rules on the request are not
     checked, each counted under `request-unavailable`, and no finding is
-    made of them; today's core counts them as `request_unchecked`
-    alone."""
+    made of them."""
     _, rules, work = built
     ((total, reasons, found),) = _run(lua, rules, work, [CCA])
     counts = dict(each.split("=") for each in reasons.split(","))
@@ -172,22 +161,20 @@ def test_a_cut_message_says_why_what_it_does_not_hold_went_unchecked(built, lua)
 
 
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
-def test_the_plugin_shows_what_the_engine_left_unchecked(built, lua):
+def test_the_plugin_shows_what_the_core_left_unchecked(built, lua):
     """`seanchai.unchecked` and one `seanchai.unchecked.reason` per reason,
-    under the engine; neither under today's core, whose fields are as
-    before."""
+    beside `seanchai.request_missing` for the rules on a request not
+    given."""
     _, rules, work = built
     line = f"fields 1 0 10.0.0.1 10.0.0.2 {CCA.hex()} -"
-    (engine,) = plugin_rules.dissect(lua, rules, work, [line], ENGINE)
-    (core,) = plugin_rules.dissect(lua, rules, work, [line])
-    shown = dict(each.split("=", 1) for each in engine)
-    assert int(shown["seanchai.unchecked"]) > 0
+    (shown,) = plugin_rules.dissect(lua, rules, work, [line])
+    fields = dict(each.split("=", 1) for each in shown)
+    assert int(fields["seanchai.unchecked"]) > 0
     assert any(
         each.startswith("seanchai.unchecked.reason=request-unavailable: ")
-        for each in engine
+        for each in shown
     )
-    assert not any(each.startswith("seanchai.unchecked") for each in core)
-    assert any(each.startswith("seanchai.request_missing=") for each in core)
+    assert any(each.startswith("seanchai.request_missing=") for each in shown)
 
 
 def test_every_flag_requirement_cites_a_clause(built):
@@ -208,10 +195,9 @@ def test_every_flag_requirement_cites_a_clause(built):
     assert uncited == set()
 
 
-def test_the_default_plugin_does_not_take_the_engine():
-    """The plugin `seanchai wireshark-plugin` writes is today's core's: no
-    command or option reaches the engine (the switch is the private
-    builder alone)."""
-    text = (HERE / "__init__.py").read_text("utf-8")
-    assert "_engine" not in text
-    assert "engine.lua" not in text
+def test_the_plugin_seanchai_writes_holds_the_rule_set(tmp_path):
+    """`seanchai wireshark-plugin` writes the rule set's chunk, the core
+    reading it: no other rules or engine is shipped."""
+    assert not (CORE.parent / "engine.lua").exists()
+    text = wireshark.generate(rules_only=True, application_ids=(4,)).text
+    assert "local rs = " in text

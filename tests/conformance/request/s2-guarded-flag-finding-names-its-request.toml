@@ -11,8 +11,6 @@ quote = [
     linked to the request's frame""",
 ]
 corpus = "documents"
-xfail = """\
-  RECHECK-6 S2: the core marks no flag-rule finding as reading the request"""
 
 [[document]]
 file = "29990-j00.dad"

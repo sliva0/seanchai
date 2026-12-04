@@ -1241,8 +1241,9 @@ def general(rule: _Conditional) -> bool:
     payload whose conditions, where it has some, read nothing but the AVP.
     Any other such rule (its presence, its members, its M flag, a relation)
     may be what the document's own applications ask, and holds in their
-    messages alone. The Wireshark plugin's rules are written by this
-    (docs/wireshark-plugin.md#optional-avps)."""
+    messages alone. The rule set classes such a rule of the defining
+    document `format` by this (`ruleset._classify`,
+    docs/wireshark-plugin.md#optional-avps)."""
     conditions: Iterable[Iterable[_Rooted]] = getattr(rule, "conditions", ())
     return rule.kind in _OWN_VALUE and all(
         each.root is None

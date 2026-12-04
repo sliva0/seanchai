@@ -380,12 +380,12 @@ def test_an_ip_filter_reads_its_restrictions(text, payload, holds):
 @pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", LUAS)
 def test_the_plugin_reads_an_ip_filters_restrictions_as_python_does(lua, tmp_path):
-    from seanchai.wireshark import _rules
+    from seanchai.ruleset import _lower
+    from seanchai.wireshark import _lua
 
     cases = [cast("tuple[str, bytes, bool]", each.values) for each in FILTER_VECTORS]
     tables = ", ".join(
-        _rules._ip_filter(_restrictions(text)).removeprefix(",f=")
-        for text, _, _ in cases
+        _lua.write(_lower._filter(_restrictions(text))) for text, _, _ in cases
     )
     script = (
         f"local core = dofile({json.dumps(str(CORE))})\n"

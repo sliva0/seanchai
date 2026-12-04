@@ -16,6 +16,7 @@
 ; Type: Interpreted Constraints
 ; Id: load-endpoint-members
 ; AVP: Load
+; Holds: format
 ; Section: 6.1.1
 > A Diameter endpoint that supports the Diameter Load mechanism MUST include a
 > load report of type "HOST" in sufficient answer messages to ensure that all

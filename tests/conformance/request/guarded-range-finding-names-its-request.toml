@@ -11,7 +11,6 @@ quote = [
     linked to the request's frame""",
 ]
 corpus = "documents"
-xfail = "NEON 3: the core marks no value-rule finding as reading the request"
 
 [[document]]
 file = "29990-j00.dad"

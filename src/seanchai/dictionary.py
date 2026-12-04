@@ -14,7 +14,7 @@ from __future__ import annotations
 import contextlib
 import dataclasses
 import re
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Iterable, Sequence
 from typing import TYPE_CHECKING, Annotated, Any, Literal, Protocol, cast
 
 import pydantic
@@ -1147,68 +1147,6 @@ def every_reading(built: model.Model) -> dict[model.Avp, None]:
     return found.readings
 
 
-def document_applications(built: model.Model) -> dict[str, frozenset[int]]:
-    """The application ids of each document printing a command, by its
-    reference, none where no command of it has one. A document it leaves out
-    prints none, its AVPs being for any application to carry (RFC 5580, RFC
-    7683), as RFC 6733's are, which it leaves out too."""
-    found: dict[str, set[int]] = {}
-    for application in built.applications():
-        held = found.setdefault(application.reference, set())
-        if application.application_id is not None:
-            held.add(application.application_id)
-    found.pop(ast.BASE_PROTOCOL, None)
-    return {reference: frozenset(held) for reference, held in found.items()}
-
-
-def rule_applications(
-    built: model.Model,
-) -> Callable[[model.Avp], frozenset[int]]:
-    """Whose messages a reading's flag rules and interpreted rules hold in,
-    for an AVP a body admits only through its `* [ AVP ]` (RFC 6733 section
-    4.1: the M bit is as the application that introduces or reuses the AVP
-    sets it), by application id: the applications whose commands reach the
-    reading at any depth, or where none does, those of the document it is
-    read through; empty where that document has none, and for the base
-    protocol's own AVPs, which are every application's."""
-    documents: dict[str, set[int]] = {}
-    reached: dict[model.Avp, set[int]] = {}
-    # An `<answer-message>`'s, and those of a command printing no id (TS
-    # 29.234's STR), are any of the document's applications'.
-    unnumbered: list[tuple[str, Iterable[model.Member]]] = []
-    for application in built.applications():
-        number = application.application_id
-        if number is None:
-            unnumbered += [
-                (application.reference, message.walk())
-                for message in application.messages
-            ]
-            continue
-        documents.setdefault(application.reference, set()).add(number)
-        for message in application.messages:
-            for member in message.walk():
-                if member.avp is not None:
-                    reached.setdefault(member.avp, set()).add(number)
-    for reference in documents:
-        answer = built.answer_message(reference)
-        if answer is not None:
-            unnumbered.append((reference, answer.walk()))
-    for reference, members in unnumbered:
-        for member in members:
-            if member.avp is not None:
-                reached.setdefault(member.avp, set()).update(
-                    documents.get(reference, ())
-                )
-
-    def found(avp: model.Avp) -> frozenset[int]:
-        document = avp.read_through.partition(" V")[0]
-        if document == ast.BASE_PROTOCOL:
-            return frozenset()
-        return frozenset(reached.get(avp) or documents.get(document, ()))
-
-    return found
-
-
 def _admitted_steps(
     built: model.Model,
     documents: Sequence[tuple[str, str | None]],
@@ -1218,8 +1156,7 @@ def _admitted_steps(
 ) -> list[model.Avp]:
     """The readings of the steps of `reference`'s path, and of its
     selectors' tests', that a body admits only through its `* [ AVP ]`, as
-    `documents` mean the names (`admitted_avp`), the readings the
-    Wireshark plugin's rules read them as (`_rules._resolved`): from
+    `documents` mean the names (`admitted_avp`): from
     `members`, the body its first name is one of, or `first`, that name's
     reading where it is known otherwise (a block's own AVP)."""
     found: list[model.Avp] = []

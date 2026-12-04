@@ -1,11 +1,7 @@
 """The conformance cases of tests/conformance/, each held under every Lua on
 PATH, with the whole build and with the build of the case's application, to
-both engines: the Wireshark plugin's core, and the rule set's engine on its
-private path (`seanchai.wireshark._engine`, APPLICABILITY-2 step 4). What
-each reports of a message must be what the case's author read in the
-specifications. Cases the core gets wrong today are strict expected failures
-under the core alone, each saying why; the engine must get every one
-right."""
+the Wireshark plugin's core. What it reports of a message must be what the
+case's author read in the specifications; every case must pass."""
 
 import dataclasses
 from pathlib import Path
@@ -15,79 +11,61 @@ import pytest
 
 ALL = conformance.cases()
 BUILDS = ("whole", "application")
-ENGINES = conformance.ENGINES
 
 pytestmark = pytest.mark.skipif(
     not conformance.LUAS, reason="no Lua interpreter on PATH"
 )
 
 
-def _rules(work: Path, case: conformance.Case, build: str, engine: str) -> Path:
+def _rules(work: Path, case: conformance.Case, build: str) -> Path:
     application = case.application if build == "application" else None
     if case.installed:
-        return conformance.installed_rules(work, application, engine)
-    return conformance.documents_rules(work, case, application, engine)
+        return conformance.installed_rules(work, application)
+    return conformance.documents_rules(work, case, application)
 
 
 @pytest.fixture(scope="module")
 def judged(tmp_path_factory):
-    """What each Lua reported of every case, by (case, Lua, build, engine),
-    and the names the whole builds give the identities the cases name."""
+    """What each Lua reported of every case, by (case, Lua, build), and the
+    names the whole builds give the identities the cases name."""
     work = tmp_path_factory.mktemp("conformance")
-    groups: dict[tuple[Path, str, str], list[conformance.Case]] = {}
-    for engine in ENGINES:
-        for build in BUILDS:
-            for case in ALL:
-                rules = _rules(work, case, build, engine)
-                groups.setdefault((rules, build, engine), []).append(case)
-    found: dict[tuple[str, str, str, str], conformance.Judged] = {}
+    groups: dict[tuple[Path, str], list[conformance.Case]] = {}
+    for build in BUILDS:
+        for case in ALL:
+            groups.setdefault((_rules(work, case, build), build), []).append(case)
+    found: dict[tuple[str, str, str], conformance.Judged] = {}
     names: dict[str, dict[str, str]] = {}
-    for (rules, build, engine), cases in groups.items():
+    for (rules, build), cases in groups.items():
         for lua in conformance.LUAS:
-            each, named = conformance.run(lua, rules, work, cases, engine)
+            each, named = conformance.run(lua, rules, work, cases)
             for case, judgement in zip(cases, each, strict=True):
-                found[case.id, lua, build, engine] = judgement
-            if build == "whole" and engine == conformance.CORE_ENGINE:
+                found[case.id, lua, build] = judgement
+            if build == "whole":
                 for case in cases:
                     names[case.id] = named
     return found, names
 
 
-def _params():
-    for case in ALL:
-        for engine in ENGINES:
-            for lua in conformance.LUAS:
-                for build in BUILDS:
-                    marks = (
-                        [pytest.mark.xfail(strict=True, reason=case.xfail)]
-                        if case.xfail and engine == conformance.CORE_ENGINE
-                        else []
-                    )
-                    yield pytest.param(
-                        case,
-                        lua,
-                        build,
-                        engine,
-                        id=f"{case.id}-{engine}-{lua}-{build}",
-                        marks=marks,
-                    )
-
-
-@pytest.mark.parametrize(("case", "lua", "build", "engine"), list(_params()))
-def test_the_core_reports_what_the_specification_says(judged, case, lua, build, engine):
+@pytest.mark.parametrize(
+    ("case", "lua", "build"),
+    [
+        pytest.param(case, lua, build, id=f"{case.id}-{lua}-{build}")
+        for case in ALL
+        for lua in conformance.LUAS
+        for build in BUILDS
+    ],
+)
+def test_the_core_reports_what_the_specification_says(judged, case, lua, build):
     found, _ = judged
-    judgement = found[case.id, lua, build, engine]
-    assert conformance.mismatches(case, judgement, engine) == [], judgement
+    judgement = found[case.id, lua, build]
+    assert conformance.mismatches(case, judgement) == [], judgement
 
 
-@pytest.mark.parametrize("engine", ENGINES)
-def test_every_lua_and_build_reports_a_case_alike(judged, engine):
+def test_every_lua_and_build_reports_a_case_alike(judged):
     found, _ = judged
     for case in ALL:
         reported = {
-            found[case.id, lua, build, engine]
-            for lua in conformance.LUAS
-            for build in BUILDS
+            found[case.id, lua, build] for lua in conformance.LUAS for build in BUILDS
         }
         assert len(reported) == 1, (case.id, reported)
 
@@ -200,10 +178,8 @@ def test_rules_left_unchecked_fail_a_case_that_does_not_say_so(tmp_path):
     assert conformance.mismatches(case, _judged(request_unchecked=1))
     assert conformance.mismatches(case, _judged(untyped_unchecked=2))
     assert conformance.mismatches(case, _judged(unchecked=(("untyped", 1),)))
-    # The engine's other reasons hold the engine alone, the core counting none.
-    truncated = _judged(unchecked=(("truncated", 2),))
-    assert conformance.mismatches(case, truncated, conformance.RULESET_ENGINE)
-    assert conformance.mismatches(case, truncated) == []
+    assert conformance.mismatches(case, _judged(unchecked=(("truncated", 2),)))
+    assert conformance.mismatches(case, _judged(unchecked=(("flag-scope", 1),)))
 
 
 def test_a_note_listed_twice_must_be_reported_twice(tmp_path):

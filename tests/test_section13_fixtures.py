@@ -266,6 +266,9 @@ _FIXTURES = [
         reading=2,
         avp="SourceID",
         scope=("; Within: Load",),
+        # The new block reads the message's Origin-Host, no format fact of
+        # the AVP: the quoted block's `; Holds: format` is not its own.
+        drop=("; Holds:",),
     ),
     # 13.8, selectors.
     _Fixture(

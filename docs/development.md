@@ -82,11 +82,9 @@ runs on GitHub and on Forgejo, which reads `.github/workflows/` while
 - `tests/test_conformance.py` holds the core to the cases of
   `tests/conformance/` ([its README](../tests/conformance/README.md)): one
   message each and the findings a person read from the quoted clauses, under
-  every Lua with the whole build and the case's application's, and holds
-  the rule set's engine to the same cases. A case the core gets wrong today
-  is a strict expected failure, the core's alone, naming the review that
-  found it; the commit that fixes the core removes its `xfail`.
-- `tests/test_metamorphic.py` holds the core and the engine to properties
+  every Lua with the whole build and the case's application's. Every case
+  must pass: a case is never weakened to fit the core.
+- `tests/test_metamorphic.py` holds the core to properties
   over the vectors of a seeded sample of applications (`SEANCHAI_SEED` draws
   another): a cut
   or unframed message adds no finding but of framing, a neutral extension
@@ -95,8 +93,8 @@ runs on GitHub and on Forgejo, which reads `.github/workflows/` while
   Lua says the same.
   None of these says whether a finding is right; the conformance cases do.
 - `tests/test_ruleset.py` holds the resolved rule set
-  (`src/seanchai/ruleset/`), which the applicability migration compiles in
-  shadow: nothing else reads it yet. It checks the registry of what tables
+  (`src/seanchai/ruleset/`), which the plugin's rules and the vectors' flags
+  are read from, and nothing else. It checks the registry of what tables
   do not state (`sources.toml`: mark columns, tables outside their commands'
   clause, reference points, rows whose cells the corpus file keeps in prose,
   prose overriding, defaulting or adopting flag cells, each cited with the
@@ -124,16 +122,13 @@ runs on GitHub and on Forgejo, which reads `.github/workflows/` while
   type alone, which every Lua must read byte for byte (octets with the high
   bit, an escaped zero before a digit, integer keys up to 2^64 - 1, plain
   integers no wider than 2^53), refusing what a Lua would read otherwise.
-- `tests/test_engine.py` holds the rule set's engine
-  (`src/seanchai/wireshark/engine.lua`, loaded over `core.lua`), which judges
-  a message by the compiled rule set and says, for each rule it does not
-  check, why: the rules it reads of an answer's request, a message cut
-  short, the plugin's `seanchai.unchecked` fields, that every flag finding
-  cites a clause, and that the plugin
-  `seanchai wireshark-plugin` writes stays the core's. The engine is
-  private: `seanchai.wireshark._engine` builds its rules for the tests and
-  the engine diff alone, and nothing public reads it until the generators
-  move to the rule set.
+- `tests/test_engine.py` holds the core reading the compiled rule set
+  (`seanchai.wireshark._engine` writes it, `seanchai wireshark-plugin` with
+  it), which judges a message and says, for each rule it does not check,
+  why: the rules it reads of an answer's request, a message cut short, the
+  plugin's `seanchai.unchecked` fields, and that every flag finding cites a
+  clause. `docs/development/engine-switch.md` classes every line the switch
+  to it changed in the plugin's output over the corpus's vectors.
 
 - `tests/test_syntax.py` holds the editors' highlighting to
   `tests/fixtures/syntax/sample.dad`, a file holding every shape of line the

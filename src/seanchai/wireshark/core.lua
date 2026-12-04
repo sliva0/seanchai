@@ -6,46 +6,45 @@
 -- glue hands `validate` a PDU as a string and draws what comes back.
 --
 -- `rules` is the table `seanchai wireshark-plugin` writes from the corpus:
---   avps[id]        one reading: name, type, flags, members, values
---   commands[key]   candidates for "app:code:R", "*:code:R" for id-less ones
---   answers[id]     an `<answer-message>` body
+--   rs              the resolved rule set (`seanchai.ruleset`, written by
+--                   `seanchai.wireshark._engine`): its prints (a command's
+--                   body, its attached rules and, per identity, the flag
+--                   entries of each place: `any`, `uses`, `below`, `inside`),
+--                   readings, bodies, rules (each with where it holds and its
+--                   lowered check), error forms, candidates per header key
+--                   (`by_key`, "app:code:R", "*:code:R" for id-less ones),
+--                   the request paths answers read, the default reading of
+--                   each identity, the `contested` identities and the values
+--                   registry; a per-application build keeps the whole rule
+--                   set and cuts `by_key` to its keys
+--   avps[id]        what an AVP is: name, the document it is read through,
+--                   its definition's flags (the V bit is read from them),
+--                   values and citations
 --   result_codes[vendor][code], bits[identity][bit], values[identity][value]
 --   docs[n]         a document: reference, label, explorer id, URL, link kind
 --   cites[n]        a place in one: document number, clause, page or false,
 --                   the table's label or false, and true for a clause the
 --                   corpus places nothing in, which the explorer cannot show
---   applications[document]  the application ids of a document printing
---                   commands, as {[id]=true}; any other's AVPs, and RFC 6733's,
---                   are for any application to carry
---   contested[id]   an identity whose readings are of more than one data type,
---                   "Grouped" where that is one of them, else true
+--   elements[n]     an element registry entry a rule's encoding reads
 --   depth           how many grouped AVPs at most hold an AVP that is read
 --                   (`seanchai.constraints.MAX_DEPTH`)
---   requests[key]   for a request's "app:code", the paths its answer's rules
---                   read, identities joined by "/" (`M.request_values`)
 --   base[kind]      the RFC 6733 sections the header and format checks cite
 --   explorer        the explorer site's address, or nil (`--rules-only`
 --                   writes it; the plugin passes its preference instead)
--- A member is {id, name, presence, min, max}, max -1 for unbounded, and a
--- body carries `wildcard`, the `* [ AVP ]` line's {min, max}, where it has one.
 -- An AVP is its identity, "vendor:code", wherever a rule is on one or reads
 -- one; its name is only what a finding calls it, two AVPs sharing some.
--- A reading's `at`, a command's and an answer's `at`, and
--- `bits_at[identity]` and `values_at[identity]` are numbers into `cites`:
--- where the rule is written. A
--- reading's `flags_at` is one, where every flag rule a finding can report is
--- written at one place, or else one per letter, as {M=n, V=n}.
+--
+-- Every check holds, breaks with a finding, or is not checked with one
+-- reason, the first of REASON_ORDER where several say (`result.unchecked`,
+-- by reason; `unchecked_total`; `unchecked_rules`, each rule's locator,
+-- reason and offset).
 
 local M = {}
 
 local ERROR, WARN, NOTE = "error", "warn", "note"
 M.ERROR, M.WARN, M.NOTE = ERROR, WARN, NOTE
 
-local RELAY = 4294967295
-local FAILED_AVP = 279
 local BASE_VENDOR = 0
--- Failed-AVP, Result-Code and Experimental-Result-Code, as identities.
-local FAILED_IDENTITY, RESULT_CODE, EXPERIMENTAL_CODE = "0:279", "0:268", "0:298"
 
 -- Reading big-endian numbers off a string, 1-based offsets.
 
@@ -70,8 +69,6 @@ end
 
 -- RFC 6733 section 4.1: V is 0x80, M 0x40, P 0x20; the rest are reserved.
 local AVP_V, AVP_M, AVP_P = 128, 64, 32
--- Section 3: R 0x80, P 0x40, E 0x20, T 0x10; the rest are reserved.
-local CMD_R, CMD_P, CMD_E, CMD_T = 128, 64, 32, 16
 
 -- `message` says what is wrong, without naming what it is wrong of: `path`
 -- does, the AVP the finding is about, or for one about what a body holds the
@@ -164,8 +161,6 @@ local function instances(avps)
   end
   return totals, indexes
 end
-
-local HEADER = "Header"
 
 -- References: a citation as text and links.
 
@@ -337,11 +332,6 @@ end
 
 -- Data formats, RFC 6733 section 4.2 and 4.3.
 
-local FIXED_SIZE = {
-  Integer32 = 4, Unsigned32 = 4, Float32 = 4, Time = 4, Enumerated = 4,
-  Integer64 = 8, Unsigned64 = 8, Float64 = 8,
-}
-
 -- RFC 3629 section 4, overlong forms and surrogates refused.
 local function valid_utf8(s, first, last)
   local i = first
@@ -480,17 +470,6 @@ local function filter_problem(text)
   return nil
 end
 
-local function int32(value)
-  if value >= 2147483648 then
-    return value - 4294967296
-  end
-  return value
-end
-
-local function data_text(pdu, avp)
-  return pdu:sub(avp.data + 1, avp.data + avp.size)
-end
-
 -- Whether name `a` orders before name `b`, octet by octet, a prefix first:
 -- the order `_rules.py` writes names in, the same in every Lua (`<` on
 -- strings reads the locale).
@@ -502,147 +481,6 @@ local function name_less(a, b)
     end
   end
   return #a < #b
-end
-
--- The readings of each identity, its own id's first, then by id, and each
--- reading's identity, by the reading.
-local indexed = setmetatable({}, { __mode = "k" })
-local function index_of(rules)
-  local index = indexed[rules]
-  if not index then
-    index = { ids = {}, identities = {} }
-    for id, reading in pairs(rules.avps) do
-      local key = id:match("^[^@]+")
-      index.ids[key] = index.ids[key] or {}
-      index.ids[key][#index.ids[key] + 1] = id
-      index.identities[reading] = key
-    end
-    for _, ids in pairs(index.ids) do
-      table.sort(ids, name_less)
-    end
-    indexed[rules] = index
-  end
-  return index
-end
-
-local function readings_of(rules, identity)
-  return index_of(rules).ids[identity] or {}
-end
-
--- The reading of an AVP no body lists, which a `* [ AVP ]` admits, in a
--- message of `ctx.application` held to `ctx.document`'s command: the one its
--- document reads for that application elsewhere, else another the
--- application's commands reach, else the identity's own.
-local function admitted_reading(ctx, identity)
-  local other
-  for _, id in ipairs(readings_of(ctx.rules, identity)) do
-    local reading = ctx.rules.avps[id]
-    if reading.apps and reading.apps[ctx.application] then
-      if reading.read_through:match("^%S+") == ctx.document then
-        return reading
-      end
-      other = other or reading
-    end
-  end
-  return other or ctx.rules.avps[identity]
-end
-
--- Whether what the document printing the message's command, `document`, says of
--- an AVP beyond its own value is asked of one a `* [ AVP ]` admits, or inside
--- such an AVP: that application's commands reach the reading (section 4.1: "the
--- application specification that introduces or reuses this AVP"). No other
--- document's is, RFC 6733's, one of no application and another of the
--- application id's among them: it neither makes a finding nor hides one, the
--- AVP being an optional one there (sections 1.3 and 2.3). With `any`, another of
--- the application's says it too.
-local function command_says(ctx, reading, document, any)
-  local held = (any or document == ctx.document) and ctx.rules.applications[document]
-  return held and held[ctx.application] == true
-    and reading.apps ~= nil and reading.apps[ctx.application] == true
-end
-
--- The document an interpreted constraint is of, by the place it cites.
-local function document_of(rules, cons)
-  local cite = cons.at and rules.cites[cons.at]
-  return cite and rules.docs[cite[1]][1]
-end
-
--- `cons` with the rules `keep` says; nil for none.
-local function kept_rules(cons, keep)
-  local rules = {}
-  for _, rule in ipairs(cons.rules) do
-    if keep(rule) then
-      rules[#rules + 1] = rule
-    end
-  end
-  if #rules == #cons.rules then
-    return cons
-  elseif #rules == 0 then
-    return nil
-  end
-  local kept = {}
-  for key, value in pairs(cons) do
-    kept[key] = value
-  end
-  kept.rules = rules
-  return kept
-end
-
--- What of `cons`, one of `reading`'s own constraints or of those it holds for
--- its members, holds of an AVP only a `* [ AVP ]` admits, or inside one
--- (`loose`), whichever other command lists the AVP: all of one read for the
--- message's application (`app`) and of one of the document printing its command
--- (`command_says`); of a document printing none all but its M flag rules (`o`);
--- and of the document defining the AVP the rules saying what its value is
--- wherever it goes (`g`). All of a listed AVP. nil for nothing.
-local function held_cons(ctx, reading, cons, loose)
-  if not loose or (cons.app ~= nil and cons.app == ctx.application) then
-    return cons
-  end
-  local document = document_of(ctx.rules, cons)
-  if command_says(ctx, reading, document) then
-    return cons
-  end
-  local defines = document == reading.defined_in
-  return kept_rules(cons, function(rule)
-    return rule.k ~= "flag" and (cons.o == true or (rule.g == true and defines))
-  end)
-end
-
--- A reading's own constraints, as they hold of the AVP (`held_cons`): those
--- read for another application's messages (`app`) left out.
-local function own_cons(ctx, reading, loose)
-  local kept = {}
-  for _, cons in ipairs(reading.cons or {}) do
-    if cons.app == nil or cons.app == ctx.application then
-      kept[#kept + 1] = held_cons(ctx, reading, cons, loose)
-    end
-  end
-  return kept
-end
-
--- The constraints a grouped reading holds for its members in the message:
--- those read for another application's messages (`app`, TS 29.273's
--- Feature-List-ID within Supported-Features for each of its applications) left
--- out, and as they hold there (`held_cons`).
-local function member_cons(ctx, reading, loose)
-  local all = reading.member_cons
-  if not all then
-    return nil
-  end
-  local scoped, found = {}, false
-  for name, list in pairs(all) do
-    local kept = {}
-    for _, cons in ipairs(list) do
-      if cons.app == nil or cons.app == ctx.application then
-        kept[#kept + 1] = held_cons(ctx, reading, cons, loose)
-      end
-    end
-    if #kept > 0 then
-      scoped[name], found = kept, true
-    end
-  end
-  return found and scoped or nil
 end
 
 -- Interpreted constraints (docs/consumers.md#interpreted-constraints): what a
@@ -1056,17 +894,6 @@ local function ikey_less(a, b)
   return false
 end
 
--- The keys of a table keyed by name, in `name_less` order: what is reported
--- of each comes out in one order, whatever order `pairs` gives.
-local function sorted_names(map)
-  local names = {}
-  for name in pairs(map) do
-    names[#names + 1] = name
-  end
-  table.sort(names, name_less)
-  return names
-end
-
 -- Whether key `v` lies within the keys `lo` and `hi`, either nil for no bound.
 local function ikey_within(v, lo, hi)
   return (lo == nil or not ikey_less(v, lo)) and (hi == nil or not ikey_less(hi, v))
@@ -1156,71 +983,6 @@ local function integer_value(kind, s)
     return "\127" .. s
   end
   return nil
-end
-
--- The types an octet literal is held to: OctetString and those derived from
--- it (RFC 6733 sections 4.2 and 4.3).
-local OCTET_TYPES = {
-  OctetString = true, UTF8String = true, DiameterIdentity = true,
-  DiameterURI = true, IPFilterRule = true, QoSFilterRule = true, Address = true,
-}
-
--- Whether data of `kind` meets one of a list's items (`rule.x`, `rule.v` or
--- `rule.vs`, `rule.rs`): octet literals, each `o` the octets and `s` true for
--- a prefix, compared octet for octet on an octet type; or integers' keys and
--- ranges of keys, `rs[i][2]` nil for no high bound, on an integer type. true
--- and the literal or key met, false and the key read, or nil where it cannot
--- tell: a value not read, a type the items are not held to.
-local function items_hold(kind, data, rule)
-  if rule.x then
-    if not OCTET_TYPES[kind] then
-      return nil
-    end
-    for _, item in ipairs(rule.x) do
-      if data == item.o or (item.s and data:sub(1, #item.o) == item.o) then
-        return true, item
-      end
-    end
-    return false
-  end
-  local value = integer_value(kind, data)
-  if value == nil then
-    return nil
-  end
-  for _, each in ipairs(rule.v or rule.vs or {}) do
-    if value == each then
-      return true, value
-    end
-  end
-  for _, range in ipairs(rule.rs or {}) do
-    if ikey_within(value, range[1], range[2]) then
-      return true, value
-    end
-  end
-  return false, value
-end
-
--- A count's or a length's decimal digits: plain numbers, all below 2^31.
-local function number(value)
-  return string.format("%.0f", value)
-end
-
-local function within(count, low, high)
-  return (low == nil or count >= low) and (high == nil or count <= high)
-end
-
--- Bounds in words, of numbers (`number`) or, with `text`, of keys
--- (`ikey_decimal`).
-local function bounds(low, high, text)
-  text = text or number
-  if low == high then
-    return text(low)
-  elseif high == nil then
-    return "at least " .. text(low)
-  elseif low == nil then
-    return "at most " .. text(high)
-  end
-  return text(low) .. " to " .. text(high)
 end
 
 -- Whether bit `bit` of the octets `s` is set, read as one unsigned big-endian
@@ -1382,45 +1144,6 @@ local function element_problem(entry, s, kind)
   return nil
 end
 
-local function interpreted(ctx, cons, rule, message, offset, length, path, name)
-  local found = finding(ctx.findings, NOTE, "constraint-" .. rule, message, offset,
-    length, path, cons.at, name)
-  found.interpreted = true
-  return found
-end
-
--- The names a grouped reading's body gives the member identities `ids`: up
--- to three, then the first two and how many more, and all of them.
-local function members_text(reading, ids)
-  local named = {}
-  for _, identity in ipairs(ids) do
-    local name = identity
-    for _, member in ipairs(reading.members or {}) do
-      if member.id and member.id:match("^[^@]+") == identity then
-        name = member.name
-        break
-      end
-    end
-    named[#named + 1] = name
-  end
-  local all = table.concat(named, ", ")
-  if #named <= 3 then
-    return all, all
-  end
-  return string.format("%s, %s and %d more", named[1], named[2], #named - 2), all
-end
-
--- Whether octets `a` order before octets `b` of the same length, unsigned.
-local function octets_less(a, b)
-  for i = 1, #a do
-    local x, y = string.byte(a, i), string.byte(b, i)
-    if x ~= y then
-      return x < y
-    end
-  end
-  return false
-end
-
 -- Whether `findings`, what `parse_avps` found splitting a run, hold an error:
 -- the run does not frame as AVPs, so it may hold more than was read.
 local function unframed(findings)
@@ -1430,1154 +1153,6 @@ local function unframed(findings)
     end
   end
   return false
-end
-
--- The identity of an AVP, "vendor:code".
-local function identity_of(avp)
-  return avp.vendor .. ":" .. avp.code
-end
-
-local function is_failed(avp)
-  return avp.vendor == BASE_VENDOR and avp.code == FAILED_AVP
-end
-
--- Gives `member`, an AVP of grouped `holder`, what `validate_body` gives an AVP
--- of a run it checks: how many grouped AVPs hold it (`depth`), the reading it
--- is held to (`reading`), and whether that is known to be the one (`sure`):
--- where the holder's body lists it, the holder's reading being known. Of an
--- AVP a `* [ AVP ]` admits it is the identity's own, not known to be it.
-local function settle(rules, holder, member)
-  local identity = identity_of(member)
-  member.depth = holder.depth + 1
-  member.reading, member.sure = rules.avps[identity], false
-  for _, listed in ipairs(holder.reading and holder.reading.members or {}) do
-    if listed.id and listed.id:match("^[^@]+") == identity then
-      member.reading, member.sure = rules.avps[listed.id], holder.sure
-      break
-    end
-  end
-end
-
--- The AVPs a Grouped AVP holds, or nil where nothing below it is read: its
--- payload does not frame, so that not even those before the octets that do
--- not are known for its members, or as many grouped AVPs hold it as are read
--- through (`rules.depth`). Every rule reading into an AVP does so by this, and
--- `check_data` goes down the message under the same conditions. Failed-AVP's
--- AVPs are those of another message: who asks says what they are to it.
-local function inside(rules, pdu, avp)
-  if avp.depth >= rules.depth then
-    return nil
-  end
-  local framing = {}
-  local members = parse_avps(pdu, avp.data, avp.data + avp.size, framing)
-  if unframed(framing) then
-    return nil
-  end
-  for _, member in ipairs(members) do
-    settle(rules, avp, member)
-  end
-  return members
-end
-
--- The reading whose type an AVP's value is read as, or nil: where none is
--- known, and of a contested identity where the reading is not known to be
--- the one selected, or is not of the type `kt` the rule was written for, which
--- leaves the rule unchecked (`ctx.seen.untyped`).
-local function value_reading(ctx, avp, kt)
-  if ctx.rules.contested[identity_of(avp)]
-    and not (avp.sure and avp.reading and (kt == nil or avp.reading.type == kt)) then
-    ctx.seen.untyped = true
-    return nil
-  end
-  return avp.reading
-end
-
--- An AVP's value as a rule compares it: its octets, the reading typing them
--- (`value_reading`), and the AVP and the octets holding it.
-local function value_of(ctx, avp, kt)
-  return { data = data_text(ctx.pdu, avp), reading = value_reading(ctx, avp, kt),
-    avp = avp, ctx = ctx }
-end
-
--- Whether a Grouped AVP frames as AVPs to full depth: its own payload, and each
--- member's the rules type Grouped, as far down as anything is read (`inside`);
--- of Failed-AVP its own alone, which is never read into. A member no reading
--- types may be Grouped, and its data not frame: not known, so no; so may one
--- of a contested identity.
-local function frames(ctx, avp)
-  local members = inside(ctx.rules, ctx.pdu, avp)
-  if not members then
-    return false
-  elseif is_failed(avp) then
-    return true
-  end
-  for _, member in ipairs(members) do
-    local kind = member.reading and member.reading.type
-    local contested = ctx.rules.contested[identity_of(member)]
-    if contested and not member.sure then
-      if contested == "Grouped" then
-        ctx.seen.untyped = true
-        return false
-      end
-    elseif not kind or (kind == "Grouped" and not frames(ctx, member)) then
-      return false
-    end
-  end
-  return true
-end
-
--- Whether a value (`value_of`) can be read as its type's: a fixed-size type's
--- of its size, an Address's of its 2-octet family at least, a Grouped one's
--- framing to full depth (`frames`); every other type's octets are its value.
-local function readable(value)
-  local kind = value.reading and value.reading.type
-  if not kind then
-    return false
-  end
-  local size = FIXED_SIZE[kind]
-  if size then
-    return #value.data == size
-  elseif kind == "Grouped" then
-    return frames(value.ctx, value.avp)
-  end
-  return kind ~= "Address" or #value.data >= 2
-end
-
--- Whether `mine` stands to `theirs` as `word` says, `less` ordering them.
-local function related(word, mine, theirs, less)
-  if word == "equals" then
-    return mine == theirs
-  elseif word == "differs" then
-    return mine ~= theirs
-  elseif word == "at-most" then
-    return not less(theirs, mine)
-  elseif word == "at-least" then
-    return not less(mine, theirs)
-  end
-  return less(mine, theirs)
-end
-
--- Whether a value (`value_of`) stands to one target as a relation says,
--- compared as `ty` (nil: octets; `int`, `time`, `addr`): a target is a value,
--- or `{key=}`, a header number's or a count's. nil where a value cannot be
--- read, or Addresses differ in family or length.
-local function relation_holds(rule, mine, theirs)
-  local ty = rule.ty
-  local kind = mine.reading and mine.reading.type
-  local other = theirs.reading and theirs.reading.type
-  if kind == nil or (other == nil and not theirs.key) then
-    return nil
-  end
-  local data = mine.data
-  if not ty then
-    -- Two values of one type, octet for octet, each read: an integer, a
-    -- Float or a Time of its length, an Address holding its family, a Grouped
-    -- AVP framing to full depth.
-    if other ~= kind or not readable(mine) or not readable(theirs) then
-      return nil
-    end
-    local same = data == theirs.data
-    if rule.k == "equals" then
-      return same
-    end
-    return not same
-  elseif ty == "addr" then
-    local target = theirs.data
-    if #data < 2 or #data ~= #target or data:sub(1, 2) ~= target:sub(1, 2) then
-      return nil
-    end
-    return related(rule.k, data:sub(3), target:sub(3), octets_less)
-  end
-  local one, two
-  if ty == "time" then
-    one, two = time_key(data), theirs.data and time_key(theirs.data)
-  else
-    one = integer_value(kind, data)
-    two = theirs.key or integer_value(other, theirs.data)
-  end
-  if one == nil or two == nil then
-    return nil
-  end
-  return related(rule.k, one, two, ikey_less)
-end
-
--- The integer types, which two AVPs of compare as integers, whatever their
--- widths (`constraints.relation_type`).
-local INTEGER_TYPES = {
-  Integer32 = true, Integer64 = true, Unsigned32 = true, Unsigned64 = true,
-}
-
--- Whether two values (`value_of`) are the same, as a condition `X = Y` reads
--- them and an equals rule does: of one type, octet for octet, each readable as
--- that type; of two integer types, as integers; nil where a value cannot be
--- read, or for two other types or one not known, which compare nothing.
-local function same_value(mine, theirs)
-  local kind, other = mine.reading and mine.reading.type,
-    theirs.reading and theirs.reading.type
-  if kind ~= nil and kind == other then
-    return relation_holds({ k = "equals" }, mine, theirs)
-  elseif INTEGER_TYPES[kind] and INTEGER_TYPES[other] then
-    return relation_holds({ k = "equals", ty = "int" }, mine, theirs)
-  end
-  return nil
-end
-
--- The AVPs a term names: every AVP of the run of its identity
--- (`held[identity]`), with `m` of the message's top level (`ctx.top`), with
--- `q` of the request's (`ctx.request`, `M.request_values`), and on through
--- the members of the identities `p` lists, one a level, each step's
--- instances those its selector keeps (`w`). The second value is true where
--- the path may name more than those: what a grouped AVP it passes through
--- holds is not read (`inside`), a selector cannot tell of an instance, or the top level
--- it starts at, the request's, the message's (`ctx.partial`) or the run's
--- (`held.partial`), may hold more than was read; not so of the one instance
--- a rule is on, bound as `held.own`. Failed-AVP is never read into. The third
--- is the `ctx` whose octets they are in, the request's or the message's.
-local term_avps, condition_holds
-
--- The instances of `found` a selector's `tests` keep, each a condition on
--- the instance's members, and whether one could not be told: what it holds is
--- not read, or a test cannot be read and none fails.
-local function select_instances(ctx, found, tests)
-  local kept, unsure = {}, false
-  for _, avp in ipairs(found) do
-    local members = not is_failed(avp) and inside(ctx.rules, ctx.pdu, avp) or nil
-    local met = true
-    if not members then
-      met = nil
-    else
-      local by = {}
-      for _, member in ipairs(members) do
-        local key = identity_of(member)
-        by[key] = by[key] or {}
-        by[key][#by[key] + 1] = member
-      end
-      for _, test in ipairs(tests) do
-        local holds = condition_holds(ctx, by, test)
-        if holds ~= nil and test.n then
-          holds = not holds
-        end
-        if holds == false then
-          met = false
-          break
-        elseif holds == nil then
-          met = nil
-        end
-      end
-    end
-    if met then
-      kept[#kept + 1] = avp
-    elseif met == nil then
-      unsure = true
-    end
-  end
-  return kept, unsure
-end
-
--- The tests of a term's selector on step `step` (0 the first name), or nil.
-local function selector_at(term, step)
-  for _, each in ipairs(term.w or {}) do
-    if each.s == step then
-      return each.c
-    end
-  end
-  return nil
-end
-
-term_avps = function(ctx, held, term)
-  local found
-  local unknown = false
-  if term.q then
-    -- The request's top level, from the octets kept of it, read with the
-    -- same rules (`ctx.asked`); unknown throughout where it does not frame.
-    local request = ctx.request
-    if not request then
-      return {}, false, ctx
-    end
-    ctx = ctx.asked
-    found = request.top[term.avp] or {}
-    unknown = request.unframed
-  else
-    found = (term.m and ctx.top or held)[term.avp] or {}
-    if term.m then
-      unknown = ctx.partial
-    else
-      unknown = held.partial == true and held.own ~= term.avp
-    end
-  end
-  local tests = selector_at(term, 0)
-  if tests then
-    local unsure
-    found, unsure = select_instances(ctx, found, tests)
-    unknown = unknown or unsure
-  end
-  for step, identity in ipairs(term.p or {}) do
-    local inner = {}
-    for _, avp in ipairs(found) do
-      if not is_failed(avp) then
-        local members = inside(ctx.rules, ctx.pdu, avp)
-        -- Where it is not read, what it holds is not known.
-        unknown = unknown or members == nil
-        for _, member in ipairs(members or {}) do
-          if identity_of(member) == identity then
-            inner[#inner + 1] = member
-          end
-        end
-      end
-    end
-    found = inner
-    tests = selector_at(term, step)
-    if tests then
-      local unsure
-      found, unsure = select_instances(ctx, found, tests)
-      unknown = unknown or unsure
-    end
-  end
-  return found, unknown, ctx
-end
-
--- The header's flags (RFC 6733 section 3) by the field a term names.
-local HEADER_FLAGS = { R = CMD_R, P = CMD_P, E = CMD_E, T = CMD_T }
-
--- Whether a condition on a header field (`h`) holds: a flag set, or the
--- application id (`app`) or command code (`code`), keys as the wire carries
--- them, meeting `v`, or one of `vs` and the ranges `rs`.
--- Whether a number's key (a header number's, a count's) meets a condition's
--- `v`, or one of `vs` and the ranges `rs`.
-local function number_holds(condition, value)
-  if condition.v ~= nil then
-    return value == condition.v
-  end
-  for _, each in ipairs(condition.vs or {}) do
-    if value == each then
-      return true
-    end
-  end
-  for _, range in ipairs(condition.rs or {}) do
-    if ikey_within(value, range[1], range[2]) then
-      return true
-    end
-  end
-  return false
-end
-
-local function header_holds(ctx, condition)
-  local header = ctx.header
-  local flag = HEADER_FLAGS[condition.h]
-  if flag then
-    return has(header.flags, flag)
-  end
-  return number_holds(condition,
-    condition.h == "app" and header.application or header.code)
-end
-
--- A count's key: a number of AVPs, below 2^31, as an Unsigned32's.
-local function count_key(n)
-  local octets = {}
-  for i = 4, 1, -1 do
-    local q = math.floor(n / 256)
-    octets[i] = string.char(n - q * 256)
-    n = q
-  end
-  return "\128\000\000\000\000" .. table.concat(octets)
-end
-
--- Whether a predicate's condition holds of a run's AVPs: true, false, or nil
--- where a value it tests cannot be read. A value read from another AVP (`r`)
--- holds where the two hold the same value (`same_value`); one of several
--- (`vs`, numbers, and `rs`, ranges `{low, high}`) where any of them is met,
--- as an "or" of tests of each would.
-condition_holds = function(ctx, held, condition)
-  if condition.h then
-    return header_holds(ctx, condition)
-  end
-  local list, unknown, from = term_avps(ctx, held, condition)
-  if condition.cnt then
-    -- How many AVPs the path names, unknown through a grouped AVP that
-    -- does not frame.
-    if unknown then
-      return nil
-    end
-    return number_holds(condition, count_key(#list))
-  end
-  if #list == 0 then
-    if unknown then
-      return nil
-    end
-    return false
-  end
-  if condition.r then
-    -- The same value as one the other path names, each read as its type;
-    -- one not read leaves the rest unknown.
-    local others, hidden, where = term_avps(ctx, held, condition.r)
-    unknown = unknown or hidden
-    for _, other in ipairs(others) do
-      for _, avp in ipairs(list) do
-        local same = same_value(value_of(from, avp, condition.kt),
-          value_of(where, other, condition.r.kt))
-        if same then
-          return true
-        elseif same == nil then
-          unknown = true
-        end
-      end
-    end
-    if unknown then
-      return nil
-    end
-    return false
-  end
-  if condition.v == nil and condition.b == nil and condition.vs == nil
-    and condition.x == nil then
-    return true
-  end
-  for _, avp in ipairs(list) do
-    local reading = value_reading(from, avp, condition.kt)
-    local data = data_text(from.pdu, avp)
-    if condition.x then
-      -- Octet literals: any data meeting one meets the condition.
-      local met = reading and items_hold(reading.type, data, condition)
-      if met then
-        return true
-      elseif met == nil then
-        unknown = true
-      end
-    else
-      local value = reading and integer_value(reading.type, data)
-      if value == nil then
-        unknown = true
-      elseif condition.vs ~= nil then
-        if items_hold(reading.type, data, condition) then
-          return true
-        end
-      elseif condition.v ~= nil then
-        if value == condition.v then
-          return true
-        end
-      elseif octet_bit(data, condition.b) then
-        return true
-      end
-    end
-  end
-  if unknown then
-    return nil
-  end
-  return false
-end
-
--- The alternatives joined by "or", each its conditions joined by "and", a
--- bit of the AVP the one before names by its name alone: `DSR-Flags bit "A"
--- or "B"`.
-local function conditions_text(alternatives)
-  local parts, prefix = {}, nil
-  for _, conjunction in ipairs(alternatives) do
-    local terms = {}
-    for _, condition in ipairs(conjunction) do
-      terms[#terms + 1] = condition.t
-    end
-    local text = table.concat(terms, " and ")
-    local own = #conjunction == 1 and text:match('^(.- bit )"') or nil
-    if own and own == prefix then
-      text = text:sub(#own + 1)
-    end
-    prefix = own
-    parts[#parts + 1] = text
-  end
-  return table.concat(parts, " or ")
-end
-
--- Whether one of a rule's alternatives holds, each when every condition of
--- it does, a negated one (`n`) when it does not: true, false, or nil where
--- that rests on a value not read. Settled without it, a value whose type is
--- not known (`value_reading`) leaves nothing unchecked.
-local function alternatives_hold(ctx, held, alternatives)
-  local unknown = false
-  local untyped = ctx.seen.untyped
-  for _, conjunction in ipairs(alternatives) do
-    local met = true
-    for _, condition in ipairs(conjunction) do
-      local holds = condition_holds(ctx, held, condition)
-      if holds ~= nil and condition.n then
-        holds = not holds
-      end
-      if holds == false then
-        met = false
-        break
-      elseif holds == nil then
-        met = nil
-      end
-    end
-    if met then
-      ctx.seen.untyped = untyped
-      return true
-    end
-    unknown = unknown or met == nil
-  end
-  if unknown then
-    return nil
-  end
-  ctx.seen.untyped = untyped
-  return false
-end
-
--- The words relating an AVP's value to another's, and why each is broken.
-local RELATIONS = {
-  equals = "not the value of ", differs = "the value of ",
-  ["at-most"] = "above the value of ", ["at-least"] = "below the value of ",
-  below = "not below the value of ",
-}
-
--- What breaks an equals or other relation rule on `subject` in the run whose
--- AVPs by identity are `held`: against every value its target names (`r`), an
--- AVP's, a header number (`h`) or a count (`cnt`); one a readable value proves
--- broken, whatever else cannot be read.
-local function relation_problem(ctx, rule, held, subject)
-  local r, targets = rule.r, {}
-  local untyped = ctx.seen.untyped
-  if r.h then
-    targets[1] = { key = r.h == "app" and ctx.header.application
-      or ctx.header.code }
-  else
-    local list, unknown, from = term_avps(ctx, held, r)
-    if r.cnt then
-      if unknown then
-        return nil
-      end
-      targets[1] = { key = count_key(#list) }
-    else
-      for i, each in ipairs(list) do
-        targets[i] = value_of(from, each, r.kt)
-      end
-    end
-  end
-  local mine = value_of(ctx, subject)
-  for _, target in ipairs(targets) do
-    if relation_holds(rule, mine, target) == false then
-      ctx.seen.untyped = untyped
-      return RELATIONS[rule.k] .. rule.t
-    end
-  end
-  return nil
-end
-
--- What breaks an equals rule, a predicate or a values rule on the AVP
--- `subject` (nil where absent), named `name`, of the run whose AVPs by identity
--- are `held`: the problem's words, or nil.
-local function predicate_problem(ctx, rule, held, subject, name)
-  if (rule.k == "present-if") == (subject ~= nil) then
-    -- Nothing of the one breaks the other.
-    return nil
-  elseif RELATIONS[rule.k] and rule.c and subject
-    and alternatives_hold(ctx, held, rule.c) ~= true then
-    -- After `if`: where no condition holds, or one cannot be read.
-    return nil
-  end
-  if RELATIONS[rule.k] then
-    -- Every value the target names: each Monitoring-Event-Configuration's
-    -- SCEF-ID is the CIR's Origin-Host (TS 29.336 clause 8.4.5). One a
-    -- readable value proves different is a breach, however much more the
-    -- path may name.
-    return subject and relation_problem(ctx, rule, held, subject)
-  end
-  if not rule.c and rule.k ~= "values" then
-    return nil
-  end
-  -- A values rule with no conditions holds always.
-  local holds = true
-  if rule.c then
-    holds = alternatives_hold(ctx, held, rule.c)
-  end
-  local any, unknown = holds == true, holds == nil
-  local said = rule.c and conditions_text(rule.c) or ""
-  if rule.k == "present-if" and any and not subject then
-    if held.partial then
-      -- What was not read of the run may hold it.
-      return nil
-    end
-    return string.format("missing %s, required with %s", name, said)
-  elseif rule.k == "absent-if" and any and subject then
-    return "not allowed with " .. said
-  elseif rule.k == "requires" and subject and not any and not unknown then
-    return "not allowed without " .. said
-  elseif rule.k == "excludes" and subject and any then
-    return "not allowed with " .. said
-  elseif rule.k == "values" and subject and any then
-    -- Its items, `lt` in words: an integer one of them, or octets meeting
-    -- one of its literals.
-    local reading = value_reading(ctx, subject)
-    if reading then
-      local met, value = items_hold(reading.type, data_text(ctx.pdu, subject), rule)
-      if met == false then
-        local text = rule.x and ("not " .. rule.lt)
-          or string.format("%s, but only %s", ikey_decimal(value), rule.lt)
-        if rule.c then
-          text = text .. " with " .. said
-        end
-        return text
-      end
-    end
-  end
-  return nil
-end
-
-local function avp_label(rules, avp)
-  local reading = rules.avps[avp.vendor .. ":" .. avp.code]
-  if reading then
-    return reading.name
-  end
-  return string.format("AVP %d (vendor %d)", avp.code, avp.vendor)
-end
-
--- Notes where a flag rule's M flag (`set`) is broken: on `avp`, and with
--- `deep` on every AVP framed inside it, down through each member the rules
--- type Grouped with a body, never into Failed-AVP nor one not read (`inside`),
--- each note on the AVP breaking it.
-local function check_flag_rule(ctx, cons, rule, avp, path, name, within)
-  if has(avp.flags, AVP_M) ~= rule.set then
-    interpreted(ctx, cons, "flag", rule.set and "M flag clear, must be set"
-      or "M flag set, must be clear", avp.offset, avp.span, path, name)
-  end
-  if not rule.deep or is_failed(avp) then
-    return
-  end
-  local reading = within and value_reading(ctx, avp)
-  if within and not (reading and reading.type == "Grouped" and reading.members) then
-    return
-  end
-  local members = inside(ctx.rules, ctx.pdu, avp) or {}
-  local totals, indexes = instances(members)
-  for _, member in ipairs(members) do
-    local label = avp_label(ctx.rules, member)
-    check_flag_rule(ctx, cons, rule, member, join(path, instance(label,
-      indexes[member], totals[identity_of(member)])), label, true)
-  end
-end
-
--- What breaks a members rule on grouped `avp` of `reading`: the problem's
--- words and the detail naming every member, or nil. `at-most-one` and
--- `exactly-one` count the instances of the members named.
-local function members_problem(ctx, avp, reading, rule)
-  local held, count = {}, 0
-  local listed, any = {}, false
-  for _, identity in ipairs(rule.m) do
-    listed[identity] = true
-  end
-  local members = inside(ctx.rules, ctx.pdu, avp)
-  if not members then
-    return nil
-  end
-  for _, each in ipairs(members) do
-    local identity = each.vendor .. ":" .. each.code
-    held[identity] = true
-    if listed[identity] then
-      any, count = true, count + 1
-    end
-  end
-  local short, all = members_text(reading, rule.m)
-  if (rule.r == "at-least-one" or rule.r == "exactly-one") and not any
-    and #rule.m == 1 then
-    return "missing " .. all
-  elseif (rule.r == "at-least-one" or rule.r == "exactly-one") and not any then
-    return string.format("none of %s, one must be held", short),
-      string.format("none of %s, one must be held", all)
-  elseif (rule.r == "at-most-one" or rule.r == "exactly-one") and count > 1 then
-    return string.format("%d of %s, one at most", count, short),
-      string.format("%d of %s, one at most", count, all)
-  elseif rule.r == "only" then
-    for identity in pairs(held) do
-      if not listed[identity] then
-        return string.format("holds a member besides %s", short),
-          string.format("holds a member besides %s", all)
-      end
-    end
-  end
-  return nil
-end
-
--- What breaks a members total rule on grouped `avp`: how many member AVPs
--- its payload frames, every occurrence of every name, none of their
--- payloads read, against the rule's bounds; nil where it holds or where what
--- it holds is not read (`inside`).
-local function members_total_problem(ctx, avp, rule)
-  local members = inside(ctx.rules, ctx.pdu, avp)
-  if not members or within(#members, rule.lo, rule.hi) then
-    return nil
-  end
-  local said = string.format("%d members, not %s", #members,
-    bounds(rule.lo, rule.hi))
-  if rule.c then
-    said = said .. ", with " .. conditions_text(rule.c)
-  end
-  return said
-end
-
--- The value rules that take conditions after `if`, and the codecs a
--- `digits` length counts with.
-local VALUE_KINDS = { length = true, range = true, exclude = true,
-  encoding = true, element = true, bits = true }
--- The rules on whether the AVP is there, whatever its value is read as.
-local PRESENCE = { absent = true, present = true, occurs = true }
-local DIGIT_CODECS = { ["e164-tbcd"] = true, digits = true }
-
--- A run's AVPs by identity, `held`, as a rule on one of them reads it: of its
--- identity this instance alone.
-local function bind(held, identity, avp)
-  local bound = {}
-  for key, value in pairs(held) do
-    bound[key] = value
-  end
-  bound[identity], bound.own = { avp }, identity
-  return bound
-end
-
--- Checks one AVP's data against its reading's constraints and `scoped`,
--- those its command or grouped AVP holds for it. `path` names the AVP, and
--- `run` is the run holding it, its siblings, which a scope's conditions read;
--- with `loose` a `* [ AVP ]` admits it (`held_cons`). A rule left unchecked
--- since the type of a value it reads is not known is counted
--- (`ctx.untyped_unchecked`); of a scope's, its value rules alone, the rest
--- being the predicates' to say.
-local function check_constraints(ctx, avp, reading, path, scoped, run, loose)
-  local lists = { own_cons(ctx, reading, loose), scoped or {} }
-  local data = data_text(ctx.pdu, avp)
-  local identity = avp.vendor .. ":" .. avp.code
-  -- What a value rule's conditions after `if` read: with no scope paths
-  -- from the AVP itself; a scope's, the AVP's siblings in `run`, a path from
-  -- the AVP reading this instance alone.
-  local siblings
-  local function bound_of(list)
-    if list == lists[1] then
-      return { [identity] = { avp } }
-    end
-    if not siblings then
-      siblings = { partial = run and run.partial }
-      for _, each in ipairs(run or {}) do
-        local key = each.vendor .. ":" .. each.code
-        siblings[key] = siblings[key] or {}
-        siblings[key][#siblings[key] + 1] = each
-      end
-    end
-    return bind(siblings, identity, avp)
-  end
-  -- Whether a value rule applies here: true with no conditions or where one
-  -- holds; false where none does; nil where that cannot be read, or where
-  -- it reads the request and none is at hand.
-  local function applies(rule, list)
-    if not rule.c then
-      return true
-    end
-    if rule.q and not ctx.request then
-      return nil
-    end
-    return alternatives_hold(ctx, bound_of(list), rule.c)
-  end
-  -- The codec a `digits` length counts with: the one digit-carrying codec
-  -- among the encodings that apply here, none where two different ones do
-  -- or one's conditions cannot be read.
-  local codec, unsure = nil, false
-  ctx.seen.untyped = false
-  for _, list in ipairs(lists) do
-    for _, cons in ipairs(list) do
-      for _, rule in ipairs(cons.rules) do
-        if rule.k == "encoding" and DIGIT_CODECS[rule.codec] then
-          local held = applies(rule, list)
-          if held == nil or (held and codec and codec ~= rule.codec) then
-            unsure = true
-          elseif held then
-            codec = rule.codec
-          end
-        end
-      end
-    end
-  end
-  if unsure then
-    codec = nil
-  end
-  local no_codec = ctx.seen.untyped
-  for _, list in ipairs(lists) do
-    for _, cons in ipairs(list) do
-      local typed = cons.st == nil or cons.st == reading.type
-      for _, rule in ipairs(cons.rules) do
-        local problem, detail, element
-        local skip = not typed and not PRESENCE[rule.k]
-        -- What this AVP's rules here leave unchecked, the predicates do not
-        -- count.
-        local counts = list == lists[1] or VALUE_KINDS[rule.k] ~= nil
-        ctx.seen.untyped = skip or rule.k == "untyped" or (no_codec
-          and rule.k == "length" and rule.u == "digits")
-        if not skip and rule.c and VALUE_KINDS[rule.k] then
-          -- One reading the request with none at hand is unchecked, which
-          -- `check_predicates` counts, as of a scope's every rule.
-          skip = applies(rule, list) ~= true
-        end
-        if skip then
-          -- Its conditions do not hold, or cannot be read: not checked.
-        elseif rule.k == "length" then
-          local count
-          if rule.u == "octets" then
-            count = #data
-          elseif rule.u == "characters" then
-            -- Octets no UTF-8 text holds have no characters to count: the
-            -- rule is broken, as `seanchai.constraints` reads it.
-            count = character_count(data)
-            if count == nil then
-              problem = "not UTF-8 text"
-            end
-          elseif codec then
-            count = digit_count(codec, data)
-          end
-          if count and not within(count, rule.lo, rule.hi) then
-            problem = string.format("%d %s, not %s", count, rule.u,
-              bounds(rule.lo, rule.hi))
-          end
-        elseif rule.k == "range" or rule.k == "exclude" then
-          local value = integer_value(reading.type, data)
-          if value and rule.k == "range"
-            and not ikey_within(value, rule.lo, rule.hi) then
-            problem = string.format("%s, not %s", ikey_decimal(value),
-              bounds(rule.lo, rule.hi, ikey_decimal))
-          elseif rule.k == "exclude" then
-            local met, item = items_hold(reading.type, data, rule)
-            if met and rule.x then
-              problem = item.t .. " is excluded"
-            elseif met then
-              problem = string.format("%s is excluded", ikey_decimal(item))
-            end
-          end
-        elseif rule.k == "encoding" then
-          problem = codec_problem(rule.codec, data, rule.f)
-        elseif rule.k == "element" then
-          element = ctx.rules.elements[rule.e]
-          problem = element and element_problem(element, data, reading.type)
-        elseif rule.k == "bits" then
-          local set, width = bit_reader(reading.type, data)
-          if set then
-            problem = bits_problem(rule, set, width)
-          end
-        elseif rule.k == "absent" and list == lists[1] then
-          -- Wherever the document reads it; a scope's own, the predicates'.
-          problem = "not allowed"
-        elseif rule.k == "flag" and list == lists[1] then
-          -- A block with no scope: its conditions on paths from the AVP.
-          local holds = not rule.c
-            or alternatives_hold(ctx, { [identity] = { avp } }, rule.c)
-          if holds then
-            check_flag_rule(ctx, cons, rule, avp, path, reading.name)
-          end
-        elseif rule.k == "members" and reading.type == "Grouped" then
-          -- Under conditions, a block with no scope's on paths from the AVP
-          -- itself; a scope's, on its siblings, the predicates'.
-          local holds = not rule.c
-          if rule.c and list == lists[1] then
-            holds = alternatives_hold(ctx, { [identity] = { avp } }, rule.c)
-          end
-          if holds then
-            problem, detail = members_problem(ctx, avp, reading, rule)
-          end
-        elseif rule.k == "members-total" and reading.type == "Grouped" then
-          -- Under conditions, a block with no scope's on paths from the AVP
-          -- itself; a scope's, each instance on its siblings, the
-          -- predicates'.
-          local holds = not rule.c
-          if rule.c and list == lists[1] then
-            holds = alternatives_hold(ctx, { [identity] = { avp } }, rule.c)
-          end
-          if holds then
-            problem = members_total_problem(ctx, avp, rule)
-          end
-        elseif (rule.c or RELATIONS[rule.k] or rule.k == "values")
-          and list == lists[1] then
-          -- A block with no scope: its paths start at the AVP itself.
-          problem = predicate_problem(ctx, rule, { [identity] = { avp } }, avp,
-            reading.name)
-        end
-        if counts and ctx.seen.untyped then
-          ctx.untyped_unchecked = ctx.untyped_unchecked + 1
-        end
-        if problem then
-          local found = interpreted(ctx, cons, rule.k, problem, avp.offset,
-            avp.span, path, reading.name)
-          found.detail = detail
-          if rule.k == "element" then
-            -- Beneath the line, the element and where its layout is read.
-            found.element = string.format("%s (%s): %s", element.said,
-              element.read, element.check)
-          end
-        end
-      end
-    end
-  end
-end
-
--- Checks the predicates `scoped` (constraints by member name) states of a
--- run of AVPs, each constraint on the AVPs of its identity (`s`). `path`
--- names what holds the run, nil for the message, `here` names it either way,
--- and `anchor` is its octets, for a member missing from it.
--- Whether a term reads what one instance of the AVP of `identity` holds
--- rather than whether one is present: a path from it (`p`), a selector on it
--- (`w`), which keeps or leaves out the instance itself, or a test of its
--- value (`v`, `vs`, `rs`, `b`, `x`, or another AVP's `r`).
-local function reads_instance(term, identity)
-  return not term.q and not term.m and term.avp == identity
-    and ((term.p ~= nil and #term.p > 0) or term.w ~= nil or term.v ~= nil
-      or term.vs ~= nil or term.rs ~= nil or term.b ~= nil or term.x ~= nil
-      or term.r ~= nil)
-end
-
--- Whether a rule's condition reads the instance of the AVP of `identity` it
--- is on (`reads_instance`), or reads its value as the value another is
--- compared with (`r`), so that each instance is checked as itself.
-local function binds(rule, identity)
-  for _, conjunction in ipairs(rule.c or {}) do
-    for _, term in ipairs(conjunction) do
-      local other = term.r
-      if reads_instance(term, identity) or (other and not other.q
-        and not other.m and other.avp == identity) then
-        return true
-      end
-    end
-  end
-  return false
-end
-
-local function check_predicates(ctx, scoped, avps, path, here, anchor)
-  if not scoped then
-    return
-  end
-  -- With `partial`, the run may hold more than was read: what it lacks is
-  -- not known to be absent.
-  local held = { partial = avps.partial }
-  for _, avp in ipairs(avps) do
-    local identity = avp.vendor .. ":" .. avp.code
-    held[identity] = held[identity] or {}
-    held[identity][#held[identity] + 1] = avp
-  end
-  -- Each subject in turn, by name, so that its findings come out in one
-  -- order in every Lua; each its blocks and instances in their order.
-  for _, name in ipairs(sorted_names(scoped)) do
-    local list = scoped[name]
-    for _, cons in ipairs(list) do
-      -- A member the body names, or one only its `* [ AVP ]` admits.
-      local identity = cons.s
-      local subjects = identity and held[identity] or {}
-      -- Each of one reading: where that is not of the type the rules were
-      -- written for, none is checked.
-      local typed = cons.st == nil or not subjects[1]
-        or (subjects[1].reading ~= nil and subjects[1].reading.type == cons.st)
-      for _, rule in ipairs(cons.rules) do
-        local skip = not typed and not PRESENCE[rule.k]
-        ctx.seen.untyped = subjects[1] ~= nil and (skip or rule.k == "untyped")
-        if skip then
-          -- Counted below; a value rule by `check_constraints`.
-        elseif rule.k == "absent" then
-          -- Of every instance alike: on the first, named without a number.
-          if subjects[1] then
-            interpreted(ctx, cons, rule.k, "not allowed", subjects[1].offset,
-              subjects[1].span, join(path, name), name)
-          end
-        elseif rule.k == "present" then
-          if not subjects[1] and not held.partial then
-            interpreted(ctx, cons, rule.k, "missing " .. name, anchor[1],
-              anchor[2], here, name)
-          end
-        elseif rule.k == "members" then
-          -- A conditional one, its conditions on the instance's siblings or
-          -- on paths from it: each instance its own (`binds`).
-          local reading = subjects[1] and subjects[1].reading
-          if rule.c and reading and reading.type == "Grouped" then
-            for index, subject in ipairs(subjects) do
-              local bound = bind(held, identity, subject)
-              if alternatives_hold(ctx, bound, rule.c) then
-                local at = join(path, instance(name, index, #subjects))
-                local problem, detail = members_problem(ctx, subject, reading,
-                  rule)
-                if problem then
-                  local found = interpreted(ctx, cons, rule.k, problem,
-                    subject.offset, subject.span, at, name)
-                  found.detail = detail
-                end
-              end
-            end
-          end
-        elseif rule.k == "members-total" then
-          -- A conditional one, its conditions on the instance's siblings or
-          -- on paths from it: each instance its own.
-          local reading = subjects[1] and subjects[1].reading
-          if rule.c and reading and reading.type == "Grouped" then
-            for index, subject in ipairs(subjects) do
-              local bound = bind(held, identity, subject)
-              if alternatives_hold(ctx, bound, rule.c) then
-                local problem = members_total_problem(ctx, subject, rule)
-                if problem then
-                  interpreted(ctx, cons, rule.k, problem, subject.offset,
-                    subject.span, join(path, instance(name, index, #subjects)),
-                    name)
-                end
-              end
-            end
-          end
-        elseif rule.k == "occurs" then
-          -- Where its condition holds, or with none: a count beyond the
-          -- bounds on the first instance past them, too few on the scope;
-          -- of a run that may hold more, too many alone.
-          local count = #subjects
-          if not within(count, rule.lo, rule.hi)
-            and not (held.partial and within(count, nil, rule.hi))
-            and (not rule.c or alternatives_hold(ctx, held, rule.c)) then
-            local said = string.format("%d instances, not %s", count,
-              bounds(rule.lo, rule.hi))
-            if rule.c then
-              said = said .. ", with " .. conditions_text(rule.c)
-            end
-            local past = rule.hi and subjects[rule.hi + 1]
-            if past then
-              interpreted(ctx, cons, rule.k, said, past.offset, past.span,
-                join(path, instance(name, rule.hi + 1, count)), name)
-            else
-              interpreted(ctx, cons, rule.k, said, anchor[1], anchor[2], here,
-                name)
-            end
-          end
-        elseif rule.q and not ctx.request then
-          -- Reads the request, which is not at hand: unchecked, said once
-          -- for the answer (`result.request_unchecked`).
-          ctx.request_unchecked = ctx.request_unchecked + 1
-        elseif VALUE_KINDS[rule.k] or rule.k == "untyped" then
-          -- `check_constraints`'s, and one that compares nothing.
-        elseif rule.k == "flag" then
-          -- Each instance, its conditions on its siblings, a path from it
-          -- reading that one alone.
-          for index, subject in ipairs(subjects) do
-            if not rule.c
-              or alternatives_hold(ctx, bind(held, identity, subject), rule.c) then
-              check_flag_rule(ctx, cons, rule, subject,
-                join(path, instance(name, index, #subjects)), name)
-            end
-          end
-        else
-          -- Each instance in turn, a path starting at the AVP's name reading
-          -- that one alone (every Multiple-Services-Credit-Control of an
-          -- initial request holds a Requested-Service-Unit), or none. A
-          -- predicate no path of which starts there reads every instance
-          -- alike: the first stands for them, reported once, on its octets
-          -- and named without a number, being of them all.
-          local each = #subjects > 0 and subjects or { false }
-          local alike = false
-          if #each > 1 and rule.k ~= "values" and not RELATIONS[rule.k]
-            and not binds(rule, identity) then
-            each, alike = { each[1] }, true
-          end
-          for index, subject in ipairs(each) do
-            local bound = subject and bind(held, identity, subject) or held
-            local problem = predicate_problem(ctx, rule, bound, subject or nil,
-              name)
-            local found
-            if problem and subject then
-              found = interpreted(ctx, cons, rule.k, problem, subject.offset,
-                subject.span, join(path, alike and name
-                  or instance(name, index, #subjects)), name)
-            elseif problem then
-              found = interpreted(ctx, cons, rule.k, problem, anchor[1], anchor[2],
-                here, name)
-            end
-            if found and rule.q then
-              -- Read against the request: the plugin links it.
-              found.request = true
-            end
-          end
-        end
-        if ctx.seen.untyped and not VALUE_KINDS[rule.k] and rule.k ~= "unique" then
-          ctx.untyped_unchecked = ctx.untyped_unchecked + 1
-        end
-      end
-    end
-  end
-end
-
--- Whether a command's path rule's `ids`, the grouped AVPs from the top level
--- down, are those holding the run checked (`ctx.chain`), and with `last`,
--- those and then `last`, a grouped AVP of that run.
-local function chained(ctx, ids, last)
-  local chain = ctx.chain
-  if #ids ~= #chain + (last and 1 or 0) then
-    return false
-  end
-  for i = 1, #chain do
-    if ids[i] ~= chain[i] then
-      return false
-    end
-  end
-  return last == nil or ids[#ids] == last
-end
-
--- Checks the unique rules the grouped readings of a run hold for their
--- members: `grouped` lists each grouped AVP of the run with its reading and
--- its path. No two AVPs of one reading hold the member with the same value:
--- every instance of it in each, read as its type octet for octet, against
--- those of the grouped AVPs before, never its own; one not readable as its
--- type, or in a grouped AVP not read (`inside`), is not read. Several rules of
--- one scope on one member are one, the first's.
-local function check_unique(ctx, grouped)
-  local seen, untyped = {}, {}
-  for _, entry in ipairs(grouped) do
-    local reading = entry.reading
-    local all = member_cons(ctx, reading, entry.loose) or {}
-    -- Each a list of the rules on a member's name and what tells its
-    -- grouped AVPs apart from another list's: the reading's own, and the
-    -- command's on the path to this grouped AVP.
-    local lists = {}
-    for _, name in ipairs(sorted_names(all)) do
-      lists[#lists + 1] = { name = name, list = all[name], key = tostring(reading) }
-    end
-    for _, path in ipairs(ctx.wcons or {}) do
-      if chained(ctx, path.ids, identity_of(entry.avp)) then
-        lists[#lists + 1] = { name = path.n, list = { path.c }, 
-          key = "path " .. identity_of(entry.avp) }
-      end
-    end
-    local members
-    -- The values this grouped AVP adds to each scope's, once it is read.
-    local here = {}
-    for _, each in ipairs(lists) do
-      local name = each.name
-      for _, cons in ipairs(each.list) do
-        for _, rule in ipairs(cons.rules) do
-          local key = rule.k == "unique" and each.key .. "\0" .. rule.i
-          if key and not here[key] then
-            here[key] = {}
-            seen[key] = seen[key] or {}
-            members = members or inside(ctx.rules, ctx.pdu, entry.avp) or {}
-            local totals, indexes = instances(members)
-            ctx.seen.untyped = false
-            for _, member in ipairs(members) do
-              if identity_of(member) == rule.i then
-                local value = value_of(ctx, member, rule.kt)
-                if readable(value) then
-                  if seen[key][value.data] then
-                    interpreted(ctx, cons, "unique", string.format(
-                      "same as in another %s beside it", reading.name),
-                      member.offset, member.span,
-                      join(entry.path, instance(name, indexes[member],
-                        totals[rule.i])), name)
-                  end
-                  here[key][value.data] = true
-                end
-              end
-            end
-            if ctx.seen.untyped and not untyped[key] then
-              untyped[key] = true
-              ctx.untyped_unchecked = ctx.untyped_unchecked + 1
-            end
-          end
-        end
-      end
-    end
-    for key, values in pairs(here) do
-      for data in pairs(values) do
-        seen[key][data] = true
-      end
-    end
-  end
 end
 
 -- What one value table says of a number: its name, or nil.
@@ -2606,555 +1181,6 @@ local function enum_problem(reading, value)
 end
 
 -- Validation of a run of AVPs against a body.
-
-local validate_body
-
--- `path` names the AVP; with `loose` a `* [ AVP ]` admits it: where the document
--- printing the message's command has no row putting the AVP's M or P bit under
--- its reading's rule (`stated`), its M bit is as the sender sets it, and its P
--- bit, unless another document of the application allows it, RFC 6733's to warn
--- of; the V bit is the identity's.
-local function check_flags(ctx, avp, reading, path, loose)
-  local flags = reading.flags
-  if not flags then
-    return
-  end
-  local function rule_for(letter)
-    if flags.must:find(letter, 1, true) then return "must" end
-    if flags.must_not:find(letter, 1, true) then return "must_not" end
-    if flags.should_not:find(letter, 1, true) then return "should_not" end
-    if flags.may:find(letter, 1, true) then return "may" end
-    if flags.application:find(letter, 1, true) then return "application" end
-    return nil
-  end
-  local bits = { M = AVP_M, V = AVP_V, P = AVP_P }
-  for _, letter in ipairs({ "M", "V", "P" }) do
-    local set = has(avp.flags, bits[letter])
-    local rule = rule_for(letter)
-    if loose and letter ~= "V" then
-      local stated = reading.stated and reading.stated[letter] or {}
-      local asked = stated[ctx.document] and command_says(ctx, reading, ctx.document)
-      if letter == "P" and rule == "may" then
-        -- What another document of its application allows is no more than that:
-        -- RFC 6733's warning alone rests on it.
-        for document in pairs(stated) do
-          asked = asked or command_says(ctx, reading, document, true)
-        end
-      end
-      rule = asked and rule or nil
-    end
-    -- Where this bit's rule is written, which its finding names: one place
-    -- for every bit, or one per letter.
-    local cite = reading.flags_at
-    if type(cite) == "table" then
-      cite = cite[letter]
-    end
-    -- With no place to cite, the line names the document read.
-    local source = not M.reference(ctx.rules, cite) and reading.read_through or nil
-    local found
-    if rule == "must" and not set then
-      found = finding(ctx.findings, ERROR, "flag-must",
-        string.format("%s bit clear, must be set", letter),
-        avp.offset, avp.span, path, cite, reading.name)
-    elseif rule == "must_not" and set then
-      found = finding(ctx.findings, ERROR, "flag-must-not",
-        string.format("%s bit set, must not be", letter),
-        avp.offset, avp.span, path, cite, reading.name)
-    elseif rule == "should_not" and set then
-      found = finding(ctx.findings, WARN, "flag-should-not",
-        string.format("%s bit set, should not be", letter),
-        avp.offset, avp.span, path, cite, reading.name)
-    elseif rule == nil and letter == "P" and set then
-      -- RFC 6733 section 4.1: no end-to-end security is specified, "therefore,
-      -- the P bit SHOULD be set to 0".
-      about(finding(ctx.findings, WARN, "flag-p", "P bit set, should be 0",
-        avp.offset, avp.span, path), reading)
-    end
-    if found then
-      found.source = source
-    end
-  end
-end
-
--- `path` names the AVP, and `loose` is whether a `* [ AVP ]` admits it or a
--- grouped AVP holding it, for what it holds.
-local function check_data(ctx, avp, reading, path, depth, loose)
-  local kind = reading.type
-  local findings = ctx.findings
-  local pdu = ctx.pdu
-  local size = FIXED_SIZE[kind]
-  if size then
-    if avp.size ~= size then
-      about(finding(findings, ERROR, "data-length",
-        string.format("%d octets, %s is %d", avp.size, kind, size),
-        avp.offset, avp.span, path,
-        -- Time and Enumerated are section 4.3.1's, the rest section 4.2's.
-        ctx.rules.base and ctx.rules.base[(kind == "Time" or kind == "Enumerated")
-          and "derived" or "basic"]), reading)
-      return
-    end
-    if kind == "Enumerated" then
-      local value = int32(u32(pdu, avp.data + 1))
-      local severity, problem = enum_problem(reading, value)
-      if severity then
-        finding(findings, severity, "enum-value",
-          string.format("%d %s", value, problem),
-          avp.offset, avp.span, path, reading.at, reading.name)
-      end
-    elseif kind == "Unsigned32" then
-      local value = u32(pdu, avp.data + 1)
-      local identity = avp.vendor .. ":" .. avp.code
-      if identity == RESULT_CODE then
-        if depth == 0 then
-          -- The message's own, which its E bit is held to.
-          ctx.result_code = value
-        end
-        local names = ctx.rules.result_codes[BASE_VENDOR] or {}
-        if not names[value] then
-          finding(findings, WARN, "result-code",
-            string.format("%d is no code a document defines", value),
-            avp.offset, avp.span, path, reading.at, reading.name)
-        end
-      elseif identity == EXPERIMENTAL_CODE then
-        ctx.experimental_codes[#ctx.experimental_codes + 1] = {
-          value = value, offset = avp.offset, length = avp.span, path = path,
-          cite = reading.at,
-        }
-      elseif ctx.rules.bits[identity] then
-        local known = ctx.rules.bits[identity]
-        local unknown = {}
-        local mask = 1
-        for bit = 0, 31 do
-          if has(value, mask) and not known[bit] then
-            unknown[#unknown + 1] = tostring(bit)
-          end
-          mask = mask * 2
-        end
-        if #unknown > 0 then
-          finding(findings, NOTE, "bits",
-            string.format("%s set, which no document names", bits_text(unknown)),
-            avp.offset, avp.span, path, ctx.rules.bits_at[identity] or reading.at,
-            reading.name)
-        end
-      elseif ctx.rules.values and ctx.rules.values[identity] then
-        -- A value of an integer AVP no table names: as a bit, a note, since
-        -- no table says it is all there is.
-        if not ctx.rules.values[identity][value] then
-          finding(findings, NOTE, "values",
-            string.format("%d is no value a document names", value),
-            avp.offset, avp.span, path, ctx.rules.values_at[identity] or reading.at,
-            reading.name)
-        end
-      end
-    end
-    return
-  end
-  if kind == "UTF8String" then
-    local ok, at = valid_utf8(pdu, avp.data + 1, avp.data + avp.size)
-    if not ok then
-      about(finding(findings, ERROR, "utf8",
-        string.format("invalid UTF-8 at octet %d", at),
-        avp.offset, avp.span, path), reading)
-    end
-  elseif kind == "DiameterIdentity" then
-    -- A character no host name holds alone is a warning
-    -- (`identity_problem`).
-    local problem, weak = identity_problem(data_text(pdu, avp))
-    if problem then
-      about(finding(findings, weak and WARN or ERROR, "diameter-identity",
-        problem, avp.offset, avp.span, path), reading)
-    end
-  elseif kind == "DiameterURI" then
-    local problem, weak = uri_problem(data_text(pdu, avp))
-    if problem then
-      about(finding(findings, weak and WARN or ERROR, "diameter-uri", problem,
-        avp.offset, avp.span, path), reading)
-    end
-  elseif kind == "IPFilterRule" then
-    local problem = filter_problem(data_text(pdu, avp))
-    if problem then
-      about(finding(findings, ERROR, "ip-filter-rule", problem,
-        avp.offset, avp.span, path), reading)
-    end
-  elseif kind == "Address" then
-    if avp.size < 2 then
-      about(finding(findings, ERROR, "address",
-        "shorter than its 2-octet address family",
-        avp.offset, avp.span, path), reading)
-      return
-    end
-    local family = string.byte(pdu, avp.data + 1) * 256 + string.byte(pdu, avp.data + 2)
-    local expected = ({ [1] = 4, [2] = 16 })[family]
-    if expected and avp.size - 2 ~= expected then
-      about(finding(findings, ERROR, "address",
-        string.format("IPv%d address of %d octets, not %d", family == 1 and 4 or 6,
-          avp.size - 2, expected),
-        avp.offset, avp.span, path), reading)
-    end
-  elseif kind == "Grouped" then
-    if depth >= ctx.rules.depth then
-      -- Nothing below is read (`inside`).
-      return
-    end
-    if is_failed(avp) then
-      -- RFC 6733 section 7.5: what it holds is the AVP that could not be
-      -- processed, as received, or a zero-filled stand-in for a missing one,
-      -- so nothing inside is held to its own definition, nor read as this
-      -- answer's (a copied Result-Code). Only `1* { AVP }` applies.
-      if avp.size < 8 then
-        finding(findings, ERROR, "avp-missing",
-          "holds no AVP, 1* { AVP } requires one",
-          avp.offset, avp.span, path, reading.at, reading.name)
-      end
-      return
-    end
-    local framing = {}
-    local held = parse_avps(pdu, avp.data, avp.data + avp.size, framing, path,
-      ctx.rules)
-    for _, each in ipairs(framing) do
-      findings[#findings + 1] = each
-    end
-    if unframed(framing) or reading.members == nil then
-      -- What does not frame is not known for its members, not even those read
-      -- before: nothing below is held to anything (`inside`). One typed
-      -- Grouped by a table that prints no rule for it (TS 29.128's
-      -- APN-Rate-Control-Status, OMA's charging AVPs) is framed, and no body
-      -- says more of it.
-      return
-    end
-    -- The grouped AVPs from the top level down to this one (`ctx.chain`),
-    -- which a command's rules on a path within it are matched against.
-    ctx.chain[#ctx.chain + 1] = identity_of(avp)
-    validate_body(ctx, reading.members, held, path, depth + 1, reading,
-      { avp.offset, avp.span }, loose)
-    ctx.chain[#ctx.chain] = nil
-  end
-end
-
-local function times(count)
-  return count == 1 and "1 time" or (count .. " times")
-end
-
--- Checks a run of AVPs against `body`: occurrences, positions, what the
--- wildcard admits, each AVP's flags and data, and grouped AVPs inside.
--- `path` names the grouped AVP holding the run, nil for the message's own,
--- and `anchor` is its octets, {offset, length}, where a finding about what
--- the run lacks goes. Of a message's top level that may hold more than was
--- read (`avps.partial`) nothing is said of what it lacks, nor of an AVP too
--- far from its end; what was read of it still breaks a bound or a position.
--- `inner` is set where a `* [ AVP ]` admits `owner`, the grouped AVP's reading,
--- or one holding it (`held_cons`).
-validate_body = function(ctx, body, avps, path, depth, owner, anchor, inner)
-  local rules = ctx.rules
-  local findings = ctx.findings
-  anchor = anchor or { ctx.anchor_offset, ctx.anchor_length }
-  -- What holds the run, as a finding about the run names it.
-  local here = path or ctx.label
-  -- The rule the body is: the Grouped AVP's, else the command's ABNF.
-  local cite, cite_name = ctx.cite, ctx.cite_name
-  if owner then
-    cite, cite_name = owner.at, owner.name
-  end
-  local by_identity = {}
-  for index, member in ipairs(body) do
-    if member.id then
-      local identity = member.id:match("^[^@]+")
-      by_identity[identity] = by_identity[identity] or { member = member, index = index }
-    end
-  end
-  -- The constraints the grouped AVP, or at the top the command, holds for
-  -- its members.
-  local scoped
-  if owner then
-    scoped = member_cons(ctx, owner, inner)
-    -- The command's rules on a path within it whose grouped AVPs, from the
-    -- top level, are those holding this run (`ctx.chain`), beside the grouped
-    -- AVP's own.
-    for _, entry in ipairs(ctx.wcons or {}) do
-      if chained(ctx, entry.ids, nil) then
-        scoped = scoped or {}
-        scoped[entry.n] = scoped[entry.n] or {}
-        scoped[entry.n][#scoped[entry.n] + 1] = entry.c
-      end
-    end
-  elseif depth == 0 then
-    scoped = ctx.cons
-  end
-  -- The reading an AVP only `* [ AVP ]` admits is held to, by identity:
-  -- the one the scope's rules on it were read for (TS 32.299's CCA, its
-  -- Supported-Features), else the message's application's
-  -- (`admitted_reading`). And the constraints on each identity, by name, then
-  -- in order.
-  local admits, on = {}, {}
-  for _, name in ipairs(sorted_names(scoped or {})) do
-    for _, cons in ipairs(scoped[name]) do
-      local id = cons.a or cons.ar
-      if id and not admits[cons.s] then
-        admits[cons.s] = rules.avps[id]
-      end
-      if cons.s then
-        on[cons.s] = on[cons.s] or {}
-        on[cons.s][#on[cons.s] + 1] = cons
-      end
-    end
-  end
-  local partial = avps.partial == true
-  local counts = {}
-  local positions = {}
-  -- Each identity's AVPs in order, for the first beyond what is allowed.
-  local held = {}
-  local unlisted = 0
-  local grouped = {}
-  -- Each AVP's path names it among the run's AVPs of its identity.
-  local totals, indexes = instances(avps)
-  local function place_of(avp, name)
-    return join(path, instance(name, indexes[avp],
-      totals[avp.vendor .. ":" .. avp.code]))
-  end
-  -- Each AVP's depth and reading, before any rule reads another of the run
-  -- (`settle`): this one is the reading selected.
-  for _, avp in ipairs(avps) do
-    local identity = identity_of(avp)
-    local slot = by_identity[identity]
-    avp.depth, avp.sure = depth, true
-    if slot then
-      avp.reading = rules.avps[slot.member.id]
-    else
-      avp.reading = admits[identity] or admitted_reading(ctx, identity)
-    end
-  end
-  for position, avp in ipairs(avps) do
-    local identity = identity_of(avp)
-    local slot = by_identity[identity]
-    local reading = avp.reading
-    local name
-    local loose = inner or not slot
-    if slot then
-      if depth == 0 then
-        ctx.listed = ctx.listed + 1
-      end
-      counts[identity] = (counts[identity] or 0) + 1
-      positions[identity] = positions[identity] or position
-      held[identity] = held[identity] or {}
-      held[identity][#held[identity] + 1] = avp
-      name = slot.member.name
-    else
-      name = avp_label(rules, avp)
-      unlisted = unlisted + 1
-      if not body.wildcard then
-        finding(findings, ERROR, "avp-not-allowed",
-          "not allowed, unlisted and no * [ AVP ]",
-          avp.offset, avp.span, place_of(avp, name), cite, cite_name)
-      elseif ctx.prefs.wildcard_notes then
-        finding(findings, NOTE, "avp-by-wildcard", "unlisted, * [ AVP ] admits it",
-          avp.offset, avp.span, place_of(avp, name), cite, cite_name)
-      end
-    end
-    local place = place_of(avp, name)
-    if reading then
-      check_flags(ctx, avp, reading, place, loose)
-      check_data(ctx, avp, reading, place, depth, loose)
-      check_constraints(ctx, avp, reading, place, on[identity], avps, loose)
-      -- A grouped AVP whose members a unique rule may be on: its reading's,
-      -- or the command's on a path to it.
-      if reading.member_cons or (ctx.wcons and reading.type == "Grouped") then
-        grouped[#grouped + 1] = { avp = avp, reading = reading, path = place,
-          loose = loose }
-      end
-    elseif has(avp.flags, AVP_M) then
-      about(finding(findings, WARN, "unknown-mandatory",
-        "no document defines it, M bit set (DIAMETER_AVP_UNSUPPORTED)",
-        avp.offset, avp.span, place), nil, identity)
-    else
-      finding(findings, NOTE, "unknown-avp", "no document defines it",
-        avp.offset, avp.span, place)
-    end
-  end
-  -- Occurrences.
-  check_predicates(ctx, scoped, avps, path, here, anchor)
-  check_unique(ctx, grouped)
-  local wildcard = body.wildcard
-  if wildcard and unlisted < wildcard.min then
-    if not partial then
-      finding(findings, ERROR, "avp-missing",
-        string.format("%d unlisted AVP%s, * [ AVP ] needs %d", unlisted,
-          unlisted == 1 and "" or "s", wildcard.min),
-        anchor[1], anchor[2], here, cite, cite_name)
-    end
-  elseif wildcard and wildcard.max >= 0 and unlisted > wildcard.max then
-    finding(findings, ERROR, "avp-occurrences",
-      string.format("%d unlisted AVPs, * [ AVP ] allows %d", unlisted, wildcard.max),
-      anchor[1], anchor[2], here, cite, cite_name)
-  end
-  -- A body listing one AVP on several lines (TS 29.234's RAR, `{
-  -- Destination-Host }` and `[ Destination-Host ]`) admits as many as the
-  -- lines together do.
-  local allowed, order = {}, {}
-  for _, member in ipairs(body) do
-    if member.id then
-      local identity = member.id:match("^[^@]+")
-      local bound = allowed[identity]
-      if not bound then
-        bound = { member = member, min = 0, max = 0 }
-        allowed[identity] = bound
-        order[#order + 1] = identity
-      end
-      bound.min = bound.min + member.min
-      if bound.max >= 0 then
-        bound.max = member.max < 0 and -1 or bound.max + member.max
-      end
-    end
-  end
-  for _, identity in ipairs(order) do
-    local bound = allowed[identity]
-    local member = bound.member
-    local count = counts[identity] or 0
-    if partial and count < bound.min then
-      -- The rest may be in what was not read.
-    elseif count == 0 and bound.min > 0 then
-      finding(findings, ERROR, "avp-missing",
-        string.format("missing %s%s", member.name,
-          bound.min > 1 and (", required " .. times(bound.min)) or ""),
-        anchor[1], anchor[2], here, cite, cite_name)
-    elseif count < bound.min then
-      finding(findings, ERROR, "avp-missing",
-        string.format("%s occurs %s, at least %d", member.name, times(count),
-          bound.min),
-        anchor[1], anchor[2], here, cite, cite_name)
-    elseif bound.max >= 0 and count > bound.max then
-      -- On the first beyond the bound.
-      local extra = held[identity][bound.max + 1]
-      finding(findings, ERROR, "avp-occurrences",
-        string.format("occurs %s, at most %d", times(count), bound.max),
-        extra.offset, extra.span, place_of(extra, member.name), cite, cite_name)
-    end
-  end
-  for _, member in ipairs(body) do
-    if not member.id and (member.hole or member.placeholder) then
-      finding(findings, NOTE, "unverifiable",
-        string.format("%s unchecked, the corpus cannot complete it (%s)", member.name,
-          member.hole or "undefined"),
-        anchor[1], anchor[2], here, cite, cite_name)
-    end
-  end
-  -- Fixed positions: the fixed members the body lists before any other must
-  -- lead the run, in that order, and those after every other must end it.
-  local leading = {}
-  for _, member in ipairs(body) do
-    if member.presence ~= "fixed" then
-      break
-    end
-    leading[#leading + 1] = member
-  end
-  local expected = 1
-  for _, member in ipairs(leading) do
-    local identity = member.id and member.id:match("^[^@]+")
-    local at = identity and positions[identity]
-    if at then
-      if at ~= expected then
-        local avp = avps[at]
-        finding(findings, ERROR, "avp-position",
-          string.format("AVP %d, must be AVP %d", at, expected),
-          avp.offset, avp.span, place_of(avp, member.name), cite, cite_name)
-      end
-      expected = expected + 1
-    end
-  end
-  local trailing = {}
-  for index = #body, 1, -1 do
-    local member = body[index]
-    if member.presence ~= "fixed" or index <= #leading then
-      break
-    end
-    table.insert(trailing, 1, member)
-  end
-  expected = #avps - #trailing + 1
-  for _, member in ipairs(trailing) do
-    local identity = member.id and member.id:match("^[^@]+")
-    local at = identity and positions[identity]
-    -- What was not read may follow: an AVP too near the end of what was is
-    -- not out of place.
-    if at and (at < expected or (at > expected and not partial)) then
-      local avp = avps[at]
-      finding(findings, ERROR, "avp-position",
-        string.format("AVP %d of %d, must be among the last", at, #avps),
-        avp.offset, avp.span, place_of(avp, member.name), cite, cite_name)
-    end
-    expected = expected + 1
-  end
-end
-
--- One candidate: validates the message's AVPs against `body`. A rule reads
--- the message's header (`ctx.header`: its flags, and its command code and
--- application id as keys of what the wire carries) and its top-level AVPs by
--- identity (`ctx.top`), whatever its scope; `ctx.partial` is true where the
--- message may hold more than those (`avps.partial`).
-local function run(rules, prefs, pdu, avps, header_findings, form, anchor, request)
-  local top = {}
-  for _, avp in ipairs(avps) do
-    local identity = avp.vendor .. ":" .. avp.code
-    top[identity] = top[identity] or {}
-    top[identity][#top[identity] + 1] = avp
-  end
-  local seen = { untyped = false }
-  local ctx = {
-    header = {
-      flags = u8(pdu, 5),
-      code = "\128\000\000\000\000\000" .. pdu:sub(6, 8),
-      application = "\128\000\000\000\000" .. pdu:sub(9, 12),
-    },
-    top = top,
-    partial = avps.partial == true,
-    chain = {},
-    document = form.candidate and form.candidate.document,
-    wcons = form.wcons,
-    request = request,
-    -- What reads the request: its octets kept, the same rules.
-    asked = request and { pdu = request.pdu, rules = rules, seen = seen },
-    request_unchecked = 0,
-    -- The rules unchecked since the type of a value they read is not known,
-    -- and whether the rule being checked met one (`value_reading`).
-    untyped_unchecked = 0,
-    seen = seen,
-    rules = rules,
-    prefs = prefs,
-    pdu = pdu,
-    findings = {},
-    label = form.label,
-    cite = form.cite,
-    cite_name = form.cite_name,
-    anchor_offset = anchor[1],
-    anchor_length = anchor[2],
-    experimental_codes = {},
-    listed = 0,
-    cons = form.cons,
-    application = form.application,
-  }
-  for _, each in ipairs(header_findings) do
-    ctx.findings[#ctx.findings + 1] = each
-  end
-  validate_body(ctx, form.body, avps, nil, 0, nil)
-  return ctx
-end
-
--- How many findings are errors, warnings and notes, and how many of the
--- notes are of interpreted rules.
-local function score(findings)
-  local errors, warnings, notes, interpreted = 0, 0, 0, 0
-  for _, each in ipairs(findings) do
-    if each.severity == ERROR then
-      errors = errors + 1
-    elseif each.severity == WARN then
-      warnings = warnings + 1
-    else
-      notes = notes + 1
-      if each.interpreted then
-        interpreted = interpreted + 1
-      end
-    end
-  end
-  return errors, warnings, notes, interpreted
-end
 
 -- The application a relayed message (id 0xffffffff) belongs to: the one id its
 -- application-id AVPs name, each at its top level and in each
@@ -3198,466 +1224,6 @@ local function relayed_application(pdu, avps, rules)
     end
   end
   return application, unresolved
-end
-
-local function pinned(prefs, candidates)
-  if not prefs.pin or prefs.pin == "" then
-    return candidates
-  end
-  local wanted = {}
-  for reference in prefs.pin:gmatch("[^,%s]+") do
-    wanted[reference] = true
-  end
-  local kept = {}
-  for _, candidate in ipairs(candidates) do
-    if wanted[candidate.document] then
-      kept[#kept + 1] = candidate
-    end
-  end
-  if #kept == 0 then
-    return candidates
-  end
-  return kept
-end
-
-local function find_candidates(rules, application, code, request)
-  local flag = request and "1" or "0"
-  local exact = rules.commands[application .. ":" .. code .. ":" .. flag]
-  if exact then
-    return exact, "exact"
-  end
-  local any = rules.commands["*:" .. code .. ":" .. flag]
-  if any then
-    return any, "any-application"
-  end
-  return nil, nil
-end
-
--- Whether `held` octets of a message are fewer than its header's `length`,
--- or that is no length a header allows: what else it holds is not known.
-local function cut(length, held)
-  return length > held or length < 20
-end
-
--- What an answer's rules read of a request, kept from the request until its
--- answer comes: the octets of each of its top-level AVPs whose identity a
--- rule's path on the request starts at (`rules.requests` lists them for the
--- request's "app:code", or "*:code" for a command printed with no
--- application), as {pdu=octets, top={[identity]={avp, ...}}, unframed=}:
--- `top` those AVPs read again from the octets kept, which a path on the
--- request reads as a sibling path reads the run (`term_avps`), and `unframed`
--- true where the request's top level does not frame as AVPs, or the octets
--- given are fewer than its header's length (a capture cut short, at an AVP's
--- end too), so that an AVP not read may be one beyond what was. `application`
--- is whose answers' rules say what is kept: another's do not read it. Nil for
--- an answer, a header too short, a request no rule reads, or a relayed one
--- whose application is not known.
-function M.request_values(rules, pdu)
-  if #pdu < 20 or not rules.requests or not has(u8(pdu, 5), CMD_R) then
-    return nil
-  end
-  local code = u24(pdu, 6)
-  local application = u32(pdu, 9)
-  local framing = {}
-  local avps = parse_avps(pdu, 20, math.min(u24(pdu, 2), #pdu), framing, nil,
-    rules)
-  avps.partial = unframed(framing) or cut(u24(pdu, 2), #pdu)
-  if application == RELAY then
-    local found, unresolved = relayed_application(pdu, avps, rules)
-    if unresolved then
-      return nil
-    end
-    application = found or application
-  end
-  local wanted, any = {}, false
-  for _, key in ipairs({ application .. ":" .. code, "*:" .. code }) do
-    for _, identity in ipairs(rules.requests[key] or {}) do
-      wanted[identity], any = true, true
-    end
-  end
-  if not any then
-    return nil
-  end
-  local parts = {}
-  for _, avp in ipairs(avps) do
-    if wanted[avp.vendor .. ":" .. avp.code] then
-      parts[#parts + 1] = pdu:sub(avp.offset + 1, avp.offset + avp.span)
-    end
-  end
-  return M.request_read(rules, table.concat(parts), avps.partial, application)
-end
-
--- What `request_values` gives of a request, from its `pdu`, `unframed` and
--- `application` alone, which a store may keep in its place: `top` read again.
-function M.request_read(rules, pdu, unframed_, application)
-  local top = {}
-  for _, avp in ipairs(parse_avps(pdu, 0, #pdu, {})) do
-    local identity = identity_of(avp)
-    -- Which print it is held to is not looked up: the identity's own reading,
-    -- not known to be the one selected (`settle`).
-    avp.depth, avp.reading, avp.sure = 0, rules.avps[identity], false
-    top[identity] = top[identity] or {}
-    top[identity][#top[identity] + 1] = avp
-  end
-  return { pdu = pdu, top = top, unframed = unframed_, application = application }
-end
-
--- Whether the run `a` ranks ahead of `b`: fewer errors, then fewer warnings,
--- then, between prints of one document (`same`), fewer breaches of
--- interpreted rules, then the body listing more of the message's AVPs rather
--- than leaving them to * [ AVP ]; on a tie the first, which the generator
--- orders by the documents' precedence. Interpreted rules tell one document's
--- procedures apart (TS 29.273's S6b AA-Request, for PMIPv6 and for MIPv4
--- FACoA), but not one document from another: a document whose prose no one
--- has read would win every message breaking a rule another's prose was read
--- for (3GPP2 X.S0013-006's Cx commands, printed as TS 29.229 prints them).
-local function ahead(a, b, same)
-  for _, index in ipairs(same and { 1, 2, 3, 4 } or { 1, 2, 4 }) do
-    if a.score[index] ~= b.score[index] then
-      return a.score[index] < b.score[index]
-    end
-  end
-  return a.order < b.order
-end
-
--- The run a message is held to: each document's best print, ranked among
--- its prints (`ahead`, interpreted rules counted), then the best of those,
--- ranked across documents (interpreted rules not counted).
-local function choose(runs)
-  local leading, documents = {}, {}
-  for _, each in ipairs(runs) do
-    local document = each.form.candidate and each.form.candidate.document or ""
-    local held = leading[document]
-    if held == nil then
-      documents[#documents + 1] = document
-      leading[document] = each
-    elseif ahead(each, held, true) then
-      leading[document] = each
-    end
-  end
-  local best = nil
-  for _, document in ipairs(documents) do
-    local each = leading[document]
-    if best == nil or ahead(each, best, false) then
-      best = each
-    end
-  end
-  return best
-end
-
--- How many other readings `other_readings` gives at most.
-local MAX_READINGS = 3
-
--- What `other_readings` tells findings apart by: the AVP instance or body a
--- finding is about and its problem, the message up to its first comma:
--- "missing Result-Code" of a body's "missing Result-Code, required with not
--- Experimental-Result", "16 digits" of "16 digits, not 14 to 15". The rule
--- alone would not do, a body's predicates naming the member in the message.
-local function finding_key(each)
-  local message = each.message or each.rule
-  return (each.path or "") .. "\0" .. (message:match("^(.-), ") or message)
-end
-
--- The other prints of the command the message fits as well as the chosen
--- one, `best`, but for interpreted rules: the same errors and warnings,
--- losing on breaches of interpreted rules, tying on them too, or another
--- document's print, whose interpreted rules the ranking does not count
--- (`ahead`). The ranking cannot tell which procedure the message belongs
--- to, nor which document's prose was read for it, so their interpreted
--- findings, which the choice would hide, are kept: but those
--- saying of an AVP instance or body what a finding of the chosen print says
--- of it, by whatever rule (its avp-missing "missing Result-Code" for a
--- predicate's "missing Result-Code, required with ..."), each candidate
--- with none left out. Each is {candidate, form, where, label, reference,
--- findings}, cited as
--- the chosen print's findings are (`M.cited`); at most MAX_READINGS, the
--- closest by the ranking first, and how many more there are.
-local function other_readings(rules, prefs, runs, best, best_score, findings)
-  local reported = {}
-  for _, each in ipairs(findings) do
-    reported[finding_key(each)] = true
-  end
-  local readings = {}
-  for _, each in ipairs(runs) do
-    if each.form ~= best and each.form.candidate
-      and each.score[1] == best_score[1] and each.score[2] == best_score[2] then
-      local kept = {}
-      for _, found in ipairs(each.ctx.findings) do
-        if found.interpreted and not reported[finding_key(found)] then
-          kept[#kept + 1] = found
-        end
-      end
-      if #kept > 0 then
-        readings[#readings + 1] = { run = each, findings = kept }
-      end
-    end
-  end
-  table.sort(readings, function(one, other)
-    local a, b = one.run.score, other.run.score
-    if a[3] ~= b[3] then
-      return a[3] < b[3]
-    end
-    if a[4] ~= b[4] then
-      return a[4] < b[4]
-    end
-    return one.run.order < other.run.order
-  end)
-  local shown = {}
-  for index = 1, math.min(#readings, MAX_READINGS) do
-    local form = readings[index].run.form
-    -- `command` for `M.cited`, which gives the reading its `reference`.
-    shown[index] = M.cited(rules, {
-      candidate = form.candidate,
-      command = form.candidate,
-      form = form.form,
-      where = form.where,
-      label = form.label,
-      findings = readings[index].findings,
-    }, prefs)
-  end
-  return shown, #readings - #shown
-end
-
--- Validates one Diameter PDU, a string of its octets, and for an answer
--- `asked`, what `M.request_values` kept of the request it answers, nil where
--- that is not at hand. Returns a table:
---   command     the chosen candidate {name, abbreviation, document, section}
---   reference   where the command is defined (`M.reference`), or nil
---   form        "command", "answer-message" or nil when nothing matched
---   findings    {severity, rule, message, offset, length, path, reference,
---               interpreted, where, line, full}: `path` the AVP or body the
---               finding is about, from the message's top; `reference` where
---               the rule broken is written, or nil; `interpreted` true for a
---               rule read in prose, a note; `where`, `line` and `full` from
---               `M.cited`
---   label       what the message's own AVPs are named by: the command's
---               abbreviation, "answer-message" or nil
---   others      the other candidates, each {candidate, errors, warnings, notes}
---   other_readings  the other candidates the message fits as well but for
---               interpreted rules, whose interpreted findings it hides
---               (`other_readings`), each {candidate, form, where, label,
---               reference, findings}, at most MAX_READINGS, the closest first
---   more_readings  how many more there are than that
---   header      code, flags, application, length
---   request_unchecked  how many rules reading the request were left unchecked
---               for want of it; a finding of one that was checked has
---               `request` true
---   asked       whether the rules were held to `asked`: false for none, and
---               for one kept for another application's answers
---   untyped_unchecked  how many rules were left unchecked since the type of a
---               value they read is not known (`rules.contested`)
-function M.validate(rules, pdu, prefs, asked)
-  prefs = prefs or {}
-  local header_findings = {}
-  local result = {
-    findings = header_findings, others = {}, other_readings = {}, more_readings = 0,
-  }
-  if #pdu < 20 then
-    finding(header_findings, ERROR, "header-truncated",
-      string.format("%d octets, too few for a header", #pdu), 0, #pdu, HEADER)
-    return M.cited(rules, result, prefs)
-  end
-  local version = u8(pdu, 1)
-  local length = u24(pdu, 2)
-  local flags = u8(pdu, 5)
-  local code = u24(pdu, 6)
-  local application = u32(pdu, 9)
-  local request = has(flags, CMD_R)
-  local error_bit = has(flags, CMD_E)
-  result.header = {
-    version = version, length = length, flags = flags, code = code,
-    application = application, request = request, error_bit = error_bit,
-  }
-  if version ~= 1 then
-    finding(header_findings, ERROR, "header-version",
-      string.format("version %d, not 1", version), 0, 1, HEADER)
-  end
-  if length ~= #pdu then
-    finding(header_findings, ERROR, "header-length",
-      string.format("length %d, the message holds %d", length, #pdu), 1, 3, HEADER)
-  end
-  if length % 4 ~= 0 then
-    finding(header_findings, ERROR, "header-length",
-      string.format("length %d, not a multiple of 4", length), 1, 3, HEADER)
-  end
-  if flags % 16 ~= 0 then
-    finding(header_findings, WARN, "header-reserved-flags",
-      string.format("reserved flags set (0x%02x)", flags % 16), 4, 1, HEADER)
-  end
-  if request and error_bit then
-    finding(header_findings, ERROR, "header-e-bit", "E bit set on a request", 4, 1,
-      HEADER)
-  end
-  if not request and has(flags, CMD_T) then
-    finding(header_findings, ERROR, "header-t-bit", "T bit set on an answer", 4, 1,
-      HEADER)
-  end
-  local last = math.min(length, #pdu)
-  local framing = {}
-  local avps = parse_avps(pdu, 20, last, framing, nil, rules)
-  for _, each in ipairs(framing) do
-    header_findings[#header_findings + 1] = each
-  end
-  -- The message may hold more than was read: its top level does not frame as
-  -- AVPs, or the octets given are fewer than its header's length (a capture
-  -- cut short, at an AVP's end too). Nothing is known absent from its top
-  -- level then, nor any count over it; a value read there may still prove a
-  -- rule broken.
-  avps.partial = unframed(framing) or cut(length, #pdu)
-
-  local looked_up = application
-  if application == RELAY then
-    local found, unresolved = relayed_application(pdu, avps, rules)
-    if unresolved then
-      -- Whose command it is is not known.
-      for _, each in ipairs(unresolved) do
-        header_findings[#header_findings + 1] = each
-      end
-      return M.cited(rules, result, prefs)
-    end
-    looked_up = found or application
-  end
-  if asked and asked.application ~= looked_up then
-    -- Kept for the rules of another application's answers, not for these.
-    asked = nil
-  end
-  result.asked = asked ~= nil
-  local candidates, tier = find_candidates(rules, looked_up, code, request)
-  result.tier = tier
-  local forms = {}
-  if candidates then
-    candidates = pinned(prefs, candidates)
-    for _, candidate in ipairs(candidates) do
-      if error_bit and not request then
-        local answer = rules.answers[candidate.answer or ""] or rules.answers[rules.base_answer]
-        if answer then
-          forms[#forms + 1] = {
-            application = looked_up,
-            candidate = candidate,
-            body = answer.members,
-            form = "answer-message",
-            where = "the answer-message of " .. answer.defined_in .. " section "
-              .. answer.section,
-            label = "answer-message",
-            cite = answer.at,
-            cons = answer.cons,
-          }
-        end
-      else
-        forms[#forms + 1] = {
-          application = looked_up,
-          candidate = candidate,
-          body = candidate.members,
-          form = "command",
-          where = candidate.abbreviation,
-          label = candidate.abbreviation,
-          cite = candidate.at,
-          cite_name = candidate.name,
-          cons = candidate.cons,
-          wcons = candidate.wcons,
-        }
-      end
-    end
-  elseif error_bit and not request and rules.answers[rules.base_answer] then
-    local answer = rules.answers[rules.base_answer]
-    forms[1] = {
-      application = looked_up,
-      body = answer.members,
-      form = "answer-message",
-      where = "the answer-message of " .. answer.defined_in .. " section "
-        .. answer.section,
-      label = "answer-message",
-      cite = answer.at,
-      cons = answer.cons,
-    }
-  end
-  if #forms == 0 then
-    finding(header_findings, NOTE, "unknown-command",
-      string.format("no document defines command %d %s, application %d", code,
-        request and "request" or "answer", looked_up),
-      5, 3, HEADER)
-    return M.cited(rules, result, prefs)
-  end
-
-  local runs = {}
-  for _, form in ipairs(forms) do
-    local ctx = run(rules, prefs, pdu, avps, header_findings, form, { 0, last }, asked)
-    local errors, warnings, notes, interpreted = score(ctx.findings)
-    runs[#runs + 1] = {
-      form = form, ctx = ctx, errors = errors, warnings = warnings, notes = notes,
-      score = { errors, warnings, interpreted, -ctx.listed }, order = #runs + 1,
-    }
-  end
-  local chosen = choose(runs)
-  local best, best_ctx, best_score = chosen.form, chosen.ctx, chosen.score
-
-  -- What the answer's codes say, against the chosen reading.
-  for _, each in ipairs(best_ctx.experimental_codes) do
-    local vendor_codes = nil
-    for vendor, names in pairs(rules.result_codes) do
-      if vendor ~= BASE_VENDOR and names[each.value] then
-        vendor_codes = names
-      end
-    end
-    if not vendor_codes then
-      finding(best_ctx.findings, NOTE, "experimental-result-code",
-        string.format("%d is no code a document defines", each.value),
-        each.offset, each.length, each.path, each.cite, "Experimental-Result-Code")
-    end
-  end
-  local result_code = best_ctx.result_code
-  if result_code and not request then
-    -- RFC 6733 section 7.1.3: a protocol error (3xxx) only with the E bit;
-    -- 7.1.4: a transient failure (4xxx) only without it; 7.1.5: a permanent
-    -- failure (5xxx) "SHOULD" go without it and "MAY" in an answer-message
-    -- with it; 7.2: the E bit is set for a protocol error, so not for a
-    -- success (2xxx) or an informational code (1xxx).
-    local protocol = result_code >= 3000 and result_code < 4000
-    local transient = result_code >= 4000 and result_code < 5000
-    local permanent = result_code >= 5000 and result_code < 6000
-    if protocol and not error_bit then
-      finding(best_ctx.findings, WARN, "e-bit-missing",
-        string.format("E bit clear, Result-Code %d is a protocol error",
-          result_code), 4, 1, HEADER)
-    elseif error_bit and transient then
-      finding(best_ctx.findings, WARN, "e-bit-transient",
-        string.format("E bit set, Result-Code %d is a transient failure (4xxx)",
-          result_code), 4, 1, HEADER)
-    elseif error_bit and not protocol and not permanent then
-      finding(best_ctx.findings, WARN, "e-bit-unexpected",
-        string.format("E bit set, Result-Code %d is no protocol error (3xxx)"
-          .. " or permanent failure (5xxx)", result_code), 4, 1, HEADER)
-    end
-  end
-  if best.candidate then
-    if best.candidate.proxiable ~= nil
-      and best.candidate.proxiable ~= has(flags, CMD_P) then
-      finding(best_ctx.findings, ERROR, "header-p-bit",
-        string.format("P bit %s, %s's header %s PXY",
-          has(flags, CMD_P) and "set" or "clear", best.candidate.abbreviation,
-          best.candidate.proxiable and "prints" or "lacks"), 4, 1, HEADER,
-        best.candidate.at, best.candidate.name)
-    end
-  end
-
-  result.other_readings, result.more_readings = other_readings(rules, prefs, runs,
-    best, best_score, best_ctx.findings)
-  result.command = best.candidate
-  result.request_unchecked = best_ctx.request_unchecked
-  result.untyped_unchecked = best_ctx.untyped_unchecked
-  result.form = best.form
-  result.where = best.where
-  result.label = best.label
-  result.findings = best_ctx.findings
-  for _, each in ipairs(runs) do
-    if each.form ~= best and each.form.candidate then
-      result.others[#result.others + 1] = {
-        candidate = each.form.candidate, errors = each.errors, warnings = each.warnings,
-        notes = each.notes,
-      }
-    end
-  end
-  return M.cited(rules, result, prefs)
 end
 
 -- Where the explorer shows a finding whose cited clause it cannot: the AVP the
@@ -3781,7 +1347,6 @@ M.ikey_within = ikey_within
 M.ikey_decimal = ikey_decimal
 M.identity_problem = identity_problem
 M.uri_problem = uri_problem
--- What the rule set's engine (`engine.lua`) reads of the core besides.
 M.character_count = character_count
 M.filter_problem = filter_problem
 M.octet_bit = octet_bit
@@ -3791,5 +1356,2414 @@ M.enum_problem = enum_problem
 M.relayed_application = relayed_application
 M.name_less = name_less
 M.time_key = time_key
+
+local RELAY = 4294967295
+local FAILED_AVP = 279
+local RESULT_CODE, EXPERIMENTAL_CODE = "0:268", "0:298"
+local CMD_R, CMD_P, CMD_E, CMD_T = 128, 64, 32, 16
+local HEADER = "Header"
+
+-- Why a check is not checked, first of the order where several say.
+local REASON_ORDER = { "truncated", "unframed", "deep", "failed", "untyped",
+  "unreadable", "codec", "request-unavailable", "request-incomplete",
+  "flag-scope" }
+local RANK = {}
+for index, reason in ipairs(REASON_ORDER) do
+  RANK[reason] = index
+end
+M.REASON_ORDER = REASON_ORDER
+
+local function pick(a, b)
+  if a == nil then
+    return b
+  elseif b == nil then
+    return a
+  end
+  return (RANK[b] or 99) < (RANK[a] or 99) and b or a
+end
+
+local function number(value)
+  return string.format("%.0f", value)
+end
+
+local function within(count, low, high)
+  return (low == nil or count >= low) and (high == nil or count <= high)
+end
+
+local function bounds(low, high, text)
+  text = text or number
+  if low == high then
+    return text(low)
+  elseif high == nil then
+    return "at least " .. text(low)
+  elseif low == nil then
+    return "at most " .. text(high)
+  end
+  return text(low) .. " to " .. text(high)
+end
+
+local function times(count)
+  return count == 1 and "1 time" or (count .. " times")
+end
+
+local FIXED_SIZE = {
+  Integer32 = 4, Unsigned32 = 4, Float32 = 4, Time = 4, Enumerated = 4,
+  Integer64 = 8, Unsigned64 = 8, Float64 = 8,
+}
+local OCTET_TYPES = {
+  OctetString = true, UTF8String = true, DiameterIdentity = true,
+  DiameterURI = true, IPFilterRule = true, QoSFilterRule = true, Address = true,
+}
+local INTEGER_TYPES = {
+  Integer32 = true, Integer64 = true, Unsigned32 = true, Unsigned64 = true,
+}
+local DIGIT_CODECS = { ["e164-tbcd"] = true, digits = true }
+
+local function count_key(n)
+  local octets = {}
+  for i = 4, 1, -1 do
+    local q = math.floor(n / 256)
+    octets[i] = string.char(n - q * 256)
+    n = q
+  end
+  return "\128\000\000\000\000" .. table.concat(octets)
+end
+
+-- Whether a key is among `items`' keys or ranges ({v, rs}).
+local function key_in(items, key)
+  for _, each in ipairs(items.v or {}) do
+    if each == key then
+      return true
+    end
+  end
+  for _, range in ipairs(items.rs or {}) do
+    if ikey_within(key, range.lo, range.hi) then
+      return true
+    end
+  end
+  return false
+end
+
+-- Whether some key at least `key` is among `items`.
+local function key_at_least_in(items, key)
+  for _, each in ipairs(items.v or {}) do
+    if not ikey_less(each, key) then
+      return true
+    end
+  end
+  for _, range in ipairs(items.rs or {}) do
+    if range.hi == nil or not ikey_less(range.hi, key) then
+      return true
+    end
+  end
+  return false
+end
+
+-- Whether data of `kind` meets one of `items`: an octet literal on an octet
+-- type, a key or range on an integer type. true and what met it, false and
+-- the key read, or nil and why not known.
+local function items_hold(kind, data, items)
+  if items.x then
+    if not OCTET_TYPES[kind] then
+      return nil, "untyped"
+    end
+    for _, item in ipairs(items.x) do
+      if data == item.o or (item.s and data:sub(1, #item.o) == item.o) then
+        return true, item
+      end
+    end
+    return false
+  end
+  local value = integer_value(kind, data)
+  if value == nil then
+    if FIXED_SIZE[kind] then
+      return nil, "unreadable"
+    end
+    return nil, "untyped"
+  end
+  if key_in(items, value) then
+    return true, value
+  end
+  return false, value
+end
+
+-- The rule set ----------------------------------------------------------
+
+local function rs_of(rules)
+  return rules.rs
+end
+
+-- A body's slot for an identity, its first; indexed once.
+local function slot_of(body, id)
+  local by = body._by
+  if not by then
+    by = {}
+    for _, slot in ipairs(body.s) do
+      if slot.i and not by[slot.i] then
+        by[slot.i] = slot
+      end
+    end
+    body._by = by
+  end
+  return by[id]
+end
+
+-- The candidate a print stands for, as core's results name a command.
+local function candidate_of(print)
+  local made = print._candidate
+  if not made then
+    made = {
+      name = print.n, abbreviation = print.ab, document = print.doc,
+      section = print.sec, at = print.at, proxiable = print.pxy,
+      print = print.id,
+    }
+    print._candidate = made
+  end
+  return made
+end
+
+-- Nodes ------------------------------------------------------------------
+
+local function data_of(node)
+  return node.src:sub(node.data + 1, node.data + node.size)
+end
+
+local function mark(nodes, src, depth)
+  for _, node in ipairs(nodes) do
+    node.id = node.vendor .. ":" .. node.code
+    node.src = src
+    node.depth = depth
+  end
+  return nodes
+end
+
+local function is_failed(node)
+  return node.vendor == BASE_VENDOR and node.code == FAILED_AVP
+end
+
+-- What a grouped AVP's payload frames as, once per PDU: its AVPs, and
+-- whether it does not frame.
+local function frame(ctx, node)
+  local cache = ctx.frames
+  local found = cache[node]
+  if not found then
+    local framing = {}
+    local avps = parse_avps(node.src, node.data, node.data + node.size, framing)
+    local unframed = false
+    for _, each in ipairs(framing) do
+      if each.severity == ERROR then
+        unframed = true
+      end
+    end
+    found = { avps = mark(avps, node.src, node.depth + 1), unframed = unframed }
+    cache[node] = found
+  end
+  return found
+end
+
+local function admitted(ctx, id)
+  local rs = ctx.rs
+  local index = ctx.print and ctx.print.adm and ctx.print.adm[id]
+  index = index or rs.defaults[id]
+  return index and rs.readings[index] or nil
+end
+
+-- What a candidate holds an AVP to: its reading, whether that is known to be
+-- the one (`sure`), whether every step down to it is listed, its slot, and
+-- what holds it.
+local function settle(ctx, holder, node, body)
+  local slot = body and slot_of(body, node.id)
+  local above = holder and ctx.info[holder]
+  local info = { holder = holder }
+  if slot and slot.r then
+    info.reading = ctx.rs.readings[slot.r]
+    info.slot = slot
+    info.listed = holder == nil or (above ~= nil and above.listed)
+    info.sure = holder == nil or (above ~= nil and above.sure)
+  else
+    info.reading = admitted(ctx, node.id)
+    info.listed = false
+    info.sure = not ctx.rs.contested[node.id]
+  end
+  ctx.info[node] = info
+  return info
+end
+
+local function info_of(ctx, node)
+  return ctx.info[node] or settle(ctx, nil, node, nil)
+end
+
+local function body_of(ctx, reading)
+  return reading and reading.b and ctx.rs.bodies[reading.b] or nil
+end
+
+local EMPTY = { items = {}, complete = true }
+
+-- The members of a grouped AVP as a rule reads them: none of one surely
+-- of another type; not known of one whose type is not known (`untyped`), of
+-- Failed-AVP, beyond MAX_DEPTH or of one that does not frame.
+local function members(ctx, node)
+  local info = info_of(ctx, node)
+  if is_failed(node) then
+    return { items = {}, complete = false, why = "failed" }
+  end
+  if node.size == 0 then
+    -- No octets hold no member, whatever the AVP's type.
+    return EMPTY
+  end
+  local reading = info.reading
+  if not reading or not info.sure then
+    return { items = {}, complete = false, why = "untyped" }
+  end
+  if reading.ty ~= "Grouped" then
+    -- A scalar's data is no AVPs: a rule counting or naming its members is
+    -- not read (as Python's checker leaves it, `holds` None).
+    return { items = {}, complete = false, why = "unreadable" }
+  end
+  if node.depth >= ctx.rules.depth then
+    return { items = {}, complete = false, why = "deep" }
+  end
+  local framed = frame(ctx, node)
+  if framed.unframed then
+    return { items = {}, complete = false, why = "unframed" }
+  end
+  local body = body_of(ctx, reading)
+  for _, kid in ipairs(framed.avps) do
+    if not ctx.info[kid] then
+      settle(ctx, node, kid, body)
+    end
+  end
+  return { items = framed.avps, complete = true }
+end
+
+-- An AVP's value as `expect`: its type and octets, or nil and why not.
+local function value_of(ctx, node, expect)
+  local info = info_of(ctx, node)
+  local reading = info.reading
+  if not reading or not info.sure then
+    return nil, "untyped"
+  end
+  if expect and reading.ty ~= expect then
+    return nil, "untyped"
+  end
+  return reading.ty, data_of(node)
+end
+
+-- The identities some reading types Grouped, per rule set.
+local grouped_ids = setmetatable({}, { __mode = "k" })
+
+local function may_group(rs, id)
+  local ids = grouped_ids[rs]
+  if not ids then
+    ids = {}
+    for _, reading in pairs(rs.readings) do
+      if reading.ty == "Grouped" then
+        ids[reading.i] = true
+      end
+    end
+    grouped_ids[rs] = ids
+  end
+  return ids[id] == true
+end
+
+-- Whether a grouped AVP frames to full depth, every member typed; false
+-- and why not where it does not (REVIEW-C S3: the reason a member's read
+-- gives, never folded into `unreadable`). A member of no settled reading
+-- that no reading types Grouped is octets whatever its type: it frames; one
+-- no document defines may be Grouped, and is untyped.
+local function frames(ctx, node)
+  local run = members(ctx, node)
+  if not run.complete then
+    return false, run.why
+  end
+  for _, kid in ipairs(run.items) do
+    local info = info_of(ctx, kid)
+    if not info.reading then
+      return false, "untyped"
+    elseif not info.sure then
+      if may_group(ctx.rs, kid.id) then
+        return false, "untyped"
+      end
+    -- A Failed-AVP frames or not itself: what it holds is never read, its
+    -- octets compared as they are.
+    elseif info.reading.ty == "Grouped" and not is_failed(kid) then
+      local ok, why = frames(ctx, kid)
+      if not ok then
+        return false, why
+      end
+    end
+  end
+  return true
+end
+
+-- Whether a value of `kind` can be compared: true, or false and why not.
+local function readable(ctx, node, kind, data)
+  local size = FIXED_SIZE[kind]
+  if size then
+    return #data == size, "unreadable"
+  elseif kind == "Grouped" then
+    return frames(ctx, node)
+  end
+  return kind ~= "Address" or #data >= 2, "unreadable"
+end
+
+-- Paths and conditions ----------------------------------------------------
+
+local eval_cond
+
+local function only(items, id)
+  local kept = {}
+  for _, node in ipairs(items) do
+    if node.id == id then
+      kept[#kept + 1] = node
+    end
+  end
+  return kept
+end
+
+-- The instances a selector keeps, and how many it cannot tell of (possible
+-- matches).
+local function select(ctx, items, complete, why, cond)
+  if not cond then
+    return items, complete, why, 0
+  end
+  local kept, possible = {}, 0
+  for _, node in ipairs(items) do
+    local v, w = eval_cond(ctx, { node = node }, cond)
+    if v then
+      kept[#kept + 1] = node
+    elseif v == nil then
+      possible, why = possible + 1, pick(why, w)
+    end
+  end
+  return kept, complete, why, possible
+end
+
+-- The request's top level as the rule being evaluated reads it: as the
+-- request print it was bound in lists it (`rule.rqb`, its body), each AVP
+-- settled against that body, so that a listed grouped AVP is read as the
+-- request's print types it (REVIEW-C S1); else as read, each AVP held to
+-- the answer's print's meaning of it.
+local function request_run(ctx)
+  local request = ctx.request
+  local b = ctx.asking
+  if not b then
+    return request.run
+  end
+  local run = ctx.request_views[b]
+  if not run then
+    local pdu = request.pdu
+    local items = mark(parse_avps(pdu, 0, #pdu, {}), pdu, 0)
+    local body = ctx.rs.bodies[b]
+    for _, node in ipairs(items) do
+      settle(ctx, nil, node, body)
+    end
+    run = { items = items, complete = request.run.complete, why = request.run.why }
+    ctx.request_views[b] = run
+  end
+  return run
+end
+
+-- The instances a path names: {items}, complete, why. With `interval`, a
+-- fourth value: the possible matches of the last step's selector, which
+-- leave a complete read complete, its count the interval [#items, #items +
+-- possible] (APPLICABILITY-2 3.3, REVIEW-C S4); otherwise, and on any step
+-- before the last, a possible match leaves the read incomplete.
+local function read_path(ctx, env, path, interval)
+  local steps = path.s
+  local first = steps[1]
+  local root = path.r
+  local items, complete, why
+  if root == "self" then
+    items, complete = {}, true
+    if env.bound and env.bound.id == first.i then
+      items = { env.bound }
+    end
+  elseif root == "scope" then
+    if env.bound and env.bound.id == first.i then
+      items, complete = { env.bound }, true
+    else
+      local run = env.run
+      items, complete, why = only(run.items, first.i), run.complete, run.why
+    end
+  elseif root == "kids" then
+    local run = members(ctx, env.node)
+    items, complete, why = only(run.items, first.i), run.complete, run.why
+  elseif root == "message" then
+    local run = ctx.top
+    items, complete, why = only(run.items, first.i), run.complete, run.why
+  else
+    if not ctx.request then
+      return {}, false, "request-unavailable"
+    end
+    local run = request_run(ctx)
+    items, complete, why = only(run.items, first.i), run.complete, run.why
+  end
+  local possible
+  items, complete, why, possible = select(ctx, items, complete, why, first.w)
+  for k = 2, #steps do
+    if possible > 0 then
+      complete = false
+    end
+    local step = steps[k]
+    local found = {}
+    for _, node in ipairs(items) do
+      local run = members(ctx, node)
+      if not run.complete then
+        complete, why = false, pick(why, run.why)
+      end
+      for _, kid in ipairs(run.items) do
+        if kid.id == step.i then
+          found[#found + 1] = kid
+        end
+      end
+    end
+    items, complete, why, possible = select(ctx, found, complete, why, step.w)
+  end
+  if interval then
+    return items, complete, why, possible
+  end
+  if possible > 0 then
+    complete = false
+  end
+  return items, complete, why
+end
+
+-- Whether two values are the same, as `A = B` and `equals` read them.
+local function same_value(ctx, a, b, a_expect, b_expect)
+  local kind, data = value_of(ctx, a, a_expect)
+  if not kind then
+    return nil, data
+  end
+  local other, theirs = value_of(ctx, b, b_expect)
+  if not other then
+    return nil, theirs
+  end
+  if kind == other then
+    local mine, why = readable(ctx, a, kind, data)
+    local yours, how = readable(ctx, b, other, theirs)
+    if not mine or not yours then
+      return nil, pick(not mine and why or nil, not yours and how or nil)
+    end
+    return data == theirs
+  elseif INTEGER_TYPES[kind] and INTEGER_TYPES[other] then
+    local one, two = integer_value(kind, data), integer_value(other, theirs)
+    if one == nil or two == nil then
+      return nil, "unreadable"
+    end
+    return one == two
+  end
+  return nil, "untyped"
+end
+
+local HEADER_FLAGS = { R = CMD_R, P = CMD_P, E = CMD_E, T = CMD_T }
+
+local function last_step(path)
+  return path.s[#path.s]
+end
+
+-- A condition in Strong Kleene logic: true, false, or nil and why.
+eval_cond = function(ctx, env, c)
+  local t = c.t
+  if t == "and" then
+    local result, why = true, nil
+    for _, each in ipairs(c.cs) do
+      local v, w = eval_cond(ctx, env, each)
+      if v == false then
+        return false
+      elseif v == nil then
+        result, why = nil, pick(why, w)
+      end
+    end
+    return result, why
+  elseif t == "or" then
+    local result, why = false, nil
+    for _, each in ipairs(c.cs) do
+      local v, w = eval_cond(ctx, env, each)
+      if v == true then
+        return true
+      elseif v == nil then
+        result, why = nil, pick(why, w)
+      end
+    end
+    return result, why
+  elseif t == "not" then
+    local v, w = eval_cond(ctx, env, c.c)
+    if v == nil then
+      return nil, w
+    end
+    return not v
+  elseif t == "hdr" then
+    local header = ctx.header
+    local flag = HEADER_FLAGS[c.f]
+    if flag then
+      return has(header.flags, flag)
+    end
+    return key_in(c.v, c.f == "app" and header.application or header.code)
+  end
+  -- A test on a path: existential.
+  local op = c.o
+  local items, complete, why, possible = read_path(ctx, env, c.p, op == "count")
+  if op == "present" then
+    if #items > 0 then
+      return true
+    elseif complete then
+      return false
+    end
+    return nil, why
+  elseif op == "count" then
+    if complete then
+      -- Every count the possible matches allow: true where each is in the
+      -- items, false where none is.
+      local all, any = true, false
+      for n = #items, #items + possible do
+        if key_in(c.v, count_key(n)) then
+          any = true
+        else
+          all = false
+        end
+      end
+      if all then
+        return true
+      elseif not any then
+        return false
+      end
+      return nil, why
+    end
+    if not key_at_least_in(c.v, count_key(#items)) then
+      return false
+    end
+    return nil, why
+  elseif op == "same" then
+    local others, done, hidden = read_path(ctx, env, c.q)
+    complete, why = complete and done, pick(why, hidden)
+    local unknown = false
+    for _, a in ipairs(items) do
+      for _, b in ipairs(others) do
+        local v, w = same_value(ctx, a, b, last_step(c.p).e, last_step(c.q).e)
+        if v then
+          return true
+        elseif v == nil then
+          unknown, why = true, pick(why, w)
+        end
+      end
+    end
+    if complete and not unknown then
+      return false
+    end
+    return nil, why or "unreadable"
+  end
+  local expect = last_step(c.p).e
+  local unknown = false
+  for _, node in ipairs(items) do
+    local kind, data = value_of(ctx, node, expect)
+    local met, w
+    if not kind then
+      met, w = nil, data
+    elseif op == "bit" then
+      if integer_value(kind, data) == nil then
+        met, w = nil, FIXED_SIZE[kind] and "unreadable" or "untyped"
+      else
+        met = octet_bit(data, c.b)
+      end
+    else
+      met, w = items_hold(kind, data, c.v)
+    end
+    if met then
+      return true
+    elseif met == nil then
+      unknown, why = true, pick(why, w)
+    end
+  end
+  if complete and not unknown then
+    return false
+  end
+  return nil, why
+end
+
+-- Findings and what is not checked ---------------------------------------
+
+local function rule_name(rule)
+  local check = rule.c
+  if check.t == "value" and check.k == "element" then
+    return "element"
+  end
+  return rule.k
+end
+
+local function note(ctx, rule, problem, offset, length, path, name)
+  local found = finding(ctx.findings, NOTE, "constraint-" .. rule_name(rule), problem,
+    offset, length, path, rule.at, name)
+  found.interpreted = true
+  found.locator = rule.loc
+  if rule.rq then
+    found.request = true
+  end
+  return found
+end
+
+local function unchecked(ctx, locator, why, offset)
+  why = why or "unreadable"
+  ctx.unchecked[why] = (ctx.unchecked[why] or 0) + 1
+  ctx.unchecked_rules[#ctx.unchecked_rules + 1] = {
+    locator = locator, reason = why, offset = offset,
+  }
+end
+
+-- What a verdict leaves: nothing where it holds or is broken (its finding
+-- made), a count where it is not known.
+local function settle_verdict(ctx, rule, v, why, offset)
+  if v == nil then
+    unchecked(ctx, rule.loc, why, offset)
+  end
+end
+
+local function name_of(ctx, node)
+  local info = info_of(ctx, node)
+  if info.slot then
+    return info.slot.n
+  end
+  local old = ctx.rules.avps[node.id]
+  if old then
+    return old.name
+  end
+  return string.format("AVP %d (vendor %d)", node.code, node.vendor)
+end
+
+-- Checks ----------------------------------------------------------------
+
+local RELATIONS = {
+  equals = "not the value of ", differs = "the value of ",
+  ["at-most"] = "above the value of ", ["at-least"] = "below the value of ",
+  below = "not below the value of ",
+}
+
+local function related(word, mine, theirs, less)
+  if word == "equals" then
+    return mine == theirs
+  elseif word == "differs" then
+    return mine ~= theirs
+  elseif word == "at-most" then
+    return not less(theirs, mine)
+  elseif word == "at-least" then
+    return not less(mine, theirs)
+  end
+  return less(mine, theirs)
+end
+
+local function octets_less(a, b)
+  for i = 1, #a do
+    local x, y = string.byte(a, i), string.byte(b, i)
+    if x ~= y then
+      return x < y
+    end
+  end
+  return false
+end
+
+-- Whether a subject's value stands to one target as the relation says:
+-- the target an AVP (`node`) or a key (`key`). nil and why where not known.
+local function relation_holds(ctx, check, subject, target)
+  local kind, data = value_of(ctx, subject, check.ty)
+  if not kind then
+    return nil, data
+  end
+  local mode = check.mo
+  if target.key then
+    local one = integer_value(kind, data)
+    if one == nil then
+      return nil, "unreadable"
+    end
+    return related(check.k, one, target.key, ikey_less)
+  end
+  local other, theirs = value_of(ctx, target.node, target.expect)
+  if not other then
+    return nil, theirs
+  end
+  if not mode then
+    if other ~= kind then
+      return nil, "untyped"
+    end
+    local mine, why = readable(ctx, subject, kind, data)
+    local yours, how = readable(ctx, target.node, other, theirs)
+    if not mine or not yours then
+      return nil, pick(not mine and why or nil, not yours and how or nil)
+    end
+    if check.k == "equals" then
+      return data == theirs
+    end
+    return data ~= theirs
+  elseif mode == "addr" then
+    if #data < 2 or #data ~= #theirs or data:sub(1, 2) ~= theirs:sub(1, 2) then
+      return nil, "unreadable"
+    end
+    return related(check.k, data:sub(3), theirs:sub(3), octets_less)
+  end
+  local one, two
+  if mode == "time" then
+    one, two = time_key(data), time_key(theirs)
+  else
+    one, two = integer_value(kind, data), integer_value(other, theirs)
+  end
+  if one == nil or two == nil then
+    return nil, "unreadable"
+  end
+  return related(check.k, one, two, ikey_less)
+end
+
+-- Whether a guard holds: true where there is none.
+local function guard(ctx, env, check)
+  if not check.g then
+    return true
+  end
+  return eval_cond(ctx, env, check.g)
+end
+
+-- `text` with the guard's words after `sep` (" with " where not given), as
+-- the core writes them: a values rule's " with ", an occurs or total rule's
+-- ", with ".
+local function with_guard(text, check, sep)
+  if check.gt then
+    return text .. (sep or " with ") .. check.gt
+  end
+  return text
+end
+
+-- The digit codec a `digits` length counts with on `node`: the one of the
+-- encodings that hold there; nil and `codec` where none, two differing, or
+-- one whose guard cannot be read.
+local function codec_of(ctx, node)
+  local codec, unsure = nil, false
+  for _, held in ipairs(ctx.on_node[node] or {}) do
+    local check = held.rule.c
+    if check.t == "value" and check.k == "encoding" and DIGIT_CODECS[check.codec] then
+      local asking = ctx.asking
+      ctx.asking = held.rule.rqb
+      local v = guard(ctx, held.env, check)
+      ctx.asking = asking
+      if v == nil or (v and codec and codec ~= check.codec) then
+        unsure = true
+      elseif v then
+        codec = check.codec
+      end
+    end
+  end
+  if unsure or not codec then
+    return nil
+  end
+  return codec
+end
+
+-- A value rule on one instance: true, false (its problem), or nil and why.
+local function value_problem(ctx, check, node)
+  local kind, data = value_of(ctx, node, check.ty)
+  if not kind then
+    return nil, data
+  end
+  local k = check.k
+  if k == "length" then
+    local count
+    if check.u == "octets" then
+      count = #data
+    elseif check.u == "characters" then
+      count = character_count(data)
+      if count == nil then
+        return false, "not UTF-8 text"
+      end
+    else
+      local codec = codec_of(ctx, node)
+      if not codec then
+        return nil, "codec"
+      end
+      count = digit_count(codec, data)
+      if count == nil then
+        return nil, "unreadable"
+      end
+    end
+    if within(count, check.lo, check.hi) then
+      return true
+    end
+    return false, string.format("%d %s, not %s", count, check.u,
+      bounds(check.lo, check.hi))
+  elseif k == "range" then
+    local value = integer_value(kind, data)
+    if value == nil then
+      -- A fixed type's octets of another length are unreadable; a type with
+      -- no integer (a rule carried to a reading of another type) untyped.
+      return nil, FIXED_SIZE[kind] and "unreadable" or "untyped"
+    end
+    if ikey_within(value, check.lo, check.hi) then
+      return true
+    end
+    return false, string.format("%s, not %s", ikey_decimal(value),
+      bounds(check.lo, check.hi, ikey_decimal))
+  elseif k == "exclude" then
+    local met, item = items_hold(kind, data, check.v)
+    if met == nil then
+      return nil, item
+    elseif not met then
+      return true
+    elseif check.v.x then
+      return false, item.t .. " is excluded"
+    end
+    return false, string.format("%s is excluded", ikey_decimal(item))
+  elseif k == "values" then
+    local met, value = items_hold(kind, data, check.v)
+    if met == nil then
+      return nil, value
+    elseif met then
+      return true
+    end
+    local text = check.v.x and ("not " .. check.lt)
+      or string.format("%s, but only %s", ikey_decimal(value), check.lt)
+    return false, with_guard(text, check)
+  elseif k == "bits" then
+    local set, width = bit_reader(kind, data)
+    if not set then
+      return nil, FIXED_SIZE[kind] and "unreadable" or "untyped"
+    end
+    local problem = bits_problem({ r = check.r, b = check.b }, set, width)
+    if problem then
+      return false, problem
+    end
+    return true
+  elseif k == "encoding" then
+    local problem = codec_problem(check.codec, data, check.f)
+    if problem then
+      return false, problem
+    end
+    return true
+  elseif k == "element" then
+    local entry = ctx.rules.elements[check.e]
+    local problem = entry and element_problem(entry, data, kind)
+    if problem then
+      return false, problem, entry
+    end
+    return true
+  end
+  return nil, "unreadable"
+end
+
+local function eval_value(ctx, rule, env, node, path)
+  local check = rule.c
+  local g, gw = guard(ctx, env, check)
+  if g == false then
+    return true
+  end
+  local v, said, entry = value_problem(ctx, check, node)
+  if g == nil then
+    if v == true then
+      return true
+    end
+    return nil, pick(gw, v == nil and said or nil)
+  end
+  if v == false then
+    local found = note(ctx, rule, said, node.offset, node.span, path, name_of(ctx, node))
+    if entry then
+      found.element = string.format("%s (%s): %s", entry.said, entry.read, entry.check)
+    end
+    return false
+  end
+  return v, said
+end
+
+-- A `flag` rule on one instance, and with `deep` every member read below.
+local function eval_flag(ctx, rule, node, path, name)
+  local check = rule.c
+  local v, why = true, nil
+  if has(node.flags, AVP_M) ~= check.set then
+    note(ctx, rule, check.set and "M flag clear, must be set"
+      or "M flag set, must be clear", node.offset, node.span, path, name)
+    v = false
+  end
+  if not check.deep then
+    return v, why
+  end
+  local run = members(ctx, node)
+  if not run.complete then
+    if v ~= false then
+      v, why = nil, run.why
+    end
+    return v, why
+  end
+  local totals, indexes = instances(run.items)
+  for _, kid in ipairs(run.items) do
+    local label = name_of(ctx, kid)
+    local inner, w = eval_flag(ctx, rule, kid,
+      join(path, instance(label, indexes[kid], totals[kid.id])), label)
+    if inner == false then
+      v = false
+    elseif inner == nil and v ~= false then
+      v, why = nil, pick(why, w)
+    end
+  end
+  return v, why
+end
+
+local function eval_members(ctx, rule, node, path)
+  local check = rule.c
+  local run = members(ctx, node)
+  local listed, count = {}, 0
+  for _, id in ipairs(check.m) do
+    listed[id] = true
+  end
+  local outside = false
+  for _, kid in ipairs(run.items) do
+    if listed[kid.id] then
+      count = count + 1
+    else
+      outside = true
+    end
+  end
+  local r = check.r
+  local problem, detail
+  if (r == "at-least-one" or r == "exactly-one") and count == 0 and run.complete then
+    if #check.m == 1 then
+      problem = "missing " .. check.ma
+    else
+      problem = string.format("none of %s, one must be held", check.ms)
+      detail = string.format("none of %s, one must be held", check.ma)
+    end
+  elseif (r == "at-most-one" or r == "exactly-one") and count > 1 then
+    problem = string.format("%d of %s, one at most", count, check.ms)
+    detail = string.format("%d of %s, one at most", count, check.ma)
+  elseif r == "only" and outside then
+    problem = string.format("holds a member besides %s", check.ms)
+    detail = string.format("holds a member besides %s", check.ma)
+  end
+  if problem then
+    local found = note(ctx, rule, problem, node.offset, node.span, path,
+      name_of(ctx, node))
+    found.detail = detail
+    return false
+  end
+  if not run.complete then
+    return nil, run.why
+  end
+  return true
+end
+
+local function eval_total(ctx, rule, node, path)
+  local check = rule.c
+  local run = members(ctx, node)
+  local n = #run.items
+  local broken = (run.complete and not within(n, check.lo, check.hi))
+    or (check.hi ~= nil and n > check.hi)
+  if broken then
+    local said = string.format("%d members, not %s", n, bounds(check.lo, check.hi))
+    note(ctx, rule, with_guard(said, check, ", with "), node.offset, node.span, path,
+      name_of(ctx, node))
+    return false
+  end
+  if not run.complete then
+    return nil, run.why
+  end
+  return true
+end
+
+local function eval_relation(ctx, rule, env, node, path)
+  local check = rule.c
+  local targets, complete, why = {}, true, nil
+  if check.h then
+    targets[1] = { key = check.h == "app" and ctx.header.application or ctx.header.code }
+  else
+    local items, done, w = read_path(ctx, env, check.p)
+    if check.n then
+      if not done then
+        return nil, w
+      end
+      targets[1] = { key = count_key(#items) }
+    else
+      complete, why = done, w
+      local expect = last_step(check.p).e
+      for i, each in ipairs(items) do
+        targets[i] = { node = each, expect = expect }
+      end
+    end
+  end
+  local unknown = false
+  for _, target in ipairs(targets) do
+    local v, w = relation_holds(ctx, check, node, target)
+    if v == false then
+      note(ctx, rule, RELATIONS[check.k] .. check.tt, node.offset, node.span, path,
+        name_of(ctx, node))
+      return false
+    elseif v == nil then
+      unknown, why = true, pick(why, w)
+    end
+  end
+  if unknown or not complete then
+    return nil, why
+  end
+  return true
+end
+
+-- Evaluating a rule ------------------------------------------------------
+
+-- A rule anchored at its subject, on one instance `node` at `path`, read in
+-- `env` (its run and the instance bound).
+local function eval_on(ctx, rule, env, node, path)
+  local check = rule.c
+  local t = check.t
+  if t == "value" then
+    return eval_value(ctx, rule, env, node, path)
+  end
+  local g, gw = guard(ctx, env, check)
+  if g == false then
+    return true
+  end
+  -- Under a guard not known, what the checker finds is held back: a rule
+  -- whose guard is not known yields a finding nowhere, an unchecked entry
+  -- unless its consequence holds (REVIEW-C B1).
+  local published = ctx.findings
+  if g == nil then
+    ctx.findings = {}
+  end
+  local v, why
+  if t == "members" then
+    v, why = eval_members(ctx, rule, node, path)
+  elseif t == "total" then
+    v, why = eval_total(ctx, rule, node, path)
+  elseif t == "relation" then
+    v, why = eval_relation(ctx, rule, env, node, path)
+  elseif t == "flag" then
+    v, why = eval_flag(ctx, rule, node, path, name_of(ctx, node))
+  else
+    ctx.findings = published
+    return nil, "unreadable"
+  end
+  ctx.findings = published
+  if g == nil and v ~= true then
+    return nil, pick(gw, why)
+  end
+  return v, why
+end
+
+-- A presence rule, or one tying presence to a condition, on a run.
+local function eval_presence(ctx, rule, run, anchor, here, path_of)
+  local check = rule.c
+  local subjects = only(run.items, rule.on)
+  -- The subject as the print binds it (BUILD-D ruling 7): an occurrence's
+  -- slot or reading, else the print's document's meaning of the identity.
+  local name
+  local info = subjects[1] and ctx.info[subjects[1]]
+  if info then
+    name = info.slot and info.slot.n or info.reading and info.reading.n
+  else
+    local reading = admitted(ctx, rule.on)
+    name = reading and reading.n
+  end
+  if not name then
+    local known = ctx.rules.avps[rule.on]
+    name = known and known.name or rule.on
+  end
+  local k = check.k
+  if check.t == "count" then
+    if k == "present" then
+      if #subjects > 0 then
+        return true
+      elseif run.complete then
+        note(ctx, rule, "missing " .. name, anchor[1], anchor[2], here, name)
+        return false
+      end
+      return nil, run.why
+    elseif k == "absent" then
+      if #subjects > 0 then
+        local first = subjects[1]
+        note(ctx, rule, "not allowed", first.offset, first.span, join(here ~= ctx.label
+          and here or nil, name), name)
+        return false
+      elseif run.complete then
+        return true
+      end
+      return nil, run.why
+    end
+    -- occurs
+    local count = #subjects
+    local inside
+    if run.complete then
+      inside = within(count, check.lo, check.hi)
+    elseif check.hi ~= nil and count > check.hi then
+      inside = false
+    end
+    if inside then
+      return true
+    end
+    local g, gw = guard(ctx, { run = run }, check)
+    if g == false then
+      return true
+    elseif g == nil then
+      return nil, pick(gw, run.why)
+    elseif inside == nil then
+      return nil, run.why
+    end
+    local said = string.format("%d instances, not %s", count, bounds(check.lo, check.hi))
+    said = with_guard(said, check, ", with ")
+    local past = check.hi and subjects[check.hi + 1]
+    if past then
+      note(ctx, rule, said, past.offset, past.span,
+        join(here ~= ctx.label and here or nil, instance(name, check.hi + 1, count)),
+        name)
+    else
+      note(ctx, rule, said, anchor[1], anchor[2], here, name)
+    end
+    return false
+  end
+  -- implies
+  if k == "present-if" then
+    if #subjects > 0 then
+      return true
+    end
+    local c, w = eval_cond(ctx, { run = run }, check.c)
+    if c == false then
+      return true
+    elseif c == nil then
+      return nil, w
+    elseif not run.complete then
+      return nil, run.why
+    end
+    note(ctx, rule, string.format("missing %s, required with %s", name, check.ct),
+      anchor[1], anchor[2], here, name)
+    return false
+  end
+  -- absent-if, requires, excludes: each instance, or the first for them all
+  -- where the condition does not read the instance.
+  local each, alike = subjects, false
+  if #each > 1 and not check.bd then
+    each, alike = { subjects[1] }, true
+  end
+  local verdict, why = true, nil
+  for index, subject in ipairs(each) do
+    local c, w = eval_cond(ctx, { run = run, bound = subject }, check.c)
+    local problem
+    if c == nil then
+      if verdict ~= false then
+        verdict, why = nil, pick(why, w)
+      end
+    elseif k == "absent-if" and c then
+      problem = "not allowed with " .. check.ct
+    elseif k == "requires" and not c then
+      problem = "not allowed without " .. check.ct
+    elseif k == "excludes" and c then
+      problem = "not allowed with " .. check.ct
+    end
+    if problem then
+      local base = here ~= ctx.label and here or nil
+      note(ctx, rule, problem, subject.offset, subject.span,
+        path_of and path_of(subject, alike, index, #subjects)
+          or join(base, alike and name or instance(name, index, #subjects)), name)
+      verdict = false
+    end
+  end
+  if k == "absent-if" and #subjects == 0 and not run.complete then
+    -- Nothing witnessed of a run that may hold more: holds where the
+    -- condition does not.
+    local c, w = eval_cond(ctx, { run = run }, check.c)
+    if c ~= false then
+      return nil, pick(w, run.why)
+    end
+  end
+  return verdict, why
+end
+
+-- Applicability ----------------------------------------------------------
+
+-- The port of `seanchai.ruleset.applies`: on an E-bit answer held to an
+-- error form (`ctx.form_id`), an attached rule holds where it is attached to
+-- that form, else where it is attached to the print.
+local function applies(ctx, rule, listed)
+  local w = rule.w
+  if w.app and w.app ~= ctx.application then
+    return false
+  end
+  if w.a == "attached" then
+    if ctx.form_id then
+      return w.fo ~= nil and w.fo[ctx.form_id] == true
+    end
+    return ctx.print ~= nil and w.pr ~= nil and w.pr[ctx.print.id] == true
+  elseif w.a == "format" then
+    return true
+  end
+  return listed
+end
+M.applies = applies
+
+-- Flags ------------------------------------------------------------------
+
+local function flag_entry(ctx, node, info)
+  local entries = ctx.print and ctx.print.fl and ctx.print.fl[node.id]
+  if not entries then
+    return nil
+  end
+  if info.listed then
+    for _, entry in ipairs(entries) do
+      if entry.pos == "below" then
+        local up = info.holder
+        while up do
+          if up.id == entry.bl then
+            return entry
+          end
+          local above = ctx.info[up]
+          up = above and above.holder
+        end
+      end
+    end
+    -- Inside a grouped AVP whose body another document defines: what that
+    -- document and the print's say together.
+    local up = info.holder
+    if up then
+      for _, entry in ipairs(entries) do
+        if entry.pos == "inside" and up.id == entry.bl then
+          return entry
+        end
+      end
+    end
+    for _, entry in ipairs(entries) do
+      if entry.pos == "uses" then
+        return entry
+      end
+    end
+  end
+  for _, entry in ipairs(entries) do
+    if entry.pos == "any" then
+      return entry
+    end
+  end
+  return nil
+end
+
+local CELL_FINDINGS = {
+  must = { ERROR, "flag-must", "%s bit clear, must be set", false },
+  must_not = { ERROR, "flag-must-not", "%s bit set, must not be", true },
+  should_not = { WARN, "flag-should-not", "%s bit set, should not be", true },
+}
+
+local function check_flags(ctx, node, info, place)
+  local reading = info.reading
+  local old = ctx.rules.avps[reading.k] or ctx.rules.avps[node.id]
+  local function cite_of(letter)
+    local cite = old and old.flags_at
+    if type(cite) == "table" then
+      cite = cite[letter]
+    end
+    return cite
+  end
+  local function report(letter, cell, cite)
+    local said = CELL_FINDINGS[cell]
+    local set = has(node.flags, ({ M = AVP_M, V = AVP_V, P = AVP_P })[letter])
+    if said and set == said[4] then
+      local found = finding(ctx.findings, said[1], said[2],
+        string.format(said[3], letter), node.offset, node.span, place, cite, reading.n)
+      if not M.reference(ctx.rules, cite) and old then
+        found.source = old.read_through
+      end
+    end
+  end
+  -- V: the reading's own.
+  local flags = old and old.flags
+  if flags then
+    local cell
+    if flags.must:find("V", 1, true) then
+      cell = "must"
+    elseif flags.must_not:find("V", 1, true) then
+      cell = "must_not"
+    elseif flags.should_not:find("V", 1, true) then
+      cell = "should_not"
+    end
+    report("V", cell, cite_of("V"))
+  end
+  local entry = flag_entry(ctx, node, info)
+  for _, letter in ipairs({ "M", "P" }) do
+    local fact = entry and entry[letter == "M" and "m" or "p"]
+    if fact and fact.u then
+      unchecked(ctx, "flags " .. letter, "flag-scope", node.offset)
+    elseif fact and fact.c then
+      report(letter, fact.c, fact.at)
+    elseif letter == "P" then
+      if fact and fact.pu then
+        if has(node.flags, AVP_P) then
+          unchecked(ctx, "flags P", "flag-scope", node.offset)
+        end
+      elseif not (fact and fact.pm) and has(node.flags, AVP_P) then
+        about(finding(ctx.findings, WARN, "flag-p", "P bit set, should be 0",
+          node.offset, node.span, place), old)
+      end
+    end
+  end
+end
+
+-- What an AVP's data is ------------------------------------------------
+
+local walk, scope_rules
+
+-- The rules a grouped AVP's body holds on its run, where the run cannot be
+-- read (it does not frame, or lies beyond MAX_DEPTH): each that applies is
+-- unchecked for that reason, none inspecting a member (REVIEW-C S2). Its
+-- `unique` rules are the parent run's (`check_unique`).
+local function blocked(ctx, node, body, chain, why)
+  chain[#chain + 1] = node.id
+  for _, rule in ipairs(scope_rules(ctx, body, node, chain)) do
+    unchecked(ctx, rule.loc, why, node.offset)
+  end
+  chain[#chain] = nil
+  local info = ctx.info[node]
+  local listed = info ~= nil and info.listed
+  for _, slot in ipairs(body.s) do
+    if slot.i and slot.r then
+      for _, id in ipairs(ctx.rs.readings[slot.r].r or {}) do
+        local rule = ctx.rs.rules[id]
+        if rule.an ~= "subject" and rule.on == slot.i and applies(ctx, rule, listed) then
+          unchecked(ctx, rule.loc, why, node.offset)
+        end
+      end
+    end
+  end
+end
+
+local function check_data(ctx, node, info, place, depth, chain)
+  local reading = info.reading
+  local old = ctx.rules.avps[reading.k] or ctx.rules.avps[node.id] or {}
+  local kind = reading.ty
+  local findings = ctx.findings
+  local pdu = node.src
+  local size = FIXED_SIZE[kind]
+  local base = ctx.rules.base
+  if size then
+    if node.size ~= size then
+      about(finding(findings, ERROR, "data-length",
+        string.format("%d octets, %s is %d", node.size, kind, size),
+        node.offset, node.span, place,
+        base and base[(kind == "Time" or kind == "Enumerated") and "derived"
+          or "basic"]), old)
+      return
+    end
+    if kind == "Enumerated" then
+      local value = u32(pdu, node.data + 1)
+      if value >= 2147483648 then
+        value = value - 4294967296
+      end
+      local severity, problem = enum_problem(old, value)
+      -- The values the texts give the AVP (BUILD-D ruling 4): its
+      -- definition's and those extending it add, a value none lists no
+      -- finding where the enumeration is open.
+      local stated = ctx.rs.values[node.id]
+      if severity == WARN and stated and (stated.x[value] or stated.open) then
+        severity = nil
+      end
+      if severity then
+        finding(findings, severity, "enum-value", string.format("%d %s", value, problem),
+          node.offset, node.span, place, old.at, reading.n)
+      end
+    elseif kind == "Unsigned32" then
+      local value = u32(pdu, node.data + 1)
+      local identity = node.id
+      if identity == RESULT_CODE then
+        if depth == 0 then
+          ctx.result_code = value
+        end
+        local names = ctx.rules.result_codes[BASE_VENDOR] or {}
+        if not names[value] then
+          finding(findings, WARN, "result-code",
+            string.format("%d is no code a document defines", value),
+            node.offset, node.span, place, old.at, reading.n)
+        end
+      elseif identity == EXPERIMENTAL_CODE then
+        ctx.experimental_codes[#ctx.experimental_codes + 1] = {
+          value = value, offset = node.offset, length = node.span, path = place,
+          cite = old.at,
+        }
+      elseif ctx.rules.bits[identity] then
+        local known = ctx.rules.bits[identity]
+        local unknown = {}
+        local mask = 1
+        for bit = 0, 31 do
+          if has(value, mask) and not known[bit] then
+            unknown[#unknown + 1] = tostring(bit)
+          end
+          mask = mask * 2
+        end
+        if #unknown > 0 then
+          finding(findings, NOTE, "bits",
+            string.format("%s set, which no document names",
+              (#unknown == 1 and "bit " or "bits ") .. table.concat(unknown, ", ")),
+            node.offset, node.span, place, ctx.rules.bits_at[identity] or old.at,
+            reading.n)
+        end
+      elseif ctx.rules.values and ctx.rules.values[identity] then
+        if not ctx.rules.values[identity][value] then
+          finding(findings, NOTE, "values",
+            string.format("%d is no value a document names", value),
+            node.offset, node.span, place, ctx.rules.values_at[identity] or old.at,
+            reading.n)
+        end
+      end
+    end
+    return
+  end
+  local text = data_of(node)
+  if kind == "UTF8String" then
+    local ok, at = valid_utf8(pdu, node.data + 1, node.data + node.size)
+    if not ok then
+      about(finding(findings, ERROR, "utf8", string.format("invalid UTF-8 at octet %d", at),
+        node.offset, node.span, place), old)
+    end
+  elseif kind == "DiameterIdentity" then
+    local problem, weak = identity_problem(text)
+    if problem then
+      about(finding(findings, weak and WARN or ERROR, "diameter-identity", problem,
+        node.offset, node.span, place), old)
+    end
+  elseif kind == "DiameterURI" then
+    local problem, weak = uri_problem(text)
+    if problem then
+      about(finding(findings, weak and WARN or ERROR, "diameter-uri", problem,
+        node.offset, node.span, place), old)
+    end
+  elseif kind == "IPFilterRule" then
+    local problem = filter_problem(text)
+    if problem then
+      about(finding(findings, ERROR, "ip-filter-rule", problem, node.offset, node.span,
+        place), old)
+    end
+  elseif kind == "Address" then
+    if node.size < 2 then
+      about(finding(findings, ERROR, "address", "shorter than its 2-octet address family",
+        node.offset, node.span, place), old)
+      return
+    end
+    local family = string.byte(pdu, node.data + 1) * 256 + string.byte(pdu, node.data + 2)
+    local expected = ({ [1] = 4, [2] = 16 })[family]
+    if expected and node.size - 2 ~= expected then
+      about(finding(findings, ERROR, "address",
+        string.format("IPv%d address of %d octets, not %d", family == 1 and 4 or 6,
+          node.size - 2, expected), node.offset, node.span, place), old)
+    end
+  elseif kind == "Grouped" then
+    if depth >= ctx.rules.depth then
+      local body = body_of(ctx, reading)
+      if body and not is_failed(node) then
+        blocked(ctx, node, body, chain, "deep")
+      end
+      return
+    end
+    if is_failed(node) then
+      if node.size < 8 then
+        finding(findings, ERROR, "avp-missing", "holds no AVP, 1* { AVP } requires one",
+          node.offset, node.span, place, old.at, reading.n)
+      end
+      return
+    end
+    local framing = {}
+    parse_avps(pdu, node.data, node.data + node.size, framing, place, ctx.rules)
+    for _, each in ipairs(framing) do
+      findings[#findings + 1] = each
+    end
+    local framed = frame(ctx, node)
+    local body = body_of(ctx, reading)
+    if not body then
+      return
+    elseif framed.unframed then
+      blocked(ctx, node, body, chain, "unframed")
+      return
+    end
+    chain[#chain + 1] = node.id
+    walk(ctx, { items = framed.avps, complete = true }, body, node, place, depth + 1,
+      chain, { node.offset, node.span }, reading, old)
+    chain[#chain] = nil
+  end
+end
+
+-- Walking a run ----------------------------------------------------------
+
+local function chained(chain, ids, last)
+  if #ids ~= #chain + (last and 1 or 0) then
+    return false
+  end
+  for i = 1, #chain do
+    if ids[i] ~= chain[i] then
+      return false
+    end
+  end
+  return last == nil or ids[#ids] == last
+end
+
+-- The rules a run's holder holds on it, each with whether it applies.
+scope_rules = function(ctx, body, holder, chain)
+  local held = {}
+  local rs = ctx.rs
+  if holder == nil then
+    local ids = ctx.form_rules or {}
+    for _, id in ipairs(ids) do
+      local rule = rs.rules[id]
+      if applies(ctx, rule, true) then
+        held[#held + 1] = rule
+      end
+    end
+    return held
+  end
+  local info = ctx.info[holder]
+  for _, id in ipairs(body.r or {}) do
+    local rule = rs.rules[id]
+    if rule.c.t ~= "unique" then
+      local listed = info.listed and slot_of(body, rule.on) ~= nil
+      if applies(ctx, rule, listed) then
+        held[#held + 1] = rule
+      end
+    end
+  end
+  for _, entry in ipairs(ctx.print and ctx.print.pr or {}) do
+    if chained(chain, entry.ids, nil) then
+      local rule = rs.rules[entry.r]
+      if rule.c.t ~= "unique" and applies(ctx, rule, true) then
+        held[#held + 1] = rule
+      end
+    end
+  end
+  return held
+end
+
+-- The unique rules on the grouped AVPs of a run, across the instances of
+-- each: no two hold the member with one value.
+local function check_unique(ctx, run, chain, place_of_node)
+  local rs = ctx.rs
+  local order, holders = {}, {}
+  for _, node in ipairs(run.items) do
+    local info = ctx.info[node]
+    local reading = info and info.reading
+    local body = reading and info.sure and body_of(ctx, reading)
+    local function add(rule)
+      if not holders[rule.id] then
+        holders[rule.id] = {}
+        order[#order + 1] = rule
+      end
+      local list = holders[rule.id]
+      list[#list + 1] = node
+    end
+    if body then
+      for _, id in ipairs(body.r or {}) do
+        local rule = rs.rules[id]
+        if rule.c.t == "unique" then
+          local listed = info.listed and slot_of(body, rule.on) ~= nil
+          if applies(ctx, rule, listed) then
+            add(rule)
+          end
+        end
+      end
+    end
+    for _, entry in ipairs(ctx.print and ctx.print.pr or {}) do
+      local rule = rs.rules[entry.r]
+      if rule.c.t == "unique" and chained(chain, entry.ids, node.id)
+        and applies(ctx, rule, true) then
+        add(rule)
+      end
+    end
+  end
+  for _, rule in ipairs(order) do
+    local check = rule.c
+    -- Every reason a comparison is not complete is folded by rank, whatever
+    -- the wire order (REVIEW-C S3); a run cut short leaves the comparison
+    -- over it incomplete (S2); a duplicate read is a finding still.
+    local seen, broken, why = {}, false, nil
+    if not run.complete then
+      why = pick(why, run.why or "truncated")
+    end
+    for _, holder in ipairs(holders[rule.id]) do
+      local kids = members(ctx, holder)
+      if not kids.complete then
+        why = pick(why, kids.why)
+      end
+      local here = {}
+      local totals, indexes = instances(kids.items)
+      local holder_name = name_of(ctx, holder)
+      for _, kid in ipairs(kids.items) do
+        if kid.id == check.i then
+          local kind, data = value_of(ctx, kid, check.ty)
+          local ok, how = false, data
+          if kind then
+            ok, how = readable(ctx, kid, kind, data)
+          end
+          if not ok then
+            why = pick(why, how)
+          else
+            if seen[data] then
+              local name = name_of(ctx, kid)
+              note(ctx, rule, string.format("same as in another %s beside it",
+                holder_name), kid.offset, kid.span,
+                join(place_of_node[holder], instance(name, indexes[kid], totals[kid.id])),
+                name)
+              broken = true
+            end
+            here[data] = true
+          end
+        end
+      end
+      for data in pairs(here) do
+        seen[data] = true
+      end
+    end
+    local verdict = true
+    if broken then
+      verdict = false
+    elseif why then
+      verdict = nil
+    end
+    settle_verdict(ctx, rule, verdict, why, nil)
+  end
+end
+
+-- Evaluates a rule anchored at its subject on every instance of it in `run`.
+local function eval_subjects(ctx, rule, run, places)
+  for _, node in ipairs(only(run.items, rule.on)) do
+    local env = { run = run, bound = node }
+    local v, why = eval_on(ctx, rule, env, node, places[node])
+    settle_verdict(ctx, rule, v, why, node.offset)
+  end
+end
+
+-- Whether a rule reading the request can be checked; nil where no request
+-- is at hand, which leaves the whole rule unchecked.
+local function gate(ctx, rule, offset)
+  if rule.rq and not ctx.request then
+    unchecked(ctx, rule.loc, "request-unavailable", offset)
+    return false
+  end
+  return true
+end
+
+-- Checks a run against `body`: occurrences, positions, what the wildcard
+-- admits, each AVP's flags and data, the rules on each AVP and the run's
+-- own, and grouped AVPs inside. `holder` is the grouped AVP holding it (nil
+-- for the message's top level), `owner` its reading and `old` today's
+-- table of it, for where the body is written.
+walk = function(ctx, run, body, holder, path, depth, chain, anchor, owner, old)
+  local rules = ctx.rules
+  local findings = ctx.findings
+  anchor = anchor or { ctx.anchor_offset, ctx.anchor_length }
+  local here = path or ctx.label
+  local cite, cite_name = ctx.cite, ctx.cite_name
+  if owner then
+    cite, cite_name = old and old.at, owner.n
+  end
+  local avps = run.items
+  local partial = not run.complete
+  for _, node in ipairs(avps) do
+    if not ctx.info[node] or ctx.info[node].holder ~= holder then
+      settle(ctx, holder, node, body)
+    end
+  end
+  local totals, indexes = instances(avps)
+  local places = {}
+  local held_scope = scope_rules(ctx, body, holder, chain)
+  -- The rules on each AVP of the run, as `codec_of` reads them.
+  for _, node in ipairs(avps) do
+    local info = ctx.info[node]
+    local list = {}
+    local reading = info.reading
+    for _, id in ipairs(reading and reading.r or {}) do
+      local rule = ctx.rs.rules[id]
+      if rule.an == "subject" and applies(ctx, rule, info.listed) then
+        list[#list + 1] = { rule = rule, env = { run = { items = { node },
+          complete = true }, bound = node } }
+      end
+    end
+    for _, rule in ipairs(held_scope) do
+      if rule.an == "subject" and rule.on == node.id then
+        list[#list + 1] = { rule = rule, env = { run = run, bound = node } }
+      end
+    end
+    ctx.on_node[node] = list
+  end
+  local counts, by_id = {}, {}
+  local unlisted = 0
+  for _, node in ipairs(avps) do
+    local info = ctx.info[node]
+    local slot = info.slot
+    local reading = info.reading
+    local name
+    if slot then
+      if depth == 0 then
+        ctx.listed = ctx.listed + 1
+      end
+      counts[node.id] = (counts[node.id] or 0) + 1
+      by_id[node.id] = by_id[node.id] or {}
+      by_id[node.id][#by_id[node.id] + 1] = node
+      name = slot.n
+    else
+      -- An unlisted AVP is named as the reading it is held to names it:
+      -- the print's document's own meaning of it (BUILD-D ruling 7), else
+      -- its definition's.
+      local known = rules.avps[node.id]
+      name = reading and reading.n or known and known.name
+        or string.format("AVP %d (vendor %d)", node.code, node.vendor)
+      unlisted = unlisted + 1
+    end
+    local place = join(path, instance(name, indexes[node], totals[node.id]))
+    places[node] = place
+    if not slot then
+      if not body.w then
+        finding(findings, ERROR, "avp-not-allowed", "not allowed, unlisted and no * [ AVP ]",
+          node.offset, node.span, place, cite, cite_name)
+      elseif ctx.prefs.wildcard_notes then
+        finding(findings, NOTE, "avp-by-wildcard", "unlisted, * [ AVP ] admits it",
+          node.offset, node.span, place, cite, cite_name)
+      end
+    end
+    if reading then
+      check_flags(ctx, node, info, place)
+      -- What the data is is read only of a settled reading (REVIEW-C B2):
+      -- a wildcard step of a contested identity has none, its header and
+      -- flags alone being what the wire says.
+      if info.sure then
+        check_data(ctx, node, info, place, depth, chain)
+      end
+      -- The rules the reading carries, on this AVP.
+      for _, id in ipairs(reading.r or {}) do
+        local rule = ctx.rs.rules[id]
+        if applies(ctx, rule, info.listed) and gate(ctx, rule, node.offset) then
+          ctx.asking = rule.rqb
+          local one = { items = { node }, complete = true }
+          -- An unscoped presence rule (`absent`), or one tying the AVP's
+          -- presence to a condition (`excludes @message/X`), on the AVP
+          -- itself: its run is the AVP alone, named where the AVP is.
+          if rule.an == "subject" and rule.c.t ~= "implies" then
+            local v, why = eval_on(ctx, rule, { run = one, bound = node }, node, place)
+            settle_verdict(ctx, rule, v, why, node.offset)
+          else
+            local v, why = eval_presence(ctx, rule, one, { node.offset, node.span },
+              here, function()
+                return place
+              end)
+            settle_verdict(ctx, rule, v, why, node.offset)
+          end
+        end
+      end
+    elseif has(node.flags, AVP_M) then
+      about(finding(findings, WARN, "unknown-mandatory",
+        "no document defines it, M bit set (DIAMETER_AVP_UNSUPPORTED)",
+        node.offset, node.span, place), nil, node.id)
+    else
+      finding(findings, NOTE, "unknown-avp", "no document defines it",
+        node.offset, node.span, place)
+    end
+  end
+  -- The run's own rules: the print's at the top, the grouped AVP's or the
+  -- command's on a path within it below.
+  local function path_of(subject, alike, index, total)
+    if alike then
+      return join(path, name_of(ctx, subject))
+    end
+    return places[subject]
+  end
+  for _, rule in ipairs(held_scope) do
+    if gate(ctx, rule, anchor[1]) then
+      ctx.asking = rule.rqb
+      if rule.an == "subject" then
+        if rule.c.t == "implies" then
+          local v, why = eval_presence(ctx, rule, run, anchor, here, path_of)
+          settle_verdict(ctx, rule, v, why, anchor[1])
+        else
+          eval_subjects(ctx, rule, run, places)
+        end
+      else
+        local v, why = eval_presence(ctx, rule, run, anchor, here, path_of)
+        settle_verdict(ctx, rule, v, why, anchor[1])
+      end
+    end
+  end
+  -- A listed AVP's own presence rules (an unscoped `present-if` on it) on
+  -- the run that lists it, where it is not there: its absence is read on
+  -- the holder's run, not on an occurrence (REVIEW-C B4).
+  local listed_here = holder == nil or (ctx.info[holder] ~= nil and ctx.info[holder].listed)
+  for _, slot in ipairs(body.s) do
+    if slot.i and slot.r and not counts[slot.i] then
+      local reading = ctx.rs.readings[slot.r]
+      for _, id in ipairs(reading.r or {}) do
+        local rule = ctx.rs.rules[id]
+        if rule.an ~= "subject" and rule.on == slot.i
+          and applies(ctx, rule, listed_here) and gate(ctx, rule, anchor[1]) then
+          ctx.asking = rule.rqb
+          local v, why = eval_presence(ctx, rule, run, anchor, here, path_of)
+          settle_verdict(ctx, rule, v, why, anchor[1])
+        end
+      end
+    end
+  end
+  check_unique(ctx, run, chain, places)
+  local wildcard = body.w
+  if wildcard and unlisted < wildcard.lo then
+    if not partial then
+      finding(findings, ERROR, "avp-missing",
+        string.format("%d unlisted AVP%s, * [ AVP ] needs %d", unlisted,
+          unlisted == 1 and "" or "s", wildcard.lo),
+        anchor[1], anchor[2], here, cite, cite_name)
+    end
+  elseif wildcard and wildcard.hi >= 0 and unlisted > wildcard.hi then
+    finding(findings, ERROR, "avp-occurrences",
+      string.format("%d unlisted AVPs, * [ AVP ] allows %d", unlisted, wildcard.hi),
+      anchor[1], anchor[2], here, cite, cite_name)
+  end
+  local allowed, order = {}, {}
+  for _, slot in ipairs(body.s) do
+    if slot.i then
+      local bound = allowed[slot.i]
+      if not bound then
+        bound = { slot = slot, min = 0, max = 0 }
+        allowed[slot.i] = bound
+        order[#order + 1] = slot.i
+      end
+      bound.min = bound.min + slot.lo
+      if bound.max >= 0 then
+        bound.max = slot.hi < 0 and -1 or bound.max + slot.hi
+      end
+    end
+  end
+  for _, id in ipairs(order) do
+    local bound = allowed[id]
+    local slot = bound.slot
+    local count = counts[id] or 0
+    if partial and count < bound.min then
+      -- The rest may be in what was not read.
+    elseif count == 0 and bound.min > 0 then
+      finding(findings, ERROR, "avp-missing",
+        string.format("missing %s%s", slot.n,
+          bound.min > 1 and (", required " .. times(bound.min)) or ""),
+        anchor[1], anchor[2], here, cite, cite_name)
+    elseif count < bound.min then
+      finding(findings, ERROR, "avp-missing",
+        string.format("%s occurs %s, at least %d", slot.n, times(count), bound.min),
+        anchor[1], anchor[2], here, cite, cite_name)
+    elseif bound.max >= 0 and count > bound.max then
+      local extra = by_id[id][bound.max + 1]
+      finding(findings, ERROR, "avp-occurrences",
+        string.format("occurs %s, at most %d", times(count), bound.max),
+        extra.offset, extra.span, places[extra], cite, cite_name)
+    end
+  end
+  for _, slot in ipairs(body.s) do
+    if not slot.i and slot.u then
+      finding(findings, NOTE, "unverifiable",
+        string.format("%s unchecked, the corpus cannot complete it (%s)", slot.n, slot.u),
+        anchor[1], anchor[2], here, cite, cite_name)
+    end
+  end
+  -- Fixed positions (REVIEW-C B5): the fixed slots the body lists before
+  -- any other lead the run, in order, each as many times as it occurs up to
+  -- its bound (`2*2< Session-Id >` holds two), and those after every other
+  -- end it likewise.
+  local index_of = {}
+  for at, node in ipairs(avps) do
+    index_of[node] = at
+  end
+  local function held(slot)
+    local list = slot.i and by_id[slot.i] or {}
+    local bound = slot.hi >= 0 and math.min(#list, slot.hi) or #list
+    return list, bound
+  end
+  local leading = {}
+  for _, slot in ipairs(body.s) do
+    if slot.p ~= "fixed" then
+      break
+    end
+    leading[#leading + 1] = slot
+  end
+  -- A slot's occurrences take its places whether or not they are there, so
+  -- that one misplaced AVP is one finding, as the core's.
+  local expected = 1
+  for _, slot in ipairs(leading) do
+    local list, bound = held(slot)
+    for k = 1, bound do
+      local node = list[k]
+      local at = index_of[node]
+      if at ~= expected + k - 1 then
+        finding(findings, ERROR, "avp-position",
+          string.format("AVP %d, must be AVP %d", at, expected + k - 1),
+          node.offset, node.span, places[node], cite, cite_name)
+        break
+      end
+    end
+    expected = expected + bound
+  end
+  local trailing = {}
+  for index = #body.s, 1, -1 do
+    local slot = body.s[index]
+    if slot.p ~= "fixed" or index <= #leading then
+      break
+    end
+    table.insert(trailing, 1, slot)
+  end
+  local last = 0
+  for _, slot in ipairs(trailing) do
+    local _, bound = held(slot)
+    last = last + bound
+  end
+  expected = #avps - last + 1
+  for _, slot in ipairs(trailing) do
+    local list, bound = held(slot)
+    for k = 1, bound do
+      local node = list[k]
+      local at, want = index_of[node], expected + k - 1
+      if at < want or (at > want and not partial) then
+        finding(findings, ERROR, "avp-position",
+          string.format("AVP %d of %d, must be among the last", at, #avps),
+          node.offset, node.span, places[node], cite, cite_name)
+        break
+      end
+    end
+    expected = expected + bound
+  end
+end
+
+-- One candidate ----------------------------------------------------------
+
+local function run_form(rules, prefs, pdu, top, header_findings, form, anchor, request,
+  frames_cache)
+  local ctx = {
+    rules = rules,
+    rs = rules.rs,
+    prefs = prefs,
+    pdu = pdu,
+    header = {
+      flags = u8(pdu, 5),
+      code = "\128\000\000\000\000\000" .. pdu:sub(6, 8),
+      application = "\128\000\000\000\000" .. pdu:sub(9, 12),
+    },
+    top = top,
+    request = request,
+    print = form.print,
+    form_id = form.form_id,
+    form_rules = form.rules,
+    application = form.application,
+    findings = {},
+    label = form.label,
+    cite = form.cite,
+    cite_name = form.cite_name,
+    anchor_offset = anchor[1],
+    anchor_length = anchor[2],
+    experimental_codes = {},
+    listed = 0,
+    info = {},
+    on_node = {},
+    frames = frames_cache,
+    unchecked = {},
+    unchecked_rules = {},
+    request_views = {},
+  }
+  for _, each in ipairs(header_findings) do
+    ctx.findings[#ctx.findings + 1] = each
+  end
+  walk(ctx, top, form.body, nil, nil, 0, {}, nil, nil, nil)
+  return ctx
+end
+
+local function score(findings)
+  local errors, warnings, notes, interpreted = 0, 0, 0, 0
+  for _, each in ipairs(findings) do
+    if each.severity == ERROR then
+      errors = errors + 1
+    elseif each.severity == WARN then
+      warnings = warnings + 1
+    else
+      notes = notes + 1
+      if each.interpreted then
+        interpreted = interpreted + 1
+      end
+    end
+  end
+  return errors, warnings, notes, interpreted
+end
+
+local function ahead(a, b, same)
+  for _, index in ipairs(same and { 1, 2, 3, 4 } or { 1, 2, 4 }) do
+    if a.score[index] ~= b.score[index] then
+      return a.score[index] < b.score[index]
+    end
+  end
+  return a.order < b.order
+end
+
+local function choose(runs)
+  local leading, documents = {}, {}
+  for _, each in ipairs(runs) do
+    local document = each.form.candidate and each.form.candidate.document or ""
+    local held = leading[document]
+    if held == nil then
+      documents[#documents + 1] = document
+      leading[document] = each
+    elseif ahead(each, held, true) then
+      leading[document] = each
+    end
+  end
+  local best = nil
+  for _, document in ipairs(documents) do
+    local each = leading[document]
+    if best == nil or ahead(each, best, false) then
+      best = each
+    end
+  end
+  return best
+end
+
+local MAX_READINGS = 3
+
+local function finding_key(each)
+  local message = each.message or each.rule
+  return (each.path or "") .. "\0" .. (message:match("^(.-), ") or message)
+end
+
+local function other_readings(rules, prefs, runs, best, best_score, findings)
+  local reported = {}
+  for _, each in ipairs(findings) do
+    reported[finding_key(each)] = true
+  end
+  local readings = {}
+  for _, each in ipairs(runs) do
+    if each.form ~= best and each.form.candidate
+      and each.score[1] == best_score[1] and each.score[2] == best_score[2] then
+      local kept = {}
+      for _, found in ipairs(each.ctx.findings) do
+        if found.interpreted and not reported[finding_key(found)] then
+          kept[#kept + 1] = found
+        end
+      end
+      if #kept > 0 then
+        readings[#readings + 1] = { run = each, findings = kept }
+      end
+    end
+  end
+  table.sort(readings, function(one, other)
+    local a, b = one.run.score, other.run.score
+    if a[3] ~= b[3] then
+      return a[3] < b[3]
+    end
+    if a[4] ~= b[4] then
+      return a[4] < b[4]
+    end
+    return one.run.order < other.run.order
+  end)
+  local shown = {}
+  for index = 1, math.min(#readings, MAX_READINGS) do
+    local form = readings[index].run.form
+    shown[index] = M.cited(rules, {
+      candidate = form.candidate, command = form.candidate, form = form.form,
+      where = form.where, label = form.label, findings = readings[index].findings,
+    }, prefs)
+  end
+  return shown, #readings - #shown
+end
+
+local function cut(length, held)
+  return length > held or length < 20
+end
+
+-- The request ------------------------------------------------------------
+
+-- What an answer's rules read of a request, kept until its answer comes: as
+-- `request_values`, the identities `rs.requests` lists for the
+-- request's "app:code" (or "*:code").
+function M.request_values(rules, pdu)
+  local rs = rules.rs
+  if #pdu < 20 or not has(u8(pdu, 5), CMD_R) then
+    return nil
+  end
+  local code = u24(pdu, 6)
+  local application = u32(pdu, 9)
+  local framing = {}
+  local avps = parse_avps(pdu, 20, math.min(u24(pdu, 2), #pdu), framing, nil, rules)
+  local unframed = cut(u24(pdu, 2), #pdu)
+  for _, each in ipairs(framing) do
+    if each.severity == ERROR then
+      unframed = true
+    end
+  end
+  avps.partial = unframed
+  if application == RELAY then
+    local found, unresolved = relayed_application(pdu, avps, rules)
+    if unresolved then
+      return nil
+    end
+    application = found or application
+  end
+  local wanted, any = {}, false
+  for _, key in ipairs({ application .. ":" .. code, "*:" .. code }) do
+    for _, identity in ipairs(rs.requests[key] or {}) do
+      wanted[identity], any = true, true
+    end
+  end
+  if not any then
+    return nil
+  end
+  local parts = {}
+  for _, avp in ipairs(avps) do
+    if wanted[avp.vendor .. ":" .. avp.code] then
+      parts[#parts + 1] = pdu:sub(avp.offset + 1, avp.offset + avp.span)
+    end
+  end
+  return M.request_read(rules, table.concat(parts), unframed, application)
+end
+
+function M.request_read(rules, pdu, unframed, application)
+  local avps = mark(parse_avps(pdu, 0, #pdu, {}), pdu, 0)
+  return {
+    pdu = pdu, unframed = unframed, application = application,
+    run = { items = avps, complete = not unframed,
+      why = unframed and "request-incomplete" or nil },
+  }
+end
+
+-- Validating a PDU -------------------------------------------------------
+
+-- The prints a pin keeps: `prefs.pin`, documents by reference (comma or
+-- space separated), and with `prefs.section` the print of that clause alone
+-- (a test vector pins its print, APPLICABILITY-2 Q8). A pin keeping none
+-- keeps every candidate, as the plugin's preference may name a document
+-- printing no such command.
+local function pinned(prefs, prints)
+  if not prefs.pin or prefs.pin == "" then
+    return prints
+  end
+  local wanted = {}
+  for reference in prefs.pin:gmatch("[^,%s]+") do
+    wanted[reference] = true
+  end
+  local section = prefs.section ~= "" and prefs.section or nil
+  local kept = {}
+  for _, print in ipairs(prints) do
+    if wanted[print.doc] and (section == nil or print.sec == section) then
+      kept[#kept + 1] = print
+    end
+  end
+  if #kept == 0 then
+    return prints
+  end
+  return kept
+end
+
+local function form_of(rs, id)
+  local form = rs.forms[id]
+  return {
+    form_id = id,
+    body = rs.bodies[form.b],
+    rules = form.r or {},
+    form = "answer-message",
+    where = "the answer-message of " .. form.doc .. " section " .. form.sec,
+    label = "answer-message",
+    cite = form.at,
+  }
+end
+
+-- Validates one PDU as `validate` does, and says besides what it left
+-- unchecked: `unchecked` {[reason]=count}, `unchecked_total`,
+-- `unchecked_rules` {{locator, reason, offset}}.
+function M.validate(rules, pdu, prefs, asked)
+  prefs = prefs or {}
+  local rs = rules.rs
+  local header_findings = {}
+  local result = {
+    findings = header_findings, others = {}, other_readings = {}, more_readings = 0,
+    unchecked = {}, unchecked_rules = {}, unchecked_total = 0,
+  }
+  if #pdu < 20 then
+    finding(header_findings, ERROR, "header-truncated",
+      string.format("%d octets, too few for a header", #pdu), 0, #pdu, HEADER)
+    return M.cited(rules, result, prefs)
+  end
+  local version = u8(pdu, 1)
+  local length = u24(pdu, 2)
+  local flags = u8(pdu, 5)
+  local code = u24(pdu, 6)
+  local application = u32(pdu, 9)
+  local request = has(flags, CMD_R)
+  local error_bit = has(flags, CMD_E)
+  result.header = {
+    version = version, length = length, flags = flags, code = code,
+    application = application, request = request, error_bit = error_bit,
+  }
+  if version ~= 1 then
+    finding(header_findings, ERROR, "header-version",
+      string.format("version %d, not 1", version), 0, 1, HEADER)
+  end
+  if length ~= #pdu then
+    finding(header_findings, ERROR, "header-length",
+      string.format("length %d, the message holds %d", length, #pdu), 1, 3, HEADER)
+  end
+  if length % 4 ~= 0 then
+    finding(header_findings, ERROR, "header-length",
+      string.format("length %d, not a multiple of 4", length), 1, 3, HEADER)
+  end
+  if flags % 16 ~= 0 then
+    finding(header_findings, WARN, "header-reserved-flags",
+      string.format("reserved flags set (0x%02x)", flags % 16), 4, 1, HEADER)
+  end
+  if request and error_bit then
+    finding(header_findings, ERROR, "header-e-bit", "E bit set on a request", 4, 1,
+      HEADER)
+  end
+  if not request and has(flags, CMD_T) then
+    finding(header_findings, ERROR, "header-t-bit", "T bit set on an answer", 4, 1,
+      HEADER)
+  end
+  local last = math.min(length, #pdu)
+  local framing = {}
+  local avps = parse_avps(pdu, 20, last, framing, nil, rules)
+  local unframed_top = false
+  for _, each in ipairs(framing) do
+    header_findings[#header_findings + 1] = each
+    if each.severity == ERROR then
+      unframed_top = true
+    end
+  end
+  local truncated = cut(length, #pdu)
+  avps.partial = unframed_top or truncated
+  local top = { items = mark(avps, pdu, 0), complete = not avps.partial,
+    why = truncated and "truncated" or (unframed_top and "unframed" or nil) }
+  local looked_up = application
+  if application == RELAY then
+    local found, unresolved = relayed_application(pdu, avps, rules)
+    if unresolved then
+      for _, each in ipairs(unresolved) do
+        header_findings[#header_findings + 1] = each
+      end
+      return M.cited(rules, result, prefs)
+    end
+    looked_up = found or application
+  end
+  if asked and asked.application ~= looked_up then
+    asked = nil
+  end
+  result.asked = asked ~= nil
+  local flag = request and "1" or "0"
+  local ids = rs.by_key[looked_up .. ":" .. code .. ":" .. flag]
+  result.tier = ids and "exact" or nil
+  if not ids then
+    ids = rs.by_key["*:" .. code .. ":" .. flag]
+    result.tier = ids and "any-application" or nil
+  end
+  local forms = {}
+  if ids then
+    local prints = {}
+    for _, id in ipairs(ids) do
+      prints[#prints + 1] = rs.prints[id]
+    end
+    for _, print in ipairs(pinned(prefs, prints)) do
+      local candidate = candidate_of(print)
+      if error_bit and not request then
+        local body = print.ef or rs.base_form
+        if body then
+          local form = form_of(rs, body)
+          form.print, form.candidate, form.application = print, candidate, looked_up
+          forms[#forms + 1] = form
+        end
+      else
+        forms[#forms + 1] = {
+          application = looked_up, print = print, candidate = candidate,
+          body = rs.bodies[print.b], rules = print.r, form = "command",
+          where = print.ab, label = print.ab, cite = print.at, cite_name = print.n,
+        }
+      end
+    end
+  elseif error_bit and not request and rs.base_form then
+    local form = form_of(rs, rs.base_form)
+    form.application = looked_up
+    forms[1] = form
+  end
+  if #forms == 0 then
+    finding(header_findings, NOTE, "unknown-command",
+      string.format("no document defines command %d %s, application %d", code,
+        request and "request" or "answer", looked_up), 5, 3, HEADER)
+    return M.cited(rules, result, prefs)
+  end
+  local frames_cache = {}
+  local runs = {}
+  for _, form in ipairs(forms) do
+    local ctx = run_form(rules, prefs, pdu, top, header_findings, form, { 0, last },
+      asked, frames_cache)
+    local errors, warnings, notes, interpreted = score(ctx.findings)
+    runs[#runs + 1] = {
+      form = form, ctx = ctx, errors = errors, warnings = warnings, notes = notes,
+      score = { errors, warnings, interpreted, -ctx.listed }, order = #runs + 1,
+    }
+  end
+  local chosen = choose(runs)
+  local best, best_ctx, best_score = chosen.form, chosen.ctx, chosen.score
+  for _, each in ipairs(best_ctx.experimental_codes) do
+    local vendor_codes = nil
+    for vendor, names in pairs(rules.result_codes) do
+      if vendor ~= BASE_VENDOR and names[each.value] then
+        vendor_codes = names
+      end
+    end
+    if not vendor_codes then
+      finding(best_ctx.findings, NOTE, "experimental-result-code",
+        string.format("%d is no code a document defines", each.value),
+        each.offset, each.length, each.path, each.cite, "Experimental-Result-Code")
+    end
+  end
+  local result_code = best_ctx.result_code
+  if result_code and not request then
+    local protocol = result_code >= 3000 and result_code < 4000
+    local transient = result_code >= 4000 and result_code < 5000
+    local permanent = result_code >= 5000 and result_code < 6000
+    if protocol and not error_bit then
+      finding(best_ctx.findings, WARN, "e-bit-missing",
+        string.format("E bit clear, Result-Code %d is a protocol error", result_code),
+        4, 1, HEADER)
+    elseif error_bit and transient then
+      finding(best_ctx.findings, WARN, "e-bit-transient",
+        string.format("E bit set, Result-Code %d is a transient failure (4xxx)",
+          result_code), 4, 1, HEADER)
+    elseif error_bit and not protocol and not permanent then
+      finding(best_ctx.findings, WARN, "e-bit-unexpected",
+        string.format("E bit set, Result-Code %d is no protocol error (3xxx)"
+          .. " or permanent failure (5xxx)", result_code), 4, 1, HEADER)
+    end
+  end
+  if best.candidate then
+    local candidate = best.candidate
+    if candidate.proxiable ~= nil and candidate.proxiable ~= has(flags, CMD_P) then
+      finding(best_ctx.findings, ERROR, "header-p-bit",
+        string.format("P bit %s, %s's header %s PXY",
+          has(flags, CMD_P) and "set" or "clear", candidate.abbreviation,
+          candidate.proxiable and "prints" or "lacks"), 4, 1, HEADER,
+        candidate.at, candidate.name)
+    end
+  end
+  result.other_readings, result.more_readings = other_readings(rules, prefs, runs,
+    best, best_score, best_ctx.findings)
+  result.command = best.candidate
+  result.unchecked = best_ctx.unchecked
+  result.unchecked_rules = best_ctx.unchecked_rules
+  local total = 0
+  for _, count in pairs(best_ctx.unchecked) do
+    total = total + count
+  end
+  result.unchecked_total = total
+  result.request_unchecked = best_ctx.unchecked["request-unavailable"] or 0
+  result.untyped_unchecked = best_ctx.unchecked.untyped or 0
+  result.form = best.form
+  result.where = best.where
+  result.label = best.label
+  result.findings = best_ctx.findings
+  for _, each in ipairs(runs) do
+    if each.form ~= best and each.form.candidate then
+      result.others[#result.others + 1] = {
+        candidate = each.form.candidate, errors = each.errors,
+        warnings = each.warnings, notes = each.notes,
+      }
+    end
+  end
+  return M.cited(rules, result, prefs)
+end
+
+-- "untyped 1, truncated 3": a result's unchecked counts, in REASON_ORDER.
+function M.unchecked_text(result)
+  local parts = {}
+  for _, reason in ipairs(REASON_ORDER) do
+    local count = result.unchecked and result.unchecked[reason]
+    if count and count > 0 then
+      parts[#parts + 1] = reason .. " " .. count
+    end
+  end
+  return table.concat(parts, ", ")
+end
 
 return M

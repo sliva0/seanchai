@@ -13,6 +13,7 @@ from ._explain import explain, totals
 from ._ir import (
     Authority,
     Bit,
+    Body,
     Cell,
     FlagEntry,
     FlagFact,
@@ -20,6 +21,7 @@ from ._ir import (
     Locator,
     Occurrence,
     Position,
+    Print,
     Requirement,
     RowRef,
     Rule,
@@ -33,6 +35,7 @@ from ._ir import (
 __all__ = [
     "Authority",
     "Bit",
+    "Body",
     "Cell",
     "FlagEntry",
     "FlagFact",
@@ -40,6 +43,7 @@ __all__ = [
     "Locator",
     "Occurrence",
     "Position",
+    "Print",
     "Requirement",
     "RowRef",
     "Rule",

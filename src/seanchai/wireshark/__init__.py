@@ -2,9 +2,10 @@
 traffic against the corpus.
 
 `generate` writes one Lua file for Wireshark's plugin directory: the rules,
-read from the corpus as `seanchai dictionary` reads it, `core.lua` (the checks,
-plain Lua that runs outside Wireshark too) and `plugin.lua` (the Wireshark
-side). docs/wireshark-plugin.md says what it checks.
+the corpus's rule set (`seanchai.ruleset`) and what an AVP is, read as
+`seanchai dictionary` reads it (`_engine`), `core.lua` (the checks, plain Lua
+that runs outside Wireshark too) and `plugin.lua` (the Wireshark side).
+docs/wireshark-plugin.md says what it checks.
 
 Two lines of the file are a stable contract, for a tool that reads or edits it
 without parsing Lua (`EXPLORER_LINE`, `VERSIONS_LINE`):
@@ -24,9 +25,10 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-from .. import corpus, dictionary, model
+from .. import corpus, dictionary
 from ..errors import SeanchaiError
-from ._rules import Places, Rules, lua_string, rules_chunk, versions
+from ._engine import Engine
+from ._rules import lua_string
 
 __all__ = [
     "EXPLORER",
@@ -98,29 +100,22 @@ def generate(
             f"the explorer address {explorer!r} holds a double quote, a backslash"
             " or a control character"
         )
-    if books is None:
-        books = corpus.Corpus.installed()
-    resolved = model.Model.build(books)
+    engine = Engine(books, explorer if rules_only else "")
     documents, application_ids = list(documents), list(application_ids)
     references, _ = dictionary.selected(
-        resolved, documents=documents, application_ids=application_ids
+        engine.resolved, documents=documents, application_ids=application_ids
     )
-    # The whole corpus's whatever is selected, the rules being cut out of it.
-    built = dictionary.build(resolved, corpus_version=books.version)
-    said = versions(built)
-    rules = rules_chunk(
-        built,
-        resolved,
-        Places(books),
-        explorer if rules_only else "",
-        documents=references if documents else (),
-        application_ids=application_ids,
-    )
-    text = rules.text if rules_only else _plugin(rules, said, explorer)
-    return Plugin(text, said, rules.applications, rules.avps)
+    # The whole corpus's whatever is selected, the prints cut out of it.
+    selected = references if documents else []
+    text = engine.text(application_ids, selected)
+    applications = len(engine.chosen(application_ids, selected))
+    avps = len(engine.built.avps)
+    if not rules_only:
+        text = _plugin(text, engine.versions, explorer, applications, avps)
+    return Plugin(text, engine.versions, applications, avps)
 
 
-def _plugin(rules: Rules, said: str, explorer: str) -> str:
+def _plugin(rules: str, said: str, explorer: str, applications: int, avps: int) -> str:
     """One file for Wireshark's plugin directory: the marked lines, then the
     rules, the core and the glue, each in its own function scope."""
     core = (_HERE / "core.lua").read_text("utf-8")
@@ -130,10 +125,10 @@ def _plugin(rules: Rules, said: str, explorer: str) -> str:
         "-- Do not edit it. A tool may rewrite the line marked seanchai:explorer,\n"
         "-- the default of the seanchai.explorer_url preference.\n"
         f"-- seanchai:versions {said}\n"
-        f"-- {rules.applications} applications, {rules.avps} AVPs\n"
+        f"-- {applications} applications, {avps} AVPs\n"
         f"local EXPLORER = {lua_string(explorer)} -- seanchai:explorer\n\n"
         "local RULES = (function()\n"
-        f"{rules.text}"
+        f"{rules}"
         "end)()\n\n"
         "local core = (function()\n"
         f"{core}"

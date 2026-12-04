@@ -16,9 +16,6 @@ quote = [
     "Termination-Cause AVP" section of the Base Diameter specification. ... \
     User Request | 1 | 11""",
 ]
-xfail = """\
-  BUILD-D ruling 4: the core holds Termination-Cause to RFC 6733's eight \
-  values alone"""
 
 [message]
 header = { code = 275, application = 1, flags = "RP" }

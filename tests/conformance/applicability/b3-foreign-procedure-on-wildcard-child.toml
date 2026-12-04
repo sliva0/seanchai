@@ -17,9 +17,6 @@ quote = [
     it.""",
 ]
 corpus = "documents"
-xfail = """\
-  RECHECK-6 B3: the core holds a foreign Within procedure on a wildcard child \
-  of a listed group"""
 
 [[document]]
 file = "29990-j00.dad"

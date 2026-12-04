@@ -14,8 +14,6 @@ quote = [
   "RFC 6733 4.4: Grouped: The Data field is specified as a sequence of AVPs.",
 ]
 corpus = "documents"
-xfail = """\
-  RECHECK-6 B4: the core parses a contested wildcard holder's octets as AVPs"""
 
 [[document]]
 file = "29990-j00.dad"

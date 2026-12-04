@@ -150,13 +150,16 @@ AVP's own members through a path. A scope's AVP is a member its body prints or
 one its `* [ AVP ]` admits, so a block may hold a command to a sentence about an
 AVP its ABNF leaves to the wildcard; `absent` says such an AVP is never sent
 there. A member of a grouped AVP the command holds is the grouped AVP's scope,
-not the command's. An AVP another application's command admits through its
-`* [ AVP ]` is not one the document reads: of its rules hold there those with
-no scope on the AVP's own value, of an AVP the document defines, and no other,
-nor its AVP table's on the M bit; so a block with no scope says what a value is
+not the command's. Where a body admits an AVP only through its `* [ AVP ]`,
+the rules holding on it are those on what the AVP is wherever it goes: a
+block marked `; Holds: format`, and a block of the AVP's defining document
+with no scope on the AVP's own value; a block naming its command or messages
+holds on those, and any other block where every step down to its AVP is
+listed, whatever document it is of (RFC 6733's and those of a document that
+prints no command alike). So a block with no scope says what a value is
 wherever the AVP goes, and one an interface states is given its
-`; Application-ID:`. The rules of a document that prints no command and RFC
-6733's hold there but for the M bit
+`; Application-ID:`. The flag rows held at such a place are the carrying
+document's own, never the defining document's
 ([wireshark-plugin.md](wireshark-plugin.md#optional-avps)). A name in a block is
 an AVP, by code and vendor, and not another AVP another document gives the
 name ([wireshark-plugin.md](wireshark-plugin.md#which-avp-a-rule-is-on)).

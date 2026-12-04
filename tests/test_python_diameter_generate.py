@@ -552,13 +552,14 @@ def test_the_vectors_decode_through_the_library_as_the_plugin_reads_them(
     breaking a data format (an integer's length, UTF-8) is refused, as the
     plugin's `data-length` and `utf8` say. The library checks no ABNF,
     flags or constraints, so the other negative vectors decode."""
-    from seanchai import dictionary, vectors
+    from seanchai import dictionary, ruleset, vectors
 
     books = corpus.Corpus.installed()
+    resolved = model.Model.build(books)
     written = vectors.build(
-        dictionary.build(
-            model.Model.build(books), application_ids=(16777216, 16777238, 16777251)
-        )
+        dictionary.build(resolved, application_ids=(16777216, 16777238, 16777251)),
+        vectors.pages_of(books),
+        ruleset.build(books, resolved),
     )
     path = tmp_path / "vectors.json"
     path.write_text(vectors.dumps(written))

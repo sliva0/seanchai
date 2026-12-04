@@ -483,7 +483,7 @@ suite, per command of the selection (`--application`, `--document`):
 - `maximal`: every optional member too, a repeatable one twice;
 - `negative`: one per rule broken, each from the minimal or maximal message
   with one thing changed: a required AVP missing, an AVP once too often, a
-  fixed AVP out of place, the M bit clear where it must be set, the V bit
+  fixed AVP out of place, the M bit clear where its print must set it, the V bit
   set on an IETF AVP, a reserved or void Enumerated value, a bit or an
   Unsigned32 value of a `values` table no document names, UTF-8 that is not,
   an integer of three octets, an AVP the rule does not admit where it has
@@ -496,23 +496,21 @@ suite, per command of the selection (`--application`, `--document`):
   `present` rule wants, a count an `occurs` rule forbids, and an answer's
   rule on its request.
 
-A negative breaking an interpreted rule of a command's print that another
-print of the command under its application id does not hold (TS 29.273's two
-S6b AA-Answers, STa's and SWd's Diameter-EAP-Answer), or that it leaves to
-its `* [ AVP ]` where the rule is the AVP's wherever read (SWa's
-Diameter-EAP-Request, which prints no Visited-Network-Identifier), is listed
-in `skipped` where the other print is its own document's or one whose
-document precedes its own (`precedence`, ETSI TS 183 017's Gq commands
-after TS 29.209's): a checker may hold the message to the other print,
-which it breaks nothing of, as the Wireshark plugin does, showing the rule
-broken as another reading
-([wireshark-plugin.md](wireshark-plugin.md#other-readings)). A document
-after the command's does not take it: a message fitting two documents'
-prints alike is held to the first, whatever interpreted rules either
-holds, so that TS 29.229's Cx negatives and RFC 7155's NASREQ ones are
-built though 3GPP2 X.S0013-006 and TS 29.061 print the commands. One whose
-breaking value breaks a predicate on a path to it too is listed in `skipped`
-as well. A value rule
+Each vector names its print, `document` and `section`, and a negative
+breaks a rule of that print: a checker reads it against that print (the
+Wireshark plugin's tests pin both), though another print of the command,
+of its document or another's, may hold no such rule (TS 29.273's two S6b
+AA-Answers, STa's and SWd's Diameter-EAP-Answer). Every AVP's M and P bits
+are those the resolved rule set (`seanchai.ruleset`) holds the AVP to at its
+place in that print: set where a row of the print's document requires it,
+clear where one forbids it or advises against it, else as the AVP's
+definition sets M ([wireshark-plugin.md](wireshark-plugin.md#optional-avps)).
+A rule holding in every answer or request is held where the rule set
+attaches it to the print. Vectors are a coverage and regression net, not an
+oracle: what a negative expects is what the vectors' builder broke, the
+conformance cases saying what the texts ask. One whose
+breaking value breaks a predicate on a path to it too is listed in `skipped`.
+A value rule
 of a member is broken at that member's own place, another AVP of its
 reading and value elsewhere left as it is (TS 29.273's PDN-Type in
 TWAN-Connectivity-Parameters beside APN-Configuration's). A sibling's
@@ -550,8 +548,9 @@ integer types sets the AVP to the target's number in its own width.
 A `present-if` is broken by its AVP's absence where the body leaves the AVP
 to its `* [ AVP ]` too (RFC 6733 section 7.1.5's Failed-AVP).
 
-A rule holding in every answer or request of the documents built on its own
-(`; Messages:`, RFC 6733's, RFC 4006's) is broken in each of its document's
+A rule holding in every answer or request (`; Messages:`, RFC 6733's, RFC
+4006's), in every print the rule set attaches it to, is broken in each of its
+document's
 commands and, of each application id carrying it, in the first command whose
 message can break it, so that the negatives grow by the applications, not by
 their commands: section 7.6's Result-Code where an answer holds no
@@ -1470,125 +1469,56 @@ locale, nor as a float, which holds no integer above 2^53 exactly; it prints
 one in decimal by long division over its octets. So every Lua from 5.1 reads
 an Unsigned64 or Integer64 exactly, as Python does.
 
-A length, range, exclude, encoding, element or bits rule after `if` carries
-its conditions as `c`, and `q=true` where they read the request, as a
-predicate's; the core checks it on an instance where they hold, its
-siblings read with that instance alone, and counts a `digits` length with
-the one digit-carrying codec among the encodings holding there. An equals
-rule after `if` carries `c` alike.
+The rules (`--rules-only`) are a Lua chunk returning a table: `rs`, the
+resolved rule set as plain data, and beside it what each AVP is.
 
-An equals or other relation rule is `{k=word, r=target, t=words, ty=how,
-c=..., q=true}`: `r` a term, `{h='app'}` or `{h='code'}` for a header
-number, or a term with `cnt=true` for a count; `ty` `int`, `time` or `addr`
-where the two compare so, left out where they compare octets. A condition
-on a count is a term with `cnt=true` and a header number's `v`, `vs` and
-`rs`. A term through instance selectors carries `w={{s=step, c={test,
-...}}, ...}`, `s` the step (0 the first name) and each test a condition on
-that step's members; the core keeps the instances every test holds of, and
-reads the term unknown where one cannot be told. A term on the request is
-written as a sibling's, `{avp=identity, p={...}, l=identity, w=..., q=true}`,
-and read in the octets the core keeps of the request (`request_values`,
-`{pdu=octets, top={[identity]={avp, ...}}, unframed=true where its top level
-does not frame or the octets given are fewer than its header's length,
-application=whose}`), its first identity listed in the rules' `requests` for
-the request's `app:code`. An answer of another application than `application`
-does not read it, and a relayed request whose application is not known is not
-kept. A store may keep `pdu`, `unframed` and `application` alone and give the
-core `request_read(rules, pdu, unframed, application)`, which reads `top` again;
-the plugin does.
-The core compares integers and Times as keys and Addresses octet by octet,
-and two values of one type octet for octet only where each is readable as
-its type: a fixed-size type's of its size, an Address's holding its family, a
-Grouped AVP's framing to full depth (its members typed by the rules' readings,
-as deep as `depth`, a Failed-AVP's content apart; one holding an AVP no
-reading types, which may be Grouped and not frame, compares with nothing). Where
-the message's top
-level does not frame, or the octets given are fewer than its header's length
-(`ctx.partial`), a term on it, a sibling's of the top-level run or a
-`@message/` one, is read as one on an `unframed` request.
-A run's findings come out in three passes, in one order in every Lua: each
-AVP's own in wire order (its flags and data, then its value rules, a scope's
-and those after `if` among them, and its blocks' with no scope); then the
-scope's predicates, relations, `values`, `occurs` and `flag` rules and its
-`members` and `members total` rules after `if`, by subject name in octet
-order, then in block and instance order; then `unique`, by grouped AVP in
-wire order. So a scope's `range` on two AVPs reports them as the wire holds
-them, its `present-if` on two by name.
+- `rs.prints[n]`: a command's print, its document, clause, code, R bit, body,
+  the application its messages are of, its error form, the rules attached to
+  it (on its top level and on paths within it), and per identity the flag
+  entries of each place (`any`, `uses`, `below` a grouped AVP, `inside` one
+  another document defines), each bit's cell, undecided, permitted or
+  defaulted with the row it rests on. `rs.by_key["16777238:272:1"]` lists the
+  candidates for a header (application id, command code, 1 for a request and
+  0 for an answer), `"*:272:1"` those printing no id; a build of some
+  applications or documents keeps the whole rule set and cuts these alone.
+  `rs.forms[n]` is an `<answer-message>` an answer with the E bit is held
+  to, `rs.base_form` RFC 6733's, and `rs.requests` the request AVPs an
+  answer's rules read, which `request_values` keeps.
+- `rs.readings[n]`: what a document means by an identity, its type and body;
+  `rs.bodies[n]` a body's slots (identity, reading, presence, bounds) and its
+  `* [ AVP ]`; `rs.defaults[identity]` the reading an identity no print admits
+  otherwise is held to; `rs.contested[identity]` those typed differently by
+  two documents; `rs.values[identity]` an Enumerated AVP's values as the
+  registry reads its texts, `open` where any value may be sent.
+- `rs.rules[n]`: one interpreted rule, its locator (document, clause, block
+  and index), the identity it is on, where it holds (`attached` to prints and
+  error forms, `format`, or `carried` along listed members, with an
+  application filter), and its check, one of the operator table's
+  (`seanchai.ruleset._lower`: a value test, a count, an implication, a
+  members or total rule, `unique`, a relation, a flag rule), its paths bound
+  to identities and its literals typed, integers as keys.
+- `avps[id]`: a reading's name, the document it is read through, its
+  definition's flags (the V bit is read from them), values and citations;
+  `result_codes`, `bits` and `values` the numbers documents name; `cites`,
+  `docs` and `elements` what findings cite and encodings read.
 
-A members total rule is `{k='members-total', lo=n, hi=n where bounded,
-c=...}`; the core counts the AVPs `parse_avps` frames in the grouped AVP's
-payload, and checks nothing where they do not frame.
-
-Every rule reads into a grouped AVP by the core's `inside`, which gives the AVPs
-it holds, each with its `depth` and its reading, or nothing: where the payload
-does not frame, or the rules' `depth` (`constraints.MAX_DEPTH`) grouped AVPs
-hold it. The walk of the message goes down under the same conditions, so that
-nothing below such an AVP is held to anything.
-
-`contested[identity]` lists the identities whose readings are of more than one
-data type, `"Grouped"` where that is one. There a constraint carries `st`, and a
-term or a `unique` rule `kt`, the type its rules read the value as, `?` where
-the block's document types the AVP otherwise than the body's reading, and a rule
-comparing nothing there is `{k='untyped'}`. The core reads such a value only
-where the reading the message's body gives the AVP is known (`sure`) and of that
-type; else the rule is left unchecked and `result.untyped_unchecked` counts it.
-`result.asked` is false where the request given was not read, being kept for
-another application's answers.
-
-A flag rule is `{k='flag', set=true or false, deep=true where deep, c=...,
-q=true where it reads the request}`; the core reads each AVP's flags octet,
-and with `deep` the headers framed inside it, typing members by the rules'
-readings, by `inside`.
-
-A command candidate's rules on a path within it are `wcons`, an array in
-block order, each `{ids={identity, ...}, n=name, c=constraint}`: the
-identities of the grouped AVPs from the top level down, the AVP's name, and
-its constraint as `cons` writes one. The core keeps the identities of the
-grouped AVPs it has descended into (`ctx.chain`), every one framing, and adds an
-entry's constraint to a run's scoped rules where `ids` equal the chain. A
-`unique` rule in an
-entry holds among the grouped AVPs of one run whose chain, and then
-themselves, the `ids` name. The core holds every instance of a `unique`
-rule's member (`i`, also one the body admits only through `* [ AVP ]`) in
-one grouped AVP against every one in those before it, never against those
-beside it, comparing the octets of values readable as their type and skipping
-the others, as `constraints.unique` does; several of one scope on one member are
-one rule, the first. A scoped
-constraint carries `s`, the identity of the AVP it is on, which alone the core
-tells its AVP by, its name being a finding's word for it.
-
-An AVP a body admits only through `* [ AVP ]` is held, with what is inside it,
-to its reading's rules as these say
-([wireshark-plugin.md](wireshark-plugin.md#optional-avps)): a reading carries
-`apps={[id]=true, ...}`, the applications whose commands reach it, or where none
-does, those of the document it is read through, and the base protocol's AVPs
-none; `applications[document]={[id]=true, ...}` are those of each document
-printing a command; `stated={M={[document]=true, ...}, P=...}` the documents,
-printing a command under one of `apps`, with a row putting the AVP's M or P bit
-under the reading's rule for it; of a reading's constraints, its own and its
-members', `o` marks one of a document printing none, or RFC 6733, whose rules
-but `flag` hold in any application's message, and `g=true` a rule saying what
-the AVP's value is (`constraints.general`), which holds where its document, the
-one the constraint cites, defines the AVP. The rest hold of the document
-printing the message's command alone. The constraint of a block on a
-command on an AVP its body admits only so carries `a`, the reading the command's
-document gives it, and that of a block within a grouped AVP or on every message
-`ar`, the documents'.
-
-A list's items are `v`, the numbers' keys (a condition's `vs`), `rs`, ranges
-`{low, high}` of keys, `high` nil for no bound, or `x`, octet literals, each
-`{o=octets, s=true where a prefix, t=words}`, octets outside printable ASCII
-and `"` and `\` written as three-digit decimal escapes; a values rule carries
-its items in words as `lt`, and no `c` where it holds always. A condition's
-`= text "..."` is an `x` of one.
-
-A condition on a header field is `{h=field, t=words}` for a flag (`h` one of
-`R`, `P`, `E`, `T`), or with `h` `app` or `code`, the application id or
-command code, `v`, or `vs` and `rs`, keys, as a value's; `n=true` where
-negated. A term naming the message's top level (`@message/`) has `m=true`
-beside `avp` and `p`, read from the top-level AVPs whatever the scope. The
-core reads the header and the top level of the message it validates, an
-`<answer-message>` with the E bit set included.
+`validate(rules, pdu, prefs, request)` judges one PDU: `prefs.pin` keeps the
+candidates of the documents it names, and `prefs.section` that clause's
+print among them, every candidate where they keep none. `request` is what
+`request_values(rules, pdu)` keeps of the request it answers (`{pdu, top,
+unframed, application}`), or `request_read(rules, pdu, unframed, application)`
+from a store keeping the octets alone; the request's AVPs are read as the
+request print each rule was bound in lists them. The result holds the print
+chosen and its form, the findings, the other candidates and readings, and
+what was not checked: `unchecked[reason]` counts per reason (`REASON_ORDER`:
+`truncated`, `unframed`, `deep`, `failed`, `untyped`, `unreadable`, `codec`,
+`request-unavailable`, `request-incomplete`, `flag-scope`),
+`unchecked_total` their sum and `unchecked_rules` each rule's locator, reason
+and offset; `request_unchecked` and `untyped_unchecked` are the
+`request-unavailable` and `untyped` counts. A check whose guard is not known
+makes no finding. `result.asked` is false where the request given was not
+read, being kept for another application's answers. A run's findings come
+out in one order in every Lua.
 
 ## The integrations
 

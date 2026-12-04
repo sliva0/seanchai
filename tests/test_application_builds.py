@@ -15,163 +15,7 @@ import pytest
 from seanchai import dictionary, vectors, wireshark
 from seanchai.corpus import Corpus
 from seanchai.dad.ast import DataType
-from seanchai.model import Model
-from seanchai.wireshark import _rules
-
-# What the rules RULES hold of the messages of each application listed, one
-# line a fact: each candidate command with its rules, the answer-message it
-# takes, every reading its bodies, and the AVPs its rules admit, reach, with
-# their rules but those of another application, and the bits and values named
-# of each. Citations are written as document, clause and page, elements in
-# full: their numbers are each build's own.
-_FACTS = r"""
-local rules = dofile(arg[1])
-local function cite(n)
-  local c = rules.cites[n]
-  return rules.docs[c[1]][1] .. ":" .. tostring(c[2]) .. ":" .. tostring(c[3])
-end
-local function text(v)
-  if type(v) ~= "table" then
-    return (tostring(v):gsub("[^%g ]", function(c)
-      return string.format("\\%d", c:byte()) end))
-  end
-  local keys, out = {}, {}
-  for key in pairs(v) do keys[#keys + 1] = key end
-  table.sort(keys, function(a, b)
-    if type(a) == type(b) then return a < b end
-    return type(a) == "number"
-  end)
-  for _, key in ipairs(keys) do
-    local value = v[key]
-    if key == "at" or (key == "flags_at" and type(value) == "number") then
-      value = cite(value)
-    elseif key == "flags_at" then
-      value = (value.M and "M" .. cite(value.M) or "")
-        .. (value.P and "P" .. cite(value.P) or "")
-        .. (value.V and "V" .. cite(value.V) or "")
-    elseif key == "e" and v.k == "element" then
-      value = text(rules.elements[value])
-    else
-      value = text(value)
-    end
-    out[#out + 1] = tostring(key) .. "=" .. value
-  end
-  return "{" .. table.concat(out, ",") .. "}"
-end
-for application in io.lines(arg[2]) do
-  local out, seen = {}, {}
-  local walk
-  local function here(list)
-    local kept = {}
-    for _, each in ipairs(list or {}) do
-      if each.app == nil or tostring(each.app) == application then
-        kept[#kept + 1] = each
-      end
-    end
-    return kept
-  end
-  -- The readings the rules of `list` admit, and the operands they name.
-  local function admitted(value)
-    if type(value) ~= "table" then return end
-    if type(value.a) == "string" then walk(value.a) end
-    if type(value.ar) == "string" then walk(value.ar) end
-    for _, key in ipairs({ "avp", "l", "i" }) do
-      if type(value[key]) == "string" and not rules.avps[value[key]] then
-        out[#out + 1] = "unknown operand " .. value[key]
-      end
-    end
-    for _, each in pairs(value) do admitted(each) end
-  end
-  walk = function(id)
-    if seen[id] then return end
-    seen[id] = true
-    local avp = rules.avps[id]
-    if not avp then
-      out[#out + 1] = "missing " .. id
-      return
-    end
-    local plain = {}
-    for key, value in pairs(avp) do
-      if key ~= "cons" and key ~= "member_cons" then plain[key] = value end
-    end
-    out[#out + 1] = "avp " .. id .. " " .. text(plain)
-    local own = here(avp.cons)
-    if #own > 0 then out[#out + 1] = "rules " .. id .. " " .. text(own) end
-    admitted(own)
-    for name, list in pairs(avp.member_cons or {}) do
-      local kept = here(list)
-      if #kept > 0 then
-        out[#out + 1] = "within " .. id .. " " .. name .. " " .. text(kept)
-      end
-      admitted(kept)
-    end
-    local identity = id:match("^[^@]+")
-    for _, key in ipairs({ "bits", "values" }) do
-      if rules[key][identity] then
-        local at = rules[key .. "_at"][identity]
-        out[#out + 1] = key .. " " .. identity .. " " .. text(rules[key][identity])
-          .. " " .. (at and cite(at) or "-")
-      end
-    end
-    for _, member in ipairs(avp.members or {}) do
-      if member.id then walk(member.id) end
-    end
-  end
-  for key, candidates in pairs(rules.commands) do
-    if key:match("^([^:]*):") == application then
-      for index, each in ipairs(candidates) do
-        out[#out + 1] = "command " .. key .. " " .. index .. " " .. text(each)
-        local bodies = { each, rules.answers[each.answer or ""] }
-        out[#out + 1] = "answer " .. text(bodies[2] or {})
-        for _, body in ipairs(bodies) do
-          admitted(body.cons)
-          admitted(body.wcons)
-          for _, member in ipairs(body.members) do
-            if member.id then walk(member.id) end
-          end
-        end
-      end
-    end
-  end
-  for key, list in pairs(rules.requests) do
-    if key:match("^([^:]*):") == application then
-      out[#out + 1] = "requests " .. key .. " " .. text(list)
-    end
-  end
-  -- And what a `* [ AVP ]` of the application's admits: each AVP's own
-  -- reading, and every reading of the application.
-  local ids = {}
-  for id, avp in pairs(rules.avps) do
-    if not id:find("@", 1, true) or (avp.apps and avp.apps[tonumber(application)]) then
-      ids[#ids + 1] = id
-    end
-  end
-  for _, id in ipairs(ids) do walk(id) end
-  table.sort(out)
-  io.write("= ", application, "\n", table.concat(out, "\n"), "\n")
-end
-"""
-
-
-def _facts(tmp_path: Path, rules: Path, applications: list[int]) -> dict[int, set[str]]:
-    script = tmp_path / "facts.lua"
-    script.write_text(_FACTS, "utf-8")
-    listed = tmp_path / "applications.txt"
-    listed.write_text("".join(f"{each}\n" for each in applications))
-    done = subprocess.run(
-        [plugin_rules.LUAS[-1], str(script), str(rules), str(listed)],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-    found: dict[int, set[str]] = {}
-    held: set[str] = set()
-    for line in done.stdout.splitlines():
-        if line.startswith("= "):
-            held = found.setdefault(int(line[2:]), set())
-        else:
-            held.add(line)
-    return found
+from seanchai.wireshark import _engine
 
 
 class _Builds(NamedTuple):
@@ -180,15 +24,16 @@ class _Builds(NamedTuple):
     whole: Path
     own: dict[int, Path]
     readings: dict[int, list[dictionary.Avp]]
+    engine: _engine.Engine
 
 
 @pytest.fixture(scope="module")
 def builds(tmp_path_factory) -> _Builds:
     """Each build as `seanchai wireshark-plugin --rules-only` writes it, the
-    applications' cut out of one dictionary and not each read again."""
+    applications' cut out of one rule set and not each read again."""
     books = Corpus.installed()
-    resolved = Model.build(books)
-    whole = dictionary.build(resolved, corpus_version=books.version)
+    engine = _engine.Engine(books, wireshark.EXPLORER)
+    whole = engine.built
     work = tmp_path_factory.mktemp("builds")
     applications = sorted(
         {
@@ -200,14 +45,7 @@ def builds(tmp_path_factory) -> _Builds:
 
     def written(*selected: int) -> Path:
         out = work / f"rules{''.join(f'-{each}' for each in selected)}.lua"
-        rules = _rules.rules_chunk(
-            whole,
-            resolved,
-            _rules.Places(books),
-            wireshark.EXPLORER,
-            application_ids=selected,
-        )
-        out.write_text(rules.text, "utf-8", newline="\n")
+        out.write_text(engine.text(selected), "utf-8", newline="\n")
         return out
 
     own = {each: written(each) for each in applications}
@@ -216,7 +54,7 @@ def builds(tmp_path_factory) -> _Builds:
     for avp in whole.avps:
         if "@" not in avp.id:
             readings.setdefault(avp.vendor_id, []).append(avp)
-    return _Builds(written(), own, readings)
+    return _Builds(written(), own, readings, engine)
 
 
 def test_an_applications_rules_are_cut_out_of_the_corpus_as_it_is_generated(
@@ -231,18 +69,41 @@ def test_an_applications_rules_are_cut_out_of_the_corpus_as_it_is_generated(
         assert generated.text == kept.read_text("utf-8")
 
 
-@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
-def test_an_applications_rules_are_those_the_whole_build_holds_for_it(tmp_path, builds):
-    # Over the corpus: every application, its own build against the whole.
-    applications = list(builds.own)
-    assert len(applications) > 60
-    expected = _facts(tmp_path, builds.whole, applications)
+def test_an_applications_rules_are_those_the_whole_build_holds_for_it(builds):
+    """An application's build is the whole build's every line, its rule
+    set, readings, bodies and tables, but the candidates by header key and
+    the prints: of each key of the application, and of those printing no
+    id, the whole build's candidates, and the prints those name alone."""
+    whole = builds.whole.read_text("utf-8").splitlines()
+    keys = re.compile(r"^rs\.by_key\[\"([^\"]*)\"\]=\{([0-9,]*)\}$")
+    prints = re.compile(r"^rs\.prints\[([0-9]+)\]=")
+    assert len(builds.own) > 60
     for application, rules in builds.own.items():
-        (held,) = _facts(tmp_path, rules, [application]).values()
-        assert held == expected[application], (
-            application,
-            [each[:300] for each in sorted(held ^ expected[application])][:6],
-        )
+        own = rules.read_text("utf-8").splitlines()
+        cut = [line for line in own if keys.match(line)]
+        named = {int(each) for line in cut for each in keys.sub(r"\2", line).split(",")}
+
+        def kept(line: str, named: set[int] = named) -> bool:
+            if keys.match(line):
+                return False
+            print_ = prints.match(line)
+            return print_ is None or int(print_[1]) in named
+
+        assert [line for line in own if not keys.match(line)] == [
+            line for line in whole if kept(line)
+        ], application
+        assert cut, application
+        for line in cut:
+            key = keys.match(line)
+            assert key is not None
+            assert key[1].split(":")[0] in (str(application), "*"), line[:80]
+        assert set(cut) <= set(whole), application
+        mine = [
+            line
+            for line in whole
+            if keys.match(line) and line.startswith(f'rs.by_key["{application}:')
+        ]
+        assert mine == [line for line in cut if not line.startswith('rs.by_key["*')]
 
 
 # What RULES say of each message of a file, the result as the plugin shows it:
@@ -351,7 +212,7 @@ def test_an_applications_build_says_of_any_avp_what_the_whole_says(
     message of it may."""
     whole = builds.whole.read_text("utf-8")
     commands: dict[int, set[tuple[int, bool]]] = {}
-    for found in re.finditer(r'^commands\["(\d+|\*):(\d+):([01])"\]', whole, re.M):
+    for found in re.finditer(r'^rs\.by_key\["(\d+|\*):(\d+):([01])"\]', whole, re.M):
         application, code, request = found.groups()
         for each in [int(application)] if application != "*" else builds.own:
             commands.setdefault(each, set()).add((int(code), request == "1"))
@@ -420,7 +281,7 @@ def sent_vectors(builds) -> dict[int, list[tuple[bytes, bytes]]]:
     """Each application's vectors with the request of each, as `seanchai vectors
     --application` builds them."""
     books = Corpus.installed()
-    resolved = Model.build(books)
+    resolved = builds.engine.resolved
     pages = vectors.pages_of(books)
     return {
         application: [
@@ -435,6 +296,7 @@ def sent_vectors(builds) -> dict[int, list[tuple[bytes, bytes]]]:
                     corpus_version=books.version,
                 ),
                 pages,
+                builds.engine.ruleset,
             ).vectors
         ]
         for application in builds.own

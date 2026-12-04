@@ -22,6 +22,7 @@ from click.testing import CliRunner
 from seanchai import corpus, dictionary, model, wireshark
 from seanchai.cli import main
 from seanchai.dad import ast
+from seanchai.wireshark import _engine
 from seanchai.wireshark import _rules as generator
 
 CORE = Path(wireshark.__file__).parent / "core.lua"
@@ -545,8 +546,10 @@ def test_a_diameter_uri_is_read_case_insensitively(lua):
 
 
 def gx_ccr() -> bytes:
-    # 3GPP-User-Location-Info with the M bit, which TS 29.061 table 9a puts
-    # under Must not.
+    # 3GPP-User-Location-Info with the M bit clear: a 3GPP RADIUS VSA, which
+    # TS 29.212 clause 5.4.0 has re-used on Gx "with the exception that the
+    # 'M' flag shall be set", over TS 29.061 table 9a's Must not (the carrying
+    # document's own statement, BUILD-D ruling 1).
     return message(
         272,
         R | P,
@@ -558,7 +561,12 @@ def gx_ccr() -> bytes:
         avp(283, b"example.com"),
         avp(416, u32(1)),
         avp(415, u32(0)),
-        avp(22, b"\x82\x02\xf8\x10\x00\x01\x02\xf8\x10\x00\x00\x00\x01", vendor=TGPP),
+        avp(
+            22,
+            b"\x82\x02\xf8\x10\x00\x01\x02\xf8\x10\x00\x00\x00\x01",
+            flags=0,
+            vendor=TGPP,
+        ),
     )
 
 
@@ -625,22 +633,22 @@ def test_each_finding_cites_where_its_rule_is_written(lua, cited_rules, tmp_path
         good_dwr()[:12],
     )
 
-    # A flag rule: the AVP-table row of the reading used.
-    (flag,) = _cited(ccr, "flag-must-not")
+    # A flag rule: the clause of the carrying document stating it.
+    (flag,) = _cited(ccr, "flag-must")
     assert flag == {
-        "document": "TS29.061",
-        "clause": "16a.5",
-        "page": "129",
-        "table": "9a",
-        "url": "https://www.etsi.org/deliver/etsi_ts/129000_129099/129061"
-        "/19.01.00_60/ts_129061v190100p.pdf#page=129",
-        "explorer": "https://sliva0.github.io/seanchai-explorer/#29061-j10/16a.5"
+        "document": "TS29.212",
+        "clause": "5.4.0",
+        "page": "181",
+        "table": None,
+        "url": "https://www.etsi.org/deliver/etsi_ts/129200_129299/129212"
+        "/19.01.00_60/ts_129212v190100p.pdf#page=181",
+        "explorer": "https://sliva0.github.io/seanchai-explorer/#29212-j10/5.4.0"
         "?name=3GPP-User-Location-Info",
         "shows": None,
-        "text": "TS 29.061 clause 16a.5, table 9a, page 129",
+        "text": "TS 29.212 clause 5.4.0, page 181",
     }
     assert any(
-        text.endswith(": M bit set, must not be [TS 29.061 table 9a]")
+        text.endswith(": M bit clear, must be set [TS 29.212 5.4.0]")
         for _, _, text in ccr["findings"]
     )
     # A flag rule a re-used row's M-bit cell states: that row, not the
@@ -728,12 +736,8 @@ def test_an_empty_explorer_leaves_its_links_out(unlinked_rules, tmp_path):
 def whole() -> tuple[corpus.Corpus, generator.Places, str]:
     """The rules for the whole corpus, with the places they cite."""
     books = corpus.Corpus.installed()
-    built_model = model.Model.build(books)
-    places = generator.Places(books)
-    rules = generator.rules_chunk(
-        dictionary.build(built_model), built_model, places
-    ).text
-    return books, places, rules
+    engine = _engine.Engine(books)
+    return books, engine.places, engine.text()
 
 
 def test_every_reference_has_a_document_url_and_a_real_page(whole):
@@ -745,18 +749,20 @@ def test_every_reference_has_a_document_url_and_a_real_page(whole):
     for _, clause, page, _, _ in places.citations:
         assert clause
         assert page is None or (isinstance(page, int) and page > 0)
-    # Every reading, command and answer-message the rules hold cites a place.
+    # Every reading, command print and error form the rules hold cites a
+    # place: an `at` of its own, beside its rules and flag entries.
     for line in rules.splitlines():
-        if line.startswith(("avps[", "answers[")):
-            assert ",at=" in line, line[:120]
-        if line.startswith("commands["):
-            assert line.count(",at=") == line.count("abbreviation="), line[:120]
+        if line.startswith(("avps[", "rs.prints[", "rs.forms[")):
+            own = line[line.index("={") + 2 : -1]
+            while (inner := re.sub(r"\{[^{}]*\}", "", own)) != own:
+                own = inner
+            assert re.search(r"(^|,)at=\d+(,|$)", own), line[:120]
 
 
 _LUA_STRING = r'"((?:[^"\\]|\\.)*)"'
 _READING = re.compile(
-    r'^avps\["([^"]*)"\]=\{name="([^"]*)",.*?,flags=\{must="([MVP]*)",may="[MVP]*",'
-    r'should_not="([MVP]*)",must_not="([MVP]*)",application="[MVP]*"\}'
+    r'^avps\["([^"]*)"\]=\{name="([^"]*)",.*?,flags=\{must="([MVP]*)",'
+    r'should_not="([MVP]*)",must_not="([MVP]*)"\}'
     r"(?:,at=\d+)?(?:,flags_at=(\d+|\{[^}]*\}))?"
 )
 _DOC = re.compile(rf"^docs\[(\d+)\]=\{{{_LUA_STRING},{_LUA_STRING},{_LUA_STRING},")
@@ -1604,21 +1610,36 @@ local copies = tonumber(arg[3])
 local function unhex(text)
   return (text:gsub("..", function(pair) return string.char(tonumber(pair, 16)) end))
 end
--- Each candidate printed `copies` more times, as further clauses.
-for key, list in pairs(rules.commands) do
+-- Each candidate printed `copies` more times, as further clauses, the rules
+-- attached to it attached to each copy.
+local rs = rules.rs
+local copied = {}
+for key, list in pairs(rs.by_key) do
   local more = {}
-  for _, each in ipairs(list) do
-    more[#more + 1] = each
+  for _, id in ipairs(list) do
+    more[#more + 1] = id
+    copied[id] = copied[id] or {}
     for copy = 1, copies do
-      local again = {}
-      for name, value in pairs(each) do
-        again[name] = value
+      local again = copied[id][copy]
+      if not again then
+        again = {}
+        for name, value in pairs(rs.prints[id]) do
+          again[name] = value
+        end
+        again.id = #rs.prints + 1
+        again.sec = again.sec .. "." .. copy
+        rs.prints[again.id] = again
+        for _, rule in pairs(rs.rules) do
+          if rule.w.pr and rule.w.pr[id] then
+            rule.w.pr[again.id] = true
+          end
+        end
+        copied[id][copy] = again
       end
-      again.section = each.section .. "." .. copy
-      more[#more + 1] = again
+      more[#more + 1] = again.id
     end
   end
-  rules.commands[key] = more
+  rs.by_key[key] = more
 end
 for index = 4, #arg do
   local result = core.validate(rules, unhex(arg[index]), {})
@@ -1738,25 +1759,33 @@ local function unhex(text)
   return (text:gsub("..", function(pair) return string.char(tonumber(pair, 16)) end))
 end
 -- Each command printed by another document too, word for word but for the
--- interpreted rules, which it reads none of: after the corpus's prints, or
--- with `first` before them.
-for key, list in pairs(rules.commands) do
+-- interpreted rules attached to it, which it reads none of: after the
+-- corpus's prints, or with `first` before them.
+local rs = rules.rs
+local made = {}
+for key, list in pairs(rs.by_key) do
   local other = {}
-  for _, each in ipairs(list) do
-    local again = {}
-    for name, value in pairs(each) do
-      again[name] = value
+  for _, id in ipairs(list) do
+    local again = made[id]
+    if not again then
+      again = {}
+      for name, value in pairs(rs.prints[id]) do
+        again[name] = value
+      end
+      again.id = #rs.prints + 1
+      again.doc, again.r, again.pr = "OTHER", nil, nil
+      rs.prints[again.id] = again
+      made[id] = again
     end
-    again.document, again.cons = "OTHER", nil
-    other[#other + 1] = again
+    other[#other + 1] = again.id
   end
   local more = {}
   for _, part in ipairs(first and { other, list } or { list, other }) do
-    for _, each in ipairs(part) do
-      more[#more + 1] = each
+    for _, id in ipairs(part) do
+      more[#more + 1] = id
     end
   end
-  rules.commands[key] = more
+  rs.by_key[key] = more
 end
 for index = 4, #arg do
   local result = core.validate(rules, unhex(arg[index]), {})

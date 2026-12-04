@@ -1,9 +1,12 @@
-"""Whose messages an application's rules hold in, and of which AVPs: a
-document's rules hold in its own applications' messages, those on what an AVP
-is wherever a `* [ AVP ]` admits it, each on an AVP's vendor and code and never
-its name, and a build limited to an application (`--application`) says of its
-messages what the whole build does. The corpus's builds are
-test_application_builds.py's."""
+"""Whose messages an application's rules hold in, and of which AVPs, as the
+rule set says (APPLICABILITY-2): a rule naming its command or messages on
+those prints, one on what an AVP is (`; Holds: format`, or the defining
+document's unscoped value rule) wherever a `* [ AVP ]` admits it, every
+other where every step down to its AVP is listed, each on an AVP's vendor
+and code and never its name; a document's flag rows in its own messages,
+never another's at a position its `* [ AVP ]` alone admits; and a build
+limited to an application (`--application`) says of its messages what the
+whole build does. The corpus's builds are test_application_builds.py's."""
 
 import shutil
 from pathlib import Path
@@ -120,10 +123,13 @@ _M = plugin_rules.M
 
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
-def test_an_applications_flag_rules_hold_in_its_messages_alone(lua, tmp_path):
-    # RFC 6733 sections 2.3 and 4.1: an AVP another's command admits through
-    # its `* [ AVP ]` is an optional one, its M bit as the sending
-    # application sets it; a P bit is RFC 6733's to warn of.
+def test_a_documents_flag_rules_hold_in_its_messages_alone(lua, tmp_path):
+    # RFC 6733 sections 2.3 and 4.1: an AVP another document's command admits
+    # through its `* [ AVP ]` is an optional one, its M bit as the sending
+    # application sets it; a P bit is RFC 6733's to warn of. The defining
+    # document's table holds in its own messages wherever they carry the AVP,
+    # the second application's too; never at a position another document's
+    # `* [ AVP ]` alone admits (BUILD-D ruling 1).
     rules = _away_rules(tmp_path, _HOME, _AWAY)
     a, b = _u32(2, 1), _u32(3, 1, _M)
     group = plugin_rules.avp(1, a + b, flags=0)
@@ -148,7 +154,8 @@ def test_an_applications_flag_rules_hold_in_its_messages_alone(lua, tmp_path):
         inside,
         [("flag-must-not", "Ow-A")],
     ]
-    assert said[3:] == [[], [], [("flag-p", "Ow-A")]] * 2
+    assert said[3:6] == [[], [], [("flag-p", "Ow-A")]]
+    assert said[6:] == said[:3]
 
 
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
@@ -267,10 +274,16 @@ def test_which_of_an_applications_interpreted_rules_hold_in_others_messages(
         assert alone.findings == whole.findings
         assert alone.unchecked == whole.unchecked
     # Read for the other application, within the grouped AVP or with no
-    # scope (a sentence naming an interface): there, and not at home, the
-    # application's own build saying so too.
+    # scope (a sentence naming an interface), whose command now lists the
+    # AVPs: there, and not at home, the application's own build saying so
+    # too. A rule on what the AVP is holds there as it did; any other where
+    # the command lists the AVP (APPLICABILITY-2: a carried rule holds where
+    # every step down to its subject is listed).
     header = f"; AVP: {avp}\n{scope}"
-    told = home.replace(header, f"{header}; Application-ID: {_OTHER}\n")
+    told = home.replace(header, f"{header}; Application-ID: {_OTHER}\n").replace(
+        _command("Home-Second-Request", "6.1.2", 10, _OTHER),
+        _command("Home-Second-Request", "6.1.2", 10, _OTHER, "*[ Ow-G ]", "[ Ow-A ]"),
+    )
     assert told.count(f"; Application-ID: {_OTHER}") == 1
     found = {each.rule for each in lint(parser.parse(told))}
     assert "constraint-command-unknown" not in found
@@ -324,18 +337,23 @@ def test_an_avp_of_no_application_is_optional_where_a_wildcard_admits_it(
     lua, tmp_path, reached
 ):
     # TS 29.990 printing no command, as RFC 7683 and RFC 5580: what its prose
-    # says holds in every message, its presence rules too, also where another
-    # application's command lists the AVP (`reached`); but no M bit rule, of
-    # its table or prose, is asked of an AVP a `* [ AVP ]` admits (RFC 6733
-    # section 2.3), nor RFC 6733's own.
+    # says of the AVP's own value holds in every message, and a rule within
+    # its grouped AVP where the block says it holds wherever the AVP goes
+    # (`; Holds: format`, BUILD-D ruling 2), also where another application's
+    # command lists the AVP (`reached`); an unmarked one is carried, holding
+    # where every step down to it is listed alone; and no M bit rule, of its
+    # table or prose, is asked of an AVP a `* [ AVP ]` admits (RFC 6733
+    # section 2.3), nor RFC 6733's own, unless the carrying document re-uses
+    # the AVP: its re-used row, empty, reaches TS 29.990's (BUILD-D ruling 1).
     start = _HOME.index("\n\n; Type: Message")
     home = _HOME[:start] + _HOME[_HOME.index("\n\n; Type: Grouped AVP") :]
     home = home.replace("10415>\n        [ Ow-A ]", "10415>\n        *[ Ow-A ]")
+    within = "; Within: Ow-G\n; Holds: format\n"
     home += (
         _block("Ow-A", "range 2..3")
         + _block("Ow-B", "flag M set")
-        + _block("Ow-B", "present-if Ow-A", "; Within: Ow-G\n")
-        + _block("Ow-A", "exclude 2", "; Within: Ow-G\n")
+        + _block("Ow-B", "present-if Ow-A", within)
+        + _block("Ow-A", "exclude 2", within)
     )
     away = _AWAY
     if reached:
@@ -353,19 +371,27 @@ Ow-B              TS29.990
         )
     user = plugin_rules.avp(1, b"someone", vendor=None, flags=0)
     group = plugin_rules.avp(1, _u32(2, 2), flags=0)
+    sent = _request(11, _THERE, _u32(2, 1), _u32(3, 1), _u32(3, 1, _M), user, group)
     for options in ((), ("--application", str(_THERE))):
         rules = _away_rules(tmp_path, home, away, *options)
-        (found,) = plugin_rules.judge(
-            lua,
-            rules,
-            tmp_path,
-            [_request(11, _THERE, _u32(2, 1), _u32(3, 1), _u32(3, 1, _M), user, group)],
-        )
+        (found,) = plugin_rules.judge(lua, rules, tmp_path, [sent])
+        reused = [
+            ("flag-must", "Ow-A"),
+            ("flag-must", "Ow-G"),
+            ("flag-must", "Ow-G > Ow-A"),
+            ("flag-must-not", "Ow-B[2]"),
+        ]
         assert sorted((rule, path) for _, rule, path, _ in found.findings) == [
             ("constraint-exclude", "Ow-G > Ow-A"),
             ("constraint-present-if", "Ow-G"),
             ("constraint-range", "Ow-A"),
+            *(reused if reached else []),
         ], options
+    unmarked = _away_rules(tmp_path, home.replace("; Holds: format\n", ""), away)
+    (found,) = plugin_rules.judge(lua, unmarked, tmp_path, [sent])
+    assert [
+        (rule, path) for _, rule, path, _ in found.findings if "constraint" in rule
+    ] == [("constraint-range", "Ow-A")]
 
 
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
@@ -554,9 +580,13 @@ def test_a_rule_holds_of_an_avps_code_and_vendor_never_its_name(
             tmp_path,
             [sent(), sent(foreign), sent(own), sent(foreign, own)],
         )
-        # The other's is as none, and beside its own nothing more.
+        # The other's is as none, and beside its own nothing more. A rule
+        # within Ow-G naming no command is carried: it does not reach a member
+        # Ow-G's `* [ AVP ]` alone admits (APPLICABILITY-2).
         kind = f"constraint-{line.split()[0]}"
-        assert [rule for rule, *_ in ours.notes()] == [kind], options
+        assert [rule for rule, *_ in ours.notes()] == (
+            [] if scope == "within" else [kind]
+        ), options
         assert both.findings == ours.findings, options
         assert theirs.findings == neither.findings, options
         assert neither.findings == [] or kind == "constraint-occurs", options
@@ -581,6 +611,11 @@ def test_an_operand_is_an_avps_code_and_vendor_never_its_name(lua, tmp_path, lin
     home = _FREE.replace("    [ Ow-A ]\n        *[ AVP ]", "    *[ AVP ]")
     home = home.replace("        [ Ow-A ]\n        [ Ow-B ]\n", "        *[ AVP ]\n")
     top = "@message" in line
+    if top:
+        # Ow-B listed in Ow-G, the rule within it being carried there alone.
+        header = "< AVP header: 1 10415 >\n"
+        assert f"{header}        *[ AVP ]" in home
+        home = home.replace(header, f"{header}        [ Ow-B ]\n")
     home += _block(
         "Ow-B", line, "; Within: Ow-G\n" if top else "; Command: Home-Own-Request\n"
     )
@@ -1031,7 +1066,9 @@ def test_a_value_rule_asks_no_flag_of_another_documents_table(
     lua, tmp_path, line, scope, table
 ):
     """TS 29.991 reads a value rule for TS 29.990's Ow-A, anywhere: that says
-    nothing of its M and P bits. A table of its own, or a `flag` rule, does."""
+    nothing of its M and P bits. Its re-used row does, the cells it leaves
+    empty TS 29.990's row's (BUILD-D ruling 1: a delegation reaching a
+    statement), and a `flag` rule does."""
     must, may, must_not = table.split()
     home = _HOME.replace(
         "Unsigned32    M,V    -     P", f"Unsigned32    {must}    {may}     {must_not}"
@@ -1047,42 +1084,47 @@ Ow-A              TS29.990   {}
     block = _block("Ow-A", line, scope, "6.3") if line else ""
     flags = (0, _M, 0x20, _M | 0x20)
     cases = [_request(11, _THERE, _u32(2, 1, each)) for each in flags]
+
+    def asked(m_bit: str) -> list[list[tuple[str, str]]]:
+        # The re-used row's M cell, else TS 29.990's; TS 29.990's P cell.
+        cell = m_bit if m_bit != "-" else "MUST" if "M" in must else "-"
+        if m_bit == "-" and "M" in must_not:
+            cell = "MUST-NOT"
+        found = []
+        for each in flags:
+            said = []
+            if cell == "MUST" and not each & _M:
+                said.append(("flag-must", "Ow-A"))
+            if cell == "MUST-NOT" and each & _M:
+                said.append(("flag-must-not", "Ow-A"))
+            if "P" in must_not and each & 0x20:
+                said.append(("flag-must-not", "Ow-A"))
+            found.append(said)
+        return found
+
     for options in ((), ("--application", str(_THERE))):
 
-        def said(away, options=options):
+        def said(away, options=options, listed=False):
             rules = _away_rules(tmp_path, home, away, *options)
+            sent = cases
+            if listed:
+                sent = [_request(12, _THERE, _u32(2, 1, each)) for each in flags]
             return [
                 [(rule, path) for _, rule, path, _ in found.findings]
-                for found in plugin_rules.judge(lua, rules, tmp_path, cases)
+                for found in plugin_rules.judge(lua, rules, tmp_path, sent)
             ]
 
-        warned = ("flag-p", "Ow-A")
-        assert said(_AWAY + second + reused.format("-") + block) == [
-            [],
-            [],
-            [warned],
-            [warned],
-        ]
-        # Its own re-used row states the M bit, of the AVP its own document
-        # rules on: that is asked, and the P bit as before.
-        clear, as_set = ("flag-must", "Ow-A"), ("flag-must-not", "Ow-A")
-        assert said(_AWAY + second + reused.format("MUST") + block) == [
-            [clear],
-            [],
-            [clear, warned],
-            [warned],
-        ]
-        assert said(_AWAY + second + reused.format("MUST-NOT") + block) == [
-            [],
-            [as_set],
-            [warned],
-            [as_set, warned],
-        ]
+        for m_bit in ("-", "MUST", "MUST-NOT"):
+            assert said(_AWAY + second + reused.format(m_bit) + block) == asked(
+                m_bit
+            ), m_bit
+        # A `flag` rule is carried: it holds where the command lists Ow-A, not
+        # where the `* [ AVP ]` alone admits it (APPLICABILITY-2).
         rule = _block("Ow-A", "flag M set", "", "6.3")
         note = ("constraint-flag", "Ow-A")
-        assert said(_AWAY + second + reused.format("-") + block + rule) == [
-            [note],
-            [],
-            [warned, note],
-            [warned],
+        away = _AWAY + second + reused.format("-") + block + rule
+        assert said(away) == asked("-")
+        assert said(away, listed=True) == [
+            [*each, *([] if sent & _M else [note])]
+            for each, sent in zip(asked("-"), flags, strict=True)
         ]

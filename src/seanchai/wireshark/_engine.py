@@ -1,20 +1,18 @@
-"""The rule set's engine on a private test path (APPLICABILITY-2 step 4):
-the compiled rule set (`seanchai.ruleset`) as plain data beside today's
-rules, and `engine.lua`, which judges a message by it.
+"""The rule set the plugin judges by (APPLICABILITY-2): the compiled rule
+set (`seanchai.ruleset`) as plain data beside the corpus's readings
+(`_rules.rules_chunk`), which `core.lua` reads.
 
-Nothing public reads this: no command, no option, no second supported
-generator. Tests and the engine diff build it with `rules_text` or
-`plugin_text`; the plugin `seanchai wireshark-plugin` writes stays the one
-`core.lua` judges by (docs/development.md).
-
-The chunk is today's (`_rules.rules_chunk`, the whole corpus's readings,
-value tables, element entries and citations, which the engine reads for what
-an AVP is and where a rule is written) with `rs` beside them: the prints,
-readings, bodies, rules with their checks, flag entries, error forms and the
-candidates per header key, every index 1-based, every value written by
-`_lua.write`. An application's chunk keeps the whole corpus's tables and the
-application's prints alone (with those printing no id): a commands-only
-projection."""
+`Engine(books)` builds the model, the dictionary and the rule set once;
+`text` writes the chunk `seanchai wireshark-plugin` puts in the plugin: the
+prints, readings, bodies, rules with their checks, flag entries, error forms
+and the candidates per header key, every index 1-based, every value written
+by `_lua.write`, and beside them what an AVP is (its name, the V bit's rule,
+values, where it is written), the value tables, element entries and
+citations. With some applications or documents selected the chunk keeps the
+whole corpus's tables and, of the prints, those its header keys reach alone
+(with those printing no id, for applications): a commands-only projection,
+so that a plugin of some applications says of their messages what the whole
+corpus's says."""
 
 from __future__ import annotations
 
@@ -37,7 +35,7 @@ from ..ruleset._ir import (
 )
 from ..ruleset._lower import Wire, lua, wire
 from . import _lua
-from ._rules import Places, _candidates, _Names, lua_string, rules_chunk
+from ._rules import Places, _candidates, _Names, lua_string, rules_chunk, versions
 
 _HERE = Path(__file__).resolve().parent
 
@@ -234,7 +232,7 @@ def _messages(resolved: model.Model) -> list[tuple[model.Application, model.Mess
 
 def _requests(rs: RuleSet) -> dict[str, set[Wire]]:
     """The request identities each request key's answers' rules read, by
-    "app:code" ("*" for a print with no id): what the engine keeps of a
+    "app:code" ("*" for a print with no id): what the core keeps of a
     request."""
     found: dict[str, set[Wire]] = defaultdict(set)
 
@@ -283,8 +281,8 @@ class Built:
 
 
 class Engine:
-    """One corpus's rule set and today's tables, built once: `text` writes
-    the chunk of the whole build or of some applications'."""
+    """One corpus's rule set and readings, built once: `text` writes the
+    chunk of the whole build or of some applications' or documents'."""
 
     def __init__(self, books: corpus.Corpus | None = None, explorer: str = "") -> None:
         if books is None:
@@ -299,22 +297,40 @@ class Engine:
         )
         self.places = Places(books)
         self.explorer = explorer
+        self.versions = versions(self.built)
 
-    def text(self, application_ids: Sequence[int] = ()) -> str:
-        """The chunk the engine reads, the whole corpus's or with
-        `application_ids` a commands-only projection."""
+    def chosen(
+        self, application_ids: Sequence[int] = (), documents: Sequence[str] = ()
+    ) -> list[dictionary.Application]:
+        """The applications whose commands a selection keeps."""
+        return [
+            each
+            for each in self.built.applications
+            if (not documents or each.reference in documents)
+            and (not application_ids or each.application_id in application_ids)
+        ]
+
+    def text(
+        self, application_ids: Sequence[int] = (), documents: Sequence[str] = ()
+    ) -> str:
+        """The chunk the core reads, the whole corpus's or with
+        `application_ids` or `documents` a commands-only projection."""
         lines = _rs_lines(
-            self.ruleset, self.resolved, self.built, self.places, application_ids
+            self.ruleset,
+            self.resolved,
+            self.built,
+            self.places,
+            application_ids,
+            documents,
         )
         return rules_chunk(
             self.built,
-            self.resolved,
             self.places,
+            self.names,
             self.explorer,
-            names=self.names,
             before=lines,
             returned=["rs=rs"],
-        ).text
+        )
 
 
 def rules_text(
@@ -323,7 +339,7 @@ def rules_text(
     application_ids: Sequence[int] = (),
     explorer: str = "",
 ) -> Built:
-    """The rules chunk the engine reads, the whole corpus's or with
+    """The rules chunk the core reads, the whole corpus's or with
     `application_ids` a commands-only projection (`Built.ruleset` is the
     whole rule set either way)."""
     engine = Engine(books, explorer)
@@ -336,6 +352,7 @@ def _rs_lines(
     built: dictionary.Dictionary,
     places: Places,
     application_ids: Sequence[int],
+    documents: Sequence[str] = (),
 ) -> list[str]:
     cites = _Cites(resolved, places)
     messages = _messages(resolved)
@@ -406,59 +423,6 @@ def _rs_lines(
                 None if rule.request_body is None else rule.request_body + 1,
             ),
         )
-    for each, (application, message) in zip(rs.prints, messages, strict=True):
-        assert (each.document, each.section, each.code, each.request) == (
-            message.defined_in,
-            message.section,
-            message.command_code,
-            message.is_request,
-        )
-        put(
-            "prints",
-            each.id + 1,
-            LPrint(
-                each.id + 1,
-                each.document,
-                each.section,
-                each.name,
-                message.abbreviation,
-                each.code,
-                each.request,
-                each.proxiable,
-                each.body + 1,
-                each.version,
-                each.application,
-                each.effective_application,
-                None if each.error_form is None else each.error_form + 1,
-                places.clause(message.defined_in, message.section, message.name),
-                tuple(rule + 1 for rule in each.rules),
-                tuple(
-                    LPathRule(tuple(wire(i) for i in ids), rule + 1)
-                    for ids, rule in each.path_rules
-                ),
-                {
-                    wire(identity): tuple(_entry(entry, cites) for entry in entries)
-                    for identity, entries in each.flags.items()
-                },
-                {
-                    wire(identity): reading + 1
-                    for identity, reading in each.admitted.items()
-                },
-            ),
-        )
-        del application
-    for form in rs.error_forms:
-        put(
-            "forms",
-            form.id + 1,
-            LForm(
-                form.document,
-                form.section,
-                form.body + 1,
-                tuple(each + 1 for each in form.rules),
-                places.clause(form.document, form.section),
-            ),
-        )
     # The candidates per header key, as today's are chosen and ordered.
     index_of = {
         (
@@ -474,8 +438,14 @@ def _rs_lines(
         for number, (application, message) in enumerate(messages)
     }
     assert len(index_of) == len(messages), "two prints share a key"
-    for key, entries in sorted(_candidates(built.applications, resolved).items()):
-        ids = []
+    chosen = [
+        each
+        for each in built.applications
+        if not documents or each.reference in documents
+    ]
+    keyed: list[tuple[str, tuple[int, ...]]] = []
+    for key, entries in sorted(_candidates(chosen, resolved, application_ids).items()):
+        ids: list[int] = []
         for application, command in entries:
             ids.append(
                 index_of[
@@ -492,11 +462,69 @@ def _rs_lines(
                 ]
                 + 1
             )
-        if application_ids:
-            app = key.partition(":")[0]
-            if app != "*" and int(app) not in application_ids:
-                continue
-        put("by_key", key, tuple(ids))
+        keyed.append((key, tuple(ids)))
+    # A selection's chunk holds the prints its keys reach alone (the
+    # commands-only projection): the core reaches a print through `by_key`
+    # alone.
+    reached = (
+        None
+        if not application_ids and not documents
+        else {each for _, kept in keyed for each in kept}
+    )
+    for each, (_, message) in zip(rs.prints, messages, strict=True):
+        assert (each.document, each.section, each.code, each.request) == (
+            message.defined_in,
+            message.section,
+            message.command_code,
+            message.is_request,
+        )
+        # Every print's value is made, so that `places` numbers the
+        # clauses and tables it cites alike whatever is written.
+        value = LPrint(
+            each.id + 1,
+            each.document,
+            each.section,
+            each.name,
+            message.abbreviation,
+            each.code,
+            each.request,
+            each.proxiable,
+            each.body + 1,
+            each.version,
+            each.application,
+            each.effective_application,
+            None if each.error_form is None else each.error_form + 1,
+            places.clause(message.defined_in, message.section, message.name),
+            tuple(rule + 1 for rule in each.rules),
+            tuple(
+                LPathRule(tuple(wire(i) for i in ids), rule + 1)
+                for ids, rule in each.path_rules
+            ),
+            {
+                wire(identity): tuple(_entry(entry, cites) for entry in entries)
+                for identity, entries in each.flags.items()
+            },
+            {
+                wire(identity): reading + 1
+                for identity, reading in each.admitted.items()
+            },
+        )
+        if reached is None or each.id + 1 in reached:
+            put("prints", each.id + 1, value)
+    for form in rs.error_forms:
+        put(
+            "forms",
+            form.id + 1,
+            LForm(
+                form.document,
+                form.section,
+                form.body + 1,
+                tuple(each + 1 for each in form.rules),
+                places.clause(form.document, form.section),
+            ),
+        )
+    for key, kept in keyed:
+        put("by_key", key, kept)
     for key, identities in sorted(_requests(rs).items()):
         put("requests", key, tuple(sorted(identities)))
     lines.append(
@@ -521,41 +549,8 @@ def _rs_lines(
     return lines
 
 
-def engine_source() -> str:
-    """`engine.lua`, a chunk taking `core` as its argument."""
-    return (_HERE / "engine.lua").read_text("utf-8")
-
-
-def plugin_text(built: Built, said: str, explorer: str = "") -> str:
-    """A whole plugin judging by the engine: the rules, `core.lua`, then
-    `engine.lua` standing in for it, and `plugin.lua`."""
-    core = (_HERE / "core.lua").read_text("utf-8")
-    glue = (_HERE / "plugin.lua").read_text("utf-8")
-    return (
-        "-- Seanchaí Diameter validation, the rule set's engine (private build).\n"
-        f"-- seanchai:versions {said}\n"
-        f"local EXPLORER = {lua_string(explorer)} -- seanchai:explorer\n\n"
-        "local RULES = (function()\n"
-        f"{built.text}"
-        "end)()\n\n"
-        "local core = (function()\n"
-        f"{core}"
-        "end)()\n\n"
-        "core = (function(...)\n"
-        f"{engine_source()}"
-        "end)(core)\n\n"
-        f"{glue}"
-    )
-
-
-def write_rules(path: Path, built: Built) -> None:
-    path.write_text(built.text, "utf-8", newline="\n")
-
-
 __all__: Iterable[str] = (
     "Built",
     "Engine",
-    "engine_source",
-    "plugin_text",
     "rules_text",
 )

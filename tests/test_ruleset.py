@@ -600,6 +600,17 @@ def test_the_marked_blocks_are_format(built):
         ("TS29.273", "5.2.3.26#1"),
         ("TS29.273", "5.2.3.26#2"),
         ("TS29.336", "8.4.36#0"),
+        # Build E, on the same ruling: "the Feature-List-ID AVP value shall be
+        # set to 1 for the STa/SWa application" (and SWm's, SWx's, S6b's), the
+        # value wherever the application's messages carry Supported-Features.
+        ("TS29.273", "5.2.3.10#0"),
+        ("TS29.273", "7.2.3.2#0"),
+        ("TS29.273", "8.2.3.15#0"),
+        ("TS29.273", "9.2.3.4#0"),
+        # And RFC 8583 6.1.1's Load members, as RFC 8581's SourceID: "The
+        # Diameter endpoint MUST include its own DiameterIdentity in the
+        # SourceID AVP included in the Load AVP".
+        ("RFC8583", "6.1.1#0"),
     }
     (rule,) = _rules_of(rules, "RFC8506", (0, 659), "members")
     assert rule.where.authority is ruleset.Authority.FORMAT
@@ -908,11 +919,10 @@ def test_the_totals_are_pinned(rules):
     assert ruleset.totals(rules) == json.loads(TOTALS.read_text("utf-8"))
 
 
-def test_nothing_reads_the_rule_set_yet():
-    """Step 2 builds it in shadow, step 4 reads it on a private path the
-    tests alone take (`wireshark._engine`, `wireshark._lua`): no other
-    module imports the rule set or that path, so the plugin's output cannot
-    depend on it."""
+def test_the_plugin_and_the_vectors_alone_read_the_rule_set():
+    """The plugin's chunk (`wireshark._engine`, `wireshark._lua`, which
+    `seanchai wireshark-plugin` writes) and the vectors' flags (`seanchai
+    vectors`) read the rule set; no other module imports it."""
     private = {"_engine", "_lua"}
     importing = sorted(
         str(path.relative_to(ROOT / "src" / "seanchai"))
@@ -925,7 +935,7 @@ def test_nothing_reads_the_rule_set_yet():
             re.M,
         )
     )
-    assert importing == []
+    assert importing == ["cli/_consumer.py", "vectors.py", "wireshark/__init__.py"]
 
 
 # --- REVIEW-B -------------------------------------------------------------------

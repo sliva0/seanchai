@@ -16,9 +16,6 @@ quote = [
     PS-Information ]""",
 ]
 pin = "TS32.299"
-xfail = """\
-  DESIGN-REVIEW 1: TS 32.299 7.2.0's prose sets the M flag of re-used 3GPP \
-  VSAs; no flag row says so, so nothing asks it"""
 
 [message]
 header = { code = 272, application = 4, flags = "RP" }

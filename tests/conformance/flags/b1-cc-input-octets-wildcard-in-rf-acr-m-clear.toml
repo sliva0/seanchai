@@ -22,9 +22,6 @@ quote = [
   "TS 32.299 6.2.2: <ACR> ::= ... * [ AVP ]",
 ]
 pin = "TS32.299"
-xfail = """\
-  RECHECK-6 B1: the core asks a CCR/CCA-only row's M cell of a wildcard AVP in \
-  ACR"""
 
 [message]
 header = { code = 271, application = 3, flags = "RP" }

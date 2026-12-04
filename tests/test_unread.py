@@ -267,9 +267,10 @@ def test_both_checkers_leave_unknown_what_a_broken_ancestor_holds(
         assert kinds == [[f"constraint-{_kind(line)}"], [], [], []]
 
 
-# Ow-A within Ow-G in two blocks, of which either alone is the rule.
+# Ow-A within Ow-G in two blocks, of which either alone is the rule; Ow-G
+# lists Ow-A, as a rule within it holds on its listed members alone.
 _TWICE = applications._FREE.replace("[ Ow-G ]", "*[ Ow-G ]").replace(
-    "        [ Ow-A ]\n        [ Ow-B ]\n", "        *[ AVP ]\n"
+    "        [ Ow-A ]\n        [ Ow-B ]\n", "        *[ Ow-A ]\n        *[ AVP ]\n"
 )
 
 
@@ -286,7 +287,8 @@ _TWICE = applications._FREE.replace("[ Ow-G ]", "*[ Ow-G ]").replace(
 )
 def test_a_group_is_never_its_own_duplicate(tmp_path, scopes):
     """However many blocks hold its member unique: one scope's are refused by
-    the linter, and to the core are one rule, the first."""
+    the linter, and to the core each block is its own rule (a rule set holds
+    a block's rules once per block), each noting the same duplicate."""
     home = _TWICE + "".join(
         _block("Ow-A", "unique", scope, f"6.2.{5 + index}")
         for index, scope in enumerate(scopes)
@@ -321,7 +323,7 @@ def test_a_group_is_never_its_own_duplicate(tmp_path, scopes):
             ):
                 assert [(r, p) for r, p, _ in found.notes()] == [
                     ("constraint-unique", path)
-                ] * (2 if apart else 1)
+                ] * len(scopes)
     value = constraints.Avp("Ow-A", _UNSIGNED, plugin_rules.u32(1))
     alone = constraints.Avp("Ow-G", _GROUPED, members=(value, value))
     assert constraints.unique("Ow-A", [alone]).holds is True
@@ -375,6 +377,9 @@ def _chain(
 _NEST = applications._FREE.replace("[ Ow-G ]", "*[ Ow-G ]").replace(
     "        [ Ow-A ]\n        [ Ow-B ]\n", "        *[ AVP ]\n"
 )
+# A rule within Ow-G holds on what Ow-G's `* [ AVP ]` admits, Ow-G nested in
+# Ow-G and Ow-A at the leaf, only as a format fact of Ow-A or Ow-G.
+_WITHIN = "; Within: Ow-G\n; Holds: format\n"
 _OWN = "; Command: Home-Own-Request\n"
 
 
@@ -383,15 +388,15 @@ _OWN = "; Command: Home-Own-Request\n"
     [
         # How many grouped AVPs at most hold the leaf the finding rests on.
         ("Ow-G", "flag M clear deep", _OWN, 32),
-        ("Ow-G", "flag M clear deep", "; Within: Ow-G\n", 32),
-        ("Ow-A", "flag M clear", "; Within: Ow-G\n", 32),
-        ("Ow-A", "range 2..3", "; Within: Ow-G\n", 32),
+        # A `flag` rule is never a format fact: within Ow-G it holds on a
+        # listed Ow-A alone, and Ow-G cannot list itself.
+        ("Ow-A", "range 2..3", _WITHIN, 32),
         ("Ow-A", "range 2..3", "", 32),
-        ("Ow-A", "absent", "; Within: Ow-G\n", 32),
+        ("Ow-A", "absent", _WITHIN, 32),
         ("Ow-G", "members at-least-one Ow-B", "", 32),
         ("Ow-G", "members total 2", "", 32),
-        ("Ow-G", "requires Ow-G[not Ow-A]", "; Within: Ow-G\n", 32),
-        ("Ow-G", "excludes Ow-G/Ow-A", "; Within: Ow-G\n", 32),
+        ("Ow-G", "requires Ow-G[not Ow-A]", _WITHIN, 32),
+        ("Ow-G", "excludes Ow-G/Ow-A", _WITHIN, 32),
         # A value compared frames to full depth.
         ("Ow-B", "excludes Ow-G = request/Ow-G", "; Command: Home-Own-Answer\n", 32),
         ("Ow-G", "equals request/Ow-G", "; Command: Home-Own-Answer\n", 32),
@@ -589,12 +594,12 @@ def test_a_value_is_read_as_the_selected_readings_type(
         ("Ow-G", "members total 2 if Ow-G/Ow-A = 1", _OWN, "GA"),
         ("Ow-G", "members at-least-one Ow-B if Ow-G/Ow-A = 1", _OWN, "GA"),
         ("Ow-G", "requires Ow-G/Ow-A = 2", "", "GA"),
-        ("Ow-A", "unique", "; Within: Ow-G\n", "GAGA"),
-        # The request's, whose print the rules do not look up.
-        ("Ow-B", "excludes request/Ow-A = 1", "answer", "A"),
-        ("Ow-B", "differs request/Ow-A", "answer", "A"),
+        # The command's, which holds on what a `* [ AVP ]` admits (a rule
+        # carried within Ow-G holds on a listed Ow-A alone).
+        ("Ow-A", "unique", f"{_OWN}; Within: Ow-G\n", "GAGA"),
+        # The request's, read as its print lists it (REVIEW-C S1): what a
+        # `* [ AVP ]` admits within a grouped AVP it lists.
         ("Ow-B", "excludes request/Ow-G/Ow-A = 1", "answer", "GA"),
-        ("Ow-B", "excludes not request/Ow-A = 2", "answer", "A"),
     ],
 )
 def test_a_value_whose_type_is_not_known_leaves_its_rule_counted(
@@ -639,7 +644,9 @@ def test_a_value_whose_type_is_not_known_leaves_its_rule_counted(
         ("values 2", 1),
         ("range 2..3", 1),
         ("excludes Ow-A = 1", 1),
-        ("flag M set", 1),
+        # Neither reads the value: the M bit and the AVP's being there are
+        # the same of either type.
+        ("flag M set", 0),
         ("absent", 0),
     ],
 )
@@ -647,8 +654,8 @@ def test_a_rule_carried_to_a_reading_of_another_type_is_counted(
     tmp_path, line, unchecked
 ):
     """TS 29.991 prints Ow-G again, with the Ow-A it types otherwise in it: TS
-    29.990's rule within Ow-G is not read of that type's value; that the AVP is
-    there is the same of either."""
+    29.990's rule within Ow-G is not read of that type's value; its M bit and
+    that the AVP is there are the same of either."""
     home = _TYPED + _block("Ow-A", line, "; Within: Ow-G\n")
     away = (
         _OTHER_TYPE.replace("; Bases: RFC6733", "; Bases: TS29.990, RFC6733").replace(
@@ -728,13 +735,17 @@ def test_no_rule_of_the_corpus_reads_a_value_of_two_types():
     docs/wireshark-plugin.md#what-is-not-read says, and the vectors, which know
     nothing of that, would have to."""
     rules = wireshark.generate(rules_only=True).text
-    contested = [line for line in rules.splitlines() if line.startswith("contested[")]
-    assert contested == ['contested["0:23"]=true']
-    assert ",kt=" not in rules
-    assert "k='untyped'" not in rules
-    typed = rules.split(",st=")[1:]
-    assert len(typed) == 2
-    assert all(each.split("}}")[0].endswith("{k='absent'") for each in typed)
+    contested = [
+        line for line in rules.splitlines() if line.startswith("rs.contested=")
+    ]
+    assert contested == ['rs.contested={["0:23"]=true}']
+    on = [
+        line
+        for line in rules.splitlines()
+        if line.startswith("rs.rules[") and ',on="0:23",' in line
+    ]
+    assert len(on) == 3
+    assert all(',k="absent",' in line for line in on)
     # Nor does it hold one AVP unique twice in a scope.
     found = [
         each

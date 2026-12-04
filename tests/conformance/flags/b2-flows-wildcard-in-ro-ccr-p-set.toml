@@ -22,9 +22,6 @@ quote = [
     mechanisms specified; therefore, the 'P' bit SHOULD be set to 0.""",
 ]
 pin = "TS32.299"
-xfail = """\
-  RECHECK-6 B2: the core warns of a P bit TS 32.299 permits for Flows in CCR \
-  through TS 29.214's row"""
 
 [message]
 header = { code = 272, application = 4, flags = "RP" }
