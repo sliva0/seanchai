@@ -1777,6 +1777,7 @@
 ; Id: access-network-info-location-information
 ; AVP: Location-Information
 ; Within: Access-Network-Info
+; Holds: format
 ; Section: 5.2.3.24
 ; Versions: 18.6.0..19.2.0
 > The Location-Data and Location-Information AVPs are defined in IETF RFC 5580
@@ -1789,6 +1790,7 @@
 ; Type: Interpreted Constraints
 ; Id: location-information-rfc5580
 ; AVP: Location-Information
+; Holds: format
 ; Section: 5.2.3.24
 ; Versions: 18.6.0..19.2.0
 > The Location-Data and Location-Information AVPs are defined in IETF RFC 5580
@@ -1800,6 +1802,7 @@
 ; Type: Interpreted Constraints
 ; Id: location-data-rfc5580
 ; AVP: Location-Data
+; Holds: format
 ; Section: 5.2.3.24
 ; Versions: 18.6.0..19.2.0
 > The Location-Data and Location-Information AVPs are defined in IETF RFC 5580
@@ -1811,6 +1814,7 @@
 ; Type: Interpreted Constraints
 ; Id: operator-name-rfc5580
 ; AVP: Operator-Name
+; Holds: format
 ; Section: 5.2.3.24
 ; Versions: 18.6.0..19.2.0
 > The Operator-Name AVP is defined in IETF RFC 5580 [46]
@@ -1822,6 +1826,7 @@
 ; Id: access-network-info-operator-name
 ; AVP: Operator-Name
 ; Within: Access-Network-Info
+; Holds: format
 ; Section: 5.2.3.24
 ; Versions: 18.6.0..19.2.0
 > The Operator-Name AVP is defined in IETF RFC 5580 [46]; the first 8 bits
@@ -1860,6 +1865,7 @@
 ; Id: twan-connectivity-parameters-pdn-type
 ; AVP: PDN-Type
 ; Within: TWAN-Connectivity-Parameters
+; Holds: format
 ; Section: 5.2.3.26
 ; Versions: 18.6.0..19.2.0
 > It may be set to IPv4, IPv6 or IPv4v6.
@@ -1873,6 +1879,7 @@
 ; Id: twan-connectivity-parameters-served-party-ip-address
 ; AVP: Served-Party-IP-Address
 ; Within: TWAN-Connectivity-Parameters
+; Holds: format
 ; Section: 5.2.3.26
 ; Versions: 18.6.0..19.2.0
 > These AVPs shall be present if the S2a connection was successfully
@@ -3515,6 +3522,7 @@
 ; Type: Interpreted Constraints
 ; Id: trace-info-either
 ; AVP: Trace-Info
+; Holds: format
 ; Section: 8.2.3.13
 ; Versions: 18.6.0..19.2.0
 > Either the Trace-Data or the Trace-Reference AVP shall be included.
@@ -3525,6 +3533,7 @@
 ; Id: trace-info-trace-reference-or-trace-data
 ; AVP: Trace-Reference
 ; Within: Trace-Info
+; Holds: format
 ; Section: 8.2.3.13
 ; Versions: 18.6.0..19.2.0
 > Either the Trace-Data or the Trace-Reference AVP shall be included.

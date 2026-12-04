@@ -563,7 +563,7 @@ def test_the_marked_blocks_are_format(built):
     """The blocks marked `; Holds: format`: RFC 8506 8.52, 8.58 and 8.64's
     "Exactly one ... MUST be included", TS 29.336 6.4.2's "it shall not be
     empty" and TS 29.272 7.3.37's QCI values, which "cannot be sent over
-    S6a/S6d", held in S6a/S6d's messages alone."""
+    S6a/S6d", held in S6a/S6d's messages alone; and BUILD-D ruling 2's."""
     resolved, rules = built
     assert _marked(resolved, rules) == {
         ("RFC8506", "8.52#0"),
@@ -574,6 +574,24 @@ def test_the_marked_blocks_are_format(built):
         ("RFC8506", "8.64#1"),
         ("TS29.336", "6.4.2#0"),
         ("TS29.272", "7.3.37#0"),
+        # BUILD-D ruling 2: each quote states what the AVP holds wherever it
+        # appears and reads nothing outside it.
+        ("RFC8581", "6.2.4#1"),
+        ("RFC8581", "7.2#0"),
+        ("RFC8582", "6.5#1"),
+        ("RFC8582", "7.2#0"),
+        ("RFC6733", "6.11#0"),
+        ("RFC6733", "6.11#1"),
+        ("TS29.273", "8.2.3.13#0"),
+        ("TS29.273", "8.2.3.13#1"),
+        ("TS29.273", "5.2.3.24#1"),
+        ("TS29.273", "5.2.3.24#2"),
+        ("TS29.273", "5.2.3.24#3"),
+        ("TS29.273", "5.2.3.24#4"),
+        ("TS29.273", "5.2.3.24#5"),
+        ("TS29.273", "5.2.3.26#1"),
+        ("TS29.273", "5.2.3.26#2"),
+        ("TS29.336", "8.4.36#0"),
     }
     (rule,) = _rules_of(rules, "RFC8506", (0, 659), "members")
     assert rule.where.authority is ruleset.Authority.FORMAT

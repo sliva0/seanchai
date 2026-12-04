@@ -224,6 +224,9 @@ _FIXTURES = [
             reading=2,
             avp=avp,
             scope=("; Within: Vendor-Specific-Application-Id",),
+            # The header's application is no format fact of the AVP: the
+            # quoted block's `; Holds: format` is not the new block's.
+            drop=("; Holds:",),
         )
         for avp in ("Auth-Application-Id", "Acct-Application-Id")
     ),

@@ -282,6 +282,7 @@
 ; Type: Interpreted Constraints
 ; Id: vendor-specific-application-id-one-application
 ; AVP: Vendor-Specific-Application-Id
+; Holds: format
 ; Section: 6.11
 > A Vendor-Specific-Application-Id AVP MUST contain exactly one of either
 > Auth-Application-Id or Acct-Application-Id.
@@ -295,6 +296,7 @@
 ; Id: vendor-specific-application-id-not-both
 ; AVP: Auth-Application-Id
 ; Within: Vendor-Specific-Application-Id
+; Holds: format
 ; Section: 6.11
 > A Vendor-Specific-Application-Id AVP MUST contain exactly one of either
 > Auth-Application-Id or Acct-Application-Id.

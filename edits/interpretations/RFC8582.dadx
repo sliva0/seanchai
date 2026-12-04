@@ -47,6 +47,7 @@
 ; Id: oc-maximum-rate-no-reduction-percentage
 ; AVP: OC-Maximum-Rate
 ; Within: OC-OLR
+; Holds: format
 ; Section: 6.5
 > When sending an Overload report for the rate algorithm, the OC-Maximum-Rate
 > AVP MUST be included in the OC-OLR AVP and the OC-Reduction-Percentage AVP
@@ -62,6 +63,7 @@
 ; Id: oc-maximum-rate-once
 ; AVP: OC-Maximum-Rate
 ; Within: OC-OLR
+; Holds: format
 ; Section: 7.2
 > This extension defines the OC-Maximum-Rate AVP to be an optional part of the
 > OC-OLR AVP.

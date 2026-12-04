@@ -635,6 +635,7 @@ Vendor-Specific-Application-Id ::= < AVP header: 260 >
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#vendor-specific-application-id-one-application)
 ; AVP: Vendor-Specific-Application-Id
+; Holds: format
 ; Section: 6.11
 ; Page: 84
 > A Vendor-Specific-Application-Id AVP MUST contain exactly one of either
@@ -648,6 +649,7 @@ Vendor-Specific-Application-Id ::= < AVP header: 260 >
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#vendor-specific-application-id-not-both)
 ; AVP: Auth-Application-Id
 ; Within: Vendor-Specific-Application-Id
+; Holds: format
 ; Section: 6.11
 ; Page: 84
 > A Vendor-Specific-Application-Id AVP MUST contain exactly one of either

@@ -30,6 +30,7 @@
 ; Type: Interpreted Constraints ;; interpreted: (RFC8582.dadx#oc-maximum-rate-no-reduction-percentage)
 ; AVP: OC-Maximum-Rate
 ; Within: OC-OLR
+; Holds: format
 ; Section: 6.5
 ; Page: 9
 > When sending an Overload report for the rate algorithm, the OC-Maximum-Rate
@@ -71,6 +72,7 @@ OC-OLR ::= < AVP header: 623 >
 ; Type: Interpreted Constraints ;; interpreted: (RFC8582.dadx#oc-maximum-rate-once)
 ; AVP: OC-Maximum-Rate
 ; Within: OC-OLR
+; Holds: format
 ; Section: 7.2
 ; Page: 10
 > This extension defines the OC-Maximum-Rate AVP to be an optional part of the

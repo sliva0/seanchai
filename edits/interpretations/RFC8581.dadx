@@ -102,6 +102,7 @@
 ; Id: oc-olr-peer-report-source-id
 ; AVP: SourceID
 ; Within: OC-OLR
+; Holds: format
 ; Section: 6.2.4
 > The reporting node MUST include its DiameterIdentity in the SourceID AVP in
 > the OC-OLR AVP.
@@ -158,6 +159,7 @@
 ; Id: oc-olr-peer-report-agent-identity
 ; AVP: SourceID
 ; Within: OC-OLR
+; Holds: format
 ; Section: 7.2
 > The peer report MUST also include the Diameter identity of the agent that
 > generated the report.

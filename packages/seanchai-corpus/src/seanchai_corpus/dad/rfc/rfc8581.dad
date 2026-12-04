@@ -84,6 +84,7 @@
 ; Type: Interpreted Constraints ;; interpreted: (RFC8581.dadx#oc-olr-peer-report-source-id)
 ; AVP: SourceID
 ; Within: OC-OLR
+; Holds: format
 ; Section: 6.2.4
 ; Page: 13
 > The reporting node MUST include its DiameterIdentity in the SourceID AVP in
@@ -166,6 +167,7 @@ OC-OLR ::= < AVP header: 623 >
 ; Type: Interpreted Constraints ;; interpreted: (RFC8581.dadx#oc-olr-peer-report-agent-identity)
 ; AVP: SourceID
 ; Within: OC-OLR
+; Holds: format
 ; Section: 7.2
 ; Page: 15
 > The peer report MUST also include the Diameter identity of the agent that
