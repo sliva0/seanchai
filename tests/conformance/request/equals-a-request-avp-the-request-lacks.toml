@@ -1,0 +1,93 @@
+# Home-Own-Answer's Ow-B equals the request's Ow-A; the request holds no
+# Ow-A, so there is no value to compare and the rule holds: no finding,
+# the request read. (Moved from test_constraints.py's request rules,
+# `equals request/User-Name` against a request without one, when the
+# Python checker went.)
+[case]
+id = "equals-a-request-avp-the-request-lacks"
+quote = [
+  """\
+    TS 29.990 (synthetic) 6.9: on Home-Own-Answer, Ow-B equals \
+    request/Ow-A""",
+  """\
+    docs/constraints.md (Relations): Where the AVP or the target is \
+    absent, the rule holds""",
+]
+corpus = "documents"
+
+[[document]]
+file = "29990-j00.dad"
+text = '''
+; Specification: 3GPP TS 29.990
+; Version: 19.0.0
+; Vendor-ID: 10415
+; Bases: RFC6733
+
+
+; Type: Message
+; Name: Home-Own-Request, HOR
+; Section: 6.1.1
+<Home-Own-Request> ::= < Diameter Header: 9, REQ, PXY, 16777990 >
+        < Session-Id >
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        { Destination-Realm }
+        [ Ow-A ]
+        *[ AVP ]
+
+
+; Type: Message
+; Name: Home-Own-Answer, HOA
+; Section: 6.1.2
+<Home-Own-Answer> ::= < Diameter Header: 9, PXY, 16777990 >
+        < Session-Id >
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        { Result-Code }
+        [ Ow-B ]
+        *[ AVP ]
+
+
+; Type: AVP Table
+; Section: 6.2
+; Columns: Name   Code   Section   Type          Must   May
+Ow-A              2      6.2.2     Unsigned32    V      M
+Ow-B              3      6.2.3     Unsigned32    V      M
+
+
+; Type: Interpreted Constraints
+; AVP: Ow-B
+; Command: Home-Own-Answer
+; Section: 6.9
+; Versions: 19.0.0
+> Synthetic clause: Ow-B is the request's Ow-A.
+    equals request/Ow-A
+'''
+
+[message]
+header = { code = 9, application = 16777990, flags = "P" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "client.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Result-Code", code = 268, u32 = 2001 },
+  { name = "Ow-B", code = 3, vendor = 10415, flags = "V", u32 = 7 },
+]
+
+[request]
+header = { code = 9, application = 16777990, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "client.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+]
+
+[expect]
+print = { document = "TS29.990", section = "6.1.2" }
+findings = []
+asked = true

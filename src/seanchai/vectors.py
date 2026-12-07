@@ -694,8 +694,8 @@ class _Avp:
 
 
 def _checked(node: _Avp) -> constraints.Avp:
-    """A built AVP as the checkers read its value: its type and data, and a
-    grouped one's members alike."""
+    """A built AVP as the value helpers read its value: its type and data, and
+    a grouped one's members alike."""
     return constraints.Avp(
         node.avp.name,
         node.avp.data_type,
@@ -944,7 +944,7 @@ def _listed_holds(
 
 
 def _ast_items(items: Sequence[dictionary.Item]) -> tuple[ast.Item, ...]:
-    """A dictionary's list items as the AST's, which the checkers read."""
+    """A dictionary's list items as the AST's, which the value helpers read."""
     return tuple(
         ast.ValueRange(low=each.low, high=each.high)
         if isinstance(each, dictionary.ValueRange)
@@ -962,7 +962,7 @@ def _items_hold(
     values: _Values | None = None,
 ) -> bool | None:
     """Whether `payload` of `avp` meets one of a list's items, as the
-    checkers read it (`constraints.items_hold`), names read in `avp`'s
+    plugin's core reads it (`constraints.items_hold`), names read in `avp`'s
     values; None where that cannot be told."""
     names = {
         each: number
@@ -2009,7 +2009,7 @@ class _Builder:
                                     continue
                                 if not reference.count:
                                     target = ended.data_type
-                            # Two types the checkers compare.
+                            # Two types the plugin's core compares.
                             if (
                                 constraints.relation_type(
                                     rule.kind,
@@ -2117,7 +2117,7 @@ class _Builder:
         if not found:
             return False
         if isinstance(condition.value, dictionary.Reference):
-            # The same value, each read as its type, as the checkers read it
+            # The same value, each read as its type, as the plugin's core reads it
             # (`constraints.same_value`); one not read is no match.
             others = self.reached(nodes, condition.value, request)
             return any(

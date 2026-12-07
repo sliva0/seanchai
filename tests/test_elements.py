@@ -120,7 +120,7 @@ def test_each_entry_holds_of_its_sample_and_not_of_a_breach(
         ),
     ],
 )
-def test_check_reads_an_element_as_the_registry_does(payload, data_type, reason):
+def test_a_rule_names_its_element_as_the_registry_reads_it(payload, data_type, reason):
     rule = ast.EncodingRule(
         codec=ast.Codec.ELEMENT,
         document="TS29.002",
@@ -128,9 +128,7 @@ def test_check_reads_an_element_as_the_registry_does(payload, data_type, reason)
         element="E-UTRAN-CGI",
     )
 
-    found = constraints.check(rule, payload, data_type)
-
-    assert found == constraints.Check(reason is None, reason)
+    assert constraints.element_problem(rule, payload, data_type) == reason
 
 
 @pytest.mark.parametrize(
@@ -140,12 +138,16 @@ def test_check_reads_an_element_as_the_registry_does(payload, data_type, reason)
         ("TS29.999", "1.2", "Nowhere"),  # not registered
     ],
 )
-def test_check_cannot_tell_an_element_it_does_not_check(document, clause, name):
+def test_an_element_the_registry_checks_nothing_of_has_no_problem(
+    document, clause, name
+):
     rule = ast.EncodingRule(
         codec=ast.Codec.ELEMENT, document=document, clause=clause, element=name
     )
 
-    assert constraints.check(rule, b"\x00", DataType.OCTET_STRING).holds is None
+    found = constraints.element_of(rule)
+    assert found is None or not found.checks
+    assert constraints.element_problem(rule, b"\x00", DataType.OCTET_STRING) is None
 
 
 @pytest.mark.parametrize(

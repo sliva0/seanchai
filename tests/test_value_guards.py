@@ -1,8 +1,8 @@
 """`if` on value rules: `length`, `range`, `exclude`, `encoding`, `bits` and
 `equals` holding only where their conditions do
 (docs/grammar.md#interpreted-constraints), and a `digits` length counting
-with the one digit-carrying codec that applies, held alike by both checkers
-and the vectors."""
+with the one digit-carrying codec that applies, held by the plugin's core
+and built by the vectors."""
 
 import json
 import shutil
@@ -14,10 +14,10 @@ import pytest
 from click.testing import CliRunner
 from seanchai_corpus import CORPUS_DIR
 
-from seanchai import constraints, vectors
+from seanchai import vectors
 from seanchai.cli import main
 from seanchai.dad import ast, formatter, parser
-from seanchai.dad.ast import Codec, DataType
+from seanchai.dad.ast import Codec
 from seanchai.dad.parser import DadParseError
 from seanchai.linter import lint
 
@@ -370,90 +370,11 @@ _CASES = [
 
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
-def test_both_checkers_hold_a_value_rule_where_its_conditions_do(lua, tmp_path):
+def test_the_plugin_holds_a_value_rule_where_its_conditions_do(lua, tmp_path):
     rules = plugin_rules.write_rules(tmp_path, _DOCUMENT, 16777990)
     judged = plugin_rules.judge(lua, rules, tmp_path, [case[0] for case in _CASES])
     for (message, notes), found in zip(_CASES, judged, strict=True):
         assert found.notes() == notes, (message.hex(), found.findings)
-
-
-def _u(name: str, value: int | bytes) -> constraints.Avp:
-    payload = _u32(value) if isinstance(value, int) else value
-    return constraints.Avp(name, DataType.UNSIGNED32, payload)
-
-
-def _o(name: str, payload: bytes) -> constraints.Avp:
-    return constraints.Avp(name, DataType.OCTET_STRING, payload)
-
-
-def test_python_holds_a_value_rule_where_its_conditions_do():
-    num = plugin_rules.rule(_DOCUMENT, "Gv-Num")
-    for run, holds in (
-        ([_u("Gv-Type", 1), _u("Gv-Num", 9)], False),
-        ([_u("Gv-Type", 2), _u("Gv-Num", 9)], True),
-        ([_u("Gv-Num", 9)], True),
-        ([_u("Gv-Type", b"\0\0\1"), _u("Gv-Num", 9)], None),
-        ([_u("Gv-Type", 1)], True),
-    ):
-        assert constraints.holds(num, "Gv-Num", run).holds is holds, run
-    assert constraints.holds(
-        num, "Gv-Num", [_u("Gv-Type", 1), _u("Gv-Num", 9)]
-    ) == constraints.Check(False, "9, not 0 to 5")
-    # Without the AVPs beside it, `check` cannot tell.
-    assert constraints.check(num, _u32(9), DataType.UNSIGNED32).holds is None
-    bits = plugin_rules.rule(_DOCUMENT, "Gv-Bits")
-    request = constraints.Message(flags=0x80, code=9, application=16777990)
-    answer = constraints.Message(flags=0, code=9, application=16777990)
-    run = [_u("Gv-Bits", 2)]
-    assert constraints.holds(bits, "Gv-Bits", run, message=request).holds is False
-    assert constraints.holds(bits, "Gv-Bits", run, message=answer).holds is True
-    copy = plugin_rules.rule(_DOCUMENT, "Gv-Copy")
-    run = [_u("Gv-Type", 3), _o("Gv-Data", b"ab"), _o("Gv-Copy", b"cd")]
-    assert constraints.holds(copy, "Gv-Copy", run) == constraints.Check(
-        False, "not the value of Gv-Data"
-    )
-    run[0] = _u("Gv-Type", 1)
-    assert constraints.holds(copy, "Gv-Copy", run).holds is True
-    # A digit length counts with the codec that applies.
-    data = [
-        r
-        for b in plugin_rules.rules_of(_DOCUMENT)
-        if b.avp == "Gv-Data"
-        for r in b.rules
-    ]
-    length = data[2]
-    encodings = [r for r in data if isinstance(r, ast.EncodingRule)]
-    for kind, payload, codec, holds in (
-        (0, _tbcd(_FIFTEEN[:-1]), Codec.E164_TBCD, False),
-        (1, _FIFTEEN.encode(), Codec.DIGITS, True),
-        (4, _FIFTEEN[:-1].encode(), None, None),
-    ):
-        run = [_u("Gv-Type", kind), _o("Gv-Data", payload)]
-        found = constraints.digit_codec(
-            encodings,
-            lambda rule, run=run: constraints._any_holds(rule.conditions, run, None),
-        )
-        assert found is codec
-        found_check = constraints.check(length, payload, DataType.OCTET_STRING, found)
-        assert found_check.holds is holds
-
-
-def test_digit_codec_counts_with_the_one_carrying_codec():
-    def rule(line: str) -> ast.EncodingRule:
-        found = _rule(line)
-        assert isinstance(found, ast.EncodingRule)
-        return found
-
-    tbcd = rule("encoding e164-tbcd")
-    digits = rule("encoding digits if Mode = 1")
-    labels = rule("encoding labels")
-    assert constraints.digit_codec([tbcd, labels], lambda _: True) is Codec.E164_TBCD
-    # One unconditional and one conditional digit codec: two codecs.
-    assert constraints.digit_codec([tbcd, digits], lambda _: True) is None
-    assert constraints.digit_codec([tbcd, digits], lambda _: False) is Codec.E164_TBCD
-    assert constraints.digit_codec([tbcd, digits], lambda _: None) is None
-    assert constraints.digit_codec([digits], lambda _: True) is Codec.DIGITS
-    assert constraints.digit_codec([labels], lambda _: True) is None
 
 
 def _linted(rules: str, body: str = "        [ Lg-Type ]\n") -> list[str]:
@@ -567,7 +488,7 @@ def test_vectors_hold_and_break_a_value_rule_where_its_conditions_do(tmp_path):
 
 
 # A named value an `exclude` after `if` lists, read in the AVP's own values
-# by both checkers.
+# by the plugin's core.
 _NAMED = (
     _DOCUMENT.replace(
         "        [ Gv-Err ]\n", "        [ Gv-Err ]\n        [ Gv-Enum ]\n"
@@ -604,7 +525,7 @@ Gv-Enum ::= < Enumerated AVP header: 11 10415 >
 
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
-def test_both_checkers_read_a_guarded_exclusions_names(lua, tmp_path):
+def test_the_plugin_reads_a_guarded_exclusions_names(lua, tmp_path):
     rules = plugin_rules.write_rules(tmp_path, _NAMED, 16777990)
     judged = plugin_rules.judge(
         lua, rules, tmp_path, [_gvr(_avp(11, _u32(1))), _gvr(_avp(11, _u32(2)))]
@@ -613,12 +534,3 @@ def test_both_checkers_read_a_guarded_exclusions_names(lua, tmp_path):
         [("constraint-exclude", "Gv-Enum", "1 is excluded")],
         [],
     ]
-    rule = plugin_rules.rule(_NAMED, "Gv-Enum")
-    message = constraints.Message(flags=0xC0, code=9, application=16777990)
-    for value, holds in ((1, False), (2, True)):
-        avp = constraints.Avp(
-            "Gv-Enum", DataType.ENUMERATED, _u32(value), values={"ONE": 1, "TWO": 2}
-        )
-        found = constraints.holds(rule, "Gv-Enum", [avp], message=message)
-        assert found.holds is holds
-        assert found.reason == (None if holds else "1 is excluded")

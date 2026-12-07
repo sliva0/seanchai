@@ -1,6 +1,6 @@
 """`flag M set`, `flag M clear`, with `deep` and `if`: an AVP's M flag as a
 clause states it beyond its AVP table (docs/grammar.md#interpreted-constraints),
-held alike by both checkers and the vectors."""
+held by the plugin's core and built by the vectors."""
 
 import json
 import shutil
@@ -12,10 +12,9 @@ import pytest
 from click.testing import CliRunner
 from seanchai_corpus import CORPUS_DIR
 
-from seanchai import constraints, vectors
+from seanchai import vectors
 from seanchai.cli import main
 from seanchai.dad import ast, formatter, parser
-from seanchai.dad.ast import DataType
 from seanchai.dad.parser import DadParseError
 from seanchai.linter import lint
 
@@ -240,34 +239,12 @@ _CASES = [
 
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
-def test_both_checkers_hold_the_m_flag(lua, tmp_path):
+def test_the_plugin_holds_the_m_flag(lua, tmp_path):
     rules = plugin_rules.write_rules(tmp_path, _DOCUMENT, 16777990)
     judged = plugin_rules.judge(lua, rules, tmp_path, [case[0] for case in _CASES])
     for (_, notes), found in zip(_CASES, judged, strict=True):
         assert [path for _, path, _ in found.notes()] == notes, found.findings
         assert all(rule == "constraint-flag" for rule, _, _ in found.notes())
-
-
-def test_python_holds_the_m_flag_deep_and_under_conditions():
-    item = plugin_rules.rule(_DOCUMENT, "Fl-Item")
-    leaf = constraints.Avp("Fl-Leaf", DataType.UNSIGNED32, _ONE, flags=M)
-    inner = constraints.Avp("Fl-Inner", DataType.GROUPED, members=(leaf,))
-    outer = constraints.Avp("Fl-Item", DataType.GROUPED, members=(inner,))
-    assert constraints.holds(item, "Fl-Item", [outer]) == constraints.Check(
-        False, "Fl-Item > Fl-Inner > Fl-Leaf: M flag set, must be clear"
-    )
-    broken = constraints.Avp(
-        "Fl-Item", DataType.GROUPED, members=(), framed=False, flags=0
-    )
-    assert constraints.holds(item, "Fl-Item", [broken]).holds is True
-    each = plugin_rules.rule(_DOCUMENT, "Fl-Each")
-    subject = constraints.Avp("Fl-Each", DataType.UNSIGNED32, _ONE, flags=M)
-    for mode, holds in ((1, False), (2, True)):
-        run = [
-            subject,
-            constraints.Avp("Fl-Mode", DataType.UNSIGNED32, struct.pack("!I", mode)),
-        ]
-        assert constraints.holds(each, "Fl-Each", run).holds is holds
 
 
 def test_vectors_set_and_break_the_m_flag(tmp_path):

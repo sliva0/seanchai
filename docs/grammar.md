@@ -952,7 +952,7 @@ them (TS 29.272 clauses 7.3.35 and 5.2.2.2.1):
   before it.
 - `length` counts the payload's octets, the digits an encoding carries, or a
   text's characters. `range` bounds an integer value. A `length`, `occurs`
-  or `members total` bound is at most 2147483647, which both checkers count
+  or `members total` bound is at most 2147483647, which the plugin counts
   with exactly.
 - `encoding` names the layout, one of a closed set of codecs
   ([consumers.md](consumers.md#interpreted-constraints) gives each one's

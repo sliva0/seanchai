@@ -1,16 +1,14 @@
 """`@header/` and `@message/`: conditions on the header and the top level of
 the message holding the AVP checked (docs/grammar.md#interpreted-constraints).
 The parser reads them by their first characters, so no legacy path through
-AVPs changes meaning; both checkers read them alike."""
+AVPs changes meaning; the plugin's core reads them."""
 
 import struct
 
 import plugin_rules
 import pytest
 
-from seanchai import constraints
 from seanchai.dad import ast, formatter, parser
-from seanchai.dad.ast import DataType
 from seanchai.dad.parser import DadParseError
 from seanchai.linter import lint
 
@@ -446,39 +444,6 @@ def _leaf(*, framed: bool = True) -> bytes:
     return plugin_rules.avp(1, middle)
 
 
-def _python(message: constraints.Message) -> dict[str, constraints.Check]:
-    """Each no-scope rule's verdict on its AVP in `message`, by Python."""
-    found = {}
-    for block in plugin_rules.rules_of(_DOCUMENT):
-        if block.within is not None or block.avp not in message_names(message):
-            continue
-        (rule,) = block.rules
-        subject = next(each for each in message.avps if each.name == block.avp)
-        found[block.avp] = constraints.holds(
-            rule, block.avp, [subject], message=message
-        )
-    return found
-
-
-def message_names(message: constraints.Message) -> set[str]:
-    return {each.name for each in message.avps}
-
-
-def _python_message(flags: int, application: int, names: list[str], leaf: str | None):
-    avps = [constraints.Avp(name, DataType.UNSIGNED32, _ONE) for name in names]
-    if leaf is not None:
-        middle = constraints.Avp(
-            "Hd-Middle",
-            DataType.GROUPED,
-            members=()
-            if leaf == "malformed"
-            else (constraints.Avp("Hd-Leaf", DataType.UNSIGNED32, _ONE),),
-            framed=leaf != "malformed",
-        )
-        avps.append(constraints.Avp("Hd-Outer", DataType.GROUPED, members=(middle,)))
-    return constraints.Message(flags=flags, code=9, application=application, avps=avps)
-
-
 # (header flags, header application id, the AVPs present, the leaf's
 # Hd-Outer: "framed", "malformed" or None, the rules breached)
 _CASES = [
@@ -514,7 +479,7 @@ def _wire(flags: int, application: int, names: list[str], leaf: str | None) -> b
 
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
-def test_both_checkers_read_the_header_and_the_top_level_alike(lua, tmp_path):
+def test_the_plugin_reads_the_header_and_the_top_level(lua, tmp_path):
     rules = plugin_rules.write_rules(tmp_path, _DOCUMENT, 16777990)
     judged = plugin_rules.judge(
         lua, rules, tmp_path, [_wire(*case[:4]) for case in _CASES]
@@ -524,29 +489,6 @@ def test_both_checkers_read_the_header_and_the_top_level_alike(lua, tmp_path):
     ):
         noted = {path.split(" > ")[-1] for _, path, _ in found.notes()}
         assert noted == breached, (flags, application, names, leaf, found.findings)
-        python = _python(_python_message(flags, application, names, leaf))
-        assert {name for name, check in python.items() if check.holds is False} == (
-            breached - {"Hd-Leaf"}
-        )
-        if leaf == "malformed":
-            assert python["Hd-Probe"].holds is None
-    # Within Hd-Middle, the leaf read with the message's top level.
-    leaf_rule = plugin_rules.rule(_DOCUMENT, "Hd-Leaf")
-    leaf = [constraints.Avp("Hd-Leaf", DataType.UNSIGNED32, _ONE)]
-    for names, holds in ((["Hd-Mark"], True), ([], False)):
-        message = _python_message(R | P, 16777990, names, "framed")
-        assert (
-            constraints.holds(leaf_rule, "Hd-Leaf", leaf, message=message).holds
-            is holds
-        )
-
-
-def test_a_rule_reading_the_message_without_one_is_not_evaluated():
-    rule = plugin_rules.rule(_DOCUMENT, "Hd-R")
-    subject = [constraints.Avp("Hd-R", DataType.UNSIGNED32, _ONE)]
-    assert constraints.holds(rule, "Hd-R", subject) == constraints.Check(
-        None, "reads the message, which was not given"
-    )
 
 
 _VECTORED = (

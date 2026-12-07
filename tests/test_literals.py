@@ -1,7 +1,7 @@
 """Octet literals (`text "…"`, `hex "…"`), `starts`, open ranges and the
 items `values` and `exclude` list (docs/grammar.md#interpreted-constraints):
 read and written back alike, refused where malformed, and held to payloads
-alike by both checkers."""
+by the plugin's core."""
 
 import json
 import shutil
@@ -368,13 +368,6 @@ Lt-Flag           6      6.2.6     Unsigned32    M,V
 )
 
 _CODES = {"Lt-Scheme": 1, "Lt-Urn": 2, "Lt-Raw": 3, "Lt-Code": 4, "Lt-Name": 5}
-_TYPES = {
-    "Lt-Scheme": DataType.UTF8_STRING,
-    "Lt-Urn": DataType.UTF8_STRING,
-    "Lt-Raw": DataType.OCTET_STRING,
-    "Lt-Code": DataType.UNSIGNED64,
-    "Lt-Name": DataType.UTF8_STRING,
-}
 
 # (the AVP, its payload, whether its rule is breached)
 _CASES = [
@@ -397,7 +390,7 @@ _CASES = [
 
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
-def test_both_checkers_hold_payloads_to_literals_and_open_ranges(lua, tmp_path):
+def test_the_plugin_holds_payloads_to_literals_and_open_ranges(lua, tmp_path):
     rules = plugin_rules.write_rules(tmp_path, _DOCUMENT, 16777990)
     flag = plugin_rules.avp(6, struct.pack("!I", 1))
     messages = []
@@ -414,18 +407,9 @@ def test_both_checkers_hold_payloads_to_literals_and_open_ranges(lua, tmp_path):
             )
         )
     judged = plugin_rules.judge(lua, rules, tmp_path, messages)
-    blocks = {b.avp: b for b in plugin_rules.rules_of(_DOCUMENT)}
     for (name, payload, breached), found in zip(_CASES, judged, strict=True):
         noted = [path for _, path, _ in found.notes()]
         assert noted == ([name] if breached else []), (name, payload, found.findings)
-        (rule,) = blocks[name].rules
-        subject = constraints.Avp(name, _TYPES[name], payload)
-        python = (
-            constraints.holds(rule, name, [subject])
-            if isinstance(rule, ast.ValuesRule)
-            else constraints.check(rule, payload, _TYPES[name])
-        )
-        assert python.holds is (not breached), (name, payload, python)
 
 
 def test_each_literal_rule_gets_a_valid_and_a_negative_vector(tmp_path):

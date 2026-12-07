@@ -1,7 +1,7 @@
 """`members total BOUNDS [if CONDITIONS]`: how many member AVPs a grouped
 AVP holds, every occurrence of every name counted
-(docs/grammar.md#interpreted-constraints), held alike by both checkers and
-the vectors."""
+(docs/grammar.md#interpreted-constraints), held by the plugin's core and
+built by the vectors."""
 
 import json
 import shutil
@@ -13,10 +13,9 @@ import pytest
 from click.testing import CliRunner
 from seanchai_corpus import CORPUS_DIR
 
-from seanchai import constraints, vectors
+from seanchai import vectors
 from seanchai.cli import main
 from seanchai.dad import ast, formatter, parser
-from seanchai.dad.ast import DataType
 from seanchai.dad.parser import DadParseError
 from seanchai.linter import lint
 
@@ -277,7 +276,7 @@ _CASES = [
 
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
-def test_both_checkers_count_the_members(lua, tmp_path):
+def test_the_plugin_counts_the_members(lua, tmp_path):
     rules = plugin_rules.write_rules(tmp_path, _DOCUMENT, 16777990)
     judged = plugin_rules.judge(lua, rules, tmp_path, [case[0] for case in _CASES])
     for (_, notes), found in zip(_CASES, judged, strict=True):
@@ -285,49 +284,6 @@ def test_both_checkers_count_the_members(lua, tmp_path):
             found.findings
         )
         assert all(rule == "constraint-members-total" for rule, _, _ in found.notes())
-
-
-def _member(name: str) -> constraints.Avp:
-    return constraints.Avp(name, DataType.UNSIGNED32, _ONE)
-
-
-def test_python_counts_the_members():
-    total = plugin_rules.rule(_DOCUMENT, "Mt-Group")
-
-    def group(*members: constraints.Avp, framed: bool = True) -> constraints.Avp:
-        return constraints.Avp(
-            "Mt-Group", DataType.GROUPED, members=members, framed=framed
-        )
-
-    for members, reason in (
-        ((_member("Mt-A"),), None),
-        ((_member("Mt-Mode"),), None),
-        ((), "0 members, not 1"),
-        ((_member("Mt-B"), _member("Mt-B")), "2 members, not 1"),
-    ):
-        found = constraints.holds(total, "Mt-Group", [group(*members)])
-        assert found == constraints.Check(reason is None, reason)
-    unframed = group(_member("Mt-A"), _member("Mt-B"), framed=False)
-    assert constraints.holds(total, "Mt-Group", [unframed]).holds is None
-    # Each instance in turn.
-    found = constraints.holds(
-        total,
-        "Mt-Group",
-        [group(_member("Mt-A")), group(_member("Mt-A"), _member("Mt-B"))],
-    )
-    assert found == constraints.Check(False, "2 members, not 1")
-    other = plugin_rules.rule(_DOCUMENT, "Mt-Other")
-    subject = constraints.Avp("Mt-Other", DataType.GROUPED, members=(_member("Mt-A"),))
-    for mode, holds in ((1, False), (2, True), (None, True)):
-        run = [subject]
-        if mode is not None:
-            run.append(
-                constraints.Avp("Mt-Mode", DataType.UNSIGNED32, struct.pack("!I", mode))
-            )
-        assert constraints.holds(other, "Mt-Other", run).holds is holds
-    # A value its condition cannot read: not checked.
-    run = [subject, constraints.Avp("Mt-Mode", DataType.UNSIGNED32, b"\0")]
-    assert constraints.holds(other, "Mt-Other", run).holds is None
 
 
 def test_vectors_hold_and_break_the_total(tmp_path):
@@ -386,34 +342,16 @@ def test_vectors_hold_and_break_the_total(tmp_path):
     assert len(set(seen)) <= 1
 
 
-def test_python_counts_the_members_of_a_grouped_avp_alone():
-    total = _rule("members total 1")
-    for avp in (
-        constraints.Avp("Example", DataType.UNSIGNED32, _ONE),
-        constraints.Avp("Example"),
-    ):
-        assert constraints.holds(total, "Example", [avp]).holds is None
-    empty = constraints.Avp("Example", DataType.GROUPED)
-    assert constraints.holds(total, "Example", [empty]) == constraints.Check(
-        False, "0 members, not 1"
-    )
-    broken = constraints.Avp("Example", DataType.GROUPED, framed=False)
-    assert constraints.holds(total, "Example", [broken]).holds is None
-
-
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
-def test_neither_checker_counts_the_members_of_a_scalar(lua, tmp_path):
-    # The linter refuses the rule; were it written, neither checker reads it.
+def test_the_plugin_counts_no_members_of_a_scalar(lua, tmp_path):
+    # The linter refuses the rule; were it written, the plugin would not read it.
     document = _DOCUMENT.replace(
         "; AVP: Mt-Req\n; Section: 6.2.3", "; AVP: Mt-Mode\n; Section: 6.2.6"
     )
     rules = plugin_rules.write_rules(tmp_path, document, 16777990)
     (found,) = plugin_rules.judge(lua, rules, tmp_path, [_ttr(_avp(6, _ONE))])
     assert found.notes() == []
-    rule = plugin_rules.rule(document, "Mt-Mode")
-    run = [constraints.Avp("Mt-Mode", DataType.UNSIGNED32, _ONE)]
-    assert constraints.holds(rule, "Mt-Mode", run).holds is None
 
 
 @pytest.mark.parametrize(
@@ -446,8 +384,8 @@ def test_the_largest_count_reads():
     ids=["members-total", "occurs", "length", "length-high"],
 )
 def test_the_tree_refuses_a_count_beyond_the_largest_as_the_parser_does(build):
-    # Built otherwise than by the parser, as a caller of `constraints.holds`
-    # may: the same refusal, not a verdict the plugin cannot give.
+    # Built otherwise than by the parser, as a caller of `seanchai.dad.ast`
+    # may: the same refusal, not a rule the plugin cannot count with.
     for bound in (2**31, 2**64 - 1):
         with pytest.raises(ValueError, match=f"{bound} is beyond the largest count"):
             build(bound)

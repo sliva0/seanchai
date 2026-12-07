@@ -1,8 +1,8 @@
 """Interpreted rules of a synthetic document held to messages by the
 Wireshark plugin's core: the rules `seanchai wireshark-plugin --rules-only`
 writes from the document beside RFC 6733, and `core.lua` under each Lua on
-PATH validating the messages encoded here. The tests compare what it reports
-with `seanchai.constraints`, so the two checkers agree rule by rule."""
+PATH validating the messages encoded here. The tests hold what it reports to
+what the document's clauses say of each message."""
 
 import shutil
 import struct

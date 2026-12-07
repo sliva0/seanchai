@@ -22,8 +22,9 @@ Each entry cites where its layout is defined, with the version read
 unchecked, and why. A spare bit is checked to be what the document codes it
 as, unless the document tells the receiver to ignore it; a reserved code
 point is checked only where the document says it is not sent.
-`problem` says why a payload is not laid out as an element says;
-`seanchai.constraints.check` and the Wireshark plugin apply the same checks.
+`problem` says why a payload is not laid out as an element says
+(`seanchai.constraints.element_problem` of a rule), and the Wireshark
+plugin applies the same checks.
 docs/constraints.md#elements lists the entries.
 """
 

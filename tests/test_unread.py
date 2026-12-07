@@ -1,8 +1,8 @@
-"""What neither checker reads: anything below a grouped AVP that does not frame,
-or held by more grouped AVPs than `constraints.MAX_DEPTH`; a group as its own
-duplicate; and a value with another reading's type. Each is held over every kind
-of rule and every place a rule reads, by the Wireshark plugin's core in both
-builds under every Lua, and by `seanchai.constraints`."""
+"""What the plugin's core does not read: anything below a grouped AVP that does
+not frame, or held by more grouped AVPs than `constraints.MAX_DEPTH`; a group as
+its own duplicate; and a value with another reading's type. Each is held over
+every kind of rule and every place a rule reads, by the Wireshark plugin's core
+in both builds under every Lua."""
 
 import plugin_rules
 import pytest
@@ -10,14 +10,12 @@ import test_application_rules as applications
 
 from seanchai import constraints, corpus, wireshark
 from seanchai.dad import parser
-from seanchai.dad.ast import DataType
 from seanchai.linter import lint
 
 _HERE, _THERE = applications._HERE, applications._THERE
 _block, _command = applications._block, applications._command
 _request, _u32 = applications._request, applications._u32
 _M = plugin_rules.M
-_GROUPED, _UNSIGNED = DataType.GROUPED, DataType.UNSIGNED32
 
 pytestmark = pytest.mark.skipif(
     not plugin_rules.LUAS, reason="no Lua interpreter on PATH"
@@ -232,32 +230,19 @@ def test_nothing_below_a_group_that_does_not_frame_is_read(lua, tmp_path, bad):
 
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
 @pytest.mark.parametrize(("avp", "line"), _OPERANDS)
-def test_both_checkers_leave_unknown_what_a_broken_ancestor_holds(
-    lua, tmp_path, avp, line
-):
-    """Each operand alone: broken where everything frames, and unknown to
-    Python, silent in the plugin, where any grouped AVP on its way does not."""
+def test_nothing_a_broken_ancestor_holds_is_read(lua, tmp_path, avp, line):
+    """Each operand alone: broken where everything frames, silent where any
+    grouped AVP on its way does not."""
     home = _DEEP + _block(avp, line, _operand_scope(avp))
     _clean(home)
-    rule = plugin_rules.rule(home, avp)
-    octets = plugin_rules.u32(1)
-    cases, python = [], []
+    cases = []
     for where in (None, 6, 1, 4):
-        data, held = _u32(2, 1), (constraints.Avp("Ow-A", _UNSIGNED, octets),)
-        for code, name in ((4, "Ow-Inner"), (1, "Ow-G"), (6, "Ow-Top")):
+        data = _u32(2, 1)
+        for code in (4, 1, 6):
             times = 2 if code == 4 else 1
-            framed = where != code
-            data += b"" if framed else b"bad!"
-            group = constraints.Avp(name, _GROUPED, data, held, framed=framed)
-            data, held = plugin_rules.avp(code, data, flags=0) * times, (group,) * times
-        run = [*held]
+            data += b"" if where != code else b"bad!"
+            data = plugin_rules.avp(code, data, flags=0) * times
         cases.append(_request(9, _HERE, data, _u32(5, 1), _group(9, _u32(10, 1))))
-        run.append(constraints.Avp("Ow-C", _UNSIGNED, octets))
-        message = constraints.Message(0x80, 9, _HERE, run)
-        if avp == "Ow-K":
-            run = [constraints.Avp("Ow-K", _UNSIGNED, octets)]
-        python.append(constraints.holds(rule, avp, run, message=message).holds)
-    assert python == [False, None, None, None]
     for rules in _builds(tmp_path, home, applications._AWAY):
         judged = plugin_rules.judge(lua, rules, tmp_path, cases)
         kinds = [
@@ -324,9 +309,6 @@ def test_a_group_is_never_its_own_duplicate(tmp_path, scopes):
                 assert [(r, p) for r, p, _ in found.notes()] == [
                     ("constraint-unique", path)
                 ] * len(scopes)
-    value = constraints.Avp("Ow-A", _UNSIGNED, plugin_rules.u32(1))
-    alone = constraints.Avp("Ow-G", _GROUPED, members=(value, value))
-    assert constraints.unique("Ow-A", [alone]).holds is True
 
 
 def test_a_block_says_unique_once():
@@ -364,16 +346,6 @@ Ow-Top ::= < AVP header: 6 10415 >
             assert [path for _, path, _ in beside.notes()] == ["Ow-Top[2] > Ow-A"]
 
 
-def _chain(
-    depth: int, leaf: bytes, model: constraints.Avp
-) -> tuple[bytes, constraints.Avp]:
-    """`leaf` held by `depth` Ow-G, and as Python reads it."""
-    for _ in range(depth):
-        model = constraints.Avp("Ow-G", _GROUPED, leaf, (model,), flags=0x80)
-        leaf = _group(1, leaf)
-    return leaf, model
-
-
 _NEST = applications._FREE.replace("[ Ow-G ]", "*[ Ow-G ]").replace(
     "        [ Ow-A ]\n        [ Ow-B ]\n", "        *[ AVP ]\n"
 )
@@ -402,7 +374,7 @@ _OWN = "; Command: Home-Own-Request\n"
         ("Ow-G", "equals request/Ow-G", "; Command: Home-Own-Answer\n", 32),
     ],
 )
-def test_both_checkers_read_to_one_depth(tmp_path, avp, line, scope, reads):
+def test_the_plugin_reads_to_one_depth(tmp_path, avp, line, scope, reads):
     assert reads == constraints.MAX_DEPTH
     home = _NEST
     answer = _command(
@@ -413,69 +385,42 @@ def test_both_checkers_read_to_one_depth(tmp_path, avp, line, scope, reads):
         home = home.replace(
             "10415 >\n        *[ AVP ]", "10415 >\n        [ Ow-B ]\n        *[ AVP ]"
         )
-    rule = plugin_rules.rule(home, avp)
     kind = f"constraint-{_kind(line)}"
     asked = "request/" in line
-    cases, python = [], []
+    cases = []
     for depth in range(reads - 1, reads + 4):
-        leaf = constraints.Avp("Ow-A", _UNSIGNED, plugin_rules.u32(1), flags=0xC0)
-        packed, model = _chain(depth, _u32(2, 1, _M), leaf)
+        packed = _u32(2, 1, _M)
+        for _ in range(depth):
+            packed = _group(1, packed)
         if asked:
             head = plugin_rules.base(realm=False)
             b = _u32(3, 1)
             message = plugin_rules.message(9, plugin_rules.P, _HERE, *head, packed, b)
             # Broken by what is the same in the request, or by what is not.
-            number = 2 if line.startswith("equals") else 1
-            other = constraints.Avp("Ow-A", _UNSIGNED, plugin_rules.u32(number))
-            sent, theirs = _chain(depth, _u32(2, number, _M), other)
+            sent = _u32(2, 2 if line.startswith("equals") else 1, _M)
+            for _ in range(depth):
+                sent = _group(1, sent)
             cases.append((message, _request(9, _HERE, sent)))
-            run = [model, constraints.Avp("Ow-B", _UNSIGNED, plugin_rules.u32(1))]
-            broken = constraints.holds(rule, avp, run, [theirs]).holds is False
         else:
             cases.append(_request(9, _HERE, packed))
-            broken = False
-            # Each run the scope names, with the depth it is at.
-            at, held = 0, model
-            runs = []
-            while True:
-                if scope == "" or (at == 0) == (scope == _OWN):
-                    runs.append((at, held))
-                if not held.members or at == constraints.MAX_DEPTH:
-                    break
-                (held,), at = held.members, at + 1
-            for at, each in runs:
-                placed = constraints.dataclasses.replace(each, depth=at)
-                if placed.name != avp:
-                    continue
-                if line.startswith("members at"):
-                    # `members` is the plugin's alone; it reads as a total does.
-                    total = plugin_rules.rule(
-                        _NEST + _block("Ow-G", "members total 2"), "Ow-G"
-                    )
-                    found = constraints.holds(total, avp, [placed])
-                elif line.startswith("range"):
-                    found = constraints.check(rule, placed.payload, _UNSIGNED)
-                else:
-                    found = constraints.holds(rule, avp, [placed])
-                broken = broken or found.holds is False
-        python.append(broken)
-    # Deeper, a rule on each grouped AVP is broken by those above the leaf.
+    # A rule whose finding rests on the leaf, or on a value compared to full
+    # depth, is broken while the leaf is read, at depths 31 and 32, and not
+    # beyond; one on each Ow-G's own members is broken by those above the
+    # leaf at every depth.
     by_leaf = line in (
         "flag M clear deep",
-        "flag M clear",
         "range 2..3",
         "absent",
         "excludes Ow-G/Ow-A",
         "requires Ow-G[not Ow-A]",
     )
-    if by_leaf or asked:
-        assert python == [True, True, False, False, False]
+    told_at = [True, True, False, False, False] if by_leaf or asked else [True] * 5
     for rules in _builds(tmp_path, home, applications._AWAY):
         outputs = []
         for lua in plugin_rules.LUAS:
             judged = plugin_rules.judge(lua, rules, tmp_path, cases)
             told = [any(r == kind for r, *_ in found.notes()) for found in judged]
-            assert told == python, (lua, rules.name)
+            assert told == told_at, (lua, rules.name)
             for found in judged:
                 for _, _, path, _ in found.findings:
                     assert path.count(" > ") <= reads
@@ -707,18 +652,6 @@ def test_a_compared_group_frames_whatever_type_its_member_is_of(tmp_path, data_t
             )
             assert [r for r, *_ in found.notes()] == ["constraint-excludes"] * known
             assert found.untyped == (0 if known else 1)
-
-
-def test_python_reads_a_value_as_the_type_its_caller_gives():
-    rule = plugin_rules.rule(_TYPED + _block("Ow-A", "values 2", _OWN), "Ow-A")
-    octets = plugin_rules.u32(1)
-    for data_type, holds in (
-        (_UNSIGNED, False),
-        (DataType.UTF8_STRING, None),
-        (None, None),
-    ):
-        run = [constraints.Avp("Ow-A", data_type, octets)]
-        assert constraints.holds(rule, "Ow-A", run).holds is holds
 
 
 def test_the_limit_is_one_number():

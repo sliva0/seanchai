@@ -1,6 +1,6 @@
 """Instance selectors, `NAME[t1 and t2]` on a path's step
-(docs/constraints.md#instance-selectors), held alike by both checkers and
-the vectors."""
+(docs/constraints.md#instance-selectors), held by the plugin's core and
+built by the vectors."""
 
 import json
 import shutil
@@ -12,10 +12,9 @@ import pytest
 from click.testing import CliRunner
 from seanchai_corpus import CORPUS_DIR
 
-from seanchai import constraints, vectors
+from seanchai import vectors
 from seanchai.cli import main
 from seanchai.dad import ast, formatter, parser
-from seanchai.dad.ast import DataType
 from seanchai.dad.parser import DadParseError
 from seanchai.linter import lint
 
@@ -325,59 +324,11 @@ _CASES = [
 
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
-def test_both_checkers_select_instances(lua, tmp_path):
+def test_the_plugin_selects_instances(lua, tmp_path):
     rules = plugin_rules.write_rules(tmp_path, _DOCUMENT, 16777990)
     judged = plugin_rules.judge(lua, rules, tmp_path, [case[0] for case in _CASES])
     for (message, notes), found in zip(_CASES, judged, strict=True):
         assert found.notes() == notes, (message.hex(), found.findings)
-
-
-def _a(name: str, payload: bytes | int, data_type: DataType = DataType.UNSIGNED32):
-    raw = payload if isinstance(payload, bytes) else struct.pack("!I", payload)
-    return constraints.Avp(name, data_type, raw)
-
-
-def _group(name: str, *members: constraints.Avp, framed: bool = True):
-    return constraints.Avp(name, DataType.GROUPED, members=members, framed=framed)
-
-
-def test_python_selects_instances():
-    requires = plugin_rules.rule(_DOCUMENT, "Sl-X")
-
-    def sf(vendor: int, list_id: bytes | int, bits: int) -> constraints.Avp:
-        return _group(
-            "Sf",
-            _a("Sf-Vendor", vendor),
-            _a("Sf-Id", list_id, DataType.ENUMERATED),
-            _a("Sf-List", bits),
-        )
-
-    x = _a("Sl-X", 1)
-    assert constraints.holds(requires, "Sl-X", [sf(10415, 1, 1), x]).holds is True
-    assert constraints.holds(
-        requires, "Sl-X", [sf(10415, 1, 0), sf(99, 1, 1), x]
-    ) == constraints.Check(False, _REQUIRES)
-    assert (
-        constraints.holds(
-            requires, "Sl-X", [sf(10415, 1, 0), sf(10415, b"\0", 1), x]
-        ).holds
-        is None
-    )
-    broken = _group("Sf", framed=False)
-    assert (
-        constraints.holds(requires, "Sl-X", [sf(10415, 1, 0), broken, x]).holds is None
-    )
-    occurs = plugin_rules.rule(_DOCUMENT, "Fg")
-    fl, fn1 = _a("Fl", 1), _a("Fn", 1)
-    assert not constraints.holds(
-        occurs, "Fg", [_group("Fg", fl), _group("Fg", fn1)]
-    ).holds
-    assert constraints.holds(occurs, "Fg", [_group("Fg", fl), _group("Fg", fl)]).holds
-    present = plugin_rules.rule(_DOCUMENT, "Sl-Y")
-    two = [_group("Fh", fn1), _group("Fh", fn1)]
-    assert not constraints.holds(present, "Sl-Y", two).holds
-    unread = [_group("Fh", fn1), _group("Fh", _a("Fn", b"\0"))]
-    assert constraints.holds(present, "Sl-Y", unread).holds is None
 
 
 def test_vectors_hold_and_break_rules_through_selectors(tmp_path):
@@ -436,8 +387,7 @@ def test_vectors_hold_and_break_rules_through_selectors(tmp_path):
 
 
 # A predicate whose own condition selects among the instances of its AVP
-# reads each instance as itself, whichever comes first: Python binds each,
-# and so must the plugin.
+# reads each instance as itself, whichever comes first.
 _OWN_SELECTOR = _DOCUMENT.replace(
     "    occurs 0..1 if Fg[not Fl]", "    excludes Fg[Fl]"
 )
@@ -447,21 +397,16 @@ _OWN_SELECTOR = _DOCUMENT.replace(
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
 def test_a_selector_on_the_rules_own_avp_reads_each_instance(lua, tmp_path):
     rules = plugin_rules.write_rules(tmp_path, _OWN_SELECTOR, 16777990)
-    excludes = plugin_rules.rule(_OWN_SELECTOR, "Fg")
-    fl = _a("Fl", 1)
     cases = [
-        (_slr(_fg(), _fg(_FL)), [_group("Fg"), _group("Fg", fl)], "Fg[2]"),
-        (_slr(_fg(_FL), _fg()), [_group("Fg", fl), _group("Fg")], "Fg[1]"),
-        (_slr(_fg(), _fg(_FN1)), [_group("Fg"), _group("Fg", _a("Fn", 1))], None),
+        (_slr(_fg(), _fg(_FL)), "Fg[2]"),
+        (_slr(_fg(_FL), _fg()), "Fg[1]"),
+        (_slr(_fg(), _fg(_FN1)), None),
     ]
     judged = plugin_rules.judge(lua, rules, tmp_path, [each[0] for each in cases])
-    for (_, run, path), found in zip(cases, judged, strict=True):
-        python = constraints.holds(excludes, "Fg", run)
+    for (_, path), found in zip(cases, judged, strict=True):
         if path is None:
-            assert python.holds is True
             assert found.notes() == []
         else:
-            assert python == constraints.Check(False, "not allowed with Fg[Fl]")
             assert found.notes() == [
                 ("constraint-excludes", path, "not allowed with Fg[Fl]")
             ]

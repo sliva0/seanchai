@@ -302,7 +302,7 @@ octets, the whole of them included: TS 29.214's FLUS-Identifier, `values
 starts text "flus"`. Literals are held to an OctetString or a type derived
 from it (UTF8String, DiameterIdentity, DiameterURI, IPFilterRule,
 QoSFilterRule, Address), numbers, names and ranges to an integer type; any
-other pairing the linter refuses and no checker checks.
+other pairing the linter refuses and the plugin does not check.
 
 Numbers are compared exactly, in Python and in the plugin under every Lua: a
 `range` bound, an `exclude` or `values` number, a condition's number or range
@@ -347,7 +347,7 @@ compare follows their types:
 | Float32, Float64, Grouped | the same type | `equals` only, octets | refused |
 
 The linter refuses every other pair, and an `equals` of two AVPs of two
-types but two integer types, as before, and neither checker checks one
+types but two integer types, as before, and the plugin checks none
 (nor a pair whose types it does not know); `equals X` beside `differs X`, and
 `below X` beside `at-least X`, on one AVP in one place, cannot both hold.
 RFC 6733's "the value of the Auth-Application-Id AVP MUST match the
@@ -404,43 +404,23 @@ as specifically as the clause allows: the MAP type an AVP's name and clause
 mean (`TS29.002 17.7.5 "SS-Code"`), the parameter of TS 32.422 it takes its
 values from (`TS32.422 5.10.19 "Positioning Method"`).
 
-`seanchai.constraints` checks a payload in Python: `codec_problem(codec,
-payload)` says why a payload is no such layout, `digit_count` counts its
-digits, `element_problem(rule, payload, data_type)` why it is not the element
-an `encoding element` rule names, and `check(rule, payload, data_type, codec,
-request)` tells whether a length, range, exclude, encoding or bits rule
-holds, and a rule reading only the request where `request`, the request's
-AVPs, is given; None where the payload alone cannot tell (another predicate,
-a `values`, `members` or `unique` rule, an element the registry does not
-have or checks nothing of, a `default`, `text-only`). `holds(rule, avp,
-scope, request)` tells whether a predicate, a `values` or an `equals` rule
-holds of the AVP named `avp` in `scope`, its run of AVPs (`Avp`: a name, a
-type, a payload or members, and the numbers its names stand for), of each
-AVP of that name in turn, a path from the name reading that one. A rule
-reading the request with no request given is not evaluated: its `Check` is
-None with `needs_request`, neither a pass nor a breach. A request is its
-top-level AVPs, or a `Request` whose `complete` is False where they may not
-be all it holds (a capture cut short, a top level that does not frame):
-what a rule does not find there is not known to be absent, nor a count
-over it known, though a value read there may prove a rule broken. The message
-checked says so too: `Message` has `complete`, and a scope that is such a
-message's top level is a `Run` of its AVPs and `complete` (the message's own
-`avps` given as the scope are as complete as it). An `Avp` of type Grouped is
-compared by its `payload`, with its `members`, their types and their `framed`
-telling that it frames to full depth: one given by its octets alone, but an
-empty one, is not known to, nor what it holds, so that a path through it, a
-`members total` and a `deep` flag rule on it are None. `depth` is how many
-grouped AVPs of its message hold the `Avp` given, 0 by default, its members one
-more each: past `MAX_DEPTH`, 32, what it holds is as unknown, to the plugin too.
-The type an `Avp` is given is the one its value is read as, the caller's choice
-of reading; None reads no value. A scope is for the caller to pick, so the
-members of a grouped AVP that does not frame, or is in one, are no scope to
-give. A `bits` rule holds of an unsigned integer's payload or an OctetString's
-(`bits_value`, `bits_problem`). `unique(avp, groups)` tells whether a `unique`
-rule on the AVP named `avp` holds of `groups`, the grouped AVPs its scope names
-beside each other in one body, or a `Run` of them, which the caller picks (on a
-command path, those under grouped AVPs that all frame): no value of one's
-instances an earlier one's holds, each read as its type.
+`seanchai.constraints` reads payloads in Python and checks no rule on a
+message: the Wireshark plugin's core is the one checker
+([wireshark-plugin.md](wireshark-plugin.md)), held to the conformance cases
+of `tests/conformance/` and to the vectors. Its value helpers are what the
+linter, the rule set and the vectors read: `codec_problem(codec, payload)`
+says why a payload is no such layout, `digit_count` counts its digits,
+`element_problem(rule, payload, data_type)` why it is not the element an
+`encoding element` rule names (None where the registry does not have it or
+checks nothing of it), `integer_value`, `time_value` and `bits_value` read a
+payload as its type, `bits_problem` why a `bits` rule does not hold of the
+bits read, `items_hold` whether a payload meets a list's items, and
+`relation_type`, `compared` and `same_value` how two values compare, an
+`Avp` of type Grouped compared by its `payload` where it frames to full
+depth, `MAX_DEPTH` (32) grouped AVPs at most holding what is read, as in the
+plugin. The Python rule checker, `check`, `holds` and `unique` with `Check`,
+`Message`, `Request` and `Run`, is gone: it checked what the plugin checks a
+second time, and the plugin is the checker a capture meets.
 
 ## Elements
 
@@ -822,7 +802,7 @@ command's block, or a `; Messages:` one, as the AVP the block's document means
 by the name, else the command's, in the reading the command's document gives
 that AVP, within a grouped AVP as the one the block's own document gives it, as
 the dictionary holds it (`avp_ids`, and the readings held) and the plugin and
-Python read it. So RFC 6733 section 7.6's
+the vectors read it. So RFC 6733 section 7.6's
 `present-if not Experimental-Result` on Result-Code holds in every answer
 whose body lists either or admits it so. Where a command's body has no
 `* [ AVP ]` and does not list an AVP a `; Messages:` rule reads, no message

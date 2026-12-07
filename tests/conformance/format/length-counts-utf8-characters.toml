@@ -1,0 +1,87 @@
+# A `length ... characters` rule counts a UTF8String's characters, not its
+# octets: "äö" is two characters in four octets and holds `*..2`; "äöü",
+# three in six, breaks it. (Moved from test_constraints.py's Python value
+# rule table, its "characters" case, when the Python checker went.)
+[case]
+id = "length-counts-utf8-characters"
+quote = [
+  """\
+    TS 29.990 (synthetic) 6.9: Ow-T and Ow-U are at most two characters \
+    long; length *..2 characters""",
+  """\
+    RFC 6733 4.3.1: UTF8String: The UTF8String format is derived from the \
+    OctetString Basic AVP Format. This is a human-readable string \
+    represented using the ISO/IEC IS 10646-1 character set, encoded as an \
+    OctetString using the UTF-8 transformation format as described in \
+    RFC 3629.""",
+]
+corpus = "documents"
+
+[[document]]
+file = "29990-j00.dad"
+text = '''
+; Specification: 3GPP TS 29.990
+; Version: 19.0.0
+; Vendor-ID: 10415
+; Bases: RFC6733
+
+
+; Type: Message
+; Name: Home-Own-Request, HOR
+; Section: 6.1.1
+<Home-Own-Request> ::= < Diameter Header: 9, REQ, PXY, 16777990 >
+        < Session-Id >
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        { Destination-Realm }
+        [ Ow-T ]
+        [ Ow-U ]
+        *[ AVP ]
+
+
+; Type: AVP Table
+; Section: 6.2
+; Columns: Name   Code   Section   Type          Must   May
+Ow-T              1      6.2.1     UTF8String    V      M
+Ow-U              2      6.2.2     UTF8String    V      M
+
+
+; Type: Interpreted Constraints
+; AVP: Ow-T
+; Command: Home-Own-Request
+; Section: 6.9
+; Versions: 19.0.0
+> Synthetic clause: Ow-T is at most two characters long.
+    length *..2 characters
+
+
+; Type: Interpreted Constraints
+; AVP: Ow-U
+; Command: Home-Own-Request
+; Section: 6.9
+; Versions: 19.0.0
+> Synthetic clause: Ow-U is at most two characters long.
+    length *..2 characters
+'''
+
+[message]
+header = { code = 9, application = 16777990, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "client.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Ow-T", code = 1, vendor = 10415, flags = "V", utf8 = "äö" },
+  { name = "Ow-U", code = 2, vendor = 10415, flags = "V", utf8 = "äöü" },
+]
+
+[expect]
+print = { document = "TS29.990", section = "6.1.1" }
+
+[[expect.findings]]
+severity = "note"
+rule = "constraint-length"
+path = "Ow-U"
+says = "3 characters, not at most 2"

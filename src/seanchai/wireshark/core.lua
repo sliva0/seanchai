@@ -1617,7 +1617,7 @@ local function members(ctx, node)
   end
   if reading.ty ~= "Grouped" then
     -- A scalar's data is no AVPs: a rule counting or naming its members is
-    -- not read (as Python's checker leaves it, `holds` None).
+    -- not read.
     return { items = {}, complete = false, why = "unreadable" }
   end
   if node.depth >= ctx.rules.depth then

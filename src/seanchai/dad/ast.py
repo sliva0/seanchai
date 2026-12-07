@@ -1625,8 +1625,8 @@ def items_problem(items: Sequence[Any]) -> str | None:
     return None
 
 
-# The largest count, length or occurrence bound: what both checkers count
-# with, the plugin's in Lua numbers every Lua holds exactly.
+# The largest count, length or occurrence bound: what the plugin's core counts
+# with, in Lua numbers every Lua holds exactly.
 COUNTED = 2**31 - 1
 
 

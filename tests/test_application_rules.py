@@ -19,7 +19,6 @@ from seanchai_corpus import CORPUS_DIR
 from seanchai import constraints, wireshark
 from seanchai.cli import main
 from seanchai.dad import parser
-from seanchai.dad.ast import DataType
 from seanchai.linter import lint
 
 
@@ -238,7 +237,8 @@ def test_which_of_an_applications_interpreted_rules_hold_in_others_messages(
     scope = f"; Within: {within}\n" if within else ""
     home = _FREE.replace("[ Ow-G ]", "*[ Ow-G ]") + _block(avp, line, scope)
     if not within:
-        # What Python says of the rule, by the one definition there is.
+        # Whether the rule set classes it format (`constraints.general`), by
+        # the one definition there is.
         rule = plugin_rules.rule(home, avp)
         assert constraints.general(rule) is general
     rules = _away_rules(tmp_path, home, _AWAY)
@@ -740,16 +740,6 @@ def test_an_applications_own_build_reads_what_a_message_path_starts_at(lua, tmp_
             if said is not None:
                 assert breach.notes()[0][2] == said.format("@message/Ow-B")
             assert clean.findings == [], line
-        # Python, of the same AVPs.
-        rule = plugin_rules.rule(document, "Ow-A")
-        one = constraints.Avp("Ow-A", DataType.UNSIGNED32, plugin_rules.u32(1))
-        for avps, holds in ((broken, False), (kept, True)):
-            top = tuple(
-                constraints.Avp("Ow-B", DataType.UNSIGNED32, each[-4:]) for each in avps
-            )
-            message = constraints.Message(0x80, 9, _HERE, top)
-            python = constraints.holds(rule, "Ow-A", [one], message=message)
-            assert python.holds is holds, (line, python)
 
 
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")

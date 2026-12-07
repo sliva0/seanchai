@@ -1,17 +1,15 @@
-"""Checking an AVP's payload against interpreted constraints
-(`model.Constraint`), and what each codec implies of the payload.
+"""What a payload holds under the interpreted constraints' value rules
+(`model.Constraint`), and what each codec implies of a payload: the value
+helpers the linter, the rule set's lowering and the vectors read.
 
-`check` tells whether one rule holds of a payload, as the Wireshark plugin
-checks it: length, range, exclude, bits, every codec, and an `element` as
-far as the element registry (`seanchai.elements`) reads its document.
-`holds` tells whether a predicate, an `absent`, `present` or `occurs`, a
-`values` or an `equals` rule holds of an AVP among the others of its run
-(`Avp`), and of the request its answer answers where the rule reads one;
-`check` does too where the request alone settles it, given the request. A
-rule reading the request with none given is not evaluated,
-`Check.needs_request`. A `members` or `unique` rule, an element the
-registry does not have or checks nothing of its document's layout, and
-`text-only` a reader, so both answer None for them: unknown, never a guess.
+`codec_problem` says why a payload is no such layout, `element_problem` why
+it is not the element an `encoding element` rule names (as far as the
+element registry, `seanchai.elements`, reads its document), `integer_value`,
+`time_value` and `bits_value` read a payload as its type, `items_hold`
+whether a payload meets a list's items, `relation_type`, `compared` and
+`same_value` how two values compare. None of them checks a rule on a
+message: the Wireshark plugin's core is the one checker, holding the
+compiled rule set (`seanchai.ruleset`) to what the wire carries.
 docs/constraints.md#codecs gives each codec's clause, and
 docs/constraints.md#elements each element's.
 """
@@ -21,8 +19,8 @@ from __future__ import annotations
 import dataclasses
 import ipaddress
 import re
-from collections.abc import Callable, Iterable, Mapping, Sequence
-from typing import NamedTuple, Protocol
+from collections.abc import Iterable, Mapping, Sequence
+from typing import Protocol
 
 from . import elements
 from .dad import ast, formatter
@@ -32,13 +30,8 @@ __all__ = [
     "MAX_DEPTH",
     "OCTET_TYPES",
     "Avp",
-    "Check",
-    "Message",
-    "Request",
-    "Run",
     "bits_problem",
     "bits_value",
-    "check",
     "codec_digits",
     "codec_octets",
     "codec_problem",
@@ -48,7 +41,6 @@ __all__ = [
     "feature_bits",
     "feature_list_id",
     "general",
-    "holds",
     "integer_bounds",
     "integer_value",
     "items_hold",
@@ -499,185 +491,25 @@ def bits_problem(
     return None
 
 
-class Check(NamedTuple):
-    """Whether a rule holds of a payload: True, False with the reason, or
-    None where the payload alone cannot tell; `needs_request` where that is
-    because the rule reads the request and none was given."""
-
-    holds: bool | None
-    reason: str | None = None
-    needs_request: bool = False
-
-
-_NEEDS_REQUEST = Check(None, "reads the request, which was not given", True)
-
-
 @dataclasses.dataclass(frozen=True)
 class Avp:
-    """An AVP of a message as `holds` reads it: its name, the one the rule's
-    document gives its code and vendor (an AVP another document names alike
-    is another AVP, and not to be given that name), and data type, its
-    payload, and a grouped AVP's `members`, and the numbers its values,
-    result codes and bits are named by, which a condition may name.
-    `framed` is False for a grouped AVP whose payload does not frame as
-    AVPs: what `members` holds of it is not all it may hold. A path reads a
-    grouped AVP's `members`, those its `payload` frames, in order, each with
-    its own payload, or where no `payload` is given all it holds; members
-    other than the payload's, or none of a payload that is not empty, leave
-    what it holds unknown. Comparing its value needs its `payload` too, and
-    that it frames to full depth: `framed`, and each member's type, of it
-    and of each grouped member. `flags` is its header's flags octet, which
-    a `flag` rule reads. `depth` is how many grouped AVPs of its message hold
-    it, 0 at the top level; its members' follow from it. What a grouped AVP
-    holds is not known where `MAX_DEPTH` hold that one."""
+    """An AVP's value as `same_value` and `compared` read it: its name, data
+    type and payload, and a grouped AVP's `members`, those its `payload`
+    frames, in order, each with its own payload and type. `framed` is False
+    for a grouped AVP whose payload does not frame as AVPs. Its value is
+    read only where it frames to full depth: `framed`, and each member's
+    type, of it and of each grouped member; members other than the
+    payload's, or none of a payload that is not empty, leave it unread.
+    `depth` is how many grouped AVPs of its message hold it, 0 at the top
+    level; its members' follow from it. What a grouped AVP holds is not
+    known where `MAX_DEPTH` hold that one."""
 
     name: str
     data_type: ast.DataType | None = None
     payload: bytes = b""
     members: tuple[Avp, ...] = ()
-    values: Mapping[str, int] = dataclasses.field(default_factory=dict)
-    bits: Mapping[str, int] = dataclasses.field(default_factory=dict)
     framed: bool = True
-    flags: int = 0
     depth: int = 0
-
-
-@dataclasses.dataclass(frozen=True)
-class Message:
-    """The message holding the AVP a rule is checked on, as a rule reading
-    `@header/` or `@message/` reads it: its header's flags octet, command
-    code and application id as the wire carries them, and its top-level
-    AVPs. `complete` is False where they may not be all it holds, as a
-    `Request`'s."""
-
-    flags: int
-    code: int
-    application: int
-    avps: Sequence[Avp] = ()
-    complete: bool = True
-
-
-@dataclasses.dataclass(frozen=True)
-class Request:
-    """The request an answer's rules read (`request/`): its top-level AVPs,
-    and whether they are all it holds. `complete` is False where they may
-    not be: the capture holds less of the request than its header's
-    length says (cut anywhere, at an AVP's end too), or its top level does
-    not frame as AVPs. An AVP a rule looks for there and does not find is
-    then not known to be absent, nor is a count over it known; a value
-    read there may still prove a rule broken. A sequence of AVPs given
-    instead is a complete request's."""
-
-    avps: Sequence[Avp] = ()
-    complete: bool = True
-
-
-# A request as `holds` takes it: its AVPs, all it holds, or a `Request`.
-type Asked = Sequence[Avp] | Request
-
-
-@dataclasses.dataclass(frozen=True)
-class Run:
-    """The run of AVPs holding the AVP a rule is on, its scope: the AVPs, and
-    whether they are all it holds. `complete` is False of a message's top
-    level where they may not be: the capture holds less of the message than
-    its header's length says (cut anywhere, at an AVP's end too), or its top
-    level does not frame as AVPs. What it lacks is then not known to be
-    absent, nor is a count over it known; a value read in it may still prove
-    a rule broken. A sequence of AVPs given instead is a complete run."""
-
-    avps: Sequence[Avp] = ()
-    complete: bool = True
-
-
-@dataclasses.dataclass(frozen=True)
-class _Bound(Run):
-    """A run as a rule on one AVP of it reads it: of the name `own` that
-    instance alone, whatever else the run may hold."""
-
-    own: str | None = None
-
-
-# A scope as `holds` takes it: its AVPs, all it holds, or a `Run`.
-type Scope = Sequence[Avp] | Run
-
-
-# The header's flags (RFC 6733 section 3) by the field naming them.
-_HEADER_FLAGS = {"R": 0x80, "P": 0x40, "E": 0x20, "T": 0x10}
-
-_NEEDS_MESSAGE = Check(None, "reads the message, which was not given")
-
-
-def _reached(
-    reference: ast.Reference,
-    scope: Scope,
-    request: Asked | None,
-    message: Message | None = None,
-) -> tuple[list[Avp], bool]:
-    """The AVPs `reference` names: of `scope`, of the request's or of the
-    message's top level, and on through each grouped AVP's members, every
-    one of each name, each step's instances those its selector keeps; and
-    whether it may name more: the request, the message or the scope is not
-    `complete`, a grouped AVP it passes through does not frame (none of its
-    members is read, not even those before the octets that do not frame),
-    or its members are not those its payload holds (`_inside`), or a
-    selector cannot tell of an instance.
-    Failed-AVP is never read into."""
-    unknown = False
-    if reference.root is ast.Root.REQUEST:
-        if isinstance(request, Request):
-            # What a request the capture holds in part may hold beyond.
-            found = list(request.avps)
-            unknown = not request.complete
-        else:
-            found = list(request or ())
-    elif reference.root is ast.Root.MESSAGE:
-        found = list(() if message is None else message.avps)
-        unknown = message is not None and not message.complete
-    elif isinstance(scope, Run):
-        found = list(scope.avps)
-        own = scope.own if isinstance(scope, _Bound) else None
-        unknown = not scope.complete and reference.path[0] != own
-    else:
-        found = list(scope)
-    selected = {each.step: each.tests for each in reference.where}
-    for depth, name in enumerate(reference.path):
-        if depth:
-            inside = [_inside(avp) for avp in found if avp.name != _FAILED_AVP]
-            unknown = unknown or None in inside
-            found = [member for members in inside for member in members or ()]
-        found = [avp for avp in found if avp.name == name]
-        if depth in selected:
-            # The instances a selector keeps; one it cannot tell of leaves
-            # what the path names unknown.
-            kept = []
-            for avp in found:
-                verdict = _selected(avp, selected[depth])
-                if verdict:
-                    kept.append(avp)
-                unknown = unknown or verdict is None
-            found = kept
-    return found, unknown
-
-
-def _selected(avp: Avp, tests: Sequence[ast.Condition]) -> bool | None:
-    """Whether a selector keeps an instance: each test, a condition on its
-    members, holds (True), one does not (False), or None where none fails
-    and one cannot be read, or its payload does not frame or its members are
-    not known (`_inside`)."""
-    inside = None if avp.name == _FAILED_AVP else _inside(avp)
-    if inside is None:
-        return None
-    met: bool | None = True
-    for test in tests:
-        found = _condition_holds(test, inside, None)
-        if found is not None and test.negated:
-            found = not found
-        if found is False:
-            return False
-        if found is None:
-            met = None
-    return met
 
 
 _FAILED_AVP = "Failed-AVP"
@@ -812,405 +644,6 @@ def items_hold(
 def items_text(items: Sequence[ast.Item]) -> str:
     """A list's items as a rule writes them."""
     return ", ".join(formatter.listed(each) for each in items)
-
-
-def _header_holds(condition: ast.Condition, message: Message) -> bool:
-    """Whether a condition on a header field holds: a flag set, or a number
-    meeting its test."""
-    field = condition.path[0]
-    if field in _HEADER_FLAGS:
-        return bool(message.flags & _HEADER_FLAGS[field])
-    number = message.application if field == "Application-ID" else message.code
-    return _number_holds(condition, number)
-
-
-def _number_holds(condition: ast.Condition, number: int) -> bool:
-    """Whether a header number or a count meets a condition's number test,
-    `=` an integer or `in` integers and ranges."""
-    if condition.values:
-        return any(
-            listed.holds(number)
-            if isinstance(listed, ast.ValueRange)
-            else number == listed
-            for listed in condition.values
-        )
-    return number == condition.value
-
-
-def _condition_holds(
-    condition: ast.Condition,
-    scope: Scope,
-    request: Asked | None,
-    message: Message | None = None,
-) -> bool | None:
-    """Whether `condition` holds: True, False, or None where a value it tests
-    cannot be read, or a grouped AVP on its path does not frame. Of the AVPs
-    it names, any meeting it does."""
-    if condition.root is ast.Root.HEADER:
-        return None if message is None else _header_holds(condition, message)
-    found, unknown = _reached(condition, scope, request, message)
-    if condition.count:
-        # How many AVPs the path names, unknown where it passes through a
-        # grouped AVP that does not frame.
-        if unknown:
-            return None
-        return _number_holds(condition, len(found))
-    if not found:
-        return None if unknown else False
-    if isinstance(condition.value, ast.Reference):
-        # The same value as one the other path names, each read as its
-        # type; one not read leaves the rest unknown.
-        reached, hidden = _reached(condition.value, scope, request, message)
-        unknown = unknown or hidden
-        for avp in found:
-            for other in reached:
-                same = same_value(avp, other)
-                if same:
-                    return True
-                unknown = unknown or same is None
-        return None if unknown else False
-    if condition.value is None and condition.bit is None and not condition.values:
-        return True
-    for avp in found:
-        value = (
-            None if avp.data_type is None else integer_value(avp.data_type, avp.payload)
-        )
-        listed = condition.values or (
-            (condition.value,) if isinstance(condition.value, ast.OctetLiteral) else ()
-        )
-        if listed:
-            # As `Foo = A or Foo = B` would hold: any listed value met is
-            # enough, and one not read leaves the rest unknown.
-            met = items_hold(listed, avp.data_type, avp.payload, avp.values)
-            if met:
-                return True
-            unknown = unknown or met is None
-            continue
-        wanted = (
-            _number(condition.value, avp.values)
-            if isinstance(condition.value, int | str)
-            else None
-            if condition.bit is None
-            else _number(condition.bit, avp.bits)
-        )
-        if value is None or wanted is None:
-            unknown = True
-        elif condition.value is not None:
-            if value == wanted:
-                return True
-        # A bit of the payload's octets, read unsigned (`bits_value`).
-        elif int.from_bytes(avp.payload, "big") >> wanted & 1:
-            return True
-    return None if unknown else False
-
-
-def _any_holds(
-    alternatives: Sequence[Sequence[ast.Condition]],
-    scope: Scope,
-    request: Asked | None,
-    message: Message | None = None,
-) -> bool | None:
-    """Whether one of `alternatives` holds, each when every condition of it
-    does, a negated one when it does not; None where that rests on a value
-    not read."""
-    unknown = False
-    for conjunction in alternatives:
-        met: bool | None = True
-        for condition in conjunction:
-            found = _condition_holds(condition, scope, request, message)
-            if found is not None and condition.negated:
-                found = not found
-            if found is False:
-                met = False
-                break
-            if found is None:
-                met = None
-        if met:
-            return True
-        unknown = unknown or met is None
-    return None if unknown else False
-
-
-def holds(
-    rule: ast.ConstraintRule,
-    avp: str,
-    scope: Scope,
-    request: Asked | None = None,
-    message: Message | None = None,
-    codec: ast.Codec | None = None,
-) -> Check:
-    """Whether a predicate, an `absent`, `present` or `occurs`, a `values`,
-    an `equals`, a `flag` or a `members total` rule on the AVP named `avp`
-    holds of `scope`, the run of AVPs
-    holding it (its command's, or its grouped AVP's members; a `Run` where
-    they may not be all it holds) and, for a rule
-    reading the request, of `request`, the request's AVPs. With no request,
-    such a rule is not evaluated (`needs_request`). A rule reading
-    `@header/` or `@message/` reads `message`, the message holding the AVP,
-    and with none given is not evaluated. Another kind is None: `check`
-    reads it.
-    The rule holds of each AVP of the name, a path starting at the name
-    reading that one alone, and an `equals` rule holds it to every AVP its
-    path names. A value rule after `if` holds of the instance's payload
-    where a condition holds, a `digits` length counting with `codec`
-    (`digit_codec`). Of a scope that may hold more than it gives (a `Run`
-    not `complete`, or the `avps` of a `message` that is not), only what is
-    read in it breaks a rule, and one nothing breaks is not known to hold."""
-    if ast.reads_request(rule) and request is None:
-        return _NEEDS_REQUEST
-    if (ast.reads_header(rule) or ast.reads_message(rule)) and message is None:
-        return _NEEDS_MESSAGE
-    run = _run(scope, message)
-    # What a rule nothing read breaks is: of a run that may hold more,
-    # unknown.
-    unbroken = Check(True if run.complete else None)
-    instances = [each for each in run.avps if each.name == avp]
-    if isinstance(rule, ast.AbsentRule):
-        return unbroken if not instances else Check(False, "not allowed")
-    if isinstance(rule, ast.PresentRule):
-        if instances:
-            return Check(True)
-        return Check(False, f"missing {avp}") if run.complete else unbroken
-    if isinstance(rule, ast.OccursRule):
-        met = (
-            _any_holds(rule.conditions, run, request, message)
-            if rule.conditions
-            else True
-        )
-        if met is False:
-            return Check(True)
-        if _within(len(instances), rule.low, rule.high):
-            return unbroken
-        if met is None:
-            return Check(None)
-        if not run.complete and _within(len(instances), None, rule.high):
-            # Too few read, of a run that may hold more.
-            return Check(None)
-        said = f"{len(instances)} instances, not {_bounds(rule.low, rule.high)}"
-        if rule.conditions:
-            said += f", with {formatter.conditions(rule.conditions)}"
-        return Check(False, said)
-    if not instances:
-        if not run.complete:
-            # The AVP is not known to be absent.
-            return Check(None)
-        return _holds_of(rule, avp, run, request, None, message, codec)
-    # Each instance in turn, a path starting at the AVP's name reading that
-    # one alone: every Multiple-Services-Credit-Control of an initial
-    # request holds a Requested-Service-Unit (RFC 4006 section 5.2).
-    unknown = None
-    for instance in instances:
-        bound = _Bound(
-            [each for each in run.avps if each.name != avp or each is instance],
-            run.complete,
-            avp,
-        )
-        found = _holds_of(rule, avp, bound, request, instance, message, codec)
-        if found.holds is False:
-            return found
-        if found.holds is None:
-            unknown = found
-    return unknown or unbroken
-
-
-def _run(scope: Scope, message: Message | None) -> Run:
-    """A scope as a `Run`: one that is `message`'s own `avps` as complete as
-    the message."""
-    if isinstance(scope, Run):
-        return scope
-    whole = message is None or scope is not message.avps or message.complete
-    return Run(scope, whole)
-
-
-def unique(avp: str, groups: Scope) -> Check:
-    """Whether a `unique` rule on the AVP named `avp` holds of `groups`, the
-    grouped AVPs its scope names in one body, in order: the instances of
-    `; Within:` G beside each other in one run, or of a command path's last
-    step beside each other in the one before it, which a caller picks (a
-    path's every grouped AVP framing, as the plugin does). No instance of
-    `avp` in one holds a value an instance in an earlier one holds, each
-    read as its type octet for octet (`same_value`); instances in one group
-    are not compared. A group whose payload does not frame or whose members
-    are not known (`_inside`), or a value not readable as its type, is not
-    read, leaving it unknown where nothing read
-    breaks it, as groups of a `Run` not `complete` do. The plugin's core
-    reads it so (`check_unique`)."""
-    seen: list[Avp] = []
-    run = _run(groups, None)
-    unknown = not run.complete
-    for group in run.avps:
-        inside = _inside(group)
-        if inside is None:
-            unknown = True
-            continue
-        here = []
-        for member in inside:
-            if member.name != avp:
-                continue
-            if not _read(member):
-                unknown = True
-                continue
-            if any(same_value(member, other) for other in seen):
-                return Check(False, f"same as in another {group.name} beside it")
-            here.append(member)
-        seen.extend(here)
-    return Check(None) if unknown else Check(True)
-
-
-def _holds_of(
-    rule: ast.ConstraintRule,
-    avp: str,
-    scope: Run,
-    request: Asked | None,
-    subject: Avp | None,
-    message: Message | None = None,
-    codec: ast.Codec | None = None,
-) -> Check:
-    """`holds` of one instance of the AVP, `subject`, the only one of its
-    name `scope` holds, or of none."""
-    if isinstance(rule, _GUARDED) and rule.conditions:
-        # A value rule after `if`: where a condition holds, of the
-        # instance's payload; where none does, it holds.
-        if subject is None:
-            return Check(True)
-        met = _any_holds(rule.conditions, scope, request, message)
-        if met is False:
-            return Check(True)
-        if met is None:
-            return Check(None)
-        bare = rule.model_copy(update={"conditions": ()})
-        if isinstance(bare, ast.EqualsRule | ast.RelationRule):
-            return _holds_of(bare, avp, scope, request, subject, message)
-        if subject.data_type is None:
-            return Check(None)
-        return check(
-            bare, subject.payload, subject.data_type, codec, names=subject.values
-        )
-    match rule:
-        case ast.EqualsRule() | ast.RelationRule():
-            if subject is None:
-                return Check(True)
-            return _related(rule, subject, scope, request, message)
-        case ast.FlagRule():
-            if subject is None:
-                return Check(True)
-            met = (
-                _any_holds(rule.conditions, scope, request, message)
-                if rule.conditions
-                else True
-            )
-            if met is False:
-                return Check(True)
-            if met is None:
-                return Check(None)
-            problem, unknown = _flag_problem(rule, subject, subject.name)
-            if problem is None and unknown:
-                return Check(None)
-            return Check(problem is None, problem)
-        case ast.MembersTotalRule():
-            if subject is None:
-                return Check(True)
-            met = (
-                _any_holds(rule.conditions, scope, request, message)
-                if rule.conditions
-                else True
-            )
-            if met is False:
-                return Check(True)
-            # Of a Grouped AVP alone; one whose payload does not frame may
-            # hold more than was read, and one of no known members any number.
-            inside = _inside(subject)
-            if subject.data_type is not ast.DataType.GROUPED or inside is None:
-                return Check(None)
-            count = len(inside)
-            if _within(count, rule.low, rule.high):
-                return Check(True)
-            if met is None:
-                return Check(None)
-            said = f"{count} members, not {_bounds(rule.low, rule.high)}"
-            if rule.conditions:
-                said += f", with {formatter.conditions(rule.conditions)}"
-            return Check(False, said)
-        case ast.ValuesRule() if not rule.conditions:
-            met = True
-        case ast.PredicateRule() | ast.ValuesRule():
-            met = _any_holds(rule.conditions, scope, request, message)
-        case _:
-            return Check(None)
-    said = formatter.conditions(rule.conditions)
-    match rule:
-        case ast.PredicateRule(kind=ast.PredicateKind.PRESENT_IF) if (
-            met and subject is None
-        ):
-            return Check(False, f"missing {avp}, required with {said}")
-        case ast.PredicateRule(
-            kind=ast.PredicateKind.ABSENT_IF | ast.PredicateKind.EXCLUDES
-        ) if met and subject is not None:
-            return Check(False, f"not allowed with {said}")
-        case ast.PredicateRule(kind=ast.PredicateKind.REQUIRES) if (
-            subject is not None and met is False
-        ):
-            return Check(False, f"not allowed without {said}")
-        case ast.ValuesRule() if met and subject is not None:
-            allowed = items_hold(
-                rule.values, subject.data_type, subject.payload, subject.values
-            )
-            if allowed is None:
-                return Check(None)
-            if not allowed:
-                return Check(False, _values_reason(rule, subject, said))
-    if met is None:
-        return Check(None)
-    return Check(True)
-
-
-_M = 0x40
-
-# The value rules that take conditions after `if`.
-_GUARDED = (
-    ast.LengthRule,
-    ast.RangeRule,
-    ast.ExcludeRule,
-    ast.EncodingRule,
-    ast.BitsRule,
-    ast.EqualsRule,
-    ast.RelationRule,
-)
-
-# The codecs a `digits` length counts with.
-DIGIT_CODECS = frozenset({ast.Codec.E164_TBCD, ast.Codec.DIGITS})
-
-
-class _Encoding(Protocol):
-    """An encoding rule as the AST or the dictionary writes it."""
-
-    @property
-    def kind(self) -> str: ...
-    @property
-    def codec(self) -> ast.Codec | None: ...
-    @property
-    def conditions(self) -> Sequence[object]: ...
-
-
-def digit_codec[R: _Encoding](
-    rules: Iterable[R], met: Callable[[R], bool | None]
-) -> ast.Codec | None:
-    """The codec a `digits` length counts with at a place, among `rules`,
-    every rule holding there: the one digit-carrying codec (`DIGIT_CODECS`)
-    of its encodings that apply, unconditional ones and those whose
-    conditions `met` says hold. None where none applies, two different ones
-    do, or one's conditions cannot be read."""
-    found: set[ast.Codec] = set()
-    for rule in rules:
-        codec = rule.codec
-        if rule.kind != "encoding" or codec is None or codec not in DIGIT_CODECS:
-            continue
-        held = met(rule) if rule.conditions else True
-        if held is None:
-            return None
-        if held:
-            found.add(codec)
-    return next(iter(found)) if len(found) == 1 else None
 
 
 class _Rooted(Protocol):
@@ -1361,8 +794,8 @@ def compared(word: str, how: str, subject: Avp, target: Avp | int) -> bool | Non
 
 
 def same_value(one: Avp, other: Avp) -> bool | None:
-    """Whether two AVPs hold the same value, as a condition `X = Y` reads
-    it and an `equals` rule does (`relation_type`, `compared`): of one type,
+    """Whether two AVPs hold the same value, as the plugin's core reads a
+    condition `X = Y` and an `equals` rule (`relation_type`, `compared`): of one type,
     octet for octet, each readable as that type; of two integer types, as
     integers; None where a value cannot be read, or for two other types or
     one not known, which compare nothing."""
@@ -1416,9 +849,9 @@ def _split(payload: bytes) -> list[bytes] | None:
     return found
 
 
-# How many grouped AVPs at most hold an AVP that is read, by any rule, here and
-# by the Wireshark plugin's core, whose rules carry this number (`rules.depth`):
-# what a grouped AVP held by that many holds is not known.
+# How many grouped AVPs at most hold an AVP that is read, here and by the
+# Wireshark plugin's core, whose rules carry this number (`rules.depth`): what
+# a grouped AVP held by that many holds is not known.
 MAX_DEPTH = 32
 
 
@@ -1427,8 +860,8 @@ def _inside(avp: Avp) -> Sequence[Avp] | None:
     `members`, where its payload frames those, in order, or it was given by them
     alone; None where what it holds is not known: its payload does not frame,
     it was given other members than its payload's (none of one that is not
-    empty among them), or `MAX_DEPTH` grouped AVPs hold it. Every rule reading
-    into an AVP does so by this, as by the core's `inside`."""
+    empty among them), or `MAX_DEPTH` grouped AVPs hold it, as the core's
+    `inside` reads it."""
     grouped = avp.data_type in (None, ast.DataType.GROUPED)
     if not avp.framed or (grouped and avp.depth >= MAX_DEPTH):
         return None
@@ -1469,191 +902,3 @@ def _read(avp: Avp) -> bool:
         and (member.data_type is not ast.DataType.GROUPED or _read(member))
         for member in inside
     )
-
-
-# Why a relation is broken, by its word.
-_RELATED = {
-    "equals": "not the value of",
-    "differs": "the value of",
-    "at-most": "above the value of",
-    "at-least": "below the value of",
-    "below": "not below the value of",
-}
-
-
-def _related(
-    rule: ast.EqualsRule | ast.RelationRule,
-    subject: Avp,
-    scope: Scope,
-    request: Asked | None,
-    message: Message | None,
-) -> Check:
-    """An `equals` or other relation rule on `subject`: against each value
-    its target names, an AVP's, a header number or a count; a value proven
-    to break it is a breach whatever else cannot be read."""
-    reference = rule.reference
-    targets: list[tuple[ast.DataType | str | None, Avp | int]]
-    if reference.root is ast.Root.HEADER:
-        assert message is not None
-        field = reference.path[0]
-        number = message.application if field == "Application-ID" else message.code
-        targets = [(NUMBER, number)]
-        unknown = False
-    else:
-        found, unknown = _reached(reference, scope, request, message)
-        if reference.count:
-            if unknown:
-                return Check(None)
-            targets = [(NUMBER, len(found))]
-        else:
-            targets = [(each.data_type, each) for each in found]
-    for kind, target in targets:
-        how = relation_type(rule.kind, subject.data_type, kind)
-        held = None if how is None else compared(rule.kind, how, subject, target)
-        if held is False:
-            text = formatter.reference(reference)
-            return Check(False, f"{_RELATED[rule.kind]} {text}")
-        unknown = unknown or held is None
-    return Check(None) if unknown else Check(True)
-
-
-def _flag_problem(rule: ast.FlagRule, avp: Avp, path: str) -> tuple[str | None, bool]:
-    """Why `avp`, at `path`, breaks a flag rule: its M flag, and with `deep`
-    those of the AVPs framed inside it, down through each grouped member a
-    caller typed (`members`), not into Failed-AVP nor a grouped AVP that
-    does not frame; None where none does. And whether an AVP inside may
-    break it that is not known: of a payload given without its members, or
-    beyond `MAX_DEPTH` (`_inside`)."""
-    if bool(avp.flags & _M) != rule.set:
-        said = "clear, must be set" if rule.set else "set, must be clear"
-        return f"{path}: M flag {said}", False
-    if not rule.deep or not avp.framed or avp.name == _FAILED_AVP:
-        return None, False
-    inside = _inside(avp)
-    unknown = inside is None
-    for member in inside or ():
-        problem, hidden = _flag_problem(rule, member, f"{path} > {member.name}")
-        if problem is not None:
-            return problem, False
-        unknown = unknown or hidden
-    return None, unknown
-
-
-def _values_reason(rule: ast.ValuesRule, subject: Avp, said: str) -> str:
-    """Why a values rule's AVP breaks it, as the plugin says it: its integer
-    and the listed ones, or the octet literals it is none of."""
-    listed = items_text(rule.values)
-    if isinstance(rule.values[0], ast.OctetLiteral):
-        reason = f"not {listed}"
-    else:
-        assert subject.data_type is not None
-        reason = (
-            f"{integer_value(subject.data_type, subject.payload)}, but only {listed}"
-        )
-    return f"{reason} with {said}" if rule.conditions else reason
-
-
-def _within(count: int, low: int | None, high: int | None) -> bool:
-    return (low is None or count >= low) and (high is None or count <= high)
-
-
-def _bounds(low: int | None, high: int | None) -> str:
-    if low == high:
-        return str(low)
-    if high is None:
-        return f"at least {low}"
-    if low is None:
-        return f"at most {high}"
-    return f"{low} to {high}"
-
-
-def check(
-    rule: ast.ConstraintRule,
-    payload: bytes,
-    data_type: ast.DataType,
-    codec: ast.Codec | None = None,
-    request: Asked | None = None,
-    names: Mapping[str, int] | None = None,
-) -> Check:
-    """Whether `rule` holds of an AVP's data `payload`, the AVP being of
-    `data_type` and, for a `digits` length, encoded as `codec`; a name an
-    `exclude` or `values` rule lists stands for the number `names`, the
-    AVP's values, gives it. A rule reading only the request, and no other
-    AVP of the AVP's own message, is held to `request`, the request's AVPs,
-    as `holds` holds it; with none given it is not evaluated
-    (`needs_request`)."""
-    if ast.reads_request(rule):
-        if request is None:
-            return _NEEDS_REQUEST
-        if all(each.root is ast.Root.REQUEST for each in ast.references_of(rule)):
-            own = Avp("", data_type, payload)
-            return holds(rule, "", (own,), request, codec=codec)
-        return Check(None)
-    if isinstance(rule, _GUARDED) and rule.conditions:
-        # Its conditions read other AVPs, which `holds` is given.
-        return Check(None)
-    match rule:
-        case ast.LengthRule(unit=ast.LengthUnit.OCTETS):
-            count = len(payload)
-        case ast.LengthRule(unit=ast.LengthUnit.CHARACTERS):
-            text = _text(payload)
-            if text is None:
-                return Check(False, "not UTF-8 text")
-            count = len(text)
-        case ast.LengthRule():
-            found = None if codec is None else digit_count(codec, payload)
-            if found is None:
-                return Check(None)
-            count = found
-        case ast.ExcludeRule():
-            for each in rule.values:
-                if items_hold((each,), data_type, payload, names):
-                    if isinstance(each, ast.OctetLiteral):
-                        return Check(False, f"{formatter.listed(each)} is excluded")
-                    return Check(
-                        False, f"{integer_value(data_type, payload)} is excluded"
-                    )
-            if items_hold(rule.values, data_type, payload, names) is None:
-                return Check(None)
-            return Check(True)
-        case ast.ValuesRule() if not rule.conditions:
-            allowed = items_hold(rule.values, data_type, payload, names)
-            if allowed is None:
-                return Check(None)
-            if allowed:
-                return Check(True)
-            return Check(False, _values_reason(rule, Avp("", data_type, payload), ""))
-        case ast.RangeRule():
-            value = integer_value(data_type, payload)
-            if value is None:
-                return Check(None)
-            if _within(value, rule.low, rule.high):
-                return Check(True)
-            return Check(False, f"{value}, not {_bounds(rule.low, rule.high)}")
-        case ast.EncodingRule():
-            if rule.codec is ast.Codec.ELEMENT:
-                found = element_of(rule)
-                if found is None or not found.checks:
-                    return Check(None)
-                if found.integer and integer_value(data_type, payload) is None:
-                    return Check(None)
-                problem = elements.problem(found, payload, data_type)
-                return Check(problem is None, problem)
-            problem = codec_problem(rule.codec, payload, rule.filter)
-            return Check(problem is None, problem)
-        case ast.AbsentRule():
-            # A payload is an AVP present.
-            return Check(False, "not allowed")
-        case ast.PresentRule():
-            return Check(True)
-        case ast.BitsRule():
-            value = bits_value(data_type, payload)
-            if value is None:
-                return Check(None)
-            problem = bits_problem(rule.relation, rule.bits, value, 8 * len(payload))
-            return Check(problem is None, problem)
-        case _:
-            return Check(None)
-    if _within(count, rule.low, rule.high):
-        return Check(True)
-    return Check(False, f"{count} {rule.unit}, not {_bounds(rule.low, rule.high)}")

@@ -129,6 +129,15 @@ runs on GitHub and on Forgejo, which reads `.github/workflows/` while
   plugin's `seanchai.unchecked` fields, and that every flag finding cites a
   clause. `docs/development/engine-switch.md` classes every line the switch
   to it changed in the plugin's output over the corpus's vectors.
+- The modules of one rule-language feature each (`test_flags.py`,
+  `test_selectors.py`, `test_literals.py`, `test_message_operands.py`,
+  `test_members_total.py`, `test_command_paths.py`, `test_value_guards.py`,
+  `test_relations.py`, `test_unread.py`) read, lint and format the feature,
+  hold the core to messages of a synthetic document (`tests/plugin_rules.py`)
+  and build its vectors. No second checker is compared with the core:
+  `seanchai.constraints` keeps the value helpers the linter, the rule set and
+  the vectors read, and `tests/test_constraints.py` holds the core's reading
+  of codecs and values to them.
 
 - `tests/test_syntax.py` holds the editors' highlighting to
   `tests/fixtures/syntax/sample.dad`, a file holding every shape of line the

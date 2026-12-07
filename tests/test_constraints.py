@@ -1,6 +1,8 @@
-"""The codecs and value rules of interpreted constraints, over byte vectors:
-`seanchai.constraints` in Python and the Wireshark plugin's `core.lua` under
-every Lua on PATH must agree on each."""
+"""The codecs and value readings of interpreted constraints, over byte
+vectors: the value helpers of `seanchai.constraints`, which the linter, the
+rule set and the vectors read, and the Wireshark plugin's `core.lua` under
+every Lua on PATH must agree on each; and the plugin holds 64-bit rules
+exactly."""
 
 import json
 import shutil
@@ -17,19 +19,6 @@ from seanchai.dad import ast, parser
 from seanchai.dad.ast import Codec, DataType
 
 CORE = Path(wireshark.__file__).parent / "core.lua"
-
-
-def _rule(text: str) -> ast.ConstraintRule:
-    """One rule, as an interpreted-constraints block spells it."""
-    spec = parser.parse(
-        "; Specification: 3GPP TS 29.999\n; Vendor-ID: 10415\n\n\n"
-        "; Type: Interpreted Constraints\n; AVP: Example\n; Section: 7.3.1\n"
-        f"; Versions: *..*\n> Read.\n    {text}\n"
-    )
-    block = spec.sections[0]
-    assert isinstance(block, ast.InterpretedConstraints)
-    (rule,) = block.rules
-    return rule
 
 
 LUAS = [name for name in ("lua5.1", "lua5.2", "lua5.3", "lua5.4") if shutil.which(name)]
@@ -364,6 +353,19 @@ FILTER_VECTORS = [
 ]
 
 
+def _rule(text: str) -> ast.ConstraintRule:
+    """One rule, as an interpreted-constraints block spells it."""
+    spec = parser.parse(
+        "; Specification: 3GPP TS 29.999\n; Vendor-ID: 10415\n\n\n"
+        "; Type: Interpreted Constraints\n; AVP: Example\n; Section: 7.3.1\n"
+        f"; Versions: *..*\n> Read.\n    {text}\n"
+    )
+    block = spec.sections[0]
+    assert isinstance(block, ast.InterpretedConstraints)
+    (rule,) = block.rules
+    return rule
+
+
 def _restrictions(text: str) -> ast.IpFilter:
     rule = _rule(f"encoding ip-filter {text}")
     assert isinstance(rule, ast.EncodingRule)
@@ -431,230 +433,6 @@ def _u32(value: int) -> bytes:
     return struct.pack("!I", value)
 
 
-@pytest.mark.parametrize(
-    ("rule", "payload", "data_type", "codec", "holds"),
-    [
-        pytest.param(
-            _rule("length 3 octets"),
-            b"abc",
-            DataType.OCTET_STRING,
-            None,
-            True,
-            id="octets",
-        ),
-        pytest.param(
-            _rule("length 3 octets"),
-            b"ab",
-            DataType.OCTET_STRING,
-            None,
-            False,
-            id="short",
-        ),
-        pytest.param(
-            _rule("length 1..* octets"),
-            b"",
-            DataType.OCTET_STRING,
-            None,
-            False,
-            id="at-least",
-        ),
-        pytest.param(
-            _rule("length *..2 characters"),
-            "äö".encode(),
-            DataType.UTF8_STRING,
-            None,
-            True,
-            id="characters",
-        ),
-        pytest.param(
-            _rule("length 2..* characters"),
-            b"1example\xff",
-            DataType.OCTET_STRING,
-            None,
-            False,
-            id="characters-not-utf8",
-        ),
-        pytest.param(
-            _rule("length 14..15 digits"),
-            b"35209900176148",
-            DataType.UTF8_STRING,
-            Codec.DIGITS,
-            True,
-            id="imei",
-        ),
-        pytest.param(
-            _rule("length 14..15 digits"),
-            b"3520990017614",
-            DataType.UTF8_STRING,
-            Codec.DIGITS,
-            False,
-            id="imei-short",
-        ),
-        pytest.param(
-            _rule("length 5 digits"),
-            b"\x21\x43\xf5",
-            DataType.OCTET_STRING,
-            Codec.E164_TBCD,
-            True,
-            id="tbcd-digits",
-        ),
-        pytest.param(
-            _rule("length 5 digits"),
-            b"\x21\x43\xf5",
-            DataType.OCTET_STRING,
-            None,
-            None,
-            id="digits-without-codec",
-        ),
-        pytest.param(
-            _rule("range 0..255"),
-            _u32(255),
-            DataType.UNSIGNED32,
-            None,
-            True,
-            id="range",
-        ),
-        pytest.param(
-            _rule("range 0..255"),
-            _u32(256),
-            DataType.UNSIGNED32,
-            None,
-            False,
-            id="range-above",
-        ),
-        pytest.param(
-            _rule("range -1..*"),
-            _u32(0xFFFFFFFF),
-            DataType.INTEGER32,
-            None,
-            True,
-            id="range-negative",
-        ),
-        pytest.param(
-            _rule("range -1..*"),
-            _u32(0xFFFFFFFE),
-            DataType.INTEGER32,
-            None,
-            False,
-            id="range-below",
-        ),
-        pytest.param(
-            _rule("exclude 0"), _u32(0), DataType.UNSIGNED32, None, False, id="zero"
-        ),
-        pytest.param(
-            _rule("exclude 0"), _u32(1), DataType.UNSIGNED32, None, True, id="one"
-        ),
-        pytest.param(
-            _rule("exclude 0"),
-            b"\0",
-            DataType.UNSIGNED32,
-            None,
-            None,
-            id="exclude-malformed",
-        ),
-        pytest.param(
-            ast.TextOnly(), b"", DataType.OCTET_STRING, None, None, id="text-only"
-        ),
-        pytest.param(
-            _rule("bits at-most-one 3 6"),
-            _u32(8),
-            DataType.UNSIGNED32,
-            None,
-            True,
-            id="one-bit",
-        ),
-        pytest.param(
-            _rule("bits at-most-one 3 6"),
-            _u32(8 | 64),
-            DataType.UNSIGNED32,
-            None,
-            False,
-            id="both-bits",
-        ),
-        pytest.param(
-            _rule("bits at-least-one 0 1"),
-            _u32(4),
-            DataType.UNSIGNED32,
-            None,
-            False,
-            id="no-bit",
-        ),
-        pytest.param(
-            _rule("bits set 1"), _u32(2), DataType.UNSIGNED32, None, True, id="set"
-        ),
-        pytest.param(
-            _rule("bits set 0 1"), _u32(2), DataType.UNSIGNED32, None, False, id="unset"
-        ),
-        pytest.param(
-            _rule("bits clear 0"), _u32(2), DataType.UNSIGNED32, None, True, id="clear"
-        ),
-        pytest.param(
-            _rule("bits clear 0"),
-            _u32(3),
-            DataType.UNSIGNED32,
-            None,
-            False,
-            id="not-clear",
-        ),
-        pytest.param(
-            _rule("bits only 9"),
-            _u32(1 << 9),
-            DataType.UNSIGNED32,
-            None,
-            True,
-            id="only",
-        ),
-        pytest.param(
-            _rule("bits only 9"),
-            _u32(1 << 9 | 1),
-            DataType.UNSIGNED32,
-            None,
-            False,
-            id="not-only",
-        ),
-        # An OctetString's octets as one big-endian number: TS 29.272 clause
-        # 7.3.216's octet, its 4 most significant bits 0.
-        pytest.param(
-            _rule("bits clear 4 5 6 7"),
-            b"\x05",
-            DataType.OCTET_STRING,
-            None,
-            True,
-            id="octet-clear",
-        ),
-        pytest.param(
-            _rule("bits clear 4 5 6 7"),
-            b"\x15",
-            DataType.OCTET_STRING,
-            None,
-            False,
-            id="octet-not-clear",
-        ),
-        pytest.param(
-            _rule("bits set 8"),
-            b"\x01\x00",
-            DataType.OCTET_STRING,
-            None,
-            True,
-            id="octets",
-        ),
-        pytest.param(
-            _rule("bits clear 0"),
-            b"",
-            DataType.UTF8_STRING,
-            None,
-            None,
-            id="bits-of-text",
-        ),
-        pytest.param(
-            _rule("default 0"), b"", DataType.UNSIGNED32, None, None, id="default"
-        ),
-    ],
-)
-def test_each_value_rule_holds_or_breaks(rule, payload, data_type, codec, holds):
-    assert constraints.check(rule, payload, data_type, codec).holds is holds
-
-
 @pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", LUAS)
 def test_the_plugin_reads_bits_as_python_does(lua, tmp_path):
@@ -704,224 +482,16 @@ def test_the_plugin_reads_bits_as_python_does(lua, tmp_path):
     ]
     done = _run(lua, tmp_path, script, arguments)
 
+    def problem(rule: ast.BitsRule, payload: bytes, data_type: DataType):
+        value = constraints.bits_value(data_type, payload)
+        assert value is not None
+        return constraints.bits_problem(
+            rule.relation, rule.bits, value, 8 * len(payload)
+        )
+
     assert done.stdout.splitlines() == [
-        "ok" if constraints.check(rule, payload, data_type).holds else "no"
-        for rule, payload, data_type in cases
+        "no" if problem(*case) else "ok" for case in cases
     ]
-
-
-def _answer_rule(text: str) -> ast.ConstraintRule:
-    """One rule of a block scoped to an answer, which may read its request."""
-    spec = parser.parse(
-        "; Specification: 3GPP TS 29.999\n; Vendor-ID: 10415\n\n\n"
-        "; Type: Interpreted Constraints\n; AVP: Example\n"
-        "; Command: Example-Answer\n; Section: 7.3.1\n"
-        f"; Versions: *..*\n> Read.\n    {text}\n"
-    )
-    block = spec.sections[0]
-    assert isinstance(block, ast.InterpretedConstraints)
-    (rule,) = block.rules
-    return rule
-
-
-_FLAGS = constraints.Avp(
-    "Example-Flags", DataType.UNSIGNED32, struct.pack("!I", 2), bits={"Asked": 1}
-)
-_NAME = constraints.Avp("User-Name", DataType.UTF8_STRING, b"alice")
-
-
-@pytest.mark.parametrize(
-    ("text", "scope", "asked", "holds"),
-    [
-        ("present-if request/Example-Flags bit Asked", [], [_FLAGS], False),
-        ("present-if request/Example-Flags bit Asked", ["Example"], [_FLAGS], True),
-        ("present-if request/Example-Flags bit 0", [], [_FLAGS], True),
-        ("absent-if request/Example-Flags bit 1", ["Example"], [_FLAGS], False),
-        ("requires request/User-Name", ["Example"], [], False),
-        ("requires request/User-Name", ["Example"], [_NAME], True),
-        ("excludes request/Example-Flags = 2", ["Example"], [_FLAGS], False),
-        ("values 3 if request/Example-Flags = 2", ["Example"], [_FLAGS], False),
-        ("equals request/User-Name", ["Example:alice"], [_NAME], True),
-        ("equals request/User-Name", ["Example:bob"], [_NAME], False),
-        ("equals request/User-Name", ["Example:bob"], [], True),
-        ("absent", ["Example"], [], False),
-        ("absent", ["User-Name"], [], True),
-        ("present", ["Example"], [], True),
-        ("present", ["User-Name"], [], False),
-        ("occurs 1..2", ["Example", "Example"], [], True),
-        ("occurs 1..2", ["Example", "Example", "Example"], [], False),
-        ("occurs 1..2", [], [], False),
-        ("occurs 1..* if User-Name", ["User-Name"], [], False),
-        ("occurs 1..* if User-Name", [], [], True),
-        (
-            "present-if request/Example-Flags bit 1 and not request/User-Name",
-            [],
-            [_FLAGS],
-            False,
-        ),
-        (
-            "present-if request/Example-Flags bit 1 and not request/User-Name",
-            [],
-            [_FLAGS, _NAME],
-            True,
-        ),
-        (
-            "requires request/User-Name or request/Example-Flags = 2 and User-Name",
-            ["Example", "User-Name"],
-            [_FLAGS],
-            True,
-        ),
-        (
-            "requires request/User-Name or request/Example-Flags = 2 and User-Name",
-            ["Example"],
-            [_FLAGS],
-            False,
-        ),
-        ("absent", ["Other"], [], True),
-    ],
-)
-def test_a_rule_on_the_request_holds_of_the_request_given(text, scope, asked, holds):
-    rule = _answer_rule(text)
-    # Each entry an AVP of the answer, Example the rule's own, `:` giving
-    # its payload as text, which a UTF8String holds.
-    run = []
-    for entry in scope:
-        name, _, text_payload = entry.partition(":")
-        run.append(
-            constraints.Avp(
-                name,
-                DataType.UNSIGNED32
-                if name == "Example" and not text_payload
-                else DataType.UTF8_STRING,
-                text_payload.encode() if text_payload else struct.pack("!I", 1),
-            )
-        )
-    found = constraints.holds(rule, "Example", run, asked)
-    assert (found.holds, found.needs_request) == (holds, False), found
-    # With no request, one reading it is not evaluated, and says so.
-    missing = constraints.holds(rule, "Example", run)
-    if ast.reads_request(rule):
-        assert (missing.holds, missing.needs_request) == (None, True)
-    else:
-        assert missing == found
-
-
-def test_a_path_reads_the_members_of_the_grouped_avps_it_names():
-    rule = _answer_rule(
-        "present-if Example-Group/Example-Flags bit 1 and not"
-        " request/Example-Group/User-Name"
-    )
-    group = constraints.Avp("Example-Group", DataType.GROUPED, members=(_FLAGS,))
-    asked = constraints.Avp("Example-Group", DataType.GROUPED, members=(_NAME,))
-    assert constraints.holds(rule, "Example", [group], []).holds is False
-    assert constraints.holds(rule, "Example", [group], [asked]).holds is True
-    # Of several, any one meeting it does.
-    empty = constraints.Avp("Example-Group", DataType.GROUPED)
-    assert constraints.holds(rule, "Example", [empty, group], []).holds is False
-
-
-def test_a_rule_holds_of_each_instance_a_path_from_its_avp_reads():
-    """A rule is checked on each AVP of its name, a path starting at the name
-    reading that one: two Multiple-Services-Credit-Control of an initial
-    request, one without its Requested-Service-Unit, break RFC 4006 section
-    5.2's rule, which any one holding it would have met."""
-    rule = _answer_rule("absent-if Kind = 1 and not Example/User-Name")
-    kind = constraints.Avp("Kind", DataType.UNSIGNED32, struct.pack("!I", 1))
-    full = constraints.Avp("Example", DataType.GROUPED, members=(_NAME,))
-    empty = constraints.Avp("Example", DataType.GROUPED)
-    assert constraints.holds(rule, "Example", [kind, full, full]).holds is True
-    broken = constraints.holds(rule, "Example", [kind, full, empty])
-    assert broken.holds is False
-    assert constraints.holds(rule, "Example", [kind]).holds is True
-    # A path from a sibling still reads any one of its name.
-    sibling = _answer_rule("requires Other/User-Name")
-    other_full = constraints.Avp("Other", DataType.GROUPED, members=(_NAME,))
-    other_empty = constraints.Avp("Other", DataType.GROUPED)
-    example = constraints.Avp("Example", DataType.UNSIGNED32, struct.pack("!I", 1))
-    assert constraints.holds(
-        sibling, "Example", [example, other_empty, other_full]
-    ).holds
-
-
-def test_equals_holds_the_avp_to_every_one_its_path_names():
-    """TS 29.336 clause 8.4.5: each Monitoring-Event-Configuration's SCEF-ID
-    is the CIR's Origin-Host."""
-    rule = _answer_rule("equals Group/User-Name")
-    mine = constraints.Avp("Example", DataType.UTF8_STRING, b"alice")
-    same = constraints.Avp("Group", DataType.GROUPED, members=(_NAME,))
-    other = constraints.Avp(
-        "Group",
-        DataType.GROUPED,
-        members=(constraints.Avp("User-Name", DataType.UTF8_STRING, b"bob"),),
-    )
-    assert constraints.holds(rule, "Example", [mine, same, same]).holds is True
-    assert constraints.holds(rule, "Example", [mine, same, other]).holds is False
-
-
-def test_check_reads_a_rule_on_the_request_alone_against_the_request():
-    assert constraints.check(_answer_rule("absent"), b"x", DataType.OCTET_STRING) == (
-        constraints.Check(False, "not allowed")
-    )
-    rule = _answer_rule("absent-if request/Example-Flags bit 1")
-    assert constraints.check(rule, b"x", DataType.OCTET_STRING).needs_request
-    broken = constraints.check(rule, b"x", DataType.OCTET_STRING, request=[_FLAGS])
-    assert broken == constraints.Check(
-        False, "not allowed with request/Example-Flags bit 1"
-    )
-    assert constraints.check(rule, b"x", DataType.OCTET_STRING, request=[]).holds
-    # A rule reading the answer's own AVPs too needs them: unknown.
-    both = _answer_rule("requires request/User-Name or Result-Code = 2001")
-    assert constraints.check(both, b"x", DataType.OCTET_STRING, request=[]) == (
-        constraints.Check(None)
-    )
-
-
-def _flags(*values: int | None) -> list[constraints.Avp]:
-    """Example-Flags AVPs of these values, None for one whose value cannot
-    be read, its names ONE and TWO."""
-    return [
-        constraints.Avp(
-            "Example-Flags",
-            None if value is None else DataType.UNSIGNED32,
-            b"" if value is None else struct.pack("!I", value),
-            values={"ONE": 1, "TWO": 2},
-        )
-        for value in values
-    ]
-
-
-@pytest.mark.parametrize(
-    ("listed", "chained"),
-    [
-        (
-            "excludes Example-Flags in ONE, 3, 7..9",
-            "excludes Example-Flags = ONE or Example-Flags = 3 or Example-Flags = 7"
-            " or Example-Flags = 8 or Example-Flags = 9",
-        ),
-        (
-            "excludes not Example-Flags in TWO, 4 and Example-Flags",
-            "excludes not Example-Flags = TWO and not Example-Flags = 4"
-            " and Example-Flags",
-        ),
-        (
-            "excludes Example-Flags in SIX, 3",
-            "excludes Example-Flags = SIX or Example-Flags = 3",
-        ),
-    ],
-)
-@pytest.mark.parametrize(
-    "values",
-    [(), (1,), (2,), (3,), (8,), (10,), (None,), (None, 3), (2, 4), (4, 9)],
-)
-def test_an_in_condition_holds_as_the_chain_of_its_values_does(listed, chained, values):
-    """`Foo in A, B` is `Foo = A or Foo = B`, a range each number in it, a
-    name no table gives and an AVP whose value is not read unknown alike,
-    and of several AVPs any one meeting it does."""
-    run = [constraints.Avp("Example", DataType.UNSIGNED32, struct.pack("!I", 1))]
-    run += _flags(*values)
-    one = constraints.holds(_answer_rule(listed), "Example", run, [])
-    other = constraints.holds(_answer_rule(chained), "Example", run, [])
-    assert one.holds == other.holds
 
 
 # --- Exact integers: keys in the plugin, Python's ints ------------------------
@@ -1142,10 +712,6 @@ def test_bits_are_read_from_the_octets_unsigned(
     value = constraints.bits_value(data_type, payload)
     assert value is not None
     assert constraints.bits_problem(relation, bits, value, 8 * len(payload)) == problem
-    found = constraints.check(
-        ast.BitsRule(relation=relation, bits=bits), payload, data_type
-    )
-    assert found == constraints.Check(problem is None, problem)
 
 
 @pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
@@ -1189,10 +755,6 @@ def test_the_plugin_reads_bits_from_the_octets_unsigned(lua, tmp_path):
         # An Integer32 of 3 octets is no integer: not checked.
         "ok",
     ]
-    held = [False, True, False, True, True, False, None]
-    for (relation, bit, data_type, payload), holds in zip(cases, held, strict=True):
-        rule = ast.BitsRule(relation=ast.BitsRelation(relation), bits=(int(bit),))
-        assert constraints.check(rule, payload, data_type).holds is holds
 
 
 _NUMBERS = (
@@ -1289,7 +851,7 @@ _NUMBERED = [
 
 @pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", LUAS)
-def test_64_bit_rules_are_exact_in_both_checkers(lua, tmp_path):
+def test_64_bit_rules_are_exact_in_the_plugin(lua, tmp_path):
     rules = plugin_rules.write_rules(tmp_path, _NUMBERS, 16777990)
     messages = [_nur(plugin_rules.avp(code, payload)) for code, payload, _ in _NUMBERED]
     # 2^53 against `values 9007199254740993 if Nu-Flag`, the flag present.
@@ -1298,21 +860,9 @@ def test_64_bit_rules_are_exact_in_both_checkers(lua, tmp_path):
     messages.append(_nur(plugin_rules.avp(2, _u64(2**53 + 1)), flag))
     judged = plugin_rules.judge(lua, rules, tmp_path, messages)
 
-    names = {1: "Nu-Wide", 3: "Nu-All", 4: "Nu-Signed"}
-    types = {1: DataType.UNSIGNED64, 3: DataType.UNSIGNED64, 4: DataType.INTEGER64}
     for (code, payload, expected), found in zip(_NUMBERED, judged, strict=False):
         notes = [(rule, text) for rule, _, text in found.notes()]
         assert notes == ([] if expected is None else [expected]), (code, payload)
-        python = constraints.check(
-            plugin_rules.rule(_NUMBERS, names[code]), payload, types[code]
-        )
-        if len(payload) != 8:
-            assert python.holds is None
-        else:
-            assert python == constraints.Check(
-                expected is None, None if expected is None else expected[1]
-            )
-    listed = plugin_rules.rule(_NUMBERS, "Nu-Listed")
     for found, value, breached in (
         (judged[-2], 2**53, True),
         (judged[-1], 2**53 + 1, False),
@@ -1328,10 +878,3 @@ def test_64_bit_rules_are_exact_in_both_checkers(lua, tmp_path):
             else []
         )
         assert [(rule, text) for rule, _, text in found.notes()] == said
-        run = [
-            constraints.Avp("Nu-Listed", DataType.UNSIGNED64, _u64(value)),
-            constraints.Avp("Nu-Flag", DataType.UNSIGNED32, _u32(1)),
-        ]
-        assert constraints.holds(listed, "Nu-Listed", run) == constraints.Check(
-            not breached, said[0][1] if breached else None
-        )

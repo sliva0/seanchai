@@ -1394,38 +1394,22 @@ for message in s6a.messages:
   name stands for among lists, one where it is read, and
   `dictionary.feature_bit(dictionary, constraint, conjunction, condition)`
   the one bit a dictionary's condition stands for, None where it stands
-  for none or several. A caller of `holds` gives a Feature-List's
-  `constraints.Avp` its list's features as `bits`.
-- `seanchai.constraints.check(rule, payload, data_type, codec, request)`
-  tells whether a value rule holds of a payload, and `holds(rule, avp,
-  scope, request, message)` whether a predicate, `values` or `equals` rule
-  holds of a run of `constraints.Avp`s; one reading the request with none
-  given is not evaluated (`Check.needs_request`), and `unique(avp,
-  groups)` whether a `unique` rule holds of the grouped AVPs its scope names
-  beside each other in one body, the caller picking them; the request is its
-  top-level AVPs, or a `constraints.Request` of `avps` and `complete`,
-  False where they may not be all it holds (a capture cut short, a top
-  level that does not frame), so that what a rule does not find there is
-  not known absent nor a count over it known. Nor is one reading
-  `@header/` or `@message/` without `message`, a `constraints.Message` of
-  the header's `flags`, `code` and `application` as the wire carries them,
-  the top-level `avps` and `complete`; a scope that may not be all its
-  message holds is a `constraints.Run` of `avps` and `complete`. An `Avp`
-  whose payload does not frame as AVPs
-  has `framed` False: a path through it is unknown, as through one `MAX_DEPTH`
-  grouped AVPs hold (`depth`, 0 by default, its members' following from it). A
-  grouped AVP's `members` are those its payload holds, in order, each with its
-  payload and type: one given by a payload that is not empty without them is not
-  known to hold or lack an AVP, so that a path through it, a count over it and a
-  `members total` or `flag ... deep` rule on it are unknown, and its value
-  compares with nothing where a member at any depth has no type. One given by
-  `members` alone may be read into, not compared. `codec_problem` says
+  for none or several.
+- `seanchai.constraints` reads payloads and checks no rule on a message:
+  the Wireshark plugin's core is the one checker
+  ([wireshark-plugin.md](wireshark-plugin.md)). `codec_problem` says
   why a payload is no such layout ([constraints.md](constraints.md#codecs)), an
   `ip-filter` as the rule's `filter` restricts it
   (`codec_problem(codec, payload, rule.filter)`), and
   `element_problem` why it is not the element an `encoding element` rule
   names, as `seanchai.elements` reads its document
-  ([constraints.md](constraints.md#elements)).
+  ([constraints.md](constraints.md#elements)); `integer_value`,
+  `time_value`, `bits_value` and `bits_problem` read a payload as its type,
+  `items_hold` whether it meets a list's items, and `relation_type`,
+  `compared` and `same_value` how two values compare, of `constraints.Avp`s
+  (a name, a type, a payload and a grouped AVP's `members`). The Python rule
+  checker, `check`, `holds` and `unique` with `Check`, `Message`, `Request`
+  and `Run`, is gone, its verdicts the plugin's.
 
 ### The registry
 
