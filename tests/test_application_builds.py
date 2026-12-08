@@ -1,7 +1,9 @@
 """What the Wireshark plugin's rules of one application hold, over the corpus:
 a build limited to an application (`--application`) carries all the whole build
 reads in its messages, so that it says of any of them exactly what the whole
-build says, whatever AVP of whichever application it holds."""
+build says, whatever AVP of whichever application it holds; and a build limited
+to a document (`--document`) what the whole rule set says under the document's
+candidates."""
 
 import re
 import subprocess
@@ -356,6 +358,59 @@ def _any_avps(builds: _Builds, flags: int, value: int) -> list[bytes]:
     return [made(avp, 0) for avp in everything]
 
 
+def _commands(
+    chunk: str, applications: Iterable[int]
+) -> dict[int, set[tuple[int, bool]]]:
+    """The commands, by code and request, a chunk keys for each application,
+    those of any application (`*`) for each of `applications`."""
+    commands: dict[int, set[tuple[int, bool]]] = {}
+    for found in re.finditer(r'^rs\.by_key\["(\d+|\*):(\d+):([01])"\]', chunk, re.M):
+        application, code, request = found.groups()
+        for each in [int(application)] if application != "*" else applications:
+            commands.setdefault(each, set()).add((int(code), request == "1"))
+    return commands
+
+
+def _contents(builds: _Builds) -> list[list[bytes]]:
+    """The AVPs of `_any_avps`, `_HELD` to a message, with M set and value
+    zero, and with P set and value five."""
+    contents = []
+    for flags, value in ((plugin_rules.M, 0), (0x20, 5)):
+        avps = _any_avps(builds, flags, value)
+        contents.append(
+            [b"".join(avps[at : at + _HELD]) for at in range(0, len(avps), _HELD)]
+        )
+    assert len(contents[0]) > 30
+    return contents
+
+
+def _any_messages(
+    application: int,
+    commands: Iterable[tuple[int, bool]],
+    contents: Sequence[Sequence[bytes]],
+) -> list[bytes]:
+    """The contents in turn over the application's commands and answers with
+    the E bit, one command no document defines among them, half of the
+    messages relayed."""
+    codes = [
+        (code, plugin_rules.R if request else flags)
+        for code, request in sorted(commands)
+        for flags in ((0,) if request else (0, plugin_rules.E))
+    ]
+    codes.append((9999, plugin_rules.E))
+    named = plugin_rules.avp(258, plugin_rules.u32(application), vendor=None)
+    return [
+        plugin_rules.message(
+            *codes[index % len(codes)],
+            0xFFFFFFFF if relayed else application,
+            *([named] if relayed else []),
+            held[index % 2],
+        )
+        for index, held in enumerate(zip(*contents, strict=True))
+        for relayed in [index % 3 == 1]
+    ]
+
+
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
 def test_an_applications_build_says_of_any_avp_what_the_whole_says(
@@ -366,41 +421,12 @@ def test_an_applications_build_says_of_any_avp_what_the_whole_says(
     application's, each bare and grouped, its value zero or not, its M and P
     bits set or clear: what no vector of the application holds, and any
     message of it may."""
-    whole = builds.whole.read_text("utf-8")
-    commands: dict[int, set[tuple[int, bool]]] = {}
-    for found in re.finditer(r'^rs\.by_key\["(\d+|\*):(\d+):([01])"\]', whole, re.M):
-        application, code, request = found.groups()
-        for each in [int(application)] if application != "*" else builds.own:
-            commands.setdefault(each, set()).add((int(code), request == "1"))
-    contents = []
-    for flags, value in ((plugin_rules.M, 0), (0x20, 5)):
-        avps = _any_avps(builds, flags, value)
-        contents.append(
-            [b"".join(avps[at : at + _HELD]) for at in range(0, len(avps), _HELD)]
-        )
-    assert len(contents[0]) > 30
-    sent = {}
-    for application in builds.own:
-        # The contents in turn over the application's commands and answers
-        # with the E bit, one command no document defines among them, half of
-        # the messages relayed.
-        codes = [
-            (code, plugin_rules.R if request else flags)
-            for code, request in sorted(commands[application])
-            for flags in ((0,) if request else (0, plugin_rules.E))
-        ]
-        codes.append((9999, plugin_rules.E))
-        named = plugin_rules.avp(258, plugin_rules.u32(application), vendor=None)
-        sent[application] = [
-            plugin_rules.message(
-                *codes[index % len(codes)],
-                0xFFFFFFFF if relayed else application,
-                *([named] if relayed else []),
-                held[index % 2],
-            )
-            for index, held in enumerate(zip(*contents, strict=True))
-            for relayed in [index % 3 == 1]
-        ]
+    commands = _commands(builds.whole.read_text("utf-8"), builds.own)
+    contents = _contents(builds)
+    sent = {
+        application: _any_messages(application, commands[application], contents)
+        for application in builds.own
+    }
     _same_said(lua, tmp_path, builds, sent)
 
 
@@ -412,23 +438,33 @@ def _same_said(
 ) -> None:
     """Holds each application's build to say of its messages, each a message
     or an answer and its request, what the whole corpus's says."""
+    _held_to(lua, tmp_path, builds.whole, builds.own, sent)
+
+
+def _held_to[K](
+    lua: str,
+    tmp_path: Path,
+    whole: Path,
+    own: Mapping[K, Path],
+    sent: Mapping[K, Sequence[bytes | tuple[bytes, bytes]]],
+) -> None:
+    """Holds each selection's rules (`own`) to say of its messages what
+    `whole` says, byte for byte."""
     lines = tmp_path / "lines.txt"
 
-    def written(applications: Iterable[int]) -> None:
+    def written(selections: Iterable[K]) -> None:
         with lines.open("w") as out:
-            for application in applications:
-                for each in sent[application]:
+            for selection in selections:
+                for each in sent[selection]:
                     pdu, request = each if isinstance(each, tuple) else (each, b"")
                     out.write(f"{pdu.hex()}\t{request.hex()}\n")
 
     written(sent)
-    expected = iter(_said(lua, tmp_path, builds.whole, lines))
-    for application, messages in sent.items():
-        written([application])
-        whole = [next(expected) for _ in messages]
-        assert _said(lua, tmp_path, builds.own[application], lines) == whole, (
-            application
-        )
+    expected = iter(_said(lua, tmp_path, whole, lines))
+    for selection, messages in sent.items():
+        written([selection])
+        said = [next(expected) for _ in messages]
+        assert _said(lua, tmp_path, own[selection], lines) == said, selection
     assert next(expected, None) is None
 
 
@@ -467,3 +503,51 @@ def test_an_applications_build_says_of_its_vectors_what_the_whole_says(
     """Every corpus vector of every application, its request beside it."""
     assert sum(map(len, sent_vectors.values())) > 11000
     _same_said(lua, tmp_path, builds, sent_vectors)
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+@pytest.mark.parametrize("reference", ["RFC4006", "TS29.272"])
+def test_a_documents_build_says_of_its_vectors_what_the_whole_says(
+    lua, reference, tmp_path, builds
+):
+    """A document's build (`--document`) says of the document's vectors, as
+    `seanchai vectors --document` builds them, each with its request, and of
+    a message of each of its commands holding every AVP the corpus defines
+    (as `test_an_applications_build_says_of_any_avp_what_the_whole_says`),
+    what the whole rule set says under the document's candidates: TS 29.272's
+    those of the whole build itself, RFC 4006's its own, the whole build
+    holding the commands of an obsoleted document to the newer one (RFC
+    8506's)."""
+    engine = builds.engine
+    own = tmp_path / "own.lua"
+    own.write_text(engine.text(documents=(reference,)), "utf-8")
+    if reference == "RFC4006":
+        whole = tmp_path / "whole.lua"
+        whole.write_text(engine.text(documents=(reference,), cut=False), "utf-8")
+    else:
+        whole = builds.whole
+    books = Corpus.installed()
+    sent: list[bytes | tuple[bytes, bytes]] = [
+        (
+            bytes.fromhex(each.octets),
+            bytes.fromhex(each.request.octets) if each.request else b"",
+        )
+        for each in vectors.build(
+            dictionary.build(
+                engine.resolved,
+                documents=(reference,),
+                corpus_version=books.version,
+            ),
+            vectors.pages_of(books),
+            engine.ruleset,
+        ).vectors
+    ]
+    assert len(sent) > 50
+    chunk = own.read_text("utf-8")
+    commands = _commands(chunk, ())
+    assert commands
+    contents = _contents(builds)
+    for application in sorted(commands):
+        sent += _any_messages(application, commands[application], contents)
+    _held_to(lua, tmp_path, whole, {reference: own}, {reference: sent})

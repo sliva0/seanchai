@@ -1,0 +1,75 @@
+# REVIEW-F B2: a rule on each instance of Ow-D, its condition reading the
+# instance (`excludes Ow-D = 2`: no Ow-D of 2), on a Home-Own-Request whose
+# capture ends before its second Ow-D. The Ow-D the capture holds keeps the
+# rule; one the capture lacks may break it, so the rule is not known
+# (`truncated`), where it held with no count. Never a finding of the rule.
+[case]
+id = "review-f-b2-cut-request-per-instance-rule"
+quote = [
+  """\
+    RFC 6733 3: Message Length: The Message Length field is three octets and \
+    indicates the length of the Diameter message including the header fields \
+    and the padded AVPs.""",
+  """\
+    TS 29.990 (synthetic) 6.10: on Home-Own-Request, Ow-D excludes Ow-D = \
+    2""",
+]
+corpus = "documents"
+pin = "TS29.990"
+
+[[document]]
+file = "29990-j00.dad"
+text = '''
+; Specification: 3GPP TS 29.990
+; Version: 19.0.0
+; Vendor-ID: 10415
+; Bases: RFC6733
+
+
+; Type: Message
+; Name: Home-Own-Request, HOR
+; Section: 6.1.1
+<Home-Own-Request> ::= < Diameter Header: 9, REQ, PXY, 16777990 >
+        < Session-Id >
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        { Destination-Realm }
+        *[ Ow-D ]
+        *[ AVP ]
+
+
+; Type: AVP Table
+; Section: 6.2
+; Columns: Name   Code   Section   Type          Must   May   M.not
+Ow-D              5      6.2.4     Unsigned32    V      M     P
+
+
+; Type: Interpreted Constraints
+; AVP: Ow-D
+; Command: Home-Own-Request
+; Section: 6.10
+; Versions: 19.0.0
+> Review synthetic clause: no Ow-D is 2.
+    excludes Ow-D = 2
+'''
+
+[message]
+header = { code = 9, application = 16777990, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "client.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Ow-D", code = 5, vendor = 10415, flags = "V", u32 = 1 },
+  { name = "Ow-D", code = 5, vendor = 10415, flags = "V", u32 = 2 },
+]
+cut = 16
+
+[expect]
+print = { document = "TS29.990" }
+findings = [
+  { severity = "error", rule = "header-length", path = "Header" },
+]
+unchecked = { truncated = 1 }

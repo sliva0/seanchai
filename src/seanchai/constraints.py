@@ -23,7 +23,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from typing import Protocol
 
 from . import elements
-from .dad import ast, formatter
+from .dad import ast
 
 __all__ = [
     "CODEC_TYPES",
@@ -44,7 +44,6 @@ __all__ = [
     "integer_bounds",
     "integer_value",
     "items_hold",
-    "items_text",
     "ordered",
     "readable",
     "time_value",
@@ -639,11 +638,6 @@ def items_hold(
             elif wanted == value:
                 return True
     return None if unknown else False
-
-
-def items_text(items: Sequence[ast.Item]) -> str:
-    """A list's items as a rule writes them."""
-    return ", ".join(formatter.listed(each) for each in items)
 
 
 class _Rooted(Protocol):

@@ -1,0 +1,69 @@
+# REVIEW-F M3: Home-Own-Request admits two Ow-A, and 6.10 says Ow-A is not
+# sent, a rule with no scope on the AVP itself. A request with two Ow-A
+# breaks it once, at the first, as a rule scoped to the command would:
+# one finding, where each instance made one, both at the same path.
+[case]
+id = "review-f-m3-an-unscoped-absent-breaks-once"
+quote = [
+  """\
+    TS 29.990 (synthetic) 6.1.1: <Home-Own-Request> ::= ... *2 [ Ow-A ] \
+    *[ AVP ]""",
+  "TS 29.990 (synthetic) 6.10: Ow-A absent",
+]
+corpus = "documents"
+pin = "TS29.990"
+
+[[document]]
+file = "29990-j00.dad"
+text = '''
+; Specification: 3GPP TS 29.990
+; Version: 19.0.0
+; Vendor-ID: 10415
+; Bases: RFC6733
+
+
+; Type: Message
+; Name: Home-Own-Request, HOR
+; Section: 6.1.1
+<Home-Own-Request> ::= < Diameter Header: 9, REQ, PXY, 16777990 >
+        < Session-Id >
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        { Destination-Realm }
+     *2 [ Ow-A ]
+        *[ AVP ]
+
+
+; Type: AVP Table
+; Section: 6.2
+; Columns: Name   Code   Section   Type          Must   May
+Ow-A              2      6.2.1     Unsigned32    V      M
+Ow-B              3      6.2.2     Unsigned32    V      M
+
+
+; Type: Interpreted Constraints
+; AVP: Ow-A
+; Section: 6.10
+; Versions: 19.0.0
+> Review synthetic clause: Ow-A is not sent.
+    absent
+'''
+
+[message]
+header = { code = 9, application = 16777990, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "client.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Ow-A", code = 2, vendor = 10415, flags = "V", u32 = 1 },
+  { name = "Ow-A", code = 2, vendor = 10415, flags = "V", u32 = 2 },
+]
+
+[expect]
+print = { document = "TS29.990" }
+findings = [
+  { severity = "note", rule = "constraint-absent", path = "Ow-A" },
+]

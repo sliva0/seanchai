@@ -759,10 +759,6 @@ def _entry(
     return None
 
 
-# A block of the rule set: its document, clause, holder and subject.
-type _BlockKey = tuple[str, str, tuple[int, int] | None, tuple[int, int]]
-
-
 class _Held:
     """The M and P bits the rule set holds each AVP of a message to, by the
     print the message is of (APPLICABILITY-2 step 5): the flag entry of the
@@ -779,23 +775,6 @@ class _Held:
         # The clauses, by document, of the blocks whose rules the rule set
         # attaches to each print, with the AVP each rule is on.
         self.attached: dict[int, set[tuple[str, str, tuple[int, int]]]] = {}
-        # The blocks whose rules a reading carries to where a listing adopts
-        # them alone, by document, clause, holder (None: no `; Within:`) and
-        # subject: none of them format (APPLICABILITY-2 2.2).
-        authorities: dict[_BlockKey, set[ruleset.Authority]] = {}
-        for rule in rules.rules:
-            clause = rule.locator.block.split("#")[0]
-            key = (rule.locator.document, clause, rule.holder, rule.on)
-            authorities.setdefault(key, set()).add(rule.where.authority)
-        self.carried: frozenset[_BlockKey] = frozenset(
-            key
-            for key, found in authorities.items()
-            if found == {ruleset.Authority.CARRIED}
-        )
-        self.carried_blocks = frozenset(key[:3] for key in self.carried)
-        self.held_blocks = frozenset(
-            key[:3] for key in authorities if key not in self.carried
-        )
         for rule in rules.rules:
             if rule.where.authority is not ruleset.Authority.ATTACHED:
                 continue
@@ -1280,16 +1259,13 @@ class _Builder:
         # The application of the command being built, whose messages a
         # grouped AVP's rules read for one application hold in.
         self.application: int | None = None
-        # The blocks the rule set holds only where a listing adopts the AVP
-        # (`_Held.carried`), and by document, clause and holder those giving
-        # a carried rule and those giving another.
-        self.carried: frozenset[_BlockKey] = frozenset()
-        self.carried_blocks: frozenset[tuple[str, str, tuple[int, int] | None]] = (
-            frozenset()
-        )
-        self.held_blocks: frozenset[tuple[str, str, tuple[int, int] | None]] = (
-            frozenset()
-        )
+        # The class of each rule the rule set compiles, by its block and its
+        # index there (`RuleSet.classes`), which `holds` reads; and the
+        # blocks `kept` has cut to the rules holding off a listed path.
+        self.classes: Mapping[
+            tuple[ruleset.BlockKey, int], frozenset[ruleset.Authority]
+        ] = {}
+        self.unlisted: dict[int, dictionary.Constraint | None] = {}
         for each in built.constraints:
             if each.messages is not None or each.within_path:
                 # Every answer's or request's, or a command's on a path within
@@ -1303,16 +1279,61 @@ class _Builder:
                         each.avp, []
                     ).append(each)
 
-    def held_own(self, avp_id: str) -> list[dictionary.Constraint]:
-        """A reading's own constraints in the messages of `application`: those
-        read for another application's left out (`; Application-ID:` on a
-        block with no scope; a command's block chooses among the command's
-        applications, which the command's rules hold)."""
+    def holds(self, each: dictionary.Constraint, index: int, listed: bool) -> bool:
+        """Whether the rule set holds the `index`-th rule of the block `each`
+        on an occurrence, `listed` where every step from the print's top
+        level down to it is a slot its holder's body lists: the one place
+        the generator asks it (APPLICABILITY-2 2.2, REVIEW-F B3). An attached
+        rule holds where the model attaches its block, which the command
+        that carries it says; a format rule wherever the AVP is; a carried
+        rule, and one the rule set compiles nowhere, on a listed path alone.
+        The class is the rule's own, never its block's or its clause's."""
+        if listed or each.command is not None or each.messages is not None:
+            return True
+        found = self.classes.get((ruleset.block_key(each), index), frozenset())
+        return bool(found) and ruleset.Authority.CARRIED not in found
+
+    def kept(
+        self, each: dictionary.Constraint, listed: bool
+    ) -> dictionary.Constraint | None:
+        """`each` as it holds on an occurrence (`holds`): whole on a listed
+        path, else with the rules that hold there alone, None where none
+        does."""
+        if listed:
+            return each
+        if id(each) not in self.unlisted:
+            index = 0
+            readings = []
+            for reading in each.readings:
+                rules = []
+                for rule in reading.rules:
+                    if self.holds(each, index, False):
+                        rules.append(rule)
+                    index += 1
+                if rules:
+                    readings.append(reading.model_copy(update={"rules": tuple(rules)}))
+            whole = sum(len(reading.rules) for reading in readings) == index
+            self.unlisted[id(each)] = (
+                each
+                if whole
+                else each.model_copy(update={"readings": tuple(readings)})
+                if readings
+                else None
+            )
+        return self.unlisted[id(each)]
+
+    def held_own(self, avp_id: str, listed: bool) -> list[dictionary.Constraint]:
+        """A reading's own constraints in the messages of `application`, as
+        they hold on an occurrence of it (`kept`): those read for another
+        application's left out (`; Application-ID:` on a block with no
+        scope; a command's block chooses among the command's applications,
+        which the command's rules hold)."""
         return [
-            each
+            kept
             for each in self.own.get(avp_id, ())
             if each.command is not None
             or each.application_id in (None, self.application)
+            if (kept := self.kept(each, listed)) is not None
         ]
 
     def held_within(self, avp_id: str) -> dict[str, list[dictionary.Constraint]]:
@@ -1331,28 +1352,6 @@ class _Builder:
             )
         }
 
-    def is_carried(
-        self,
-        each: dictionary.Constraint,
-        holder: dictionary.Avp | None,
-        subject: dictionary.Avp | None,
-    ) -> bool:
-        """Whether the rule set holds the block `each` on `subject` (within
-        `holder`) only where every step down to it is listed: a carried
-        block, none of its rules format (REVIEW-E B3)."""
-        held = None if holder is None else (holder.vendor_id, holder.code)
-        if subject is not None:
-            return (
-                each.reference,
-                each.section,
-                held,
-                (subject.vendor_id, subject.code),
-            ) in self.carried
-        # A subject the holder's body does not list: carried where every
-        # rule the block gives within the holder is.
-        block = (each.reference, each.section, held)
-        return block in self.carried_blocks and block not in self.held_blocks
-
     def scope_of(
         self, avp: dictionary.Avp, chain: tuple[str, ...] = (), listed: bool = True
     ) -> _Scope:
@@ -1362,20 +1361,16 @@ class _Builder:
         to it is not `listed`, or its body lists not the member, the rules
         its reading carries for the member do not hold (APPLICABILITY-2
         2.2, REVIEW-E B3): format ones alone."""
-        members = {m.name: m.avp for m in avp.members if m.avp is not None}
+        members = {m.name for m in avp.members if m.avp is not None}
         rules = {
             name: kept
             for name, held in self.held_within(avp.id).items()
             if (
                 kept := [
-                    each
+                    found
                     for each in held
-                    if (listed and name in members)
-                    or not self.is_carried(
-                        each,
-                        avp,
-                        self.avps[members[name]] if name in members else None,
-                    )
+                    if (found := self.kept(each, listed and name in members))
+                    is not None
                 ]
             )
         }
@@ -1497,16 +1492,11 @@ class _Builder:
         self, avp: dictionary.Avp, scope: _Scope, name: str
     ) -> list[dictionary.Rule]:
         """The rules on `avp`, the member `name` of `scope`: its reading's
-        own, those carried held only where every step down to it is listed
-        (REVIEW-E B3), and the scope's on it."""
+        own as they hold where it is (`holds`), and the scope's on it."""
         listed = scope.listed and any(
             m.name == name and m.avp is not None for m in scope.members
         )
-        own = [
-            each
-            for each in self.held_own(avp.id)
-            if listed or not self.is_carried(each, None, avp)
-        ]
+        own = self.held_own(avp.id, listed)
         found = [
             rule
             for each in (*own, *scope.rules.get(name, ()))
@@ -1528,7 +1518,7 @@ class _Builder:
         )
         flagged = [
             rule
-            for each in self.held_own(avp.id)
+            for each in self.held_own(avp.id, node.listed)
             for reading in each.readings
             for rule in reading.rules
             if rule.kind == "flag" and not rule.conditions
@@ -1918,7 +1908,7 @@ class _Builder:
         hold, on paths from the AVP itself, the header and the top level
         (`top`), where its AVP table leaves the flag free."""
         for node in nodes:
-            for each in self.held_own(node.avp.id):
+            for each in self.held_own(node.avp.id, node.listed):
                 for reading in each.readings:
                     for rule in reading.rules:
                         if (
@@ -3156,9 +3146,7 @@ class _Generator:
         self.built = built
         self.held = _Held(rules)
         self.builder = _Builder(built)
-        self.builder.carried = self.held.carried
-        self.builder.carried_blocks = self.held.carried_blocks
-        self.builder.held_blocks = self.held.held_blocks
+        self.builder.classes = rules.classes
         # The blocks holding in every answer, or every request, of the
         # dictionary, once each.
         self.every: dict[str, list[dictionary.Constraint]] = {
@@ -3999,7 +3987,7 @@ class _Negatives:
             self.builder.top = message.nodes
             name = node.member.name if node.member else node.avp.name
             held = [
-                *self.builder.held_own(node.avp.id),
+                *self.builder.held_own(node.avp.id, node.listed),
                 *scope.rules.get(name, ()),
             ]
             # Beside rules after `if`, the value rules holding where it is.
@@ -4115,7 +4103,10 @@ class _Negatives:
         full = self.full()
         for index, (node, scope, _run) in enumerate(list(self.each_leaf(full))):
             name = node.member.name if node.member else node.avp.name
-            held = [*self.builder.held_own(node.avp.id), *scope.rules.get(name, ())]
+            held = [
+                *self.builder.held_own(node.avp.id, node.listed),
+                *scope.rules.get(name, ()),
+            ]
             for each in held:
                 for reading in each.readings:
                     for rule in _value_rules(reading.rules):
@@ -4233,7 +4224,7 @@ class _Negatives:
             node for node, _, _ in self.each_grouped(message)
         ]
         for index, node in enumerate(nodes):
-            for each in self.builder.held_own(node.avp.id):
+            for each in self.builder.held_own(node.avp.id, node.listed):
                 for reading in each.readings:
                     for rule in reading.rules:
                         key = (each.section, node.avp.name)
@@ -4332,7 +4323,10 @@ class _Negatives:
         for index, (node, scope, _run) in enumerate(self.each_grouped(message)):
             name = node.member.name if node.member else node.avp.name
             inner = self.inner(node)
-            held = [*self.builder.held_own(node.avp.id), *scope.rules.get(name, ())]
+            held = [
+                *self.builder.held_own(node.avp.id, node.listed),
+                *scope.rules.get(name, ()),
+            ]
             for each in held:
                 self.builder.block = each
                 for reading in each.readings:
@@ -4461,7 +4455,7 @@ class _Negatives:
             others = [
                 other
                 for other in (
-                    *self.builder.held_own(target.avp.id),
+                    *self.builder.held_own(target.avp.id, target.listed),
                     *outer.rules.get(name, ()),
                 )
             ]
@@ -4535,7 +4529,10 @@ class _Negatives:
         it, its own and its scope's."""
         for node, scope, run in self.each_grouped(message):
             name = node.member.name if node.member else node.avp.name
-            held = [*self.builder.held_own(node.avp.id), *scope.rules.get(name, ())]
+            held = [
+                *self.builder.held_own(node.avp.id, node.listed),
+                *scope.rules.get(name, ()),
+            ]
             if not self.members_hold(node, held, run):
                 return False
         return True

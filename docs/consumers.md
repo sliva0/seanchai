@@ -546,7 +546,13 @@ vector's own header and top level; an answer's request is built as the
 request's own message, under its header and its rules. An `equals` of two
 integer types sets the AVP to the target's number in its own width.
 A `present-if` is broken by its AVP's absence where the body leaves the AVP
-to its `* [ AVP ]` too (RFC 6733 section 7.1.5's Failed-AVP).
+to its `* [ AVP ]` too (RFC 6733 section 7.1.5's Failed-AVP). A rule is held
+in a vector, and broken, only where the rule set holds it, each rule by its
+own class and not its block's or its clause's (`RuleSet.classes`): one a
+block attaches to commands, or a format rule, wherever its AVP is; a carried
+one only where every step down to its AVP is listed, so that a block with no
+scope holding a format `range` and a carried `members` rule keeps the
+`range` alone on an AVP `* [ AVP ]` admits.
 
 A rule holding in every answer or request (`; Messages:`, RFC 6733's, RFC
 4006's), in every print the rule set attaches it to, is broken in each of its
@@ -1445,14 +1451,14 @@ key, a Lua string of 9 octets: 0x80 and the integer's 8 octets big-endian for
 one not negative, 0x7f and those of the integer plus 2^64 for a negative,
 which are the big-endian octets of the integer plus 2^71, each written as a
 three-digit decimal escape (`"\128\000\000\000\000\000\000\000\005"` is
-5). A range's `lo` and `hi`, exclude's and a values rule's `v`, a condition's
-`v`, `vs` and `rs`, and an element's `integer` bounds are keys; a length's,
-an occurs rule's and a bits rule's numbers, all below 2^31, are plain Lua
-numbers. The core reads a payload's integer as its key and compares keys
-octet by octet (`ikey_less`), never by `<` on strings, which reads the
-locale, nor as a float, which holds no integer above 2^53 exactly; it prints
-one in decimal by long division over its octets. So every Lua from 5.1 reads
-an Unsigned64 or Integer64 exactly, as Python does.
+5). A range rule's `lo` and `hi`, the items of a value rule, a test or a
+header test (`v`, and the `lo` and `hi` of each of `rs`), and an element's
+`integer` bounds are keys; a length's, a count's and a bits rule's numbers,
+all below 2^31, are plain Lua numbers. The core reads a payload's integer as
+its key and compares keys octet by octet (`ikey_less`), never by `<` on
+strings, which reads the locale, nor as a float, which holds no integer above
+2^53 exactly; it prints one in decimal by long division over its octets. So
+every Lua from 5.1 reads an Unsigned64 or Integer64 exactly, as Python does.
 
 The rules (`--rules-only`) are a Lua chunk returning a table: `rs`, the
 resolved rule set as plain data, and beside it what each AVP is.

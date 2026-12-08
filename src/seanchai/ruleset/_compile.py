@@ -14,6 +14,7 @@ from ..dad import ast
 from . import _classify, _flags, _lower, _sources
 from ._ir import (
     Authority,
+    BlockKey,
     Body,
     Document,
     ErrorForm,
@@ -89,6 +90,8 @@ class _Compiler:
         self.rule_of: dict[tuple, int] = {}
         self.omitted: dict[tuple[Locator, OmittedReason], Omitted] = {}
         self.attached: dict[int, set[int]] = defaultdict(set)
+        # Each compiled rule's class, by block and index (`RuleSet.classes`).
+        self.classes: dict[tuple[BlockKey, int], set[Authority]] = defaultdict(set)
         self._blocks: dict[
             tuple[str, str | None], dict[str, list[model.Constraint]]
         ] = {}
@@ -228,6 +231,7 @@ class _Compiler:
                 found.append(self.rule_of[key])
                 continue
             authority = _classify.authority(block, rule, self.defining(subject))
+            self.classes[_classify.block_key(block), index].add(authority)
             self.rule_of[key] = len(self.rules)
             self.rules.append(
                 Rule(
@@ -706,6 +710,7 @@ def build(
         | frozenset(each.name for each in values.values()),
         untargeted=tuple(sorted(rows.untargeted, key=str)),
         values=values,
+        classes={key: frozenset(found) for key, found in compiler.classes.items()},
     )
 
 

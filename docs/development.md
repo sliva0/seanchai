@@ -106,7 +106,11 @@ runs on GitHub and on Forgejo, which reads `.github/workflows/` while
   whole build's rule set cut to what the application's prints reach
   (`_engine.closure`), read in Lua table by table with no id named and not
   held, and to say of every vector of the application, and of messages
-  holding every AVP the corpus defines, all the whole build says.
+  holding every AVP the corpus defines, all the whole build says; RFC
+  4006's and TS 29.272's document builds likewise to say of the document's
+  vectors and such messages what the whole rule set says under the
+  document's candidates (the whole build's for TS 29.272; RFC 4006's, which
+  the whole build holds to RFC 8506, its own).
 - `tests/test_ruleset.py` holds the resolved rule set
   (`src/seanchai/ruleset/`), which the plugin's rules and the vectors' flags
   are read from, and nothing else. It checks the registry of what tables

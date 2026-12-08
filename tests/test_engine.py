@@ -153,11 +153,14 @@ def test_a_cut_message_says_why_what_it_does_not_hold_went_unchecked(built, lua)
     cut = CCA[:56]
     ((_, reasons, found),) = _run(lua, rules, work, [cut])
     assert "avp-missing" not in found.split(",")
-    assert reasons == "" or all(
-        each.split("=")[0]
-        in ("truncated", "unframed", "request-unavailable", "flag-scope")
-        for each in reasons.split(",")
-    )
+    counts = dict(each.split("=") for each in reasons.split(","))
+    assert int(counts["truncated"]) > 0
+    assert set(counts) <= {
+        "truncated",
+        "unframed",
+        "request-unavailable",
+        "flag-scope",
+    }
 
 
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
@@ -180,13 +183,22 @@ def test_the_plugin_shows_what_the_core_left_unchecked(built, lua):
 def test_every_flag_requirement_cites_a_clause(built):
     """A flag finding names where its cell is written: a table's row, or
     for a prose entry of the registry the clause its quote is in (TS 32.299
-    7.2.0's "the 'M' flag shall be set" cites 7.2.0)."""
+    7.2.0's "the 'M' flag shall be set" cites 7.2.0); a print's, an answer's
+    with the E bit (`error_flags`) and an error form's alike."""
     engine, _, _ = built
     cites = _engine._Cites(engine.resolved, engine.places)
+    rs = engine.ruleset
+    placed = [
+        *(each.flags for each in rs.prints),
+        *(each.error_flags for each in rs.prints),
+        *(each.flags for each in rs.error_forms),
+    ]
+    assert any(each.flags for each in rs.error_forms)
+    assert any(each.error_flags for each in rs.prints)
     uncited = {
         fact.requirement.via[-1]
-        for each in engine.ruleset.prints
-        for entries in each.flags.values()
+        for flags in placed
+        for entries in flags.values()
         for entry in entries
         for fact in (entry.m, entry.p)
         if isinstance(fact.requirement, ruleset.Requirement)

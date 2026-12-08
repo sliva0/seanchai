@@ -300,6 +300,24 @@ class Locator:
         return f"{self.document}{edition} {self.block}/{self.rule}"
 
 
+# A block of the corpus (`_classify.block_key`): document, edition, clause,
+# subject, command, application, command clause, `; Within:`, its path,
+# `; Messages:` and each reading's quotes.
+type BlockKey = tuple[
+    str,
+    str | None,
+    str,
+    str,
+    str | None,
+    int | None,
+    str | None,
+    str | None,
+    tuple[str, ...],
+    str | None,
+    tuple[tuple[str, ...], ...],
+]
+
+
 @dataclass(frozen=True)
 class Where:
     authority: Authority
@@ -422,3 +440,10 @@ class RuleSet:
     error_forms: tuple[ErrorForm, ...] = ()
     # Per identity, its values where the registry states them.
     values: Mapping[Identity, ValueSet] = field(default_factory=dict)
+    # The class of each rule compiled, by its block (`_classify.block_key`)
+    # and its index in the block, for a generator holding a dictionary's
+    # copy of the block: one class, but where one block binds a rule on
+    # subjects of different defining documents.
+    classes: Mapping[tuple[BlockKey, int], frozenset[Authority]] = field(
+        default_factory=dict
+    )

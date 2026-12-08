@@ -1,0 +1,50 @@
+# An `inside` flag position (BUILD-D ruling 6): Granted-Service-Unit, which
+# RFC 8506 defines with M in its Must column, inside a Usage-Monitoring-
+# Information, a group TS 29.212 defines, in TS 29.215's S9 CCR, with M clear.
+# TS 29.215 states nothing of Granted-Service-Unit; the body's document, TS
+# 29.212, says in its table of re-used AVPs that it shall have the M bit
+# cleared, and that governs it inside that body.
+[case]
+id = "review-f-s5-gsu-inside-usage-monitoring-in-s9-ccr-m-clear"
+quote = [
+  """\
+    TS 29.212 table 5.4.0.1: Granted-Service-Unit, RFC 8506, Description: \
+    This AVP shall have the 'M' bit cleared.""",
+  """\
+    TS 29.212 5.3.60: Usage-Monitoring-Information ::= < AVP Header: 1067 > \
+    [ Monitoring-Key ] *2 [ Granted-Service-Unit ] *2 [ Used-Service-Unit ] \
+    ...""",
+  """\
+    TS 29.215 5.3.2: Subsession-Enforcement-Info ::= < AVP Header: 2201 > \
+    { Subsession-Id } ... *[ Usage-Monitoring-Information ] ...""",
+  "RFC 8506 8.17: Granted-Service-Unit 431 Grouped, Must M, May P.",
+]
+pin = "TS29.215"
+
+[message]
+header = { code = 272, application = 16777267, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Auth-Application-Id", code = 258, u32 = 16777267 },
+  { name = "Origin-Host", code = 264, utf8 = "client.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "CC-Request-Type", code = 416, u32 = 2 },
+  { name = "CC-Request-Number", code = 415, u32 = 1 },
+  { name = "Subsession-Enforcement-Info", code = 2201, vendor = 10415, avps = [
+    { name = "Subsession-Id", code = 2202, vendor = 10415, u32 = 1 },
+    { name = """\
+      Usage-Monitoring-\
+      Information""", code = 1067, vendor = 10415, flags = "V", avps = [
+      { name = """\
+        Monitoring-Key""", code = 1066, vendor = 10415, flags = "V", u32 = 1 },
+      { name = "Granted-Service-Unit", code = 431, flags = "", avps = [
+        { name = "CC-Time", code = 420, u32 = 60 },
+      ] },
+    ] },
+  ] },
+]
+
+[expect]
+print = { document = "TS29.215", section = "5.5.2" }
+findings = []

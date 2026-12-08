@@ -3,9 +3,65 @@ at compile time: never from what it reads."""
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+from typing import Protocol
+
 from .. import constraints, model
 from ..dad import ast
-from ._ir import Authority
+from ._ir import Authority, BlockKey
+
+
+class _Quoted(Protocol):
+    @property
+    def quotes(self) -> tuple[str, ...]: ...
+
+
+class Sourced(Protocol):
+    """An interpreted-constraints block as the model or a dictionary holds
+    it (`model.Constraint`, `dictionary.Constraint`)."""
+
+    @property
+    def reference(self) -> str: ...
+    @property
+    def version(self) -> str | None: ...
+    @property
+    def section(self) -> str: ...
+    @property
+    def avp(self) -> str: ...
+    @property
+    def command(self) -> str | None: ...
+    @property
+    def application_id(self) -> int | None: ...
+    @property
+    def command_section(self) -> str | None: ...
+    @property
+    def within(self) -> str | None: ...
+    @property
+    def within_path(self) -> tuple[str, ...]: ...
+    @property
+    def messages(self) -> str | None: ...
+    @property
+    def readings(self) -> Sequence[_Quoted]: ...
+
+
+def block_key(block: Sourced) -> BlockKey:
+    """What tells a block from every other in the corpus, read alike from
+    the model's block and a dictionary's copy of it (which drops `; Holds:`
+    and the request's clause): its document, edition, clause, subject,
+    scope and quotes."""
+    return (
+        block.reference,
+        block.version,
+        block.section,
+        block.avp,
+        block.command,
+        block.application_id,
+        block.command_section,
+        block.within,
+        tuple(block.within_path),
+        block.messages,
+        tuple(tuple(reading.quotes) for reading in block.readings),
+    )
 
 
 def authority(

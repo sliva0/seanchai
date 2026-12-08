@@ -8,11 +8,13 @@ reads it, and the plugin's output does not depend on it. Its tests and
 only readers."""
 
 from ._applies import applies
+from ._classify import block_key
 from ._compile import build
 from ._explain import explain, totals
 from ._ir import (
     Authority,
     Bit,
+    BlockKey,
     Body,
     Cell,
     FlagEntry,
@@ -35,6 +37,7 @@ from ._ir import (
 __all__ = [
     "Authority",
     "Bit",
+    "BlockKey",
     "Body",
     "Cell",
     "FlagEntry",
@@ -53,6 +56,7 @@ __all__ = [
     "ValueSet",
     "Where",
     "applies",
+    "block_key",
     "build",
     "explain",
     "totals",

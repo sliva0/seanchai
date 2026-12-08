@@ -1,0 +1,77 @@
+# REVIEW-F S5: Ow-D is in TBCD where Ow-T is 0 and in digits where it is 1,
+# of 4 digits. With Ow-T 2 neither encoding applies, so how many digits the
+# five octets carry is not known: the length is not checked (`codec`).
+[case]
+id = "review-f-s5-digits-length-no-codec-applies"
+quote = [
+  """\
+    TS 29.990 (synthetic) 6.10: on Home-Own-Request, Ow-D: encoding e164-tbcd \
+    if Ow-T = 0; encoding digits if Ow-T = 1; length 4 digits""",
+  """\
+    docs/constraints.md: A `digits` length counts with the one digit-carrying \
+    codec (`e164-tbcd`, `digits`) among the encodings that apply to the \
+    instance, those with no `if` and those whose conditions hold; with none, \
+    two different ones, or one whose conditions cannot be read, it is not \
+    checked.""",
+]
+corpus = "documents"
+pin = "TS29.990"
+
+[[document]]
+file = "29990-j00.dad"
+text = '''
+; Specification: 3GPP TS 29.990
+; Version: 19.0.0
+; Vendor-ID: 10415
+; Bases: RFC6733
+
+
+; Type: Message
+; Name: Home-Own-Request, HOR
+; Section: 6.1.1
+<Home-Own-Request> ::= < Diameter Header: 9, REQ, PXY, 16777990 >
+        < Session-Id >
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        { Destination-Realm }
+        [ Ow-T ]
+        [ Ow-D ]
+        *[ AVP ]
+
+
+; Type: AVP Table
+; Section: 6.2
+; Columns: Name   Code   Section   Type          Must   May
+Ow-T              1      6.2.1     Unsigned32    V      M
+Ow-D              2      6.2.2     OctetString   V      M
+
+
+; Type: Interpreted Constraints
+; AVP: Ow-D
+; Command: Home-Own-Request
+; Section: 6.10
+; Versions: 19.0.0
+> Review synthetic clause: Ow-D is an E.164 number in TBCD where Ow-T is 0,
+> decimal digits as text where Ow-T is 1, of 4 digits.
+    encoding e164-tbcd if Ow-T = 0
+    encoding digits if Ow-T = 1
+    length 4 digits
+'''
+
+[message]
+header = { code = 9, application = 16777990, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "client.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Ow-T", code = 1, vendor = 10415, flags = "V", u32 = 2 },
+  { name = "Ow-D", code = 2, vendor = 10415, flags = "V", utf8 = "12345" },
+]
+
+[expect]
+print = { document = "TS29.990" }
+findings = []
+unchecked = { codec = 1 }

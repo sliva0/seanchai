@@ -368,6 +368,26 @@ _CASES = [
 ]
 
 
+# The cases the core cannot tell all of, and the rules it leaves unchecked by
+# reason (core.lua's REASON_ORDER); every other case leaves none, a rule
+# that holds told apart from one not known.
+_UNCHECKED = {
+    # Gv-Data's 15 digits counted by no codec where Gv-Type is neither 0 nor
+    # 1: no digit-carrying codec applies.
+    _gvr(_avp(2, _FIFTEEN[:-1].encode())): {"codec": 1},
+    _gvr(_type(2), _avp(2, b"12345")): {"codec": 1},
+    _gvr(_type(2), _avp(2, b"1234")): {"codec": 1},
+    _gvr(_type(3), _avp(2, b"ab"), _avp(6, b"cd")): {"codec": 1},
+    _gvr(_type(3), _avp(2, b"ab"), _avp(6, b"ab")): {"codec": 1},
+    # A Gv-Type of three octets: whether a codec applies is not known, nor
+    # whether 4 octets are asked, nor whether the TBCD reading (of 28
+    # digits, beyond E.164's 15) is: each for the type's reason.
+    _gvr(_avp(1, b"\0\0\1"), _avp(2, _FIFTEEN[:-1].encode())): {"unreadable": 3},
+    # Nor whether Gv-Num is held to 0 to 5.
+    _gvr(_avp(1, b"\0\0\1"), _avp(3, _u32(9))): {"unreadable": 1},
+}
+
+
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
 def test_the_plugin_holds_a_value_rule_where_its_conditions_do(lua, tmp_path):
@@ -375,6 +395,7 @@ def test_the_plugin_holds_a_value_rule_where_its_conditions_do(lua, tmp_path):
     judged = plugin_rules.judge(lua, rules, tmp_path, [case[0] for case in _CASES])
     for (message, notes), found in zip(_CASES, judged, strict=True):
         assert found.notes() == notes, (message.hex(), found.findings)
+        assert found.reasons == _UNCHECKED.get(message, {}), message.hex()
 
 
 def _linted(rules: str, body: str = "        [ Lg-Type ]\n") -> list[str]:

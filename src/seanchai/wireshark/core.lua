@@ -15,8 +15,10 @@
 --                   (`by_key`, "app:code:R", "*:code:R" for id-less ones),
 --                   the request paths answers read, the default reading of
 --                   each identity, the `contested` identities and the values
---                   registry; a per-application build keeps the whole rule
---                   set and cuts `by_key` to its keys
+--                   registry; a build of some applications or documents
+--                   keeps the prints its keys list and what they reach of
+--                   the rest, each under its whole build's number
+--                   (`_engine.closure`), the tables keyed by identity whole
 --   avps[id]        what an AVP is: name, the document it is read through,
 --                   its definition's flags (the V bit is read from them),
 --                   values and citations
@@ -470,49 +472,16 @@ local function filter_problem(text)
   return nil
 end
 
--- Whether name `a` orders before name `b`, octet by octet, a prefix first:
--- the order `_rules.py` writes names in, the same in every Lua (`<` on
--- strings reads the locale).
-local function name_less(a, b)
-  for i = 1, math.min(#a, #b) do
-    local x, y = string.byte(a, i), string.byte(b, i)
-    if x ~= y then
-      return x < y
-    end
-  end
-  return #a < #b
-end
-
 -- Interpreted constraints (docs/consumers.md#interpreted-constraints): what a
--- person read in a clause's prose of an AVP's value or presence. A reading
--- carries `cons`, its own; a grouped reading `member_cons[name]`, its
--- members'; a command candidate `cons[name]`, its members'. Each is {at=n,
--- rules={...}}, a rule {k=kind, ...}: a length's `u`, `lo` and `hi`, a range's
--- `lo` and `hi`, exclude's `v`, an encoding's `codec` and an ip-filter's
--- restrictions `f` (`ip_filter_problem`), an element's `e`, its
--- entry's number in the rules' `elements` (`element_problem`), a bits rule's
--- relation `r` and bits `b`, a members rule's `r` and member identities `m`,
--- a members rule's conditions `c` where it holds under some, a unique
--- rule's member identity `i`, an occurs rule's `lo`, `hi` and,
--- where it has any, its conditions `c`, a predicate's `c`, conditions on
--- siblings {avp=identity, t=text, v=value or b=bit or r=another AVP, n=true
--- where negated}, alternatives of conditions `and` joins, and a
--- values rule's `v` and `c`, an equals rule's `r` and words `t`. A term has
--- `q=true` where it names an AVP of the request the answer answers, and so
--- does a rule reading one. An absent rule's AVP is never present, a present
--- rule's always is in its scope; a scoped constraint's `s` is its AVP's
--- identity, with `a` or `ar` the reading it was read for where the body admits
--- the AVP only through `* [ AVP ]`, and a grouped reading's `app` the
--- application whose messages it holds in, where it holds in one only. The `o`
--- of a reading's constraint and the `g` of its rules say what of it holds
--- where a `* [ AVP ]` admits the AVP (`held_cons`). On a contested identity a
--- constraint's `st`, and in a term or a unique rule `kt`, is the data type the
--- rules were written for, "?" for none, and an `untyped` rule is one that
--- compares nothing there (`value_of`). Every finding is a note marked `interpreted`, citing
--- its clause. Every integer a rule compares a value with (a range's `lo` and
--- `hi`, exclude's and a values rule's `v`, a condition's `v`, `vs` and `rs`,
--- an element's `integer` bounds) is its key (`ikey_less`); a length's, an
--- occurs rule's and a bits rule's numbers are plain numbers.
+-- person read in a clause's prose of an AVP's value or presence, compiled
+-- into `rs.rules` (`seanchai.ruleset`): each rule on an identity (`on`), its
+-- check lowered (`c`: a value rule, a count, an implication, members, a
+-- total, unique, a relation or a flag, `seanchai.ruleset._lower`), where it
+-- holds (`w`) and its clause (`at`), `rq` where it reads the request an
+-- answer answers. Every finding is a note marked `interpreted`, citing its
+-- clause. Every integer a check compares a value with is its key
+-- (`ikey_less`); a length's, a count's and a bits rule's numbers are plain
+-- numbers.
 
 -- A TBCD-string's decimal digits (TS 29.002 clause 17.7.8: the first digit in
 -- bits 1-4, "1111" filling the last octet's bits 5-8 after an odd count), or
@@ -1339,23 +1308,12 @@ function M.bits_problem(rule, kind, s)
   local set, width = bit_reader(kind, s)
   return set and bits_problem(rule, set, width)
 end
-M.valid_utf8 = valid_utf8
 M.integer_value = integer_value
 M.time_key = time_key
 M.ikey_less = ikey_less
-M.ikey_within = ikey_within
 M.ikey_decimal = ikey_decimal
 M.identity_problem = identity_problem
 M.uri_problem = uri_problem
-M.character_count = character_count
-M.filter_problem = filter_problem
-M.octet_bit = octet_bit
-M.bit_reader = bit_reader
-M.set_bits_problem = bits_problem
-M.enum_problem = enum_problem
-M.relayed_application = relayed_application
-M.name_less = name_less
-M.time_key = time_key
 
 local RELAY = 4294967295
 local FAILED_AVP = 279
@@ -1889,15 +1847,32 @@ local function read_path(ctx, env, path, interval)
   return items, complete, why
 end
 
+-- Why an operand read as `kind` (nil where it is not typed, `data` then
+-- why) cannot be compared; nil where it can.
+local function unread(ctx, node, kind, data)
+  if not kind then
+    return data
+  end
+  local ok, why = readable(ctx, node, kind, data)
+  if not ok then
+    return why
+  end
+  return nil
+end
+
+-- Why two operands cannot be compared, where one is not typed or their
+-- types differ: the reason ranked first of what either says (REVIEW-F S4),
+-- else `untyped`.
+local function apart(ctx, a, kind, data, b, other, theirs)
+  return pick(pick(unread(ctx, a, kind, data), unread(ctx, b, other, theirs)), "untyped")
+end
+
 -- Whether two values are the same, as `A = B` and `equals` read them.
 local function same_value(ctx, a, b, a_expect, b_expect)
   local kind, data = value_of(ctx, a, a_expect)
-  if not kind then
-    return nil, data
-  end
   local other, theirs = value_of(ctx, b, b_expect)
-  if not other then
-    return nil, theirs
+  if not kind or not other then
+    return nil, apart(ctx, a, kind, data, b, other, theirs)
   end
   if kind == other then
     local mine, why = readable(ctx, a, kind, data)
@@ -1913,7 +1888,7 @@ local function same_value(ctx, a, b, a_expect, b_expect)
     end
     return one == two
   end
-  return nil, "untyped"
+  return nil, apart(ctx, a, kind, data, b, other, theirs)
 end
 
 local HEADER_FLAGS = { R = CMD_R, P = CMD_P, E = CMD_E, T = CMD_T }
@@ -2126,6 +2101,10 @@ end
 local function relation_holds(ctx, check, subject, target)
   local kind, data = value_of(ctx, subject, check.ty)
   if not kind then
+    if target.node then
+      local other, theirs = value_of(ctx, target.node, target.expect)
+      return nil, apart(ctx, subject, kind, data, target.node, other, theirs)
+    end
     return nil, data
   end
   local mode = check.mo
@@ -2138,11 +2117,11 @@ local function relation_holds(ctx, check, subject, target)
   end
   local other, theirs = value_of(ctx, target.node, target.expect)
   if not other then
-    return nil, theirs
+    return nil, apart(ctx, subject, kind, data, target.node, other, theirs)
   end
   if not mode then
     if other ~= kind then
-      return nil, "untyped"
+      return nil, apart(ctx, subject, kind, data, target.node, other, theirs)
     end
     local mine, why = readable(ctx, subject, kind, data)
     local yours, how = readable(ctx, target.node, other, theirs)
@@ -2214,16 +2193,21 @@ local function on_node(ctx, node)
   return list
 end
 
+-- The one digit-carrying codec the AVP's value is in: nil where none or
+-- two apply, or where whether one applies is not known, and why: the
+-- reason ranked first of an `if` not read, else `codec`.
 local function codec_of(ctx, node)
-  local codec, unsure = nil, false
+  local codec, unsure, why = nil, false, nil
   for _, held in ipairs(on_node(ctx, node)) do
     local check = held.rule.c
     if check.t == "value" and check.k == "encoding" and DIGIT_CODECS[check.codec] then
       local asking = ctx.asking
       ctx.asking = held.rule.rqb
-      local v = guard(ctx, held.env, check)
+      local v, w = guard(ctx, held.env, check)
       ctx.asking = asking
-      if v == nil or (v and codec and codec ~= check.codec) then
+      if v == nil then
+        unsure, why = true, pick(why, w)
+      elseif v and codec and codec ~= check.codec then
         unsure = true
       elseif v then
         codec = check.codec
@@ -2231,7 +2215,7 @@ local function codec_of(ctx, node)
     end
   end
   if unsure or not codec then
-    return nil
+    return nil, pick(why, "codec")
   end
   return codec
 end
@@ -2253,9 +2237,9 @@ local function value_problem(ctx, check, node)
         return false, "not UTF-8 text"
       end
     else
-      local codec = codec_of(ctx, node)
+      local codec, why = codec_of(ctx, node)
       if not codec then
-        return nil, "codec"
+        return nil, why
       end
       count = digit_count(codec, data)
       if count == nil then
@@ -2362,9 +2346,11 @@ local function eval_flag(ctx, rule, node, path, name)
     return v, why
   end
   local info = info_of(ctx, node)
-  if info.sure and info.reading and info.reading.ty ~= "Grouped" then
-    -- A known scalar holds no AVP whose bit to read: done once its own bit
-    -- is (REVIEW-E S1).
+  if info.reading and (info.sure and info.reading.ty ~= "Grouped"
+      or not info.sure and not may_group(ctx.rs, node.id)) then
+    -- A known scalar holds no AVP whose bit to read, nor one no reading
+    -- types Grouped (as `frames` reads it): done once its own bit is
+    -- (REVIEW-E S1, REVIEW-F M3).
     return v, why
   end
   local run = members(ctx, node)
@@ -2388,9 +2374,21 @@ local function eval_flag(ctx, rule, node, path, name)
   return v, why
 end
 
+-- The members a rule counting or naming them reads: those `members` gives,
+-- but of an AVP with no octets whose type is not settled none known, an
+-- empty string being as like as an empty group (REVIEW-F B1). A path
+-- stepping into it finds no AVP whatever its type, and reads `members`.
+local function counted(ctx, node)
+  local info = info_of(ctx, node)
+  if node.size == 0 and not is_failed(node) and not (info.reading and info.sure) then
+    return { items = {}, complete = false, why = "untyped" }
+  end
+  return members(ctx, node)
+end
+
 local function eval_members(ctx, rule, node, path)
   local check = rule.c
-  local run = members(ctx, node)
+  local run = counted(ctx, node)
   local listed, count = {}, 0
   for _, id in ipairs(check.m) do
     listed[id] = true
@@ -2433,7 +2431,7 @@ end
 
 local function eval_total(ctx, rule, node, path)
   local check = rule.c
-  local run = members(ctx, node)
+  local run = counted(ctx, node)
   local n = #run.items
   local broken = (run.complete and not within(n, check.lo, check.hi))
     or (check.hi ~= nil and n > check.hi)
@@ -2606,7 +2604,9 @@ local function eval_presence(ctx, rule, run, anchor, here, path_of)
     if c == false then
       return true
     elseif c == nil then
-      return nil, w
+      -- What the run lacks is one more reason, ranked with the condition's
+      -- (REVIEW-F B2).
+      return nil, pick(w, run.why)
     elseif not run.complete then
       return nil, run.why
     end
@@ -2643,12 +2643,19 @@ local function eval_presence(ctx, rule, run, anchor, here, path_of)
       verdict = false
     end
   end
-  if k == "absent-if" and #subjects == 0 and not run.complete then
-    -- Nothing witnessed of a run that may hold more: holds where the
-    -- condition does not.
-    local c, w = eval_cond(ctx, { run = run }, check.c)
-    if c ~= false then
-      return nil, pick(w, run.why)
+  if verdict ~= false and not run.complete then
+    -- A run that may hold more may hold an instance not read (REVIEW-F
+    -- B2). With none read, the rule holds of one where the condition
+    -- settles it: false for `absent-if` and `excludes`, true for
+    -- `requires`. Where the condition reads each instance, one not read is
+    -- not known whatever those read say.
+    if #subjects == 0 then
+      local c, w = eval_cond(ctx, { run = run }, check.c)
+      if c ~= (k == "requires") then
+        return nil, pick(w, run.why)
+      end
+    elseif check.bd then
+      return nil, pick(why, run.why)
     end
   end
   return verdict, why
@@ -2778,8 +2785,11 @@ local function blocked(ctx, node, body, chain, why)
   chain[#chain] = nil
   local info = ctx.info[node]
   local listed = info ~= nil and info.listed
+  local done = {}
   for _, slot in ipairs(body.s) do
-    if slot.i and slot.r then
+    -- Each rule once, by the identity's first slot (REVIEW-F S3).
+    if slot.i and slot.r and not done[slot.i] then
+      done[slot.i] = true
       for _, id in ipairs(ctx.rs.readings[slot.r].r or {}) do
         local rule = ctx.rs.rules[id]
         if rule.an ~= "subject" and rule.on == slot.i and applies(ctx, rule, listed) then
@@ -3137,6 +3147,9 @@ walk = function(ctx, run, body, holder, path, depth, chain, anchor, owner, old)
   end
   local counts, by_id = {}, {}
   local unlisted = 0
+  -- An unscoped `absent` on the AVP is read once on the run, at its first
+  -- instance, as a scoped one is (REVIEW-F M3).
+  local absent_read = {}
   for _, node in ipairs(avps) do
     local info = ctx.info[node]
     local slot = info.slot
@@ -3190,7 +3203,10 @@ walk = function(ctx, run, body, holder, path, depth, chain, anchor, owner, old)
           if rule.an == "subject" and rule.c.t ~= "implies" then
             local v, why = eval_on(ctx, rule, { run = one, bound = node }, node, place)
             settle_verdict(ctx, rule, v, why, node.offset)
-          else
+          elseif not absent_read[id] then
+            if rule.c.t == "count" and rule.c.k == "absent" then
+              absent_read[id] = true
+            end
             local v, why = eval_presence(ctx, rule, one, { node.offset, node.span },
               here, function()
                 return place
@@ -3234,10 +3250,14 @@ walk = function(ctx, run, body, holder, path, depth, chain, anchor, owner, old)
   end
   -- A listed AVP's own presence rules (an unscoped `present-if` on it) on
   -- the run that lists it, where it is not there: its absence is read on
-  -- the holder's run, not on an occurrence (REVIEW-C B4).
+  -- the holder's run, not on an occurrence (REVIEW-C B4). A body listing
+  -- the identity twice holds each rule once, by its first slot, the one
+  -- every AVP of it is settled by (REVIEW-F S3).
   local listed_here = holder == nil or (ctx.info[holder] ~= nil and ctx.info[holder].listed)
+  local done = {}
   for _, slot in ipairs(body.s) do
-    if slot.i and slot.r and not counts[slot.i] then
+    if slot.i and slot.r and not counts[slot.i] and not done[slot.i] then
+      done[slot.i] = true
       local reading = ctx.rs.readings[slot.r]
       for _, id in ipairs(reading.r or {}) do
         local rule = ctx.rs.rules[id]
@@ -3814,18 +3834,6 @@ function M.validate(rules, pdu, prefs, asked)
     end
   end
   return M.cited(rules, result, prefs)
-end
-
--- "untyped 1, truncated 3": a result's unchecked counts, in REASON_ORDER.
-function M.unchecked_text(result)
-  local parts = {}
-  for _, reason in ipairs(REASON_ORDER) do
-    local count = result.unchecked and result.unchecked[reason]
-    if count and count > 0 then
-      parts[#parts + 1] = reason .. " " .. count
-    end
-  end
-  return table.concat(parts, ", ")
 end
 
 return M

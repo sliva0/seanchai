@@ -259,8 +259,10 @@ def _requests(rs: RuleSet) -> dict[str, set[Wire]]:
             continue
         held: set[Wire] = set()
         ids = [*each.rules, *(rule for _, rule in each.path_rules)]
-        if each.error_form is not None:
-            ids += list(rs.error_forms[each.error_form].rules)
+        # An answer with the E bit takes its error form, else RFC 6733's.
+        form = each.error_form if each.error_form is not None else rs.base_error_form
+        if form is not None:
+            ids += list(rs.error_forms[form].rules)
         for index in ids:
             check = rs.rules[index].check
             if check is None or not rs.rules[index].reads_request:
@@ -317,17 +319,22 @@ class Engine:
         ]
 
     def text(
-        self, application_ids: Sequence[int] = (), documents: Sequence[str] = ()
+        self,
+        application_ids: Sequence[int] = (),
+        documents: Sequence[str] = (),
+        *,
+        cut: bool = True,
     ) -> str:
         """The chunk the core reads, the whole corpus's or with
         `application_ids` or `documents` the prints they reach and their
-        closure (`closure`)."""
+        closure (`closure`); not `cut`, the selection's candidates over the
+        whole rule set, what its build is held to."""
         keyed = _keyed(
             self.ruleset, self.resolved, self.built, application_ids, documents
         )
         kept = (
             None
-            if not application_ids and not documents
+            if not cut or (not application_ids and not documents)
             else closure(self.ruleset, (each - 1 for _, ids in keyed for each in ids))
         )
         lines = _rs_lines(self.ruleset, self.resolved, self.places, keyed, kept)

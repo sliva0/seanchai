@@ -770,6 +770,38 @@ _CARRIED_HOME = (
     + _rule("Ow-G", "; Command: Home-Own-Request\n", "6.10", "present")
     + _rule("Ow-A", "; Within: Ow-G\n", "6.11", "range 2..3")
 )
+# REVIEW-F B3: rules with no scope on Ow-G, which the request admits through
+# its `* [ AVP ]` alone: a `members` and a `flag` rule are carried, so hold
+# on no Ow-G of it, the command's rule asking Ow-G present having it built.
+_UNSCOPED_HOME = (
+    _HOME_HEAD % ("[ Ow-B ]", "[ Ow-A ]", "V      M     P")
+    + _rule("Ow-G", "; Command: Home-Own-Request\n", "6.10", "present")
+    + _rule("Ow-G", "", "6.11", "members at-least-one Ow-A")
+    + _rule("Ow-G", "", "6.12", "flag M set")
+)
+# REVIEW-F B3: one clause giving Ow-A within Ow-G a rule the command attaches
+# and one Ow-G carries: the carried one holds on no Ow-G the request admits
+# through its `* [ AVP ]` alone, whatever the clause also attaches.
+_MIXED_CLAUSE_HOME = (
+    _HOME_HEAD % ("[ Ow-B ]", "{ Ow-A }", "V      M     P")
+    + _rule("Ow-G", "; Command: Home-Own-Request\n", "6.10", "present")
+    + _rule(
+        "Ow-A",
+        "; Command: Home-Own-Request\n; Within: Ow-G\n",
+        "6.11",
+        "exclude 99",
+    )
+    + _rule("Ow-A", "; Within: Ow-G\n", "6.11", "range 2..3")
+)
+# REVIEW-F B3: one block with no scope in Ow-A's own document, giving a value
+# rule on Ow-A's own value (a format rule, holding wherever Ow-A is) and one
+# whose condition reads the message (carried): on an Ow-A the request admits
+# through its `* [ AVP ]` alone the first holds and the second does not.
+_MIXED_BLOCK_HOME = (
+    _HOME_HEAD % ("[ Ow-B ]", "[ Ow-A ]", "V      M     P")
+    + _rule("Ow-A", "; Command: Home-Own-Request\n", "6.10", "present")
+    + _rule("Ow-A", "", "6.11", "range 1..5\n    exclude 4 if @message/Ow-B = 1")
+)
 # REVIEW-E B4: an answer reading its request's Ow-A, which must have the P
 # bit set, is sent with a request whose Ow-A is placed as its own print
 # lists it.
@@ -794,26 +826,43 @@ _ASKED_HOME = (
 
 @pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", LUAS)
-@pytest.mark.parametrize("home", ["carried", "asked"])
+@pytest.mark.parametrize(
+    "home", ["carried", "asked", "unscoped", "mixed-clause", "mixed-block"]
+)
 def test_each_vector_and_the_request_it_bundles_reports_what_it_expects(
     lua, home, tmp_path
 ):
     """The judgement of every vector above, on a corpus small enough to
-    show what REVIEW-E found the generator build wrong: a negative of a rule
-    that does not hold where it is broken (B3), and a request bundled with
-    an answer whose bits its own print does not ask (B4)."""
+    show what REVIEW-E and REVIEW-F found the generator build wrong: a
+    negative of a rule that does not hold where it is broken (REVIEW-E B3,
+    REVIEW-F B3: whatever else its block or clause gives), and a request
+    bundled with an answer whose bits its own print does not ask (B4)."""
     corpus = tmp_path / "corpus"
     corpus.mkdir()
     shutil.copy(CORPUS_DIR / "rfc" / "rfc6733.dad", corpus / "rfc6733.dad")
-    text = _CARRIED_HOME if home == "carried" else _ASKED_HOME
+    text = {
+        "carried": _CARRIED_HOME,
+        "asked": _ASKED_HOME,
+        "unscoped": _UNSCOPED_HOME,
+        "mixed-clause": _MIXED_CLAUSE_HOME,
+        "mixed-block": _MIXED_BLOCK_HOME,
+    }[home]
     (corpus / "29990-j00.dad").write_text(text, "utf-8")
     engine = _engine.Engine(Corpus.load(corpus))
     part = dictionary.build(engine.resolved, application_ids=(16777990,))
     built = vectors.build(part, None, engine.ruleset).vectors
     ids = {v.id for v in built}
-    if home == "carried":
-        assert "16777990/HOR/negative/constraint-range/Ow-A/6.11" not in ids
+    held = "16777990/HOR/negative/constraint-%s/%s/%s"
+    if home in ("carried", "mixed-clause"):
+        assert held % ("range", "Ow-A", "6.11") not in ids
         assert any("Ow-G" in {n.name for n in v.tree} for v in built)
+    elif home == "unscoped":
+        assert held % ("members", "Ow-G", "6.11") not in ids
+        assert held % ("flag", "Ow-G", "6.12") not in ids
+        assert any("Ow-G" in {n.name for n in v.tree} for v in built)
+    elif home == "mixed-block":
+        assert held % ("range", "Ow-A", "6.11") in ids
+        assert held % ("exclude", "Ow-A", "6.11") not in ids
     else:
         assert any(v.request for v in built if v.kind == "minimal")
         assert "16777990/HOA/negative/constraint-equals/Ow-A/6.11" in ids

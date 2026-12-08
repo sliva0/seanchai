@@ -322,6 +322,21 @@ _CASES = [
 ]
 
 
+# The cases the core cannot tell all of, and the rules it leaves unchecked by
+# reason (core.lua's REASON_ORDER); every other case leaves none, a rule
+# that holds told apart from one not known.
+_UNCHECKED = {
+    # An Sf-Id of three octets: whether that Sf is 3GPP's list 1 is not
+    # known, so neither whether Sl-X's bit is.
+    _slr(_sf(10415, 1, 0), _sf(10415, b"\0\0\1", 1), _X): {"unreadable": 1},
+    # An Sf that does not frame: neither Sl-X's rule nor Sl-Z's (whether it
+    # holds an Sf-Text of 1) is known.
+    _slr(_sf(10415, 1, 0), _avp(1, _u(2, 10415)[:-2]), _X): {"unframed": 2},
+    # An Fn of two octets: whether two Fh hold Fn 1 is not known.
+    _slr(_fh(_FN1), _fh(_avp(8, b"\0\1"))): {"unreadable": 1},
+}
+
+
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
 def test_the_plugin_selects_instances(lua, tmp_path):
@@ -329,6 +344,7 @@ def test_the_plugin_selects_instances(lua, tmp_path):
     judged = plugin_rules.judge(lua, rules, tmp_path, [case[0] for case in _CASES])
     for (message, notes), found in zip(_CASES, judged, strict=True):
         assert found.notes() == notes, (message.hex(), found.findings)
+        assert found.reasons == _UNCHECKED.get(message, {}), message.hex()
 
 
 def test_vectors_hold_and_break_rules_through_selectors(tmp_path):
@@ -404,6 +420,8 @@ def test_a_selector_on_the_rules_own_avp_reads_each_instance(lua, tmp_path):
     ]
     judged = plugin_rules.judge(lua, rules, tmp_path, [each[0] for each in cases])
     for (_, path), found in zip(cases, judged, strict=True):
+        # Each instance is read: none is left unchecked.
+        assert found.reasons == {}
         if path is None:
             assert found.notes() == []
         else:

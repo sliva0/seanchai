@@ -619,17 +619,23 @@ def test_vectors_hold_and_break_relations_and_counts(tmp_path):
     assert len(set(seen)) <= 1
 
 
+# Nothing left unchecked: the rule holds, or is broken.
+_HELD: dict[str, int] = {}
+
+
 def _noted(lua, tmp_path, document, cases):
-    """Each case, (the message or answer and request, and the note the
-    plugin gives or None), judged by the plugin's core: that note alone, or
-    none where the rule holds or cannot be told."""
+    """Each case, (the message or answer and request, the note the plugin
+    gives or None, and the rules it leaves unchecked by reason), judged by
+    the plugin's core: that note alone, or none where the rule holds or
+    cannot be told, and a rule that holds told apart from one not known."""
     rules = plugin_rules.write_rules(tmp_path, document, 16777990)
     judged = plugin_rules.judge(lua, rules, tmp_path, [each[0] for each in cases])
-    for (message, note), found in zip(cases, judged, strict=True):
+    for (message, note, unchecked), found in zip(cases, judged, strict=True):
         assert found.notes() == ([] if note is None else [note]), (
             message,
             found.findings,
         )
+        assert found.reasons == unchecked, (message, found.reasons)
 
 
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
@@ -652,10 +658,11 @@ def test_a_selector_on_the_request_is_read_in_the_request(lua, tmp_path):
                     "Rl-N",
                     said,
                 ),
+                _HELD,
             ),
-            ((_rla(_u32(11, 1)), _rlr(_g(_U32.pack(1)))), None),
+            ((_rla(_u32(11, 1)), _rlr(_g(_U32.pack(1)))), None, _HELD),
             # One it cannot tell of: not checked.
-            ((_rla(_u32(11, 1)), _rlr(_g(b"\0\0\1"))), None),
+            ((_rla(_u32(11, 1)), _rlr(_g(b"\0\0\1"))), None, {"unreadable": 1}),
         ],
     )
     # Without the request: unchecked, and counted so.
@@ -681,18 +688,20 @@ def test_a_request_path_through_a_group_that_does_not_frame_is_unknown(lua, tmp_
         document,
         [
             # Its Rl-G's payload is no AVP: how many Rl-V it holds is unknown.
-            ((_rla(_u32(11, 1)), _rlr(_avp(15, b"bad!"))), None),
+            ((_rla(_u32(11, 1)), _rlr(_avp(15, b"bad!"))), None, {"unframed": 1}),
             # A framed Rl-V before the octets that do not frame counts for
             # nothing: unknown still.
             (
                 (_rla(_u32(11, 2)), _rlr(_avp(15, _avp(16, _U32.pack(1)) + b"bad!"))),
                 None,
+                {"unframed": 1},
             ),
-            ((_rla(_u32(11, 1)), _rlr()), ("constraint-equals", "Rl-N", said)),
-            ((_rla(_u32(11, 1)), _rlr(_g(_U32.pack(1)))), None),
+            ((_rla(_u32(11, 1)), _rlr()), ("constraint-equals", "Rl-N", said), _HELD),
+            ((_rla(_u32(11, 1)), _rlr(_g(_U32.pack(1)))), None, _HELD),
             # The request's top level does not frame: what it lacks is not
-            # known to be absent.
-            ((_rla(_u32(11, 1)), _rlr(b"bad!")), None),
+            # known to be absent, for this rule and RFC 6733 6.2's two on the
+            # answer's Session-Id and Proxy-Info.
+            ((_rla(_u32(11, 1)), _rlr(b"bad!")), None, {"request-incomplete": 3}),
         ],
     )
 
@@ -719,9 +728,14 @@ def test_a_request_the_capture_holds_in_part_proves_nothing_it_lacks(lua, tmp_pa
         tmp_path,
         document,
         [
-            ((_rla(_u32(11, 1)), _cut(whole, len(group))), None),
-            ((_rla(_u32(11, 1)), _cut(whole, 3)), None),
-            ((_rla(_u32(11, 1)), whole), None),
+            # This rule and RFC 6733 6.2's two, each on what the capture lacks.
+            (
+                (_rla(_u32(11, 1)), _cut(whole, len(group))),
+                None,
+                {"request-incomplete": 3},
+            ),
+            ((_rla(_u32(11, 1)), _cut(whole, 3)), None, {"request-incomplete": 3}),
+            ((_rla(_u32(11, 1)), whole), None, _HELD),
             # The request whole without it: none counted.
             (
                 (_rla(_u32(11, 1)), _rlr(_u32(12, 7))),
@@ -730,6 +744,7 @@ def test_a_request_the_capture_holds_in_part_proves_nothing_it_lacks(lua, tmp_pa
                     "Rl-N",
                     "not the value of count(request/Rl-G[Rl-V = 1])",
                 ),
+                _HELD,
             ),
         ],
     )
@@ -742,11 +757,17 @@ def test_a_request_the_capture_holds_in_part_proves_nothing_it_lacks(lua, tmp_pa
         tmp_path,
         document,
         [
+            # Broken whatever the capture lacks; RFC 6733 6.2's two not known.
             (
                 (_rla(_u32(11, 1)), _cut(whole, len(group))),
                 ("constraint-equals", "Rl-N", "not the value of request/Rl-G/Rl-V"),
+                {"request-incomplete": 2},
             ),
-            ((_rla(_u32(11, 2)), _cut(whole, len(group))), None),
+            (
+                (_rla(_u32(11, 2)), _cut(whole, len(group))),
+                None,
+                {"request-incomplete": 3},
+            ),
         ],
     )
 
@@ -761,7 +782,11 @@ def test_a_group_that_does_not_frame_gives_no_member_to_a_path(lua, tmp_path):
         _DOCUMENT,
         [
             # Rl-V = 1 framed before octets that do not: not read.
-            (_rlr(_u32(14, 2), _avp(15, _avp(16, _U32.pack(1)) + b"bad!")), None),
+            (
+                _rlr(_u32(14, 2), _avp(15, _avp(16, _U32.pack(1)) + b"bad!")),
+                None,
+                {"unframed": 1},
+            ),
             # Another Rl-G, framed, proves the breach.
             (
                 _rlr(
@@ -770,6 +795,7 @@ def test_a_group_that_does_not_frame_gives_no_member_to_a_path(lua, tmp_path):
                     _g(_U32.pack(1)),
                 ),
                 said,
+                _HELD,
             ),
         ],
     )
@@ -785,11 +811,11 @@ def test_equality_of_two_values_reads_each_of_its_type(lua, tmp_path):
         tmp_path,
         document,
         [
-            (_rlr(_u32(1, 1), _u32(19, 1)), None),
-            (_rlr(_u32(1, 1), _u32(19, 2)), said),
+            (_rlr(_u32(1, 1), _u32(19, 1)), None, _HELD),
+            (_rlr(_u32(1, 1), _u32(19, 2)), said, _HELD),
             # An Unsigned32 of one octet is no value: not checked.
-            (_rlr(_u32(1, 1), _avp(19, b"\1")), None),
-            (_rlr(_avp(1, b"\0\1"), _u32(19, 2)), None),
+            (_rlr(_u32(1, 1), _avp(19, b"\1")), None, {"unreadable": 1}),
+            (_rlr(_avp(1, b"\0\1"), _u32(19, 2)), None, {"unreadable": 1}),
         ],
     )
 
@@ -1002,20 +1028,30 @@ def test_a_condition_comparing_two_values_reads_each_as_its_type(lua, tmp_path):
         tmp_path,
         document,
         [
-            ((_rla(_u32(11, 1)), _rlr(_avp(15, _avp(16, b"x")))), None),
-            ((_rla(_u32(11, 1)), _rlr(_g(_U32.pack(1)))), None),
-            ((_rla(_u32(11, 1)), _rlr(_g(_U32.pack(2)))), said),
+            (
+                (_rla(_u32(11, 1)), _rlr(_avp(15, _avp(16, b"x")))),
+                None,
+                {"unreadable": 1},
+            ),
+            ((_rla(_u32(11, 1)), _rlr(_g(_U32.pack(1)))), None, _HELD),
+            ((_rla(_u32(11, 1)), _rlr(_g(_U32.pack(2)))), said, _HELD),
             # The answer's own value not read.
-            ((_rla(_avp(11, b"\0\1")), _rlr(_g(_U32.pack(1)))), None),
+            (
+                (_rla(_avp(11, b"\0\1")), _rlr(_g(_U32.pack(1)))),
+                None,
+                {"unreadable": 1},
+            ),
             # Of several, one the same is enough; none, with one not read,
             # leaves it unknown.
             (
                 (_rla(_u32(11, 1)), _rlr(_avp(15, _avp(16, b"x")), _g(_U32.pack(1)))),
                 None,
+                _HELD,
             ),
             (
                 (_rla(_u32(11, 1)), _rlr(_avp(15, _avp(16, b"x")), _g(_U32.pack(2)))),
                 None,
+                {"unreadable": 1},
             ),
         ],
     )
@@ -1031,8 +1067,9 @@ def test_a_condition_comparing_two_values_reads_each_as_its_type(lua, tmp_path):
             (
                 (_rla(_u32(11, 1)), _rlr(_u64(2, 1))),
                 ("constraint-excludes", "Rl-N", "not allowed with Rl-N = request/Rl-B"),
+                _HELD,
             ),
-            ((_rla(_u32(11, 1)), _rlr(_u64(2, 2))), None),
+            ((_rla(_u32(11, 1)), _rlr(_u64(2, 2))), None, _HELD),
         ],
     )
 
@@ -1775,15 +1812,15 @@ def test_a_grouped_value_is_compared_where_it_frames_to_full_depth(lua, tmp_path
             tmp_path,
             document,
             [
-                ((_rla(*n, wire(mine)), _rlr(theirs)), said)
-                for mine, theirs, said in (
-                    (one, wire(one), None),
-                    (one, wire(two), note),
+                ((_rla(*n, wire(mine)), _rlr(theirs)), said, unchecked)
+                for mine, theirs, said, unchecked in (
+                    (one, wire(one), None, _HELD),
+                    (one, wire(two), note, _HELD),
                     # The outer payload does not frame, on either side.
-                    (one, _avp(15, b"bad!"), None),
+                    (one, _avp(15, b"bad!"), None, {"unframed": 1}),
                     # The nested one does not, on either side.
-                    (one, wire(b"bad!"), None),
-                    (b"bad!", wire(one), None),
+                    (one, wire(b"bad!"), None, {"unframed": 1}),
+                    (b"bad!", wire(one), None, {"unframed": 1}),
                 )
             ],
         )
@@ -1824,22 +1861,23 @@ def test_a_grouped_value_holding_an_avp_of_no_known_type_is_not_compared(lua, tm
     held = _avp(16, _u32(1, 1))
     note = ("constraint-excludes", "Rl-N", "not allowed with not Rl-G = request/Rl-G")
 
-    def case(mine, theirs, said):
-        return (_rla(_u32(11, 1), _avp(15, mine)), _rlr(_avp(15, theirs))), said
+    def case(mine, theirs, said, unchecked):
+        pair = (_rla(_u32(11, 1), _avp(15, mine)), _rlr(_avp(15, theirs)))
+        return pair, said, unchecked
 
     _noted(
         lua,
         tmp_path,
         document,
         [
-            case(held, unknown, None),
-            case(unknown, unknown, None),
+            case(held, unknown, None, {"untyped": 1}),
+            case(unknown, unknown, None, {"untyped": 1}),
             # The outer payload alone splits into an AVP, of which nothing
             # says that it frames.
-            case(held, inner, None),
-            case(held, _avp(16, b"bad!"), None),
-            case(held, b"", note),
-            case(b"", b"", None),
+            case(held, inner, None, {"unframed": 1}),
+            case(held, _avp(16, b"bad!"), None, {"unframed": 1}),
+            case(held, b"", note, _HELD),
+            case(b"", b"", None, _HELD),
         ],
     )
 
@@ -1908,7 +1946,7 @@ def test_a_first_name_the_request_admits_alone_is_linted_as_it_is_read(lua, tmp_
         tmp_path,
         open_request,
         [
-            ((_rla(_u32(11, 1)), _rlr(_ITEM)), None),
+            ((_rla(_u32(11, 1)), _rlr(_ITEM)), None, _HELD),
             (
                 (_rla(_u32(11, 1)), _rlr()),
                 (
@@ -1916,6 +1954,7 @@ def test_a_first_name_the_request_admits_alone_is_linted_as_it_is_read(lua, tmp_
                     "Rl-N",
                     "not the value of count(request/Rl-Item)",
                 ),
+                _HELD,
             ),
         ],
     )

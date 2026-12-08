@@ -108,9 +108,15 @@ for line in io.lines(arg[3]) do
   local octets, request = line:match("^(%x+)\\t(%x*)$")
   local values = request ~= "" and core.request_values(rules, unhex(request)) or nil
   local result = core.validate(rules, unhex(octets), {}, values)
+  local reasons = {}
+  for reason, count in pairs(result.unchecked or {}) do
+    reasons[#reasons + 1] = reason .. "=" .. count
+  end
+  table.sort(reasons)
   local parts = { result.command and result.command.document or "-",
     tostring(result.request_unchecked or 0),
-    tostring(result.untyped_unchecked or 0) }
+    tostring(result.untyped_unchecked or 0),
+    #reasons > 0 and table.concat(reasons, ",") or "-" }
   for _, each in ipairs(result.findings) do
     parts[#parts + 1] = each.severity .. "|" .. each.rule .. "|" .. (each.path or "")
       .. "|" .. (each.message or "")
@@ -123,14 +129,21 @@ end
 class Judged:
     """What the core reported of one message: the document it was held to,
     how many rules reading the request went unchecked, how many reading a value
-    of no known type (`untyped`), and its findings as (severity, rule, path,
-    message)."""
+    of no known type (`untyped`), how many rules went unchecked for each
+    reason (`reasons`, core.lua's REASON_ORDER), and its findings as
+    (severity, rule, path, message)."""
 
     def __init__(self, line: str) -> None:
-        document, unchecked, untyped, *found = line.split("\t")
+        document, unchecked, untyped, reasons, *found = line.split("\t")
         self.document = document
         self.unchecked = int(unchecked)
         self.untyped = int(untyped)
+        self.reasons = {
+            reason: int(count)
+            for reason, count in (
+                each.split("=") for each in reasons.split(",") if reasons != "-"
+            )
+        }
         self.findings = [tuple(each.split("|", 3)) for each in found]
 
     def notes(self) -> list[tuple[str, str, str]]:

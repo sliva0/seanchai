@@ -236,9 +236,9 @@ several say:
 | `unframed` | what is below a grouped AVP whose payload does not frame as AVPs, at any depth: nothing there is held to a body, a type, a flag or a rule, nor read as a step, a selector's test, a member counted or a value compared |
 | `deep` | what lies beyond a nesting of 32 grouped AVPs (`constraints.MAX_DEPTH`, which the rules carry as `depth`); the message's own AVPs are held by none |
 | `failed` | what is inside a Failed-AVP, which holds the AVP as received (RFC 6733 section 7.5) |
-| `untyped` | the value of an AVP whose type is not known for certain: an identity two documents type differently (`contested`) that the message's body does not list, or the request's |
+| `untyped` | the value of an AVP whose type is not known for certain: an identity two documents type differently (`contested`) that the message's body does not list, or the request's; and the members a rule counts or names in such an AVP with no octets, as like an empty string as an empty group |
 | `unreadable` | a value whose octets are not its type's (an Unsigned32 of three octets), which a format finding reports; or a value read as what its type is not, with no format finding: the members a rule counts or names in a scalar AVP, empty or holding well-formed text alike |
-| `codec` | a value a codec or an element entry cannot read |
+| `codec` | a `digits` length where no one digit-carrying codec applies to the value (none, or two different ones); one whose guard cannot be read leaves it for the guard's reason |
 | `request-unavailable` | the request an answer answers, not in the capture or not kept ([Requests](#requests)) |
 | `request-incomplete` | what the request held beyond what was read of it |
 | `flag-scope` | an M or P cell the command's document's rows leave undecided at that place ([Optional AVPs](#optional-avps)) |
@@ -254,8 +254,8 @@ A rule is on an AVP's code and vendor, and reads AVPs by theirs: two documents
 may give one name to two AVPs (TS 29.229's SIP-Auth-Data-Item and RFC 4740's),
 and a name is only what a finding calls it. What a block's name means is the
 member the command, or the grouped AVP its document reads, lists by it, else
-what the block's own document means, else the command's, else the one AVP of
-the name in the corpus; a name that may be several is left out. A block holding
+what the block's own document means, else the command's; a name none of them
+reads is left out, and none is guessed from the corpus. A block holding
 in every message, or within a grouped AVP another document prints too, is not
 carried to a body listing another AVP by a name it uses.
 
@@ -521,7 +521,7 @@ publisher's link does not depend on it.
 
 | Finding | Cites |
 |---|---|
-| a flag rule (`flag-must`, `flag-must-not`, `flag-should-not`) | a row whose cell states that rule for that bit, from the reading's document (its AVP table, then its re-used table's M-bit column), the document completing the flags, or the defining one: its table's clause; the line ends in the document and table. RFC 6733 section 4.1.1 for V under Must not on an IETF AVP no row places, and the reading's clause for any other rule no row states; with none, the line ends in the reading's document |
+| a flag rule (`flag-must`, `flag-must-not`, `flag-should-not`) | for M and P, the row the cell asked at that place rests on ([Optional AVPs](#optional-avps)): the command's document's AVP table or re-used row, the clause a registry entry cites, the document deferred to, or the defining one; for V, a row whose cell states that rule for that bit, from the reading's document (its AVP table, then its re-used table's M-bit column), the document completing the flags, or the defining one: its table's clause, or the cited clause; the line ends in the document and table. RFC 6733 section 4.1.1 for V under Must not on an IETF AVP no row places, and the reading's clause for any other rule no row states; with none, the line ends in the reading's document |
 | an AVP missing, too often, out of place or not allowed; a note on `* [ AVP ]` or a name the corpus cannot complete | the command's ABNF, or the answer-message's; inside a Grouped AVP, its rule |
 | an Enumerated value undefined, reserved or void | the Enumerated AVP's clause |
 | a Result-Code or Experimental-Result-Code no document defines | that AVP's clause, RFC 6733 section 7.1 or 7.7 |
@@ -649,7 +649,9 @@ document (`--document`). `tests/test_application_builds.py` holds each
 application's own build to say of every vector of it, and of messages holding
 every AVP the corpus defines, all the whole corpus's says, every field of the
 result alike, under each Lua, and its rules, read in Lua, to be the whole
-corpus's cut to what its prints reach, naming nothing they do not hold;
+corpus's cut to what its prints reach, naming nothing they do not hold; and
+RFC 4006's and TS 29.272's builds (`--document`) likewise to say what the
+whole rule set says under the document's own candidates;
 `tests/test_application_rules.py` holds what is said of an AVP a `* [ AVP ]`
 admits, by its code and vendor, kind of rule by kind, and `tests/test_unread.py`
 what is not read. `tests/test_conformance.py` holds the core to cases whose
