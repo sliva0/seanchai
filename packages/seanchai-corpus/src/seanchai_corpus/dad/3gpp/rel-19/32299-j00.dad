@@ -1708,6 +1708,7 @@ AVP                       OC
 
 ; Type: Interpreted Constraints ;; interpreted: (TS32.299.dadx#quota-consumption-time-absent)
 ; AVP: Quota-Consumption-Time
+; Command: Credit-Control-Answer
 ; Within: Multiple-Services-Credit-Control
 ; Section: 6.5.4
 ; Page: 88
@@ -1715,7 +1716,7 @@ AVP                       OC
 > If a Quota-Consumption-Time AVP value of zero is provided, or if no
 > Quota-Consumption-Time AVP is present in the CCA, the quota is consumed
 > continuously from the point at which it is granted.
-    text-only
+    default 0
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS32.299.dadx#acr-supported-features)
@@ -3238,7 +3239,8 @@ Message-Body ::= < AVP header: 889 10415 > ;; corrected: (TS32.299.py#vendor-mes
 ; Versions: 18.0.0..19.0.0
 > The message bodies shall not include the bodies' of Content-Type =
 > "application-sdp" as these are captured in other AVPs.
-    text-only
+    exclude text "application-sdp", text "application/sdp", starts text "application/sdp;"
+    partial
 
 
 ; Type: Grouped AVP
@@ -3633,13 +3635,13 @@ PDP-Context-Type ::= < Enumerated AVP header: 1247 10415 >
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS32.299.dadx#ccr-pdp-context-type-initial)
-; AVP: Service-Information
-; Command: Credit-Control-Request
+; AVP: PDP-Context-Type
+; Within: PS-Information
 ; Section: 7.2.138
 ; Page: 159
 ; Versions: 18.0.0..19.0.0
 > This AVP shall only be present in the CCR[Initial].
-    absent-if Service-Information/PS-Information/PDP-Context-Type and not CC-Request-Type = INITIAL_REQUEST
+    absent-if @header/Command-Code = 272 and not @header/R or @header/Command-Code = 272 and not @message/CC-Request-Type = INITIAL_REQUEST
     partial
 
 
@@ -4053,14 +4055,14 @@ PS-Information ::= < AVP header: 874 10415 > ;; corrected: (TS32.299.py#vendor-p
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS32.299.dadx#ccr-quota-holding-time)
-; AVP: Multiple-Services-Credit-Control
+; AVP: Quota-Holding-Time
 ; Command: Credit-Control-Request
+; Within: Multiple-Services-Credit-Control
 ; Section: 7.2.160
 ; Page: 169
 ; Versions: 18.0.0..19.0.0
 > This optional AVP may only occur in a CCA command.
-    absent-if Multiple-Services-Credit-Control/Quota-Holding-Time
-    partial
+    absent
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS32.299.dadx#radio-frequency-arfcn)
@@ -4374,11 +4376,13 @@ Reporting-Reason ::= < Enumerated AVP header: 872 10415 >
 
 ; Type: Interpreted Constraints ;; interpreted: (TS32.299.dadx#requested-party-address-different)
 ; AVP: Requested-Party-Address
+; Within: IMS-Information
 ; Section: 7.2.176
 ; Page: 177
 ; Versions: 18.0.0..19.0.0
 > This AVP is only present if different from the Called-Party-Address AVP.
-    text-only
+    differs Called-Party-Address if not @message/Service-Information/VCS-Information
+    partial
 
 
 ; Type: Enumerated AVP
@@ -5071,7 +5075,7 @@ Trigger-Type ::= < Enumerated AVP header: 870 10415 >
 > When used in a CCR, the Presence-Reporting-Area-Identifier AVP and
 > Presence-Reporting-Area-Status AVP shall be provided in the
 > Presence-Reporting-Area-Information AVP with the event report.
-    excludes Multiple-Services-Credit-Control/Trigger/Trigger-Type = CHANGE_OF_UE_PRESENCE_IN_PRESENCE_REPORTING_AREA and not Service-Information/PS-Information/Presence-Reporting-Area-Information/Presence-Reporting-Area-Identifier or Multiple-Services-Credit-Control/Trigger/Trigger-Type = CHANGE_OF_UE_PRESENCE_IN_PRESENCE_REPORTING_AREA and not Service-Information/PS-Information/Presence-Reporting-Area-Information/Presence-Reporting-Area-Status
+    excludes Multiple-Services-Credit-Control/Trigger/Trigger-Type = CHANGE_OF_UE_PRESENCE_IN_PRESENCE_REPORTING_AREA and not Service-Information/PS-Information/Presence-Reporting-Area-Information[Presence-Reporting-Area-Identifier and Presence-Reporting-Area-Status]
     partial
 
 
@@ -5369,7 +5373,12 @@ Variable-Part ::= < AVP header: 3907 10415 > ;; corrected: (TS32.299.py#vendor-v
 >
 > A string of digits in the form of AAAAAABB, where AAAAAA is the integral part
 > and BB is the decimal part.
-    text-only
+    encoding digits if Variable-Part-Type in 0..4
+    length 1..10 digits if Variable-Part-Type = 0
+    length 1..24 digits if Variable-Part-Type = 1
+    length 4 digits if Variable-Part-Type = 2
+    length 8 digits if Variable-Part-Type in 3, 4
+    partial
 
 
 ; Type: Grouped AVP

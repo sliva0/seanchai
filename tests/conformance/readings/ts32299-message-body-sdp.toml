@@ -1,0 +1,46 @@
+# TS 32.299 7.2.103: the message bodies left out are those of
+# Content-Type "application-sdp", the media type 7.2.46's Content-Type
+# spells "application/sdp". Here a Message-Body holds it: a note of the
+# `exclude` rule.
+[case]
+id = "ts32299-message-body-sdp"
+quote = [
+  """\
+    TS 32.299 7.2.103: The message bodies shall not include the bodies' of \
+    Content-Type = "application-sdp" as these are captured in other AVPs.""",
+  """\
+    TS 32.299 7.2.46: The Content-Type AVP (AVP code 826) is of type \
+    UTF8String and holds the media type (e.g. application/sdp, text/html) \
+    of the message-body.""",
+]
+pin = "TS32.299"
+
+[message]
+header = { code = 272, application = 4, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Origin-Host", code = 264, utf8 = "client.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Auth-Application-Id", code = 258, u32 = 4 },
+  { name = "Service-Context-Id", code = 461, utf8 = "32260@3gpp.org" },
+  { name = "CC-Request-Type", code = 416, u32 = 2 },
+  { name = "CC-Request-Number", code = 415, u32 = 1 },
+  { name = "Service-Information", code = 873, vendor = 10415, avps = [
+    { name = "IMS-Information", code = 876, vendor = 10415, avps = [
+      { name = "Node-Functionality", code = 862, vendor = 10415, u32 = 0 },
+      { name = "Message-Body", code = 889, vendor = 10415, avps = [
+        { name = "Content-Type", code = 826, vendor = 10415, utf8 = """\
+          application/sdp""" },
+        { name = "Content-Length", code = 827, vendor = 10415, u32 = 120 },
+      ] },
+    ] },
+  ] },
+]
+
+[expect]
+print = { document = "TS32.299", section = "6.4.2" }
+findings = [
+  { severity = "note", rule = "constraint-exclude", path = """\
+    Service-Information > IMS-Information > Message-Body > Content-Type""" },
+]

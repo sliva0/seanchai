@@ -47,16 +47,16 @@
     "P stated": 1188
   },
   "omitted": {
-    "default": 84,
-    "text-only": 991,
+    "default": 85,
+    "text-only": 987,
     "unresolved-name": 1
   },
   "prints": 500,
   "prints with flag entries": 500,
   "readings": 3136,
   "rules": {
-    "attached": 2737,
-    "carried": 280,
+    "attached": 2736,
+    "carried": 288,
     "format": 403
   },
   "rules reading the request": 834,

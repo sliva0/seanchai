@@ -1809,35 +1809,38 @@ contradicts. Rf's commands print once under 3 and Ro's once under 4.
 | clause 7.2's AVP clauses, 7.2.0A to 7.2.255 (not Void) | 417 |
 | with something to declare | 57, in 69 blocks |
 | Annex B's overload control AVPs (B.2.1 to B.2.3) | 1 block |
-| blocks | 103: 50 on an AVP wherever read, 18 within a grouped AVP, 35 within a command |
+| blocks | 103: 49 on an AVP wherever read, 19 within a grouped AVP, 35 within a command |
 | readings | 126 |
 
 | Rules | |
 |---|---|
-| `encoding`, a codec | 4: `e164-tbcd` 3 (ISUP-Location-Number, MSC-Address, VLR-Number), `labels` (Called-Station-Id) |
+| `encoding`, a codec | 5: `e164-tbcd` 3 (ISUP-Location-Number, MSC-Address, VLR-Number), `labels` (Called-Station-Id), `digits` (Variable-Part-Value) |
 | `encoding element` | 8, naming 8 entries of the registry, 3 checked ([above](#elements)) |
-| `length` | 1: SM-Status, 1 octet |
+| `length` | 5: SM-Status, 1 octet, and Variable-Part-Value's digits by its Variable-Part-Type (4) |
 | `range` | 7: Acct-Application-Id 3 in ACR and ACA, Auth-Application-Id 4 in CCR, CCA and RAR, Vendor-Specific-Application-Id's Vendor-Id 10415, PDP-Address-Prefix-Length 0 to 128 |
-| `exclude` | 1: a Multiple-Services-Credit-Control's Reporting-Reason, none of the values one quota type's Used-Service-Unit carries |
-| `requires`, `present-if`, `absent-if`, `excludes` | 7, 7, 2, 10 |
-| `absent` | 6: Reporting-Reason at the level of each command |
+| `exclude` | 2: a Multiple-Services-Credit-Control's Reporting-Reason, none of the values one quota type's Used-Service-Unit carries, and a Message-Body's Content-Type no SDP |
+| `requires`, `present-if`, `absent-if`, `excludes` | 7, 7, 1, 10 |
+| `absent` | 7: Reporting-Reason at the level of each command, and Quota-Holding-Time within the CCR's Multiple-Services-Credit-Control |
+| `differs` | 1: Requested-Party-Address within IMS-Information, but in VCS charging |
 | `values` | 11: an ACA's Accounting-Record-Type and a CCA's CC-Request-Type the request's, in clauses 6.1.1, 6.1.2 and 6.3.3 to 6.3.5's flows |
 | reading the request | 13: the 11 `values` rules, and the initial ACA's and CCA's Supported-Features with DIAMETER_ERROR_FEATURE_UNSUPPORTED |
-| `default` | 14 |
+| `default` | 15 |
 | `members` | 5: `at-least-one` 4, Address-Domain, Basic-Service-Code, Offline-Charging's Multiple-Services-Credit-Control's Rating-Group, 3GPP-OC-Specific-Reduction's rating group or request type, and `only` under a condition, RFC 4006's Final-Unit-Indication's Final-Unit-Action with TERMINATE (clause 6.5.3) |
-| `text-only` | 45, one of them the Supported-Features Vendor-Id |
-| `partial` | 26 |
+| `text-only` | 41, one of them the Supported-Features Vendor-Id |
+| `partial` | 28 |
 
 Most checked rules are defaults ("If this AVP is not present, this means
 ...") and clause 7.2.175's Reporting-Reason: never at command level, sent
 only beside a usage report, a Used-Service-Unit always with its reason,
-RATING_CONDITION_CHANGE with a Trigger. A CCR's PDP-Context-Type only in
-the initial CCR (clause 7.2.138), a CCR's Multiple-Services-Credit-Control
-holding no Quota-Holding-Time, which "may only occur in a CCA command"
-(clause 7.2.160), and a CCR reporting CHANGE_OF_UE_PRESENCE_IN_PRESENCE_
-REPORTING_AREA carrying the area's identifier and status in its
-PS-Information (clause 7.2.236) are read on the CCR through paths into the
-AVPs holding them, and RFC 4006's Final-Unit-Indication with TERMINATE
+RATING_CONDITION_CHANGE with a Trigger. PDP-Context-Type is absent from
+every Credit-Control message but the initial CCR (clause 7.2.138), the
+command and its R bit read from the header and the CC-Request-Type from the
+message; Quota-Holding-Time, which "may only occur in a CCA command"
+(clause 7.2.160), is absent from the CCR's Multiple-Services-Credit-Control;
+a CCR reporting CHANGE_OF_UE_PRESENCE_IN_PRESENCE_REPORTING_AREA carries the
+area's identifier and status in one Presence-Reporting-Area-Information of
+its PS-Information (clause 7.2.236), read on the CCR through a path with an
+instance selector; and RFC 4006's Final-Unit-Indication with TERMINATE
 holding nothing else (clause 6.5.3) as a `members only` under a condition
 on a path from the AVP itself. The
 flows of clauses 6.1.1, 6.1.2 and 6.3.3 to 6.3.5 give an answer the record
@@ -1871,9 +1874,16 @@ own blocks on the ACA's and CCA's Failed-AVP set aside RFC 6733's reading of
 every answer ([Precedence](#precedence)), so the ACA and the CCA read its
 seven codes again beside DIAMETER_RATING_FAILED, where RFC 4006 and RFC
 8506 read DIAMETER_RATING_FAILED's in every answer, which leaves RFC 6733's
-reading standing in their own CCA. A CCR's
-Presence-Reporting-Area-Information holding both the identifier and the
-status no path binds, the PS-Information holding several.
+reading standing in their own CCA. A Requested-Party-Address within
+IMS-Information differs from the Called-Party-Address (clause 7.2.176) but
+in a message holding a VCS-Information, whose paragraph does not repeat the
+sentence; a Variable-Part-Value is digits, as many as its Variable-Part-Type's
+row of table 7.2.242aD.1 says; a Message-Body's Content-Type is no SDP
+(clause 7.2.103); and a CCA's Multiple-Services-Credit-Control with no
+Quota-Consumption-Time consumes its quota from the point it is granted, as
+with 0 (clause 6.5.4), which within Offline-Charging's is the Offline-Charging
+AVP's own. That every area a CCR reports holds both the identifier and the
+status is not read.
 
 The text-only rules are conditions on the SIP signalling, the charging
 domain, the node's configuration or an earlier message (Called-Asserted-
@@ -1887,12 +1897,10 @@ Multiple-Services-Credit-Control "if all quota types use the same pool"),
 texts, orders and comparisons no kind reads (User-Name's NAI,
 Time-Indicator below the granted quota, Service-Context-Id's form, the
 Envelopes' and
-Transit-IOI-List's chronological order, Message-Body's Content-Type,
-Variable-Part-Value's digits by its Variable-Part-Type), what an absent AVP
+Transit-IOI-List's chronological order, the hours, minutes and dates a
+Variable-Part-Value's digits write), what an absent AVP
 means where that is no value or no `default` holds alone
-(PDP-Address-Prefix-Length's 64, an IPv6 PDP-Address's alone; a CCA's
-absent Quota-Consumption-Time, which within Offline-Charging's
-Multiple-Services-Credit-Control is the Offline-Charging AVP's own;
+(PDP-Address-Prefix-Length's 64, an IPv6 PDP-Address's alone;
 Time-Indicator's), and NOTEs, which state no requirement (SDP-Media-
 Component's charging identifiers, Trigger-Type's values not used together).
 Authorised-QoS's and Subscriber-Role's "This AVP is not used" and
@@ -1913,11 +1921,13 @@ Trigger-Type's value 74, and clause 7.2.207 prints SM-Message-Type's value 2
 "2. SM Service Request", which an input patch reads as the others are read;
 clause 7.2.46B's heading and text name CSG-Membership-Indication
 CSG--Indication; clause 7.2.138's PDP-Context-Type "shall only be present
-in the CCR[Initial]", which the CCR's block reads, where table 7.2.0.1 marks
-it for the ACR too, so no ACR's is read absent; table 6.4.2.1 puts
+in the CCR[Initial]", which the block reads in Credit-Control messages
+alone, where table 7.2.0.1 marks it for the ACR too, so no ACR's is read
+absent; table 6.4.2.1 puts
 Announcement-Information OC in the CCR beside "Not used in CCR.", which
 table 7.2.0.1, marking it for the CCA alone, agrees with, read `text-only`;
-clause 7.2.103's "application-sdp" is no media type, read `text-only`;
+clause 7.2.103's "application-sdp" is no media type, read as RFC 3261's
+"application/sdp", both spellings and the type with a parameter excluded;
 clause 7.2.35B types Civic-Address-Information OctetString where table
 7.2.0.1 types it UTF8String; clause 6.5.1.3 names
 RATING_CONDITION_CHANGE RATING_CONDITION_ANGE, beside the sentences clause

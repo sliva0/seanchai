@@ -1,0 +1,38 @@
+# TS 32.299 7.2.160: Quota-Holding-Time occurs only in a CCA. Here a CCR's
+# Multiple-Services-Credit-Control holds one: a note of the CCR's
+# `absent` rule.
+[case]
+id = "ts32299-quota-holding-time-in-ccr"
+quote = [
+  """\
+    TS 32.299 7.2.160: This optional AVP may only occur in a CCA command. \
+    It is contained in the Multiple-Services-Credit-Control AVP.""",
+  """\
+    TS 32.299 6.4.2: <Credit-Control-Request> ::= ... * [ \
+    Multiple-Services-Credit-Control ]""",
+]
+pin = "TS32.299"
+
+[message]
+header = { code = 272, application = 4, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Origin-Host", code = 264, utf8 = "client.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Auth-Application-Id", code = 258, u32 = 4 },
+  { name = "Service-Context-Id", code = 461, utf8 = "32260@3gpp.org" },
+  { name = "CC-Request-Type", code = 416, u32 = 2 },
+  { name = "CC-Request-Number", code = 415, u32 = 1 },
+  { name = """\
+    Multiple-Services-Credit-Control""", code = 456, avps = [
+    { name = "Quota-Holding-Time", code = 871, vendor = 10415, u32 = 30 },
+  ] },
+]
+
+[expect]
+print = { document = "TS32.299", section = "6.4.2" }
+findings = [
+  { severity = "note", rule = "constraint-absent", path = """\
+    Multiple-Services-Credit-Control > Quota-Holding-Time""" },
+]

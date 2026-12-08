@@ -1,0 +1,44 @@
+# TS 32.299 7.2.176: in IMS charging, Requested-Party-Address is present
+# only if it differs from Called-Party-Address. Here the two are the same
+# text in a message holding no VCS-Information: a note of the `differs`
+# rule.
+[case]
+id = "ts32299-requested-party-address-same-as-called"
+quote = [
+  """\
+    TS 32.299 7.2.176: For IMS charging, it holds the address of the party \
+    (Public User ID or Public Service ID) to whom the SIP transaction was \
+    originally posted. ... This AVP is only present if different from the \
+    Called-Party-Address AVP.""",
+]
+pin = "TS32.299"
+
+[message]
+header = { code = 272, application = 4, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Origin-Host", code = 264, utf8 = "client.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Auth-Application-Id", code = 258, u32 = 4 },
+  { name = "Service-Context-Id", code = 461, utf8 = "32260@3gpp.org" },
+  { name = "CC-Request-Type", code = 416, u32 = 2 },
+  { name = "CC-Request-Number", code = 415, u32 = 1 },
+  { name = "Service-Information", code = 873, vendor = 10415, avps = [
+    { name = "IMS-Information", code = 876, vendor = 10415, avps = [
+      { name = "Node-Functionality", code = 862, vendor = 10415, u32 = 0 },
+      { name = "Called-Party-Address", code = 832, vendor = 10415, utf8 = """\
+        sip:bob@example.com""" },
+      { name = """\
+        Requested-Party-Address""", code = 1251, vendor = 10415, utf8 = """\
+        sip:bob@example.com""" },
+    ] },
+  ] },
+]
+
+[expect]
+print = { document = "TS32.299", section = "6.4.2" }
+findings = [
+  { severity = "note", rule = "constraint-differs", path = """\
+    Service-Information > IMS-Information > Requested-Party-Address""" },
+]

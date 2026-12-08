@@ -174,19 +174,20 @@
     text-only
 
 
-;; A CCA's Multiple-Services-Credit-Control: a `default` within it would
-;; hold to Offline-Charging's too, whose absent Quota-Consumption-Time is
-;; the Offline-Charging AVP's own (clause 7.2.121).
+;; A CCA's Multiple-Services-Credit-Control alone: a `default` within it
+;; with no command would hold to Offline-Charging's too, whose absent
+;; Quota-Consumption-Time is the Offline-Charging AVP's own (clause 7.2.121).
 ; Type: Interpreted Constraints
 ; Id: quota-consumption-time-absent
 ; AVP: Quota-Consumption-Time
+; Command: Credit-Control-Answer
 ; Within: Multiple-Services-Credit-Control
 ; Section: 6.5.4
 ; Versions: 18.0.0..19.0.0
 > If a Quota-Consumption-Time AVP value of zero is provided, or if no
 > Quota-Consumption-Time AVP is present in the CCA, the quota is consumed
 > continuously from the point at which it is granted.
-    text-only
+    default 0
 
 
 ;; Which features a request is constructed with, and which of them the
@@ -777,7 +778,10 @@
     default "called party"
 
 
-;; A text value: no kind says it.
+;; "application-sdp" is the media type clause 7.2.46's Content-Type spells
+;; "application/sdp" (RFC 3261's), both spellings and the type with a
+;; parameter excluded; another letter case or a space before the parameter,
+;; media types being case-insensitive, is left.
 ; Type: Interpreted Constraints
 ; Id: message-body-sdp
 ; AVP: Content-Type
@@ -786,7 +790,8 @@
 ; Versions: 18.0.0..19.0.0
 > The message bodies shall not include the bodies' of Content-Type =
 > "application-sdp" as these are captured in other AVPs.
-    text-only
+    exclude text "application-sdp", text "application/sdp", starts text "application/sdp;"
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -859,17 +864,17 @@
     text-only
 
 
-;; PDP-Context-Type, a member of the CCR's PS-Information, whose own scope
-;; does not see the CC-Request-Type; read through a path into the
-;; Service-Information.
+;; Absent from every Credit-Control message but the initial CCR, the
+;; command read from the header and the CC-Request-Type from the message;
+;; the ACR, which table 7.2.0.1 marks against the sentence, is left.
 ; Type: Interpreted Constraints
 ; Id: ccr-pdp-context-type-initial
-; AVP: Service-Information
-; Command: Credit-Control-Request
+; AVP: PDP-Context-Type
+; Within: PS-Information
 ; Section: 7.2.138
 ; Versions: 18.0.0..19.0.0
 > This AVP shall only be present in the CCR[Initial].
-    absent-if Service-Information/PS-Information/PDP-Context-Type and not CC-Request-Type = INITIAL_REQUEST
+    absent-if @header/Command-Code = 272 and not @header/R or @header/Command-Code = 272 and not @message/CC-Request-Type = INITIAL_REQUEST
     partial
 
 
@@ -899,17 +904,16 @@
     excludes Multiple-Services-Credit-Control/Quota-Consumption-Time and not Multiple-Services-Credit-Control/Granted-Service-Unit/CC-Time
 
 
-;; Quota-Holding-Time, a member of the CCR's Multiple-Services-Credit-Control,
-;; read through a path into it.
+;; The CCR, the request of the command pair whose answer carries it.
 ; Type: Interpreted Constraints
 ; Id: ccr-quota-holding-time
-; AVP: Multiple-Services-Credit-Control
+; AVP: Quota-Holding-Time
 ; Command: Credit-Control-Request
+; Within: Multiple-Services-Credit-Control
 ; Section: 7.2.160
 ; Versions: 18.0.0..19.0.0
 > This optional AVP may only occur in a CCA command.
-    absent-if Multiple-Services-Credit-Control/Quota-Holding-Time
-    partial
+    absent
 
 
 ; Type: Interpreted Constraints
@@ -1073,14 +1077,17 @@
     partial
 
 
-;; Two AVPs' values differing: no kind says it.
+;; The sentence ends the paragraph on IMS charging; the one on VCS charging,
+;; whose message holds a VCS-Information, does not repeat it.
 ; Type: Interpreted Constraints
 ; Id: requested-party-address-different
 ; AVP: Requested-Party-Address
+; Within: IMS-Information
 ; Section: 7.2.176
 ; Versions: 18.0.0..19.0.0
 > This AVP is only present if different from the Called-Party-Address AVP.
-    text-only
+    differs Called-Party-Address if not @message/Service-Information/VCS-Information
+    partial
 
 
 ;; A NOTE outside a table, which states no requirement: its "should ...
@@ -1305,9 +1312,9 @@
 ;; A CCR reporting CHANGE_OF_UE_PRESENCE_IN_PRESENCE_REPORTING_AREA (73) in
 ;; any Multiple-Services-Credit-Control's Trigger carries the area's
 ;; identifier and status in the PS-Information, read through paths from the
-;; command; that one Presence-Reporting-Area-Information holds both no path
-;; binds, the PS-Information holding several, and a rule within the
-;; PS-Information, holding in the ACR too, would not see the CCR's trigger.
+;; command, one Presence-Reporting-Area-Information holding both; a rule
+;; within the PS-Information, holding in the ACR too, would not see the
+;; CCR's trigger. That every reported area holds both is left.
 ; Type: Interpreted Constraints
 ; Id: ccr-pra-trigger-pra-information
 ; AVP: Multiple-Services-Credit-Control
@@ -1317,7 +1324,7 @@
 > When used in a CCR, the Presence-Reporting-Area-Identifier AVP and
 > Presence-Reporting-Area-Status AVP shall be provided in the
 > Presence-Reporting-Area-Information AVP with the event report.
-    excludes Multiple-Services-Credit-Control/Trigger/Trigger-Type = CHANGE_OF_UE_PRESENCE_IN_PRESENCE_REPORTING_AREA and not Service-Information/PS-Information/Presence-Reporting-Area-Information/Presence-Reporting-Area-Identifier or Multiple-Services-Credit-Control/Trigger/Trigger-Type = CHANGE_OF_UE_PRESENCE_IN_PRESENCE_REPORTING_AREA and not Service-Information/PS-Information/Presence-Reporting-Area-Information/Presence-Reporting-Area-Status
+    excludes Multiple-Services-Credit-Control/Trigger/Trigger-Type = CHANGE_OF_UE_PRESENCE_IN_PRESENCE_REPORTING_AREA and not Service-Information/PS-Information/Presence-Reporting-Area-Information[Presence-Reporting-Area-Identifier and Presence-Reporting-Area-Status]
     partial
 
 
@@ -1359,8 +1366,9 @@
     encoding e164-tbcd
 
 
-;; A text's form chosen by a sibling's value, Variable-Part-Type's: no kind
-;; says it.
+;; By Variable-Part-Type (clause 7.2.242aC): 0 Integer, 1 Number, 2 Time,
+;; 3 Date, 4 Currency, the table's rows in that order; the hours, minutes
+;; and date being valid ones is left.
 ; Type: Interpreted Constraints
 ; Id: variable-part-value-form
 ; AVP: Variable-Part-Value
@@ -1380,7 +1388,12 @@
 >
 > A string of digits in the form of AAAAAABB, where AAAAAA is the integral part
 > and BB is the decimal part.
-    text-only
+    encoding digits if Variable-Part-Type in 0..4
+    length 1..10 digits if Variable-Part-Type = 0
+    length 1..24 digits if Variable-Part-Type = 1
+    length 4 digits if Variable-Part-Type = 2
+    length 8 digits if Variable-Part-Type in 3, 4
+    partial
 
 
 ; Type: Interpreted Constraints
