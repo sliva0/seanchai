@@ -1,0 +1,39 @@
+# TS 29.214 5.3.63: FLUS-Identifier holds the string after "a=label:"
+# starting with "flus". Here it starts with "lab": a note of the `values`
+# rule's `starts`.
+[case]
+id = "ts29214-flus-identifier-without-prefix"
+quote = [
+  """\
+    TS 29.214 5.3.63: It contains the string after "a=label:" starting \
+    with "flus" and may be followed by more characters as described in \
+    3GPP TS 26.238 [69].""",
+  """\
+    TS 29.214 5.3.16: Media-Component-Description ::= < AVP Header: 517 > \
+    ... [ FLUS-Identifier ] ...""",
+]
+pin = "TS29.214"
+
+[message]
+header = { code = 265, application = 16777236, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Auth-Application-Id", code = 258, u32 = 16777236 },
+  { name = "Origin-Host", code = 264, utf8 = "client.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = """\
+    Media-Component-Description""", code = 517, vendor = 10415, avps = [
+    { name = "Media-Component-Number", code = 518, vendor = 10415, u32 = 1 },
+    { name = """\
+      FLUS-Identifier""", code = 566, vendor = 10415, flags = "V", utf8 = """\
+      label1""" },
+  ] },
+]
+
+[expect]
+print = { document = "TS29.214", section = "5.6.1" }
+findings = [
+  { severity = "note", rule = "constraint-values", path = """\
+    Media-Component-Description > FLUS-Identifier""" },
+]

@@ -1,0 +1,43 @@
+# TS 29.214 5.3.13: within a RAR, CHARGING_CORRELATION_EXCHANGE is the
+# value used when the PCRF reports the access network charging identifier.
+# Here a RAR reports one with INDICATION_OF_OUT_OF_CREDIT alone, with the
+# Flows out of credit: a note of the `requires` rule on
+# Access-Network-Charging-Identifier.
+[case]
+id = "ts29214-rar-charging-identifier-without-correlation"
+quote = [
+  """\
+    TS 29.214 5.3.13: CHARGING_CORRELATION_EXCHANGE (1) Within a RAR, this \
+    value shall be used when the server reports the access network \
+    charging identifier to the AF. The Access-Network-Charging-Identifier \
+    AVP shall be included within the request.""",
+]
+pin = "TS29.214"
+
+[message]
+header = { code = 258, application = 16777236, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Origin-Host", code = 264, utf8 = "pcrf.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Destination-Host", code = 293, utf8 = "client.example.com" },
+  { name = "Auth-Application-Id", code = 258, u32 = 16777236 },
+  { name = "Specific-Action", code = 513, vendor = 10415, u32 = 7 },
+  { name = """\
+    Access-Network-Charging-Identifier""", code = 502, vendor = 10415, avps = [
+    { name = """\
+      Access-Network-Charging-Identifier-\
+      Value""", code = 503, vendor = 10415, hex = "01020304" },
+  ] },
+  { name = "Flows", code = 510, vendor = 10415, avps = [
+    { name = "Media-Component-Number", code = 518, vendor = 10415, u32 = 1 },
+  ] },
+]
+
+[expect]
+print = { document = "TS29.214", section = "5.6.3" }
+findings = [
+  { severity = "note", rule = "constraint-requires", path = """\
+    Access-Network-Charging-Identifier""" },
+]

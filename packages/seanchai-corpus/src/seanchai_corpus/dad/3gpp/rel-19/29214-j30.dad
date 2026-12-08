@@ -460,7 +460,7 @@
 > Media-Component-Description AVP containing a Media-Component-Number AVP set to
 > "0", and including a Media-Sub-Component AVP that contains the
 > Flow-Description AVP set to the AF signalling IP flow.
-    requires not MPS-Action = AUTHORIZE_AND_ENABLE_MPS_FOR_AF_SIGNALLING or Media-Component-Description/Media-Component-Number = 0 and Media-Component-Description/Media-Sub-Component/Flow-Description
+    requires not MPS-Action = AUTHORIZE_AND_ENABLE_MPS_FOR_AF_SIGNALLING or Media-Component-Description[Media-Component-Number = 0]/Media-Sub-Component/Flow-Description
     partial
 
 
@@ -931,7 +931,8 @@ Access-Network-Charging-Identifier ::= < AVP header: 502 10415 > ;; corrected: (
 > The first line of the value of the Codec-Data AVP shall consist of either the
 > word "uplink" or the word "downlink" (in ASCII, without quotes) followed by a
 > new-line character.
->
+    values starts hex "75706c696e6b0a", starts hex "75706c696e6b0d0a", starts hex "646f776e6c696e6b0a", starts hex "646f776e6c696e6b0d0a"
+    partial
 > The second line of the value of the Codec-Data AVP shall consist of either the
 > word "offer" or the word "answer", or the word "description" (in ASCII,
 > without quotes) followed by a new-line character.
@@ -1085,7 +1086,7 @@ Specific-Action ::= < Enumerated AVP header: 513 10415 >
 > The Access-Network-Charging-Identifier AVP shall be included within the
 > request.
     present-if Specific-Action = CHARGING_CORRELATION_EXCHANGE
-    partial
+    requires Specific-Action = CHARGING_CORRELATION_EXCHANGE
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.214.dadx#rar-flows)
@@ -1327,7 +1328,10 @@ Media-Component-Description ::= < AVP header: 517 10415 > ;; corrected: (TS29.21
     text-only
 > If SDP is applied without using the offer-answer procedures, zero or one
 > Codec-Data AVP shall be provisioned.
-    text-only
+    occurs 0..1 if Codec-Data in starts hex "75706c696e6b0a6465736372697074696f6e",
+        starts hex "75706c696e6b0d0a6465736372697074696f6e",
+        starts hex "646f776e6c696e6b0a6465736372697074696f6e",
+        starts hex "646f776e6c696e6b0d0a6465736372697074696f6e"
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.214.dadx#acceptable-service-info-media-component)
@@ -1346,7 +1350,7 @@ Media-Component-Description ::= < AVP header: 517 10415 > ;; corrected: (TS29.21
 > Extended-Max-Requested-BW-UL AVP and/or the Extended-Max-Requested-BW-DL AVP
 > (see clause 4.4.10) indicating the maximum acceptable bandwidth.
     members only Media-Component-Number Max-Requested-Bandwidth-UL Max-Requested-Bandwidth-DL Extended-Max-Requested-BW-UL Extended-Max-Requested-BW-DL
-    partial
+    members at-least-one Max-Requested-Bandwidth-UL Max-Requested-Bandwidth-DL Extended-Max-Requested-BW-UL Extended-Max-Requested-BW-DL
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.214.dadx#media-component-number-af-signalling)
@@ -1429,7 +1433,8 @@ SIP-Forking-Indication ::= < Enumerated AVP header: 523 10415 >
 ; Versions: 18.4.0..19.3.0
 > The string "urn:service:" in the beginning of the URN shall be omitted in the
 > AVP and all subsequent text shall be included.
-    text-only
+    exclude starts text "urn:service:"
+    partial
 
 
 ; Type: Grouped AVP
@@ -1686,7 +1691,7 @@ Callee-Information ::= < AVP header: 565 10415 > ;; corrected: (TS29.214.py#vend
 ; Versions: 18.4.0..19.3.0
 > It contains the string after "a=label:" starting with "flus" and may be
 > followed by more characters as described in 3GPP TS 26.238 [69].
-    text-only
+    values starts text "flus"
 
 
 ; Type: Grouped AVP
@@ -2047,6 +2052,7 @@ CnHealthMonitor               = 20 ; O
 > include the Supported-Features AVP(s) in the AAA command, with the ‘M’ bit
 > cleared, indicating only the features that both the PCRF and AF support.
     present-if request/Rx-Request-Type = INITIAL_REQUEST and request/Supported-Features and Result-Code = DIAMETER_SUCCESS or request/Rx-Request-Type = PCSCF_RESTORATION and request/Supported-Features and Result-Code = DIAMETER_SUCCESS
+    flag M clear if request/Rx-Request-Type = INITIAL_REQUEST and request/Supported-Features or request/Rx-Request-Type = PCSCF_RESTORATION and request/Supported-Features
     partial
 > The following exceptions apply to the initial and stateless AAR/AAA command
 > pair:

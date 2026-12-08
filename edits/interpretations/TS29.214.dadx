@@ -511,10 +511,9 @@
     partial
 
 
-;; Read on MPS-Action, so that the paths read any of the AAR's
-;; Media-Component-Descriptions; that the one numbered 0 is the one
-;; holding the filter, and the filter the signalling flow's, no path
-;; binds.
+;; Read on MPS-Action, so that the path reads any of the AAR's
+;; Media-Component-Descriptions, the one numbered 0 holding the filter;
+;; that the filter is the signalling flow's, no path binds.
 ; Type: Interpreted Constraints
 ; Id: aar-mps-signalling-flow
 ; AVP: MPS-Action
@@ -525,7 +524,7 @@
 > Media-Component-Description AVP containing a Media-Component-Number AVP set to
 > "0", and including a Media-Sub-Component AVP that contains the
 > Flow-Description AVP set to the AF signalling IP flow.
-    requires not MPS-Action = AUTHORIZE_AND_ENABLE_MPS_FOR_AF_SIGNALLING or Media-Component-Description/Media-Component-Number = 0 and Media-Component-Description/Media-Sub-Component/Flow-Description
+    requires not MPS-Action = AUTHORIZE_AND_ENABLE_MPS_FOR_AF_SIGNALLING or Media-Component-Description[Media-Component-Number = 0]/Media-Sub-Component/Flow-Description
     partial
 
 
@@ -551,7 +550,8 @@
     text-only
 
 
-;; Lines of text, the first two of fixed words: no codec reads them.
+;; The first line, "uplink" or "downlink" and a new-line, LF or CR LF;
+;; the lines after it no kind reads.
 ; Type: Interpreted Constraints
 ; Id: codec-data-layout
 ; AVP: Codec-Data
@@ -560,7 +560,8 @@
 > The first line of the value of the Codec-Data AVP shall consist of either the
 > word "uplink" or the word "downlink" (in ASCII, without quotes) followed by a
 > new-line character.
->
+    values starts hex "75706c696e6b0a", starts hex "75706c696e6b0d0a", starts hex "646f776e6c696e6b0a", starts hex "646f776e6c696e6b0d0a"
+    partial
 > The second line of the value of the Codec-Data AVP shall consist of either the
 > word "offer" or the word "answer", or the word "description" (in ASCII,
 > without quotes) followed by a new-line character.
@@ -664,7 +665,7 @@
 > The Access-Network-Charging-Identifier AVP shall be included within the
 > request.
     present-if Specific-Action = CHARGING_CORRELATION_EXCHANGE
-    partial
+    requires Specific-Action = CHARGING_CORRELATION_EXCHANGE
 
 
 ; Type: Interpreted Constraints
@@ -862,7 +863,9 @@
 
 
 ;; The second line of each Codec-Data's text, and whether the session
-;; applies the offer-answer procedures.
+;; applies the offer-answer procedures. A Codec-Data whose second line is
+;; "description" carries SDP applied without them (clause 5.3.7), after
+;; either first line and either new-line.
 ; Type: Interpreted Constraints
 ; Id: media-component-codec-data-offer-answer
 ; AVP: Codec-Data
@@ -875,7 +878,10 @@
     text-only
 > If SDP is applied without using the offer-answer procedures, zero or one
 > Codec-Data AVP shall be provisioned.
-    text-only
+    occurs 0..1 if Codec-Data in starts hex "75706c696e6b0a6465736372697074696f6e",
+        starts hex "75706c696e6b0d0a6465736372697074696f6e",
+        starts hex "646f776e6c696e6b0a6465736372697074696f6e",
+        starts hex "646f776e6c696e6b0d0a6465736372697074696f6e"
 
 
 ; Type: Interpreted Constraints
@@ -894,7 +900,7 @@
 > Extended-Max-Requested-BW-UL AVP and/or the Extended-Max-Requested-BW-DL AVP
 > (see clause 4.4.10) indicating the maximum acceptable bandwidth.
     members only Media-Component-Number Max-Requested-Bandwidth-UL Max-Requested-Bandwidth-DL Extended-Max-Requested-BW-UL Extended-Max-Requested-BW-DL
-    partial
+    members at-least-one Max-Requested-Bandwidth-UL Max-Requested-Bandwidth-DL Extended-Max-Requested-BW-UL Extended-Max-Requested-BW-DL
 
 
 ;; A media component whose sub-components carry AF signalling is the AF
@@ -931,7 +937,7 @@
     default SINGLE_DIALOGUE
 
 
-;; A text's start: no kind says it.
+;; That the rest of the URN is all there is left to a reader.
 ; Type: Interpreted Constraints
 ; Id: service-urn-prefix
 ; AVP: Service-URN
@@ -939,7 +945,8 @@
 ; Versions: 18.4.0..19.3.0
 > The string "urn:service:" in the beginning of the URN shall be omitted in the
 > AVP and all subsequent text shall be included.
-    text-only
+    exclude starts text "urn:service:"
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1063,7 +1070,6 @@
     bits at-most-one 0 1 2
 
 
-;; A text's start: no kind says it.
 ; Type: Interpreted Constraints
 ; Id: flus-identifier-prefix
 ; AVP: FLUS-Identifier
@@ -1071,7 +1077,7 @@
 ; Versions: 18.4.0..19.3.0
 > It contains the string after "a=label:" starting with "flus" and may be
 > followed by more characters as described in 3GPP TS 26.238 [69].
-    text-only
+    values starts text "flus"
 
 
 ; Type: Interpreted Constraints
@@ -1306,9 +1312,9 @@
 
 ;; The initial AAR is the one whose Rx-Request-Type says INITIAL_REQUEST, the
 ;; stateless one PCSCF_RESTORATION (clause 4.4.7); an AAR without the AVP is
-;; not told apart. Held to a success's answer. Whether the PCRF supports
-;; Rel-7 the answer does not say, nor the M bit no kind reads, nor which
-;; features the PCRF supports beside the AF's.
+;; not told apart. Its presence is held to a success's answer, its M bit
+;; to every answer of the pair. Whether the PCRF supports Rel-7 the answer
+;; does not say, nor which features the PCRF supports beside the AF's.
 ; Type: Interpreted Constraints
 ; Id: aaa-initial-supported-features
 ; AVP: Supported-Features
@@ -1326,6 +1332,7 @@
 > include the Supported-Features AVP(s) in the AAA command, with the ‘M’ bit
 > cleared, indicating only the features that both the PCRF and AF support.
     present-if request/Rx-Request-Type = INITIAL_REQUEST and request/Supported-Features and Result-Code = DIAMETER_SUCCESS or request/Rx-Request-Type = PCSCF_RESTORATION and request/Supported-Features and Result-Code = DIAMETER_SUCCESS
+    flag M clear if request/Rx-Request-Type = INITIAL_REQUEST and request/Supported-Features or request/Rx-Request-Type = PCSCF_RESTORATION and request/Supported-Features
     partial
 > The following exceptions apply to the initial and stateless AAR/AAA command
 > pair:
