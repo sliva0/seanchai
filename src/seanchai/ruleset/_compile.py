@@ -599,12 +599,42 @@ def build(
         )
     rows = _flags.read_rows(books, resolved, places, registry)
     resolver = _flags.Resolver(rows, resolved, books)
+    # Each error form's flag entries, in no print (REVIEW-E B1): what the
+    # defining rows say of the AVPs it lists.
+    form_avps = {forms[key]: answer.avps for key, answer in answers.items()}
+    error_forms = [
+        dataclasses.replace(
+            form,
+            flags=_flags.entries(
+                resolver, _form_place(-1, form.document, form_avps[form.id], anchors)
+            ),
+        )
+        for form in error_forms
+    ]
+    base = form_of.get(BASE_PROTOCOL)
+    base_form = None if base is None else forms[base]
     admitted = _admitted(compiler, resolved)
     prints = []
     by_key: dict[tuple[int | None, int, bool], list[int]] = defaultdict(list)
     for index, (application, message, top, pathed) in enumerate(drafts):
         flags: dict[Identity, tuple[FlagEntry, ...]] = _flags.entries(
             resolver, places[index]
+        )
+        error_form = (
+            None
+            if message.is_request or message.defined_in not in form_of
+            else forms[form_of[message.defined_in]]
+        )
+        # An E-bit answer's form placed in this print: the print's
+        # document's rows and the defining ones over what that form lists.
+        held_form = error_form if error_form is not None else base_form
+        error_flags = (
+            {}
+            if message.is_request or held_form is None
+            else _flags.entries(
+                resolver,
+                _form_place(index, message.defined_in, form_avps[held_form], anchors),
+            )
         )
         prints.append(
             Print(
@@ -618,14 +648,13 @@ def build(
                 ast.CommandFlag.PROXIABLE in message.flags,
                 message.header_application_id,
                 compiler.body(message.avps),
-                None
-                if message.is_request or message.defined_in not in form_of
-                else forms[form_of[message.defined_in]],
+                error_form,
                 top,
                 pathed,
                 flags,
                 admitted.get(message.defined_in, {}),
                 message.application_id,
+                error_flags,
             )
         )
         by_key[message.application_id, message.command_code, message.is_request].append(
@@ -653,7 +682,6 @@ def build(
         if found is not None:
             defaults[identity] = compiler.reading(found)
     values = _values(resolved, everything, registry)
-    base = form_of.get(BASE_PROTOCOL)
     return RuleSet(
         documents=tuple(documents),
         prints=tuple(prints),
@@ -671,13 +699,30 @@ def build(
         contested=frozenset(
             identity for identity, found in types.items() if len(found) > 1
         ),
-        base_error_form=None if base is None else forms[base],
+        base_error_form=base_form,
         error_forms=tuple(error_forms),
         by_key={key: tuple(found) for key, found in by_key.items()},
         sources_used=frozenset(rows.used)
         | frozenset(each.name for each in values.values()),
         untargeted=tuple(sorted(rows.untargeted, key=str)),
         values=values,
+    )
+
+
+def _form_place(
+    print_id: int,
+    document: str,
+    avps: Iterable[model.Member],
+    anchors: Mapping[str, frozenset[Identity]],
+) -> _flags.PrintPlace:
+    """An error form's body as flag resolution reads it: in the print
+    `print_id` of `document` (-1: in none), its listed positions the
+    form's."""
+    positions, defining, bodies = _flags.listed(
+        avps, anchors.get(document, frozenset()), document
+    )
+    return _flags.PrintPlace(
+        print_id, document, "", 0, False, positions, defining, bodies
     )
 
 

@@ -1489,9 +1489,10 @@ resolved rule set as plain data, and beside it what each AVP is.
 `validate(rules, pdu, prefs, request)` judges one PDU: `prefs.pin` keeps the
 candidates of the documents it names, and `prefs.section` that clause's
 print among them, every candidate where they keep none. `request` is what
-`request_values(rules, pdu)` keeps of the request it answers (`{pdu, top,
-unframed, application}`), or `request_read(rules, pdu, unframed, application)`
-from a store keeping the octets alone; the request's AVPs are read as the
+`request_values(rules, pdu)` keeps of the request it answers (`{pdu, unframed,
+application, run}`, `run` the request's AVPs as `{items, complete, why}`), or
+`request_read(rules, pdu, unframed, application)` from a store keeping the
+octets alone; the request's AVPs are read as the
 request print each rule was bound in lists them. The result holds the print
 chosen and its form, the findings, the other candidates and readings, and
 what was not checked: `unchecked[reason]` counts per reason (`REASON_ORDER`:

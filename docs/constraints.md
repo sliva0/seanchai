@@ -145,7 +145,9 @@ one (`; Bases:`), an answer with the E bit set, which takes the
 `<answer-message>`, among them, a condition on a member of the message and, in
 an answer, `request/` on the request it answers: RFC 6733's "MUST NOT be present
 in answer messages" (section 6.5). Without a scope the rules hold wherever the
-document reads the AVP, and a predicate there has no siblings to test, only the
+document reads the AVP, those but the defining document's on the AVP's own
+value (a presence rule among the others) only by a listed path (below), and a
+predicate there has no siblings to test, only the
 AVP's own members through a path. A scope's AVP is a member its body prints or
 one its `* [ AVP ]` admits, so a block may hold a command to a sentence about an
 AVP its ABNF leaves to the wildcard; `absent` says such an AVP is never sent
@@ -156,8 +158,10 @@ block marked `; Holds: format`, and a block of the AVP's defining document
 with no scope on the AVP's own value; a block naming its command or messages
 holds on those, and any other block where every step down to its AVP is
 listed, whatever document it is of (RFC 6733's and those of a document that
-prints no command alike). So a block with no scope says what a value is
-wherever the AVP goes, and one an interface states is given its
+prints no command alike). A `; Within:` block naming no command is so held on
+the grouped AVP's members only where the grouped AVP is listed too, and
+`seanchai vectors` breaks it only there. So a block with no scope says what a
+value is wherever the AVP goes, and one an interface states is given its
 `; Application-ID:`. The flag rows held at such a place are the carrying
 document's own, never the defining document's
 ([wireshark-plugin.md](wireshark-plugin.md#optional-avps)). A name in a block is

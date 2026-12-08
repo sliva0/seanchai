@@ -8,8 +8,8 @@ the old dictionary's applicability (`dictionary.rule_applications`) and the
 rules `_rules.py` wrote from it. This page compares the default plugin's
 output at 3635690, the last revision with the old applicability, with this
 revision's (the switch, a88d171, with RFC 4005's Framed-IPX-Network type
-corrected after it), over the corpus's vectors, and classes every difference
-by which side the specification's text bears out.
+corrected after it, and REVIEW-E's fixes), over the corpus's vectors, and
+classes every difference by which side the specification's text bears out.
 
 ## Method
 
@@ -41,9 +41,9 @@ by which side the specification's text bears out.
 | | HEAD vectors | regenerated vectors |
 | --- | --- | --- |
 | vectors | 11,980 | 12,245 |
-| differ in print or findings | 2,697 (2,594 negative, 102 maximal, 1 minimal) | 2,095 (2,016 negative, 78 maximal, 1 minimal) |
+| differ in print or findings | 2,697 (2,594 negative, 102 maximal, 1 minimal) | 2,104 (2,025 negative, 78 maximal, 1 minimal) |
 | differ only in the new unchecked counts | 588 | 1,213 |
-| identical | 8,695 | 8,937 |
+| identical | 8,695 | 8,928 |
 
 Neither side crashes on any vector. The new side's own run over the
 regenerated vectors, each pinned to its clause, makes of every vector it reads
@@ -111,7 +111,10 @@ set, one of class 1's first row): Originating-Line-Info's M in an RFC 7155
 AA-Answer, whose body lists it nowhere (RFC 7155 section 3.2) and admits it
 through `* [ AVP ]`. A print's flag rows reach the AVPs it lists; the
 defining document's row is the last tier for a listed AVP and never holds at
-a position a wildcard alone admits.
+a position a wildcard alone admits. The AVP is still not to be sent there:
+RFC 7155 section 5 defines 0 as "MUST NOT be present" and section 5.1's table
+prints 0 in its AA-Answer column, the rule set's `absent` on it, which both
+sides report; only the M bit's finding is gone.
 
 ### 3. Termination-Cause values in NASREQ (new right)
 
@@ -193,6 +196,22 @@ side reads it as Unsigned32 in all 121. The regenerated vectors hold it as
 four octets, and neither side reports it. At the switch, before the
 correction, the new side read the table's UTF8String in all 121, so that the
 AAR's finding was the old side's alone, and right.
+
+### 8. A carried rule inside an AVP `* [ AVP ]` alone admits (new right)
+
+Regenerated only: old only, `constraint-length` notes, 7 / 7 (RFC 4004
+section 8.2's MIP-Session-Key of at least 16 octets inside MIP-FA-to-HA-MSA
+and MIP-HA-to-FA-MSA in RFC 4004's AMR, AMA, HAR and HAA, 6; RFC 4005 section
+4.8's two-octet Originating-Line-Info in RFC 4072's DEA, 1), and
+`constraint-present-if` notes, 2 / 2 (RFC 7155 section 4.3.5's CHAP-Response
+beside CHAP-Algorithm in a NASREQ AAA). Each is a negative built to break the
+`absent` rule on an AVP its print admits through `* [ AVP ]` alone, and the
+rule the old core reports is carried: it holds only where every step down to
+its AVP is listed (APPLICABILITY-2 2.2), which neither these AVPs nor their
+members are. The vectors built before REVIEW-E's B3 held such AVPs to those
+rules all the same, so neither side said anything of them; built now as the
+rule set holds them, they hold what the carried rules no longer ask there.
+Both sides report the `absent` finding each vector expects.
 
 ## Unchecked only
 

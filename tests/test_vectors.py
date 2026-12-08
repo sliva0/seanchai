@@ -10,6 +10,7 @@ import collections
 import dataclasses
 import gc
 import json
+import re
 import shutil
 import subprocess
 from collections.abc import Sequence
@@ -237,18 +238,150 @@ end
 """
 
 
+# The judging runner: each finding with its path, locator and citation, so
+# that a vector is held to its rule, clause and path (REVIEW-E S3).
+_JUDGE = """
+local core = dofile(arg[1])
+local rules = dofile(arg[2])
+local function unhex(text)
+  return (text:gsub("..", function(pair) return string.char(tonumber(pair, 16)) end))
+end
+for line in io.lines(arg[3]) do
+  -- `document \\t clause \\t message \\t request`, the clause "-" for none.
+  local pin, section, octets, request = line:match("^(%S+)\\t(%S+)\\t(%x+)\\t(%x*)$")
+  local values = request ~= "" and core.request_values(rules, unhex(request)) or nil
+  local prefs = { pin = pin, section = section ~= "-" and section or nil }
+  local result = core.validate(rules, unhex(octets), prefs, values)
+  local command = result.command
+  local parts = {
+    command and command.document or "-", command and command.section or "-",
+  }
+  -- Each finding as severity, rule, path, rule locator and the document and
+  -- clause it cites, apart by \\31.
+  for _, each in ipairs(result.findings) do
+    local reference = each.reference or {}
+    parts[#parts + 1] = table.concat({
+      each.severity, each.rule, each.path or "", each.locator or "",
+      reference.document or "", reference.clause or "",
+    }, "\\31")
+  end
+  for _, reading in ipairs(result.other_readings) do
+    for _, each in ipairs(reading.findings) do
+      parts[#parts + 1] = "other " .. each.rule
+    end
+  end
+  for _, each in ipairs(result.others) do
+    parts[#parts + 1] = "candidate " .. each.candidate.document
+  end
+  io.write(table.concat(parts, "\\t"), "\\n")
+end
+"""
+
+
 # An application id, None for the commands printing none, or an obsoleted
 # document's reference.
 type _Key = int | str | None
 
+# The application a vector of a print with no id is read under, so that its
+# print is the one the plugin falls back to (`by_key`'s "*"): sent with 0,
+# it would be held to a document whose print of the code reads 0 (RFC 5866's
+# RAR, before RFC 6733's and TS 29.234's).
+_NO_PRINT_HOLDS = 0xFFFFFFFE
+
 
 @dataclasses.dataclass(frozen=True)
 class _Kept:
-    """What the plugin's test reads of a vector."""
+    """What the plugin's test reads of a vector: its id, print and
+    expectation, for a negative the clause of the rule broken and the paths
+    the plugin may name the AVP broken by (`_kept`), and whether a request
+    is sent before it."""
 
     id: str
     document: str
+    section: str
     expected: tuple[vectors.Expected, ...]
+    breaks: tuple[str, str | None] | None = None
+    # Where the AVP the negative's id names holds what the valid vector
+    # nearest it does not; and every path of the negative, the message's
+    # own run by the command's abbreviation.
+    changed: frozenset[str] = frozenset()
+    near: frozenset[str] = frozenset()
+    request: bool = False
+
+
+def _paths(tree: Sequence[vectors.Node], name: str | None) -> dict[str, vectors.Node]:
+    """Each node named `name` (None: every node) at any depth of `tree`, by
+    its path as the plugin names it: "A > B", an instance among several
+    "B[2]"."""
+    found: dict[str, vectors.Node] = {}
+
+    def walk(nodes: Sequence[vectors.Node], above: str | None) -> None:
+        totals = collections.Counter((n.vendor_id, n.code) for n in nodes)
+        seen: collections.Counter[tuple[int | None, int]] = collections.Counter()
+        for node in nodes:
+            key = (node.vendor_id, node.code)
+            seen[key] += 1
+            step = node.name + (f"[{seen[key]}]" if totals[key] > 1 else "")
+            path = step if above is None else f"{above} > {step}"
+            if name is None or node.name == name:
+                found[path] = node
+            walk(node.children, path)
+
+    walk(tree, None)
+    return found
+
+
+def _kept(v: vectors.Vector, valid: Sequence[vectors.Vector]) -> _Kept:
+    """What the test reads of `v`, `valid` the valid vectors of its print
+    built before it. For a negative, the paths the AVP its id names holds
+    what the valid vector nearest it does not at (`changed`: a value or a
+    flag broken there), and every path of the message (`near`: a presence
+    rule names an absent AVP's holder, the message's own run by the
+    command's abbreviation)."""
+    breaks = None
+    changed: set[str] | None = None
+    near: set[str] = set()
+    if v.breaks is not None:
+        breaks = (v.breaks.reference, v.breaks.section)
+    what = v.id.split("/negative/", 1)[-1].split("/")
+    if v.kind == "negative" and len(what) > 1:
+        name = what[1]
+        at = _paths(v.tree, name)
+        near |= _paths(v.tree, None).keys() | {v.abbreviation, "answer-message"}
+        for each in valid:
+            theirs = _paths(each.tree, name)
+            differ = {path for path, node in at.items() if theirs.get(path) != node}
+            if differ and (changed is None or len(differ) < len(changed)):
+                changed = differ
+    return _Kept(
+        v.id,
+        v.document,
+        v.section,
+        v.expected,
+        breaks,
+        frozenset(changed or ()),
+        frozenset(near),
+        v.request is not None,
+    )
+
+
+def _header(octets: str, application: int) -> str:
+    """A message's octets in hex with the header's application id
+    `application`."""
+    return octets[:16] + f"{application:08x}" + octets[24:]
+
+
+def _lines(v: vectors.Vector) -> str:
+    """The runner's lines of `v`: the message pinned to its print, and the
+    request it is sent with, alone, pinned to its document."""
+    octets, request = v.octets, v.request.octets if v.request else ""
+    if v.application_id is None:
+        octets = _header(octets, _NO_PRINT_HOLDS)
+        request = request and _header(request, _NO_PRINT_HOLDS)
+    line = f"{v.document}\t{v.section}\t{octets}\t{request}\n"
+    if request:
+        line += f"{v.document}\t-\t{request}\t\n"
+    return line
 
 
 @dataclasses.dataclass(frozen=True)
@@ -272,8 +405,11 @@ def checked(built, tmp_path_factory) -> _Checked:
     that plugin holds to the newer one (RFC 4005's to RFC 7155), with the
     rules of a plugin of that document (`--document`); of each vector only
     what the test reads is kept."""
+    return _checking(built, tmp_path_factory.mktemp("vectors"))
+
+
+def _checking(built, work: Path) -> _Checked:
     books, model, engine = built
-    work = tmp_path_factory.mktemp("vectors")
     whole = engine.built
     rules = work / "rules.lua"
     rules.write_text(engine.text(), "utf-8")
@@ -294,7 +430,7 @@ def checked(built, tmp_path_factory) -> _Checked:
         groups.setdefault(each.application_id, []).append(each)
     pages = vectors.pages_of(books)
     checked = _Checked({}, rules, {}, {}, work / "runner.lua")
-    checked.runner.write_text(_RUNNER, "utf-8")
+    checked.runner.write_text(_JUDGE, "utf-8")
     # One application id at a time, as `seanchai vectors --application`
     # builds them: from the dictionary of that application alone, whose
     # value tables, and so the values chosen, are its own (TS 32.299's CCA
@@ -316,22 +452,23 @@ def checked(built, tmp_path_factory) -> _Checked:
         checked.own_rules[key] = own
         kept = checked.kept[key] = []
         lines = checked.lines[key] = work / f"vectors-{key}.txt"
+        valid: dict[tuple[str, str, str], list[vectors.Vector]] = {}
         with lines.open("w") as out:
             for v in vectors.build(part, pages, engine.ruleset).vectors:
-                request = v.request.octets if v.request else ""
-                line = f"{v.document}\t{v.section}\t{v.octets}\t{request}\n"
+                label = (v.document, v.section, v.abbreviation)
+                if v.kind != "negative":
+                    valid.setdefault(label, []).append(v)
+                each = _kept(v, valid.get(label, ()))
                 if v.document in obsolete:
-                    checked.kept.setdefault(v.document, []).append(
-                        _Kept(v.id, v.document, v.expected)
-                    )
+                    checked.kept.setdefault(v.document, []).append(each)
                     theirs = work / f"vectors-{v.document}.txt"
                     checked.lines[v.document] = theirs
                     with theirs.open("a") as beside:
-                        beside.write(line)
+                        beside.write(_lines(v))
                     continue
-                out.write(line)
-                kept.append(_Kept(v.id, v.document, v.expected))
-        del part
+                out.write(_lines(v))
+                kept.append(each)
+        del part, valid
         gc.collect()
     for reference in sorted(obsolete & {str(key) for key in checked.kept}):
         own = checked.own_rules[reference] = work / f"rules-{reference}.lua"
@@ -344,12 +481,163 @@ def checked(built, tmp_path_factory) -> _Checked:
 _OUTPUTS: dict[tuple[str, str, tuple[_Key, ...]], str] = {}
 
 
-def _judged(
-    lua: str, checked: _Checked, rules: Path, keys: Sequence[_Key]
-) -> tuple[int, int, list[tuple[str, list[tuple[str, str]], list[str]]]]:
-    """How many of the vectors of the applications `keys` the core read,
-    how many it held to another document's definition, and those it reports
-    otherwise than they expect."""
+@dataclasses.dataclass(frozen=True)
+class _Found:
+    """One finding as the runner writes it."""
+
+    severity: str
+    rule: str
+    path: str
+    locator: str
+    document: str
+    clause: str
+
+    @classmethod
+    def parse(cls, text: str) -> "_Found":
+        return cls(*text.split("\x1f"))
+
+    def clause_of_rule(self) -> tuple[str, str] | None:
+        """The document and clause of the block an interpreted rule is
+        in, from its locator ("TS29.272 V19.4.0 7.3.4#0/0")."""
+        if not self.locator:
+            return None
+        words = self.locator.split(" ")
+        return words[0], words[-1].split("#")[0]
+
+    def compared(self) -> bool:
+        """Whether it is compared exactly: every error and warning, and
+        every note of an interpreted rule."""
+        return self.severity != "note" or self.rule.startswith("constraint-")
+
+
+def _found(line: str) -> tuple[str, str, list[_Found]]:
+    chosen, section, *rest = line.split("\t")
+    return (
+        chosen,
+        section,
+        [
+            _Found.parse(each)
+            for each in rest
+            if not each.startswith(("other ", "candidate "))
+        ],
+    )
+
+
+def _wrong(vector: _Kept, found: list[_Found]) -> list[str]:
+    """How what the plugin reports of a vector read against its own print
+    differs from what it expects: every error, warning and note of an
+    interpreted rule exactly, other notes only where expected; each
+    expected finding of a negative at the AVP it breaks, and of an
+    interpreted rule from the clause it breaks (REVIEW-E S3)."""
+    reported = sorted((each.severity, each.rule) for each in found if each.compared())
+    expected = sorted(
+        (e.severity, e.rule)
+        for e in vector.expected
+        if e.severity != "note" or e.rule.startswith("constraint-")
+    )
+    wrong = []
+    if reported != expected:
+        wrong.append(f"reported {reported}, expected {expected}")
+    for e in vector.expected:
+        matching = [
+            each for each in found if (each.severity, each.rule) == (e.severity, e.rule)
+        ]
+        if not matching:
+            wrong.append(f"no {e.severity} {e.rule}")
+            continue
+        if (
+            e.rule.startswith("constraint-")
+            and vector.breaks is not None
+            and not any(each.clause_of_rule() == vector.breaks for each in matching)
+        ):
+            wrong.append(
+                f"{e.rule} from {[each.locator for each in matching]},"
+                f" broken in {vector.breaks}"
+            )
+        # A presence or relation rule's finding is at an AVP of the message
+        # or at the message; any other's at the AVP whose value or flag it
+        # breaks.
+        paths = (
+            vector.near if e.rule in _PRESENCE or not vector.changed else vector.changed
+        )
+        if paths and not any(
+            _bare(each.path) in {_bare(path) for path in paths} for each in matching
+        ):
+            wrong.append(
+                f"{e.rule} at {[each.path for each in matching]},"
+                f" broken at {sorted(paths)}"
+            )
+    return wrong
+
+
+# The rules whose finding names an AVP whose value is as valid vectors hold
+# it, or one absent: presence, counts and relations.
+_PRESENCE = frozenset(
+    {
+        "avp-missing",
+        "avp-occurrences",
+        "avp-position",
+        "constraint-present",
+        "constraint-absent",
+        "constraint-present-if",
+        "constraint-absent-if",
+        "constraint-requires",
+        "constraint-excludes",
+        "constraint-occurs",
+        "constraint-members",
+        "constraint-total",
+        "constraint-unique",
+        "constraint-equals",
+        "constraint-differs",
+    }
+)
+
+
+def _bare(path: str) -> str:
+    """A path without its instance numbers: a rule on a run of several names
+    the AVP, one of them its instance."""
+    return re.sub(r"\[\d+\]", "", path)
+
+
+# The requests sent with an answer whose rule is told apart only beside a
+# request that may break a rule of its own (`_Negatives.holds_but`: what the
+# request breaks is the request's to report), and what each reports: ES 283
+# 034's UDA and PNA answering a UDR holding neither User-Name nor
+# Globally-Unique-Address (clause 5.2.2.2) or a PNR holding neither
+# IP-Connectivity-Status nor Logical-Access-ID (5.2.1.2), RFC 4005's ACA
+# answering an ACR holding neither Acct-Application-Id nor
+# Vendor-Specific-Application-Id (3.9).
+_REQUEST_BREAKS = {
+    "16777231/UDA/maximal/request/absent-if/Experimental-Result/5.2.2.3": [
+        "note constraint-present-if UDR"
+    ],
+    "16777231/UDA/negative/constraint-absent-if/Experimental-Result/5.2.2.3": [
+        "note constraint-present-if UDR"
+    ],
+    "16777231/PNA/maximal/request/absent-if/Experimental-Result/5.2.1.3": [
+        "note constraint-present-if PNR"
+    ],
+    "16777231/PNA/negative/constraint-absent-if/Experimental-Result/5.2.1.3": [
+        "note constraint-present-if PNR"
+    ],
+    "NASREQ/ACA/negative/constraint-present-if/Acct-Application-Id/3.10": [
+        "note constraint-present-if ACR"
+    ],
+}
+
+
+@dataclasses.dataclass
+class _Judged:
+    """What the plugin reported of some vectors: how many it read, those it
+    held to a print other than their own, and those it reports otherwise
+    than they expect, a request sent with one included."""
+
+    count: int
+    unmatched: list[tuple[str, str, str]]
+    wrong: list[tuple[str, list[str]]]
+
+
+def _judged(lua: str, checked: _Checked, rules: Path, keys: Sequence[_Key]) -> _Judged:
     lines = rules.parent / f"judged-{rules.stem}.txt"
     with lines.open("w") as out:
         for key in keys:
@@ -362,46 +650,38 @@ def _judged(
     )
     _OUTPUTS[lua, str(rules), tuple(keys)] = done.stdout
     kept = [vector for key in keys for vector in checked.kept[key]]
-    held, wrong = 0, []
-    for vector, line in zip(kept, done.stdout.splitlines(), strict=True):
-        chosen, *found = line.split("\t")
-        found = [
-            each for each in found if not each.startswith(("other ", "candidate "))
-        ]
-        if chosen != vector.document:
-            # Held to another document's definition of the command: one printing
-            # no application id goes out in application 0 (TS 29.234's RAR),
-            # or two copies of a document print it (TS 32.299 V11.20.0 and
-            # V19.4.0's ACR).
-            held += 1
-            continue
-        # Every error, warning and note of an interpreted rule exactly; other
-        # notes (what the corpus cannot complete) only where expected.
-        reported = sorted(
-            (severity, rule)
-            for severity, rule in (each.split(" ") for each in found)
-            if severity != "note" or rule.startswith("constraint-")
-        )
-        expected = sorted(
-            (e.severity, e.rule)
-            for e in vector.expected
-            if e.severity != "note" or e.rule.startswith("constraint-")
-        )
-        notes = {each.split(" ")[1] for each in found if each.startswith("note ")}
-        if reported != expected or not all(
-            e.rule in notes for e in vector.expected if e.severity == "note"
-        ):
-            wrong.append((vector.id, expected, found))
-    return len(kept), held, wrong
+    out = iter(done.stdout.splitlines())
+    judged = _Judged(len(kept), [], [])
+    for vector in kept:
+        chosen, section, found = _found(next(out))
+        if (chosen, section) != (vector.document, vector.section):
+            judged.unmatched.append((vector.id, chosen, section))
+        elif wrong := _wrong(vector, found):
+            judged.wrong.append((vector.id, wrong))
+        if vector.request:
+            # The request an answer is sent with is valid as its own print
+            # reads it (REVIEW-E B4).
+            chosen, _, found = _found(next(out))
+            asked = [f"{e.severity} {e.rule} {e.path}" for e in found if e.compared()]
+            if chosen != vector.document or not set(asked) <= set(
+                _REQUEST_BREAKS.get(vector.id, ())
+            ):
+                judged.wrong.append((f"{vector.id} request", [chosen, *asked]))
+    assert next(out, None) is None
+    return judged
 
 
 @pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", LUAS)
 def test_the_plugin_reports_exactly_what_each_vector_expects(lua, checked):
+    """Each vector read against its own print, by document and clause:
+    every one is (a print with no application id under a header whose id no
+    print holds, its key's fallback), and reports what it expects."""
     applications = [key for key in checked.kept if not isinstance(key, str)]
-    count, held, wrong = _judged(lua, checked, checked.rules, applications)
-    assert not wrong, wrong[:5]
-    assert held < count / 50
+    judged = _judged(lua, checked, checked.rules, applications)
+    assert not judged.wrong, judged.wrong[:5]
+    assert not judged.unmatched, judged.unmatched[:5]
+    assert judged.count > 10000
     # Each finding of every vector in one order, in every Lua so far: no
     # order rests on `pairs`.
     keys = (str(checked.rules), tuple(applications))
@@ -417,12 +697,10 @@ def test_an_obsoleted_documents_vectors_are_held_to_its_own_rules(lua, checked):
     documents = [key for key in checked.kept if isinstance(key, str)]
     assert {"RFC4005", "RFC4006"} <= set(documents)
     for document in documents:
-        count, held, wrong = _judged(
-            lua, checked, checked.own_rules[document], [document]
-        )
-        assert not wrong, wrong[:5]
-        assert count > 50
-        assert held == 0
+        judged = _judged(lua, checked, checked.own_rules[document], [document])
+        assert not judged.wrong, judged.wrong[:5]
+        assert judged.count > 50
+        assert not judged.unmatched, judged.unmatched[:5]
 
 
 @pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
@@ -430,11 +708,132 @@ def test_the_plugin_of_one_application_reports_what_its_vectors_expect(checked):
     """`seanchai wireshark-plugin --application`'s rules hold only what the
     application reaches: its vectors draw from them what they expect, as
     from the whole corpus's (Gx's Result-Code reads RFC 6733's codes, which
-    TS 29.212's own table adds to)."""
-    wrong = []
+    TS 29.212's own table adds to), each read against its own print."""
+    wrong, unmatched = [], []
     for key, rules in checked.own_rules.items():
-        wrong += _judged(LUAS[-1], checked, rules, [key])[2]
+        judged = _judged(LUAS[-1], checked, rules, [key])
+        wrong += judged.wrong
+        unmatched += judged.unmatched
     assert not wrong, wrong[:5]
+    assert not unmatched, unmatched[:5]
+
+
+_HOME_HEAD = """\
+; Specification: 3GPP TS 29.990
+; Version: 19.0.0
+; Vendor-ID: 10415
+; Bases: RFC6733
+
+
+; Type: Message
+; Name: Home-Own-Request, HOR
+; Section: 6.1.1
+<Home-Own-Request> ::= < Diameter Header: 9, REQ, PXY, 16777990 >
+        < Session-Id >
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        { Destination-Realm }
+        %s
+        *[ AVP ]
+
+
+; Type: Grouped AVP
+; Name: Ow-G
+; Section: 6.2.1
+Ow-G ::= < AVP header: 1 10415 >
+        %s
+        [ Ow-B ]
+
+
+; Type: AVP Table
+; Section: 6.2
+; Columns: Name   Code   Section   Type          Must   May   M.not
+Ow-G              1      6.2.1     Grouped       V      M     -
+Ow-A              2      6.2.2     Unsigned32    %s
+Ow-B              3      6.2.3     Unsigned32    V      -     M
+"""
+
+
+def _rule(avp: str, scope: str, section: str, line: str) -> str:
+    return (
+        f"\n\n; Type: Interpreted Constraints\n; AVP: {avp}\n{scope}"
+        f"; Section: {section}\n; Versions: 19.0.0\n> Read.\n    {line}\n"
+    )
+
+
+# REVIEW-E B3: a rule within Ow-G, which the request admits through its
+# `* [ AVP ]` alone, is carried only where every step is listed, so holds
+# on no Ow-G of it; the command's rule asking Ow-G present has it built.
+_CARRIED_HOME = (
+    _HOME_HEAD % ("[ Ow-A ]", "{ Ow-A }", "V      M     P")
+    + _rule("Ow-G", "; Command: Home-Own-Request\n", "6.10", "present")
+    + _rule("Ow-A", "; Within: Ow-G\n", "6.11", "range 2..3")
+)
+# REVIEW-E B4: an answer reading its request's Ow-A, which must have the P
+# bit set, is sent with a request whose Ow-A is placed as its own print
+# lists it.
+_ASKED_HOME = (
+    _HOME_HEAD % ("{ Ow-A }", "[ Ow-A ]", "V,P    M     -")
+    + """
+
+; Type: Message
+; Name: Home-Own-Answer, HOA
+; Section: 6.1.3
+<Home-Own-Answer> ::= < Diameter Header: 9, PXY, 16777990 >
+        < Session-Id >
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        { Ow-A }
+        *[ AVP ]
+"""
+    + _rule("Ow-A", "; Command: Home-Own-Answer\n", "6.11", "equals request/Ow-A")
+)
+
+
+@pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", LUAS)
+@pytest.mark.parametrize("home", ["carried", "asked"])
+def test_each_vector_and_the_request_it_bundles_reports_what_it_expects(
+    lua, home, tmp_path
+):
+    """The judgement of every vector above, on a corpus small enough to
+    show what REVIEW-E found the generator build wrong: a negative of a rule
+    that does not hold where it is broken (B3), and a request bundled with
+    an answer whose bits its own print does not ask (B4)."""
+    corpus = tmp_path / "corpus"
+    corpus.mkdir()
+    shutil.copy(CORPUS_DIR / "rfc" / "rfc6733.dad", corpus / "rfc6733.dad")
+    text = _CARRIED_HOME if home == "carried" else _ASKED_HOME
+    (corpus / "29990-j00.dad").write_text(text, "utf-8")
+    engine = _engine.Engine(Corpus.load(corpus))
+    part = dictionary.build(engine.resolved, application_ids=(16777990,))
+    built = vectors.build(part, None, engine.ruleset).vectors
+    ids = {v.id for v in built}
+    if home == "carried":
+        assert "16777990/HOR/negative/constraint-range/Ow-A/6.11" not in ids
+        assert any("Ow-G" in {n.name for n in v.tree} for v in built)
+    else:
+        assert any(v.request for v in built if v.kind == "minimal")
+        assert "16777990/HOA/negative/constraint-equals/Ow-A/6.11" in ids
+    checked = _Checked({}, tmp_path / "rules.lua", {}, {}, tmp_path / "runner.lua")
+    checked.rules.write_text(engine.text(), "utf-8")
+    checked.runner.write_text(_JUDGE, "utf-8")
+    kept = checked.kept[None] = []
+    lines = checked.lines[None] = tmp_path / "vectors.txt"
+    valid: dict[tuple[str, str, str], list[vectors.Vector]] = {}
+    with lines.open("w") as out:
+        for v in built:
+            label = (v.document, v.section, v.abbreviation)
+            if v.kind != "negative":
+                valid.setdefault(label, []).append(v)
+            kept.append(_kept(v, valid.get(label, ())))
+            out.write(_lines(v))
+    judged = _judged(lua, checked, checked.rules, [None])
+    assert judged.count == len(built)
+    assert not judged.wrong, judged.wrong
+    assert not judged.unmatched, judged.unmatched
 
 
 @pytest.mark.skipif(shutil.which("tshark") is None, reason="no tshark on PATH")

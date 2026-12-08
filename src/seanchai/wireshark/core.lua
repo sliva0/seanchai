@@ -1489,10 +1489,6 @@ end
 
 -- The rule set ----------------------------------------------------------
 
-local function rs_of(rules)
-  return rules.rs
-end
-
 -- A body's slot for an identity, its first; indexed once.
 local function slot_of(body, id)
   local by = body._by
@@ -1599,26 +1595,28 @@ end
 
 local EMPTY = { items = {}, complete = true }
 
--- The members of a grouped AVP as a rule reads them: none of one surely
--- of another type; not known of one whose type is not known (`untyped`), of
--- Failed-AVP, beyond MAX_DEPTH or of one that does not frame.
+-- The members of a grouped AVP as a rule reads them: not read of one surely
+-- of another type (`unreadable`), however many octets it holds; none of one
+-- with no octets whose type is not known; not known of one whose type is
+-- not known (`untyped`), of Failed-AVP, beyond MAX_DEPTH or of one that does
+-- not frame.
 local function members(ctx, node)
   local info = info_of(ctx, node)
   if is_failed(node) then
     return { items = {}, complete = false, why = "failed" }
   end
+  local reading = info.reading
+  if reading and info.sure and reading.ty ~= "Grouped" then
+    -- A scalar's data is no AVPs, an empty one's no more than another's
+    -- (REVIEW-E B2): a rule counting or naming its members is not read.
+    return { items = {}, complete = false, why = "unreadable" }
+  end
   if node.size == 0 then
-    -- No octets hold no member, whatever the AVP's type.
+    -- No octets hold no member, of a Grouped AVP or of one that may be.
     return EMPTY
   end
-  local reading = info.reading
   if not reading or not info.sure then
     return { items = {}, complete = false, why = "untyped" }
-  end
-  if reading.ty ~= "Grouped" then
-    -- A scalar's data is no AVPs: a rule counting or naming its members is
-    -- not read.
-    return { items = {}, complete = false, why = "unreadable" }
   end
   if node.depth >= ctx.rules.depth then
     return { items = {}, complete = false, why = "deep" }
@@ -1676,22 +1674,28 @@ local function frames(ctx, node)
   if not run.complete then
     return false, run.why
   end
+  -- Every member is read, the reason ranked first kept whatever their order
+  -- (REVIEW-E S2).
+  local why = nil
   for _, kid in ipairs(run.items) do
     local info = info_of(ctx, kid)
     if not info.reading then
-      return false, "untyped"
+      why = pick(why, "untyped")
     elseif not info.sure then
       if may_group(ctx.rs, kid.id) then
-        return false, "untyped"
+        why = pick(why, "untyped")
       end
     -- A Failed-AVP frames or not itself: what it holds is never read, its
     -- octets compared as they are.
     elseif info.reading.ty == "Grouped" and not is_failed(kid) then
-      local ok, why = frames(ctx, kid)
+      local ok, inner = frames(ctx, kid)
       if not ok then
-        return false, why
+        why = pick(why, inner)
       end
     end
+  end
+  if why then
+    return false, why
   end
   return true
 end
@@ -2279,6 +2283,12 @@ local function eval_flag(ctx, rule, node, path, name)
   if not check.deep then
     return v, why
   end
+  local info = info_of(ctx, node)
+  if info.sure and info.reading and info.reading.ty ~= "Grouped" then
+    -- A known scalar holds no AVP whose bit to read: done once its own bit
+    -- is (REVIEW-E S1).
+    return v, why
+  end
   local run = members(ctx, node)
   if not run.complete then
     if v ~= false then
@@ -2591,7 +2601,7 @@ M.applies = applies
 -- Flags ------------------------------------------------------------------
 
 local function flag_entry(ctx, node, info)
-  local entries = ctx.print and ctx.print.fl and ctx.print.fl[node.id]
+  local entries = ctx.flags and ctx.flags[node.id]
   if not entries then
     return nil
   end
@@ -3330,6 +3340,10 @@ local function run_form(rules, prefs, pdu, top, header_findings, form, anchor, r
     top = top,
     request = request,
     print = form.print,
+    -- The flag entries of the form's positions: the print's, or for an
+    -- error form, those the print places it with, else the form's own
+    -- (REVIEW-E B1).
+    flags = form.flags,
     form_id = form.form_id,
     form_rules = form.rules,
     application = form.application,
@@ -3538,12 +3552,30 @@ local function pinned(prefs, prints)
   return kept
 end
 
+-- A print's flag entries over its E-bit form, where the form's own do not
+-- hold: the print's own, each `efl` holds in place of its, `false` none.
+local function error_flags_of(print)
+  local merged = print._efl
+  if not merged then
+    merged = {}
+    for id, entries in pairs(print.fl or {}) do
+      merged[id] = entries
+    end
+    for id, entries in pairs(print.efl) do
+      merged[id] = entries or nil
+    end
+    print._efl = merged
+  end
+  return merged
+end
+
 local function form_of(rs, id)
   local form = rs.forms[id]
   return {
     form_id = id,
     body = rs.bodies[form.b],
     rules = form.r or {},
+    flags = form.fl,
     form = "answer-message",
     where = "the answer-message of " .. form.doc .. " section " .. form.sec,
     label = "answer-message",
@@ -3651,12 +3683,16 @@ function M.validate(rules, pdu, prefs, asked)
         if body then
           local form = form_of(rs, body)
           form.print, form.candidate, form.application = print, candidate, looked_up
+          if print.efl then
+            form.flags = error_flags_of(print)
+          end
           forms[#forms + 1] = form
         end
       else
         forms[#forms + 1] = {
           application = looked_up, print = print, candidate = candidate,
-          body = rs.bodies[print.b], rules = print.r, form = "command",
+          body = rs.bodies[print.b], rules = print.r, flags = print.fl,
+          form = "command",
           where = print.ab, label = print.ab, cite = print.at, cite_name = print.n,
         }
       end

@@ -216,7 +216,11 @@ it reads (docs/development.md, the rule set):
   column of one interface or a reference point holds there alone; one whose
   scope the registry cannot settle leaves the bit undecided. A P bit set where
   no row requires it is RFC 6733 section 4.1's warning, unless a row of the
-  command's document permits it for the command.
+  command's document permits it for the command. An answer with the E bit set
+  is placed by the `<answer-message>` it takes: an AVP its body lists is a
+  listed one (RFC 6733 section 7.2's Origin-Host and Failed-AVP, M by section
+  4.5's table), read by the command's document's rows, or by the form's own
+  document's where no print of the command is known.
 
 ### What is not read
 
@@ -233,7 +237,7 @@ several say:
 | `deep` | what lies beyond a nesting of 32 grouped AVPs (`constraints.MAX_DEPTH`, which the rules carry as `depth`); the message's own AVPs are held by none |
 | `failed` | what is inside a Failed-AVP, which holds the AVP as received (RFC 6733 section 7.5) |
 | `untyped` | the value of an AVP whose type is not known for certain: an identity two documents type differently (`contested`) that the message's body does not list, or the request's |
-| `unreadable` | a value whose octets are not its type's (an Unsigned32 of three octets), which a format finding reports |
+| `unreadable` | a value whose octets are not its type's (an Unsigned32 of three octets), which a format finding reports; or a value read as what its type is not, with no format finding: the members a rule counts or names in a scalar AVP, empty or holding well-formed text alike |
 | `codec` | a value a codec or an element entry cannot read |
 | `request-unavailable` | the request an answer answers, not in the capture or not kept ([Requests](#requests)) |
 | `request-incomplete` | what the request held beyond what was read of it |

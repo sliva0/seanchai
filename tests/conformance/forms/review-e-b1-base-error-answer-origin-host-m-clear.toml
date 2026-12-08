@@ -1,0 +1,29 @@
+# REVIEW-E B1: an E-bit answer of a command code no document defines is
+# held to RFC 6733 7.2's answer-message, and the AVPs it lists to their
+# flag rows (RFC 6733 4.5): Origin-Host with its M bit clear is a finding,
+# as the definition's row asks at a listed position (BUILD-D ruling 1).
+[case]
+id = "review-e-b1-base-error-answer-origin-host-m-clear"
+quote = [
+  """\
+    RFC 6733 7.2: <answer-message> ::= < Diameter Header: code, ERR [, PXY] > \
+    0*1< Session-Id > { Origin-Host } { Origin-Realm } { Result-Code } ...""",
+  """\
+    RFC 6733 4.5: Origin-Host 264 6.3 DiamIdent | M | | | V | N |, the M \
+    column being MUST""",
+  "RFC 6733 7.1.3: DIAMETER_COMMAND_UNSUPPORTED 3001",
+]
+
+[message]
+header = { code = 9999, application = 0, flags = "E" }
+avps = [
+  { name = "Origin-Host", code = 264, flags = "", utf8 = "server.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Result-Code", code = 268, u32 = 3001 },
+]
+
+[expect]
+print = { form = "answer-message" }
+findings = [
+  { severity = "error", rule = "flag-must", path = "Origin-Host" },
+]

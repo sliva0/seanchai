@@ -655,6 +655,9 @@ class _Avp:
     # The M and P cells the rule set holds it to where the message places
     # it (`_Held`); None where nothing is required.
     cells: tuple[ruleset.Cell | None, ruleset.Cell | None] = (None, None)
+    # Whether every step down to it is a member its holder's body lists,
+    # where the rules a reading carries hold (APPLICABILITY-2 2.2).
+    listed: bool = False
 
     def data(self) -> bytes:
         """The AVP's data: its payload, or its members encoded."""
@@ -756,6 +759,10 @@ def _entry(
     return None
 
 
+# A block of the rule set: its document, clause, holder and subject.
+type _BlockKey = tuple[str, str, tuple[int, int] | None, tuple[int, int]]
+
+
 class _Held:
     """The M and P bits the rule set holds each AVP of a message to, by the
     print the message is of (APPLICABILITY-2 step 5): the flag entry of the
@@ -772,6 +779,23 @@ class _Held:
         # The clauses, by document, of the blocks whose rules the rule set
         # attaches to each print, with the AVP each rule is on.
         self.attached: dict[int, set[tuple[str, str, tuple[int, int]]]] = {}
+        # The blocks whose rules a reading carries to where a listing adopts
+        # them alone, by document, clause, holder (None: no `; Within:`) and
+        # subject: none of them format (APPLICABILITY-2 2.2).
+        authorities: dict[_BlockKey, set[ruleset.Authority]] = {}
+        for rule in rules.rules:
+            clause = rule.locator.block.split("#")[0]
+            key = (rule.locator.document, clause, rule.holder, rule.on)
+            authorities.setdefault(key, set()).add(rule.where.authority)
+        self.carried: frozenset[_BlockKey] = frozenset(
+            key
+            for key, found in authorities.items()
+            if found == {ruleset.Authority.CARRIED}
+        )
+        self.carried_blocks = frozenset(key[:3] for key in self.carried)
+        self.held_blocks = frozenset(
+            key[:3] for key in authorities if key not in self.carried
+        )
         for rule in rules.rules:
             if rule.where.authority is not ruleset.Authority.ATTACHED:
                 continue
@@ -819,6 +843,7 @@ class _Held:
         if print_ is None:
             return
         body = rules.bodies[print_.body]
+        flags = print_.flags
         if message.error_bit and not message.command.is_request:
             form = (
                 print_.error_form
@@ -828,6 +853,8 @@ class _Held:
             if form is None:
                 return
             body = rules.bodies[rules.error_forms[form].body]
+            # The form's positions as the print places it (REVIEW-E B1).
+            flags = print_.error_flags
         spared = {id(node) for node in kept}
 
         def walk(
@@ -851,7 +878,7 @@ class _Held:
                         identity, rules.defaults.get(identity)
                     )
                     listed = False
-                entry = _entry(print_.flags.get(identity, ()), listed, chain)
+                entry = _entry(flags.get(identity, ()), listed, chain)
                 cells = (
                     (None, None) if entry is None else (_cell(entry.m), _cell(entry.p))
                 )
@@ -887,6 +914,9 @@ class _Scope:
     rules: Mapping[str, tuple[dictionary.Constraint, ...]]
     name: str
     request: _Scope | None = None
+    # Whether every step down to the body's holder is listed: where not,
+    # the rules its reading carries for its members do not hold.
+    listed: bool = True
 
 
 def _unlisted(scope: _Scope, nodes: Sequence[_Avp]) -> list[_Avp]:
@@ -1250,6 +1280,16 @@ class _Builder:
         # The application of the command being built, whose messages a
         # grouped AVP's rules read for one application hold in.
         self.application: int | None = None
+        # The blocks the rule set holds only where a listing adopts the AVP
+        # (`_Held.carried`), and by document, clause and holder those giving
+        # a carried rule and those giving another.
+        self.carried: frozenset[_BlockKey] = frozenset()
+        self.carried_blocks: frozenset[tuple[str, str, tuple[int, int] | None]] = (
+            frozenset()
+        )
+        self.held_blocks: frozenset[tuple[str, str, tuple[int, int] | None]] = (
+            frozenset()
+        )
         for each in built.constraints:
             if each.messages is not None or each.within_path:
                 # Every answer's or request's, or a command's on a path within
@@ -1291,15 +1331,63 @@ class _Builder:
             )
         }
 
-    def scope_of(self, avp: dictionary.Avp, chain: tuple[str, ...] = ()) -> _Scope:
+    def is_carried(
+        self,
+        each: dictionary.Constraint,
+        holder: dictionary.Avp | None,
+        subject: dictionary.Avp | None,
+    ) -> bool:
+        """Whether the rule set holds the block `each` on `subject` (within
+        `holder`) only where every step down to it is listed: a carried
+        block, none of its rules format (REVIEW-E B3)."""
+        held = None if holder is None else (holder.vendor_id, holder.code)
+        if subject is not None:
+            return (
+                each.reference,
+                each.section,
+                held,
+                (subject.vendor_id, subject.code),
+            ) in self.carried
+        # A subject the holder's body does not list: carried where every
+        # rule the block gives within the holder is.
+        block = (each.reference, each.section, held)
+        return block in self.carried_blocks and block not in self.held_blocks
+
+    def scope_of(
+        self, avp: dictionary.Avp, chain: tuple[str, ...] = (), listed: bool = True
+    ) -> _Scope:
         """A grouped AVP's body and the rules on its members: its own, and
         where `chain` names the grouped AVPs from the command's top level
-        down to it, the command's on that path (`paths`)."""
-        rules = {k: list(v) for k, v in self.held_within(avp.id).items()}
+        down to it, the command's on that path (`paths`). Where a step down
+        to it is not `listed`, or its body lists not the member, the rules
+        its reading carries for the member do not hold (APPLICABILITY-2
+        2.2, REVIEW-E B3): format ones alone."""
+        members = {m.name: m.avp for m in avp.members if m.avp is not None}
+        rules = {
+            name: kept
+            for name, held in self.held_within(avp.id).items()
+            if (
+                kept := [
+                    each
+                    for each in held
+                    if (listed and name in members)
+                    or not self.is_carried(
+                        each,
+                        avp,
+                        self.avps[members[name]] if name in members else None,
+                    )
+                ]
+            )
+        }
         for each in self.paths:
             if chain and each.within_path == chain:
                 rules.setdefault(each.avp, []).append(each)
-        return _Scope(avp.members, {k: tuple(v) for k, v in rules.items()}, avp.name)
+        return _Scope(
+            avp.members,
+            {k: tuple(v) for k, v in rules.items()},
+            avp.name,
+            listed=listed,
+        )
 
     def admitted(
         self,
@@ -1408,9 +1496,20 @@ class _Builder:
     def rules_for(
         self, avp: dictionary.Avp, scope: _Scope, name: str
     ) -> list[dictionary.Rule]:
+        """The rules on `avp`, the member `name` of `scope`: its reading's
+        own, those carried held only where every step down to it is listed
+        (REVIEW-E B3), and the scope's on it."""
+        listed = scope.listed and any(
+            m.name == name and m.avp is not None for m in scope.members
+        )
+        own = [
+            each
+            for each in self.held_own(avp.id)
+            if listed or not self.is_carried(each, None, avp)
+        ]
         found = [
             rule
-            for each in (*self.held_own(avp.id), *scope.rules.get(name, ()))
+            for each in (*own, *scope.rules.get(name, ()))
             for reading in each.readings
             for rule in reading.rules
         ]
@@ -1424,7 +1523,9 @@ class _Builder:
         maximal: bool,
         path: tuple[str, ...],
     ) -> _Avp:
-        node = _Avp(avp, _flags(avp), member=member)
+        node = _Avp(
+            avp, _flags(avp), member=member, listed=scope.listed and member is not None
+        )
         flagged = [
             rule
             for each in self.held_own(avp.id)
@@ -1436,7 +1537,7 @@ class _Builder:
             if avp.id in path or len(path) > 24:
                 raise _Unbuildable(f"{avp.name} holds itself")
             chain = (*(self.avps[each].name for each in path if each in self.avps),)
-            inner = self.scope_of(avp, (*chain, avp.name))
+            inner = self.scope_of(avp, (*chain, avp.name), node.listed)
             node.children = self.body(inner, maximal, (*path, avp.id))
             rules = self.rules_for(avp, scope, member.name if member else avp.name)
             self.hold_members(
@@ -1634,7 +1735,7 @@ class _Builder:
         members through a path from it, by giving that member another value
         its rules and the node's predicates keep. Whether it could."""
         own = node.member.name if node.member else node.avp.name
-        inner = self.scope_of(node.avp)
+        inner = self.scope_of(node.avp, listed=node.listed)
         if not rule.conditions or any(
             c.path[0] != own or len(c.path) != 2 for c in _terms(rule)
         ):
@@ -1685,7 +1786,7 @@ class _Builder:
         for node in list(nodes):
             if node.avp.kind != "grouped":
                 continue
-            rules = self.scope_of(node.avp, (*chain, node.avp.name)).rules
+            rules = self.scope_of(node.avp, (*chain, node.avp.name), node.listed).rules
             for name, held in rules.items():
                 if not any(
                     rule.kind == "unique"
@@ -2849,7 +2950,11 @@ class _Builder:
                         if child is None:
                             definition = self.avps[member.avp]
                             child = self.avp(
-                                definition, self.scope_of(node.avp), member, False, ()
+                                definition,
+                                self.scope_of(node.avp, listed=node.listed),
+                                member,
+                                False,
+                                (),
                             )
                             node.children.append(child)
                         if depth < len(chain) - 1:
@@ -2858,7 +2963,7 @@ class _Builder:
                             child.payload = _integer(child.avp.data_type, wanted_number)
                 for node, names in reversed(touched.values()):
                     self.satisfy(
-                        self.scope_of(node.avp),
+                        self.scope_of(node.avp, listed=node.listed),
                         node.children,
                         False,
                         keep=frozenset(names),
@@ -3028,6 +3133,19 @@ def _application_name(application: dictionary.Application) -> str:
 type _Sample = tuple[str, str, str, str, int | None]
 
 
+# What `_Generator.enter` sets of the builder.
+_ENTERED = (
+    "application",
+    "header",
+    "paths",
+    "top",
+    "document",
+    "block",
+    "top_body",
+    "top_members",
+)
+
+
 class _Generator:
     def __init__(
         self,
@@ -3038,6 +3156,9 @@ class _Generator:
         self.built = built
         self.held = _Held(rules)
         self.builder = _Builder(built)
+        self.builder.carried = self.held.carried
+        self.builder.carried_blocks = self.held.carried_blocks
+        self.builder.held_blocks = self.held.held_blocks
         # The blocks holding in every answer, or every request, of the
         # dictionary, once each.
         self.every: dict[str, list[dictionary.Constraint]] = {
@@ -3181,6 +3302,17 @@ class _Generator:
         self.builder.guarded_flags(message.nodes)
         self.builder.top = top
         self.held.place(message, message.kept)
+        if message.request is not None:
+            # The request an answer is sent with as its own print holds it
+            # (REVIEW-E B4): under its header, its top level and its rules.
+            builder = self.builder
+            saved = {name: getattr(builder, name) for name in _ENTERED}
+            self.enter(message.request.command)
+            try:
+                self.settled(message.request)
+            finally:
+                for name, value in saved.items():
+                    setattr(builder, name, value)
 
     def vector(
         self,
@@ -3576,7 +3708,9 @@ class _Negatives:
                     inner = (*chain, node.avp.name)
                     self.chains[id(node)] = inner
                     yield from walk(
-                        node.children, self.builder.scope_of(node.avp, inner), inner
+                        node.children,
+                        self.builder.scope_of(node.avp, inner, node.listed),
+                        inner,
                     )
                 else:
                     yield node, scope
@@ -3959,7 +4093,9 @@ class _Negatives:
                     inner = (*chain, node.avp.name)
                     self.chains[id(node)] = inner
                     yield from walk(
-                        node.children, self.builder.scope_of(node.avp, inner), inner
+                        node.children,
+                        self.builder.scope_of(node.avp, inner, node.listed),
+                        inner,
                     )
                 else:
                     yield node, scope, nodes
@@ -4171,7 +4307,9 @@ class _Negatives:
                     self.chains[id(node)] = inner
                     yield node, scope, nodes
                     yield from walk(
-                        node.children, self.builder.scope_of(node.avp, inner), inner
+                        node.children,
+                        self.builder.scope_of(node.avp, inner, node.listed),
+                        inner,
                     )
 
         yield from walk(message.nodes, self.scope, ())
@@ -4179,7 +4317,9 @@ class _Negatives:
     def inner(self, node: _Avp) -> _Scope:
         """A grouped AVP's scope where the last walk met it, the command's
         rules on its path among its members' (`_Builder.scope_of`)."""
-        return self.builder.scope_of(node.avp, self.chains.get(id(node), ()))
+        return self.builder.scope_of(
+            node.avp, self.chains.get(id(node), ()), node.listed
+        )
 
     def grouped_vectors(self) -> None:
         """One vector per members, unique and nested values rule the plugin
@@ -5330,7 +5470,7 @@ class _Negatives:
         """Whether grouped `good` holds a member a `unique` rule on its
         reading keeps apart, with the value another of its reading in `run`
         holds."""
-        inner = self.builder.scope_of(good.avp)
+        inner = self.builder.scope_of(good.avp, listed=good.listed)
         unique = {
             member
             for member, rules in inner.rules.items()
@@ -5903,7 +6043,10 @@ class _Negatives:
             node = self.sibling(nodes, name, scope)
             if node is None or not self.make_selected(node, _tests_at(reference, step)):
                 return
-            nodes, scope = node.children, self.builder.scope_of(node.avp)
+            nodes, scope = (
+                node.children,
+                self.builder.scope_of(node.avp, listed=node.listed),
+            )
 
     def make_hold(
         self,
@@ -5942,7 +6085,7 @@ class _Negatives:
             return self.make_hold(
                 parent.children,
                 _deeper(condition),
-                self.builder.scope_of(parent.avp),
+                self.builder.scope_of(parent.avp, listed=parent.listed),
                 reach,
             )
         node = self.sibling(nodes, condition.avp, scope)
@@ -6108,7 +6251,7 @@ class _Negatives:
         to hold of its members. Whether it could."""
         if not tests:
             return True
-        inner = self.builder.scope_of(node.avp)
+        inner = self.builder.scope_of(node.avp, listed=node.listed)
         if node.avp.kind == "grouped" and all(
             self.make_hold(node.children, test, inner) for test in tests
         ):
@@ -6121,7 +6264,7 @@ class _Negatives:
         one of its tests made to fail. Whether it is kept out."""
         if not self.builder.selects(node, tests):
             return True
-        inner = self.builder.scope_of(node.avp)
+        inner = self.builder.scope_of(node.avp, listed=node.listed)
         return any(
             self.make_fail(node.children, test, inner)
             and not self.builder.selects(node, tests)
@@ -6165,7 +6308,7 @@ class _Negatives:
                     or self.make_fail(
                         parent.children,
                         _deeper(condition),
-                        self.builder.scope_of(parent.avp),
+                        self.builder.scope_of(parent.avp, listed=parent.listed),
                         reach,
                     )
                 )

@@ -19,14 +19,13 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from pathlib import Path
 
 from .. import corpus, dictionary, model, ruleset
-from ..dad import ast
 from ..ruleset import _lower
 from ..ruleset._ir import (
     FlagEntry,
     FlagFact,
+    Print,
     Requirement,
     RowRef,
     Rule,
@@ -35,9 +34,7 @@ from ..ruleset._ir import (
 )
 from ..ruleset._lower import Wire, lua, wire
 from . import _lua
-from ._rules import Places, _candidates, _Names, lua_string, rules_chunk, versions
-
-_HERE = Path(__file__).resolve().parent
+from ._rules import Places, _candidates, _Names, rules_chunk, versions
 
 
 @dataclass(frozen=True)
@@ -151,6 +148,10 @@ class LPrint:
     paths: tuple[LPathRule, ...] = lua("pr", ())
     flags: Mapping[Wire, tuple[LEntry, ...]] = lua("fl", None)
     admitted: Mapping[Wire, int] = lua("adm", None)
+    # An answer's flag entries over its E-bit form, where they are not the
+    # form's own (`LForm.flags`): each that differs from `flags`', `False`
+    # where `flags` has one and the form's position none.
+    error_flags: Mapping[Wire, tuple[LEntry, ...] | bool] | None = lua("efl", None)
 
 
 @dataclass(frozen=True)
@@ -160,6 +161,7 @@ class LForm:
     body: int = lua("b")
     rules: tuple[int, ...] = lua("r", ())
     at: int | None = lua("at", None)
+    flags: Mapping[Wire, tuple[LEntry, ...]] = lua("fl", None)
 
 
 class _Cites:
@@ -471,6 +473,38 @@ def _rs_lines(
         if not application_ids and not documents
         else {each for _, kept in keyed for each in kept}
     )
+
+    def flag_map(
+        flags: Mapping[tuple[int, int], tuple[FlagEntry, ...]],
+    ) -> dict[Wire, tuple[LEntry, ...]]:
+        return {
+            wire(identity): tuple(_entry(entry, cites) for entry in entries)
+            for identity, entries in flags.items()
+        }
+
+    form_flags = [flag_map(form.flags) for form in rs.error_forms]
+
+    def error_flags(
+        each: Print,
+        own: dict[Wire, tuple[LEntry, ...]],
+        flags: dict[Wire, tuple[LEntry, ...]],
+    ) -> dict[Wire, tuple[LEntry, ...] | bool] | None:
+        # None where the core reads the form's own (the print's error form,
+        # else the base form); else what differs from the print's own
+        # entries, most of them alike.
+        if each.request:
+            return None
+        held = each.error_form if each.error_form is not None else rs.base_error_form
+        if held is None or flags == form_flags[held]:
+            return None
+        delta: dict[Wire, tuple[LEntry, ...] | bool] = {
+            identity: entries
+            for identity, entries in flags.items()
+            if own.get(identity) != entries
+        }
+        delta.update((identity, False) for identity in own if identity not in flags)
+        return delta
+
     for each, (_, message) in zip(rs.prints, messages, strict=True):
         assert (each.document, each.section, each.code, each.request) == (
             message.defined_in,
@@ -478,6 +512,7 @@ def _rs_lines(
             message.command_code,
             message.is_request,
         )
+        own_flags = flag_map(each.flags)
         # Every print's value is made, so that `places` numbers the
         # clauses and tables it cites alike whatever is written.
         value = LPrint(
@@ -500,14 +535,12 @@ def _rs_lines(
                 LPathRule(tuple(wire(i) for i in ids), rule + 1)
                 for ids, rule in each.path_rules
             ),
-            {
-                wire(identity): tuple(_entry(entry, cites) for entry in entries)
-                for identity, entries in each.flags.items()
-            },
+            own_flags,
             {
                 wire(identity): reading + 1
                 for identity, reading in each.admitted.items()
             },
+            error_flags(each, own_flags, flag_map(each.error_flags)),
         )
         if reached is None or each.id + 1 in reached:
             put("prints", each.id + 1, value)
@@ -521,6 +554,7 @@ def _rs_lines(
                 form.body + 1,
                 tuple(each + 1 for each in form.rules),
                 places.clause(form.document, form.section),
+                form_flags[form.id],
             ),
         )
     for key, kept in keyed:
@@ -545,7 +579,6 @@ def _rs_lines(
     )
     if rs.base_error_form is not None:
         lines.append(f"rs.base_form={rs.base_error_form + 1}")
-    lines.append(f"rs.relay={lua_string(ast.BASE_PROTOCOL)}")
     return lines
 
 

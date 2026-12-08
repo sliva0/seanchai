@@ -259,6 +259,11 @@ class Print:
     # The application the print's messages are of: the header's, else the
     # one the model reads for it (`model.Message.application_id`).
     effective_application: int | None = None
+    # An answer's flag entries over its E-bit form, the error form
+    # (`error_form`, else `RuleSet.base_error_form`) placed in this print
+    # (REVIEW-E B1): what the print's document and the defining rows say of
+    # the AVPs that form lists.
+    error_flags: Mapping[Identity, tuple[FlagEntry, ...]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -272,6 +277,11 @@ class ErrorForm:
     section: str
     body: int
     rules: tuple[int, ...]
+    # The flag entries of the AVPs the form lists, read in no print: the
+    # defining documents' rows at each listed position (BUILD-D ruling 1).
+    # An E-bit answer of a code no print defines is held to these
+    # (REVIEW-E B1).
+    flags: Mapping[Identity, tuple[FlagEntry, ...]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, order=True)
