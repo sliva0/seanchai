@@ -69,41 +69,202 @@ def test_an_applications_rules_are_cut_out_of_the_corpus_as_it_is_generated(
         assert generated.text == kept.read_text("utf-8")
 
 
-def test_an_applications_rules_are_those_the_whole_build_holds_for_it(builds):
-    """An application's build is the whole build's every line, its rule
-    set, readings, bodies and tables, but the candidates by header key and
-    the prints: of each key of the application, and of those printing no
-    id, the whole build's candidates, and the prints those name alone."""
-    whole = builds.whole.read_text("utf-8").splitlines()
-    keys = re.compile(r"^rs\.by_key\[\"([^\"]*)\"\]=\{([0-9,]*)\}$")
-    prints = re.compile(r"^rs\.prints\[([0-9]+)\]=")
+# Each build's rules held to the whole build's, in Lua: arg[1] the whole
+# build's, then pairs of a build's and the application it is of ("-" for a
+# document's). Of each, a line for what it holds otherwise than the whole
+# build does, what of its application it leaves out, and every id it names
+# and does not hold.
+_CUT = r"""
+local whole = dofile(arg[1])
+local W = whole.rs
+local function same(a, b)
+  if type(a) ~= "table" or type(b) ~= "table" then
+    return a == b
+  end
+  for key, value in pairs(a) do
+    if not same(value, b[key]) then
+      return false
+    end
+  end
+  for key in pairs(b) do
+    if a[key] == nil then
+      return false
+    end
+  end
+  return true
+end
+for index = 2, #arg, 2 do
+  local path, application = arg[index], arg[index + 1]
+  local own = dofile(path)
+  local O = own.rs
+  local found = {}
+  local function say(...)
+    found[#found + 1] = path .. ": " .. string.format(...)
+  end
+  for key, ids in pairs(O.by_key) do
+    local of = key:match("^([^:]*):")
+    if application ~= "-" and of ~= application and of ~= "*" then
+      say("by_key %s is another application's", key)
+    end
+    if application ~= "-" and not same(ids, W.by_key[key]) then
+      say("by_key %s differs", key)
+    end
+  end
+  for key in pairs(W.by_key) do
+    if key:match("^([^:]*):") == application and not O.by_key[key] then
+      say("by_key %s left out", key)
+    end
+  end
+  -- Each entry it holds is the whole build's, a rule's prints and forms
+  -- those of the whole build's it holds.
+  for _, name in ipairs({ "prints", "forms", "bodies", "readings", "rules" }) do
+    for id, entry in pairs(O[name]) do
+      local theirs = W[name][id]
+      if name == "rules" and theirs then
+        local copy, w = {}, {}
+        for key, value in pairs(theirs) do
+          copy[key] = value
+        end
+        for key, value in pairs(theirs.w) do
+          w[key] = value
+        end
+        for field, held in pairs({ pr = O.prints, fo = O.forms }) do
+          local kept = {}
+          for each in pairs(theirs.w[field] or {}) do
+            if held[each] then
+              kept[each] = true
+            end
+          end
+          w[field] = next(kept) and kept or nil
+        end
+        copy.w = w
+        theirs = copy
+      end
+      if not same(entry, theirs) then
+        say("%s[%s] differs", name, tostring(id))
+      end
+    end
+  end
+  for _, name in ipairs({ "defaults", "contested", "grouped", "values", "requests",
+    "base_form" }) do
+    if not same(O[name], W[name]) then
+      say("rs.%s differs", name)
+    end
+  end
+  for _, name in ipairs({ "result_codes", "bits", "bits_at", "values", "values_at",
+    "docs", "cites", "elements", "base", "depth", "explorer", "corpus" }) do
+    if not same(own[name], whole[name]) then
+      say("%s differs", name)
+    end
+  end
+  for id, avp in pairs(own.avps) do
+    if not same(avp, whole.avps[id]) then
+      say("avps[%s] differs", id)
+    end
+  end
+  for id in pairs(whole.avps) do
+    if id:match("^%d+:%d+$") and not own.avps[id] then
+      say("avps[%s] left out", id)
+    end
+  end
+  -- Every id it names, it holds.
+  local function need(name, id, said)
+    if id ~= nil and O[name][id] == nil then
+      say("%s names %s[%s]", said, name, tostring(id))
+    end
+  end
+  for key, ids in pairs(O.by_key) do
+    for _, id in ipairs(ids) do
+      need("prints", id, "by_key " .. key)
+    end
+  end
+  for id, print in pairs(O.prints) do
+    need("bodies", print.b, "print " .. id)
+    need("forms", print.ef, "print " .. id)
+    for _, rule in ipairs(print.r or {}) do
+      need("rules", rule, "print " .. id)
+    end
+    for _, entry in ipairs(print.pr or {}) do
+      need("rules", entry.r, "print " .. id)
+    end
+    for _, reading in pairs(print.adm or {}) do
+      need("readings", reading, "print " .. id)
+    end
+  end
+  for id, form in pairs(O.forms) do
+    need("bodies", form.b, "form " .. id)
+    for _, rule in ipairs(form.r or {}) do
+      need("rules", rule, "form " .. id)
+    end
+  end
+  for id, body in pairs(O.bodies) do
+    for _, rule in ipairs(body.r or {}) do
+      need("rules", rule, "body " .. id)
+    end
+    for _, slot in ipairs(body.s) do
+      need("readings", slot.r, "body " .. id)
+    end
+  end
+  for id, reading in pairs(O.readings) do
+    need("bodies", reading.b, "reading " .. id)
+    for _, rule in ipairs(reading.r or {}) do
+      need("rules", rule, "reading " .. id)
+    end
+    if own.avps[reading.k] == nil and whole.avps[reading.k] ~= nil then
+      say("reading %s's AVP %s left out", id, reading.k)
+    end
+  end
+  for id, rule in pairs(O.rules) do
+    need("bodies", rule.rqb, "rule " .. id)
+  end
+  for identity, reading in pairs(O.defaults) do
+    need("readings", reading, "default " .. identity)
+  end
+  need("forms", O.base_form, "base_form")
+  table.sort(found)
+  for _, line in ipairs(found) do
+    io.write(line, "\n")
+  end
+end
+"""
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_an_applications_rules_are_the_whole_builds_cut_to_what_it_reaches(
+    lua, tmp_path, builds
+):
+    """An application's build, read in Lua, is the whole build's rule set
+    cut to what the application's prints reach (`_engine.closure`): of each
+    key of the application, and of those printing no id, the whole build's
+    candidates; every print, form, body, reading and rule it holds the whole
+    build's under the same number (a rule's prints and forms those of them
+    it holds); the whole build's indices, value tables, citations and every
+    identity's AVP; and no id it names that it does not hold. A document's
+    build likewise, but for the candidates, which are its own (an
+    obsoleted document's, which the whole build drops)."""
     assert len(builds.own) > 60
-    for application, rules in builds.own.items():
-        own = rules.read_text("utf-8").splitlines()
-        cut = [line for line in own if keys.match(line)]
-        named = {int(each) for line in cut for each in keys.sub(r"\2", line).split(",")}
-
-        def kept(line: str, named: set[int] = named) -> bool:
-            if keys.match(line):
-                return False
-            print_ = prints.match(line)
-            return print_ is None or int(print_[1]) in named
-
-        assert [line for line in own if not keys.match(line)] == [
-            line for line in whole if kept(line)
-        ], application
-        assert cut, application
-        for line in cut:
-            key = keys.match(line)
-            assert key is not None
-            assert key[1].split(":")[0] in (str(application), "*"), line[:80]
-        assert set(cut) <= set(whole), application
-        mine = [
-            line
-            for line in whole
-            if keys.match(line) and line.startswith(f'rs.by_key["{application}:')
-        ]
-        assert mine == [line for line in cut if not line.startswith('rs.by_key["*')]
+    documents = tmp_path / "documents"
+    documents.mkdir()
+    pairs = [(rules, str(application)) for application, rules in builds.own.items()]
+    for reference in ("RFC4006", "TS29.272"):
+        rules = documents / f"rules-{reference}.lua"
+        rules.write_text(builds.engine.text(documents=(reference,)), "utf-8")
+        pairs.append((rules, "-"))
+    script = tmp_path / "held.lua"
+    script.write_text(_CUT, "utf-8")
+    done = subprocess.run(
+        [
+            lua,
+            str(script),
+            str(builds.whole),
+            *(str(each) for pair in pairs for each in pair),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert done.stdout == "", done.stdout[:3000]
 
 
 # What RULES say of each message of a file, the result as the plugin shows it:
@@ -120,12 +281,7 @@ local function said(value, depth)
   end
   local keys, out = {}, {}
   for key in pairs(value) do
-    -- Each build numbers its citations apart, and its commands' bodies and
-    -- rules are the facts' above.
-    if key ~= "cite" and key ~= "explore" and key ~= "at" and key ~= "members"
-      and key ~= "cons" and key ~= "wcons" then
-      keys[#keys + 1] = key
-    end
+    keys[#keys + 1] = key
   end
   table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
   if #value > 0 then

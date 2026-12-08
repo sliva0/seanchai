@@ -22,6 +22,11 @@ uv run basedpyright
 uv build --all-packages --no-sources
 ```
 
+CI installs `lua5.1` and `lua5.4` first and sets
+`SEANCHAI_REQUIRE_LUA="lua5.1 lua5.4"`, so that the tests holding the
+Wireshark plugin's core fail rather than skip without them; with both on
+PATH, set it too.
+
 Every command must pass. Fix a failure; do not suppress it, and do not push
 while any of them is red. CI then smoke-tests the built wheels
 (`tests/smoke_installed.py`, `tests/smoke_extract.py`).

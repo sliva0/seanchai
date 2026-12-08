@@ -12,6 +12,12 @@ the core's own judgements must relate (docs/development.md).
 - P2: an AVP of an identity no document defines, M and P clear, after the
   last one of a message whose command admits any number of others, adds
   nothing but the note of an unknown AVP.
+- P2': an AVP the corpus defines and nothing adopts there adds nothing: an
+  OctetString of an identity whose name the print's document's file holds
+  nowhere and which no interpreted constraint, value or element table and no
+  entry of the flag registry (`sources.toml`) names, M and P clear, placed
+  as P2's, in a print of a document the registry names nothing of. It is
+  chosen from the corpus files alone, not from the rule set it tests.
 - P3: the build of the message's application says of it what the whole
   build does, word for word.
 - P4: an answer judged without its request has no finding without a
@@ -37,8 +43,9 @@ from pathlib import Path
 import conformance_cases as conformance
 import pytest
 
-from seanchai import dictionary, vectors
+from seanchai import dictionary, ruleset, vectors
 from seanchai.corpus import Corpus
+from seanchai.dad import ast
 from seanchai.model import Model
 from seanchai.wireshark import _engine
 
@@ -105,6 +112,79 @@ def _neutral(rng: random.Random) -> bytes:
     )
 
 
+class _Unadopted:
+    """The identities P2' may add, read from the corpus files: each typed
+    OctetString wherever a table prints it, under one name no table prints
+    for another identity, which no interpreted constraint, value table,
+    element table or registry entry names; and of a document, those its file
+    never names."""
+
+    def __init__(self, books: Corpus) -> None:
+        registry = (Path(ruleset.__file__).parent / "sources.toml").read_text()
+        types: dict[tuple[int, int], set[object]] = {}
+        names: dict[tuple[int, int], set[str]] = {}
+        # A table printing another document's AVP may print it under its
+        # own vendor (TS 32.299's Acct-Session-Id, RFC 6733's): a name two
+        # identities bear is none's to add.
+        identities: dict[str, set[tuple[int, int]]] = {}
+        named = []
+        self._texts: dict[str, str] = {}
+        for entry in books:
+            text = entry.path.read_text("utf-8")
+            self._texts[entry.reference] = self._texts.get(entry.reference, "") + text
+            for section in entry.spec.sections:
+                if isinstance(section, ast.AvpTable):
+                    for row in section.rows:
+                        if row.code is None:
+                            continue
+                        vendor = (
+                            entry.spec.vendor_id
+                            if row.vendor_id is None
+                            else row.vendor_id
+                        )
+                        types.setdefault((vendor, row.code), set()).add(row.data_type)
+                        names.setdefault((vendor, row.code), set()).add(row.name)
+                        identities.setdefault(row.name, set()).add((vendor, row.code))
+                elif isinstance(
+                    section,
+                    ast.InterpretedConstraints
+                    | ast.ValueTable
+                    | ast.InformationElements,
+                ):
+                    named.append(section.model_dump_json())
+        held = "".join(named)
+        self.registry = registry
+        self.known = sorted(
+            (vendor, code, name)
+            for (vendor, code), found in types.items()
+            if found == {ast.DataType.OCTET_STRING} and len(names[vendor, code]) == 1
+            for name in names[vendor, code]
+            if len(identities[name]) == 1 and name not in held and name not in registry
+        )
+        self._unnamed: dict[str, list[tuple[int, int, str]]] = {}
+
+    def of(self, document: str) -> list[tuple[int, int, str]]:
+        """Those `document`'s file names nowhere, none where the registry
+        names the document."""
+        if f'"{document}"' in self.registry:
+            return []
+        if document not in self._unnamed:
+            text = self._texts.get(document, "")
+            self._unnamed[document] = [
+                each for each in self.known if each[2] not in text
+            ]
+        return self._unnamed[document]
+
+
+def _known(rng: random.Random, vendor: int, code: int) -> bytes:
+    """An OctetString AVP of the identity, V as its vendor says, M and P
+    clear, four octets of data."""
+    data = rng.getrandbits(32).to_bytes(4, "big")
+    if vendor:
+        return struct.pack("!IBBHI", code, 0x80, 0, 16, vendor) + data
+    return struct.pack("!IBBH", code, 0, 0, 12) + data
+
+
 def _open_wildcard(model: Model, vector: vectors.Vector) -> bool:
     """Whether the print `vector` is held to admits any number of AVPs no
     slot lists at its top level, read from its body alone."""
@@ -126,7 +206,12 @@ def _rng(vector: vectors.Vector, prop: str) -> random.Random:
     return random.Random(f"{SEED}:{vector.id}:{prop}")
 
 
-def _probes(model: Model, application: int, built: Sequence[vectors.Vector]):
+def _probes(
+    model: Model,
+    application: int,
+    built: Sequence[vectors.Vector],
+    unadopted: _Unadopted,
+):
     for vector in built:
         octets = bytes.fromhex(vector.octets)
         request = bytes.fromhex(vector.request.octets) if vector.request else None
@@ -176,6 +261,16 @@ def _probes(model: Model, application: int, built: Sequence[vectors.Vector]):
         if vector.kind != "negative" and _open_wildcard(model, vector):
             extended = _relength(octets + _neutral(_rng(vector, "extension")))
             yield dataclasses.replace(original, kind="extension", octets=extended), 0
+            if unadopted.of(vector.document):
+                rng = _rng(vector, "known-extension")
+                vendor, code, _ = rng.choice(unadopted.of(vector.document))
+                extended = _relength(octets + _known(rng, vendor, code))
+                yield (
+                    dataclasses.replace(
+                        original, kind="known-extension", octets=extended
+                    ),
+                    0,
+                )
         if request is not None:
             yield dataclasses.replace(original, kind="unpaired", request=None), 0
 
@@ -214,6 +309,7 @@ def sampled(tmp_path_factory) -> _Sampled:
     rules = work / "rules-whole.lua"
     rules.write_text(engine.text(), "utf-8")
     pages = vectors.pages_of(books)
+    unadopted = _Unadopted(books)
     probes: list[Probe] = []
     own: dict[int, Path] = {}
     for application in chosen:
@@ -222,7 +318,7 @@ def sampled(tmp_path_factory) -> _Sampled:
         )
         built = vectors.build(part, pages, engine.ruleset).vectors
         start = len(probes)
-        for probe, original in _probes(model, application, built):
+        for probe, original in _probes(model, application, built, unadopted):
             if original is None:
                 start = len(probes)
                 probes.append(probe)
@@ -308,6 +404,19 @@ def test_p2_a_neutral_extension_adds_nothing_but_its_note(sampled, lua):
             wrong.append((probe.vector, sorted(added), sorted(lost)))
     assert compared > 100
     assert wrong == []
+
+
+@pytest.mark.parametrize("lua", conformance.LUAS)
+def test_p2_prime_a_known_avp_nothing_adopts_adds_nothing(sampled, lua):
+    wrong, compared = [], 0
+    for probe, whole, mutant in _pairs(sampled, lua, {"known-extension"}):
+        compared += 1
+        added = _keys(mutant) - _keys(whole)
+        lost = _keys(whole) - _keys(mutant)
+        if added or lost:
+            wrong.append((probe.vector, sorted(added), sorted(lost)))
+    assert compared > 50
+    assert not wrong, wrong
 
 
 @pytest.mark.parametrize("lua", conformance.LUAS)

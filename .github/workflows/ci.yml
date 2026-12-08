@@ -10,6 +10,9 @@ on:
 permissions:
   contents: read
 
+env:
+  SEANCHAI_REQUIRE_LUA: lua5.1 lua5.4
+
 jobs:
   test:
     # The Forgejo runner serves no ubuntu-latest. Its node22 label is a container
@@ -32,6 +35,13 @@ jobs:
           cache-python: true
           prune-cache: true
       - run: uv sync --locked
+      # The Luas the plugin's core is held under (docs/development.md#tests):
+      # the conformance cases, the properties and the vectors skip without
+      # one, and SEANCHAI_REQUIRE_LUA turns that skip into a failure.
+      # GitHub's runner has sudo, Forgejo's container runs as root.
+      - run: |
+          $(command -v sudo) apt-get update
+          $(command -v sudo) apt-get install -y --no-install-recommends lua5.1 lua5.4
       # No source documents in CI: the tests that need them are deselected.
       - run: uv run pytest -m "not sources"
       # The oldest Python requires-python admits, in a throwaway environment

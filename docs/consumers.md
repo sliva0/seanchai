@@ -730,7 +730,8 @@ The vectors are the plugin's end-to-end test (`tests/test_vectors.py`): of
 every application the corpus holds, each built as `--application` builds
 it, each valid one draws no error, warning or note of an interpreted rule,
 each negative one exactly the finding it expects, from the whole corpus's
-plugin under every Lua and from the application's own under one, and S6a's
+plugin under every Lua and from the application's own under one, which says
+of every vector all the whole corpus's says, under every Lua, and S6a's
 under tshark.
 Read through python-diameter's codec, which checks types and no rule, the
 library refuses exactly the vectors breaking a data format.
@@ -1463,8 +1464,10 @@ resolved rule set as plain data, and beside it what each AVP is.
   another document defines), each bit's cell, undecided, permitted or
   defaulted with the row it rests on. `rs.by_key["16777238:272:1"]` lists the
   candidates for a header (application id, command code, 1 for a request and
-  0 for an answer), `"*:272:1"` those printing no id; a build of some
-  applications or documents keeps the whole rule set and cuts these alone.
+  0 for an answer), `"*:272:1"` those printing no id. A build of some
+  applications or documents keeps the prints its keys list and, of the rest
+  of the rule set, what those prints reach, each under its whole build's
+  number; the tables keyed by identity below are whole in it.
   `rs.forms[n]` is an `<answer-message>` an answer with the E bit is held
   to, `rs.base_form` RFC 6733's, and `rs.requests` the request AVPs an
   answer's rules read, which `request_values` keeps.
@@ -1472,8 +1475,9 @@ resolved rule set as plain data, and beside it what each AVP is.
   `rs.bodies[n]` a body's slots (identity, reading, presence, bounds) and its
   `* [ AVP ]`; `rs.defaults[identity]` the reading an identity no print admits
   otherwise is held to; `rs.contested[identity]` those typed differently by
-  two documents; `rs.values[identity]` an Enumerated AVP's values as the
-  registry reads its texts, `open` where any value may be sent.
+  two documents; `rs.grouped[identity]` those some document types Grouped;
+  `rs.values[identity]` an Enumerated AVP's values as the registry reads its
+  texts, `open` where any value may be sent.
 - `rs.rules[n]`: one interpreted rule, its locator (document, clause, block
   and index), the identity it is on, where it holds (`attached` to prints and
   error forms, `format`, or `carried` along listed members, with an
@@ -1485,6 +1489,10 @@ resolved rule set as plain data, and beside it what each AVP is.
   definition's flags (the V bit is read from them), values and citations;
   `result_codes`, `bits` and `values` the numbers documents name; `cites`,
   `docs` and `elements` what findings cite and encodings read.
+
+A table that recurs among the rule set's values is written once, as
+`S[n]`, and named where it recurs, so that several prints' flag entries, say,
+are one table; the core never writes into one.
 
 `validate(rules, pdu, prefs, request)` judges one PDU: `prefs.pin` keeps the
 candidates of the documents it names, and `prefs.section` that clause's

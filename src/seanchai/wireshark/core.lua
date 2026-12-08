@@ -1487,6 +1487,28 @@ local function items_hold(kind, data, items)
   return false, value
 end
 
+-- Applicability ----------------------------------------------------------
+
+-- The port of `seanchai.ruleset.applies`: on an E-bit answer held to an
+-- error form (`ctx.form_id`), an attached rule holds where it is attached to
+-- that form, else where it is attached to the print.
+local function applies(ctx, rule, listed)
+  local w = rule.w
+  if w.app and w.app ~= ctx.application then
+    return false
+  end
+  if w.a == "attached" then
+    if ctx.form_id then
+      return w.fo ~= nil and w.fo[ctx.form_id] == true
+    end
+    return ctx.print ~= nil and w.pr ~= nil and w.pr[ctx.print.id] == true
+  elseif w.a == "format" then
+    return true
+  end
+  return listed
+end
+M.applies = applies
+
 -- The rule set ----------------------------------------------------------
 
 -- A body's slot for an identity, its first; indexed once.
@@ -1502,6 +1524,49 @@ local function slot_of(body, id)
     body._by = by
   end
   return by[id]
+end
+
+-- A body's listed identities, in the order first listed, each with the
+-- bounds its slots add up to, and the fixed slots that lead it and end it:
+-- what a run of it is held to, the same for every run; made once.
+local function shape_of(body)
+  local shape = body._shape
+  if shape then
+    return shape
+  end
+  local allowed, order = {}, {}
+  for _, slot in ipairs(body.s) do
+    if slot.i then
+      local bound = allowed[slot.i]
+      if not bound then
+        bound = { slot = slot, min = 0, max = 0 }
+        allowed[slot.i] = bound
+        order[#order + 1] = slot.i
+      end
+      bound.min = bound.min + slot.lo
+      if bound.max >= 0 then
+        bound.max = slot.hi < 0 and -1 or bound.max + slot.hi
+      end
+    end
+  end
+  local leading = {}
+  for _, slot in ipairs(body.s) do
+    if slot.p ~= "fixed" then
+      break
+    end
+    leading[#leading + 1] = slot
+  end
+  local trailing = {}
+  for index = #body.s, 1, -1 do
+    local slot = body.s[index]
+    if slot.p ~= "fixed" or index <= #leading then
+      break
+    end
+    table.insert(trailing, 1, slot)
+  end
+  shape = { allowed = allowed, order = order, leading = leading, trailing = trailing }
+  body._shape = shape
+  return shape
 end
 
 -- The candidate a print stands for, as core's results name a command.
@@ -1551,7 +1616,9 @@ local function frame(ctx, node)
         unframed = true
       end
     end
-    found = { avps = mark(avps, node.src, node.depth + 1), unframed = unframed }
+    -- `clean`: the octets hold no framing finding, whatever names them.
+    found = { avps = mark(avps, node.src, node.depth + 1), unframed = unframed,
+      clean = #framing == 0 }
     cache[node] = found
   end
   return found
@@ -1647,21 +1714,10 @@ local function value_of(ctx, node, expect)
   return reading.ty, data_of(node)
 end
 
--- The identities some reading types Grouped, per rule set.
-local grouped_ids = setmetatable({}, { __mode = "k" })
-
+-- Whether some reading of the whole corpus types `id` Grouped
+-- (`rs.grouped`, whole in every build).
 local function may_group(rs, id)
-  local ids = grouped_ids[rs]
-  if not ids then
-    ids = {}
-    for _, reading in pairs(rs.readings) do
-      if reading.ty == "Grouped" then
-        ids[reading.i] = true
-      end
-    end
-    grouped_ids[rs] = ids
-  end
-  return ids[id] == true
+  return rs.grouped[id] == true
 end
 
 -- Whether a grouped AVP frames to full depth, every member typed; false
@@ -2136,9 +2192,31 @@ end
 -- The digit codec a `digits` length counts with on `node`: the one of the
 -- encodings that hold there; nil and `codec` where none, two differing, or
 -- one whose guard cannot be read.
+local function on_node(ctx, node)
+  local seen = ctx.on_node[node]
+  if not seen or seen.list then
+    return seen and seen.list or {}
+  end
+  local list = {}
+  for _, id in ipairs(seen.reading and seen.reading.r or {}) do
+    local rule = ctx.rs.rules[id]
+    if rule.an == "subject" and applies(ctx, rule, seen.listed) then
+      list[#list + 1] = { rule = rule, env = { run = { items = { node },
+        complete = true }, bound = node } }
+    end
+  end
+  for _, rule in ipairs(seen.held) do
+    if rule.an == "subject" and rule.on == node.id then
+      list[#list + 1] = { rule = rule, env = { run = seen.run, bound = node } }
+    end
+  end
+  seen.list = list
+  return list
+end
+
 local function codec_of(ctx, node)
   local codec, unsure = nil, false
-  for _, held in ipairs(ctx.on_node[node] or {}) do
+  for _, held in ipairs(on_node(ctx, node)) do
     local check = held.rule.c
     if check.t == "value" and check.k == "encoding" and DIGIT_CODECS[check.codec] then
       local asking = ctx.asking
@@ -2576,28 +2654,6 @@ local function eval_presence(ctx, rule, run, anchor, here, path_of)
   return verdict, why
 end
 
--- Applicability ----------------------------------------------------------
-
--- The port of `seanchai.ruleset.applies`: on an E-bit answer held to an
--- error form (`ctx.form_id`), an attached rule holds where it is attached to
--- that form, else where it is attached to the print.
-local function applies(ctx, rule, listed)
-  local w = rule.w
-  if w.app and w.app ~= ctx.application then
-    return false
-  end
-  if w.a == "attached" then
-    if ctx.form_id then
-      return w.fo ~= nil and w.fo[ctx.form_id] == true
-    end
-    return ctx.print ~= nil and w.pr ~= nil and w.pr[ctx.print.id] == true
-  elseif w.a == "format" then
-    return true
-  end
-  return listed
-end
-M.applies = applies
-
 -- Flags ------------------------------------------------------------------
 
 local function flag_entry(ctx, node, info)
@@ -2648,27 +2704,27 @@ local CELL_FINDINGS = {
   should_not = { WARN, "flag-should-not", "%s bit set, should not be", true },
 }
 
+local M_AND_P = { "M", "P" }
+
+local BIT_OF = { M = AVP_M, V = AVP_V, P = AVP_P }
+
+-- A finding where the flag `letter` of `node` breaks `cell`, cited at
+-- `cite`, else where `old` is read through.
+local function flag_report(ctx, node, place, reading, old, letter, cell, cite)
+  local said = CELL_FINDINGS[cell]
+  local set = has(node.flags, BIT_OF[letter])
+  if said and set == said[4] then
+    local found = finding(ctx.findings, said[1], said[2],
+      string.format(said[3], letter), node.offset, node.span, place, cite, reading.n)
+    if not M.reference(ctx.rules, cite) and old then
+      found.source = old.read_through
+    end
+  end
+end
+
 local function check_flags(ctx, node, info, place)
   local reading = info.reading
   local old = ctx.rules.avps[reading.k] or ctx.rules.avps[node.id]
-  local function cite_of(letter)
-    local cite = old and old.flags_at
-    if type(cite) == "table" then
-      cite = cite[letter]
-    end
-    return cite
-  end
-  local function report(letter, cell, cite)
-    local said = CELL_FINDINGS[cell]
-    local set = has(node.flags, ({ M = AVP_M, V = AVP_V, P = AVP_P })[letter])
-    if said and set == said[4] then
-      local found = finding(ctx.findings, said[1], said[2],
-        string.format(said[3], letter), node.offset, node.span, place, cite, reading.n)
-      if not M.reference(ctx.rules, cite) and old then
-        found.source = old.read_through
-      end
-    end
-  end
   -- V: the reading's own.
   local flags = old and old.flags
   if flags then
@@ -2680,15 +2736,19 @@ local function check_flags(ctx, node, info, place)
     elseif flags.should_not:find("V", 1, true) then
       cell = "should_not"
     end
-    report("V", cell, cite_of("V"))
+    local cite = old.flags_at
+    if type(cite) == "table" then
+      cite = cite.V
+    end
+    flag_report(ctx, node, place, reading, old, "V", cell, cite)
   end
   local entry = flag_entry(ctx, node, info)
-  for _, letter in ipairs({ "M", "P" }) do
+  for _, letter in ipairs(M_AND_P) do
     local fact = entry and entry[letter == "M" and "m" or "p"]
     if fact and fact.u then
       unchecked(ctx, "flags " .. letter, "flag-scope", node.offset)
     elseif fact and fact.c then
-      report(letter, fact.c, fact.at)
+      flag_report(ctx, node, place, reading, old, letter, fact.c, fact.at)
     elseif letter == "P" then
       if fact and fact.pu then
         if has(node.flags, AVP_P) then
@@ -2863,12 +2923,16 @@ local function check_data(ctx, node, info, place, depth, chain)
       end
       return
     end
-    local framing = {}
-    parse_avps(pdu, node.data, node.data + node.size, framing, place, ctx.rules)
-    for _, each in ipairs(framing) do
-      findings[#findings + 1] = each
-    end
     local framed = frame(ctx, node)
+    -- The framing findings, named as this candidate names the members: read
+    -- again only where there are some (the octets alone decide that).
+    if not framed.clean then
+      local framing = {}
+      parse_avps(pdu, node.data, node.data + node.size, framing, place, ctx.rules)
+      for _, each in ipairs(framing) do
+        findings[#findings + 1] = each
+      end
+    end
     local body = body_of(ctx, reading)
     if not body then
       return
@@ -2937,25 +3001,25 @@ end
 local function check_unique(ctx, run, chain, place_of_node)
   local rs = ctx.rs
   local order, holders = {}, {}
+  local function add(rule, node)
+    if not holders[rule.id] then
+      holders[rule.id] = {}
+      order[#order + 1] = rule
+    end
+    local list = holders[rule.id]
+    list[#list + 1] = node
+  end
   for _, node in ipairs(run.items) do
     local info = ctx.info[node]
     local reading = info and info.reading
     local body = reading and info.sure and body_of(ctx, reading)
-    local function add(rule)
-      if not holders[rule.id] then
-        holders[rule.id] = {}
-        order[#order + 1] = rule
-      end
-      local list = holders[rule.id]
-      list[#list + 1] = node
-    end
     if body then
       for _, id in ipairs(body.r or {}) do
         local rule = rs.rules[id]
         if rule.c.t == "unique" then
           local listed = info.listed and slot_of(body, rule.on) ~= nil
           if applies(ctx, rule, listed) then
-            add(rule)
+            add(rule, node)
           end
         end
       end
@@ -2964,7 +3028,7 @@ local function check_unique(ctx, run, chain, place_of_node)
       local rule = rs.rules[entry.r]
       if rule.c.t == "unique" and chained(chain, entry.ids, node.id)
         and applies(ctx, rule, true) then
-        add(rule)
+        add(rule, node)
       end
     end
   end
@@ -3064,24 +3128,12 @@ walk = function(ctx, run, body, holder, path, depth, chain, anchor, owner, old)
   local totals, indexes = instances(avps)
   local places = {}
   local held_scope = scope_rules(ctx, body, holder, chain)
-  -- The rules on each AVP of the run, as `codec_of` reads them.
+  -- What the rules on each AVP of the run are made of, which `codec_of`
+  -- reads (`on_node`, made when first asked).
   for _, node in ipairs(avps) do
     local info = ctx.info[node]
-    local list = {}
-    local reading = info.reading
-    for _, id in ipairs(reading and reading.r or {}) do
-      local rule = ctx.rs.rules[id]
-      if rule.an == "subject" and applies(ctx, rule, info.listed) then
-        list[#list + 1] = { rule = rule, env = { run = { items = { node },
-          complete = true }, bound = node } }
-      end
-    end
-    for _, rule in ipairs(held_scope) do
-      if rule.an == "subject" and rule.on == node.id then
-        list[#list + 1] = { rule = rule, env = { run = run, bound = node } }
-      end
-    end
-    ctx.on_node[node] = list
+    ctx.on_node[node] = { reading = info.reading, listed = info.listed,
+      held = held_scope, run = run }
   end
   local counts, by_id = {}, {}
   local unlisted = 0
@@ -3212,22 +3264,9 @@ walk = function(ctx, run, body, holder, path, depth, chain, anchor, owner, old)
       string.format("%d unlisted AVPs, * [ AVP ] allows %d", unlisted, wildcard.hi),
       anchor[1], anchor[2], here, cite, cite_name)
   end
-  local allowed, order = {}, {}
-  for _, slot in ipairs(body.s) do
-    if slot.i then
-      local bound = allowed[slot.i]
-      if not bound then
-        bound = { slot = slot, min = 0, max = 0 }
-        allowed[slot.i] = bound
-        order[#order + 1] = slot.i
-      end
-      bound.min = bound.min + slot.lo
-      if bound.max >= 0 then
-        bound.max = slot.hi < 0 and -1 or bound.max + slot.hi
-      end
-    end
-  end
-  for _, id in ipairs(order) do
+  local shape = shape_of(body)
+  local allowed = shape.allowed
+  for _, id in ipairs(shape.order) do
     local bound = allowed[id]
     local slot = bound.slot
     local count = counts[id] or 0
@@ -3269,13 +3308,7 @@ walk = function(ctx, run, body, holder, path, depth, chain, anchor, owner, old)
     local bound = slot.hi >= 0 and math.min(#list, slot.hi) or #list
     return list, bound
   end
-  local leading = {}
-  for _, slot in ipairs(body.s) do
-    if slot.p ~= "fixed" then
-      break
-    end
-    leading[#leading + 1] = slot
-  end
+  local leading = shape.leading
   -- A slot's occurrences take its places whether or not they are there, so
   -- that one misplaced AVP is one finding, as the core's.
   local expected = 1
@@ -3293,14 +3326,7 @@ walk = function(ctx, run, body, holder, path, depth, chain, anchor, owner, old)
     end
     expected = expected + bound
   end
-  local trailing = {}
-  for index = #body.s, 1, -1 do
-    local slot = body.s[index]
-    if slot.p ~= "fixed" or index <= #leading then
-      break
-    end
-    table.insert(trailing, 1, slot)
-  end
+  local trailing = shape.trailing
   local last = 0
   for _, slot in ipairs(trailing) do
     local _, bound = held(slot)

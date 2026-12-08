@@ -32,7 +32,9 @@ this repository's directories, so run them from its root.
 ## CI
 
 `.github/workflows/ci.yml` runs the commands listed in
-[CONTRIBUTING.md](../CONTRIBUTING.md#before-every-push). The same workflow
+[CONTRIBUTING.md](../CONTRIBUTING.md#before-every-push), with `lua5.1` and
+`lua5.4` installed and `SEANCHAI_REQUIRE_LUA` naming them
+([Tests](#tests)). The same workflow
 runs on GitHub and on Forgejo, which reads `.github/workflows/` while
 `.forgejo/workflows/` does not exist. A Forgejo instance needs:
 
@@ -88,10 +90,23 @@ runs on GitHub and on Forgejo, which reads `.github/workflows/` while
   over the vectors of a seeded sample of applications (`SEANCHAI_SEED` draws
   another): a cut
   or unframed message adds no finding but of framing, a neutral extension
-  of a well-formed vector adds only its note, an answer without its request
-  adds nothing, an application's build says what the whole does, and every
-  Lua says the same.
+  of a well-formed vector adds only its note, an AVP the corpus defines that
+  nothing adopts in the message's print adds nothing (chosen from the corpus
+  files, not the rule set), an answer without its request adds nothing, an
+  application's build says what the whole does, and every Lua says the same.
   None of these says whether a finding is right; the conformance cases do.
+- These two and `tests/test_vectors.py`, which reads every vector of every
+  application against its own print, are the plugin's release gates
+  ([Releases](#releases)). They need a Lua on PATH and skip without one;
+  `SEANCHAI_REQUIRE_LUA`, naming the Luas that must be there
+  (`lua5.1 lua5.4` in CI and the release workflow), makes a missing one a
+  usage error instead. With both Luas the conformance cases take about half a
+  minute, the properties two and a half minutes and the vectors eight.
+- `tests/test_application_builds.py` holds each application's build to the
+  whole build's rule set cut to what the application's prints reach
+  (`_engine.closure`), read in Lua table by table with no id named and not
+  held, and to say of every vector of the application, and of messages
+  holding every AVP the corpus defines, all the whole build says.
 - `tests/test_ruleset.py` holds the resolved rule set
   (`src/seanchai/ruleset/`), which the plugin's rules and the vectors' flags
   are read from, and nothing else. It checks the registry of what tables
@@ -450,7 +465,9 @@ A library release is the same with `uv version --package seanchai 0.2.0`, the
 tag `seanchai-v0.2.0` and `-f publish=seanchai`.
 
 `.github/workflows/release.yml` runs only when started by hand; on Forgejo its
-jobs are skipped. It runs the tests without sources, builds both packages,
+jobs are skipped. It installs `lua5.1` and `lua5.4` and runs the tests without
+sources with `SEANCHAI_REQUIRE_LUA` set, so that the conformance cases, the
+properties and the vectors run rather than skip, builds both packages,
 checks that the tag names the built version, and smoke-tests the wheels. It
 publishes only when run on a package's tag with `publish` naming that
 package, through PyPI trusted publishing: each PyPI project trusts the

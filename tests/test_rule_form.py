@@ -139,6 +139,38 @@ def test_every_lua_reads_the_written_values_byte_for_byte(lua):
     assert _in_lua(lua, written) == expected
 
 
+def test_assigned_writes_a_recurring_table_once_and_names_it():
+    """`_lua.assigned` (the rules chunk's writer) writes a table recurring
+    often enough once, before the first line naming it, and its name where
+    it recurs; a table too short to gain, and one written once, inline."""
+    long = _Record("a long enough name", 3, (1, 2, 3))
+    lines = _lua.assigned(
+        [("T[1]", (long, (7,))), ("T[2]", {"k": long}), ("T[3]", (long, (7,)))]
+    )
+    assert lines[0] == "local S = {}"
+    shared = [line for line in lines if line.startswith("S[")]
+    assert shared == [
+        f"S[1]={_lua.write(long)}",
+        "S[2]={S[1],{7}}",
+    ]
+    assert lines[-3:] == ["T[1]=S[2]", 'T[2]={["k"]=S[1]}', "T[3]=S[2]"]
+
+
+@pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", LUAS)
+def test_every_lua_reads_assigned_values_as_written_ones(lua):
+    """Each value `assigned` writes is read as `write` writes it alone: the
+    same table, some of its parts one table where they were copies."""
+    values: list[object] = [value for value, _ in _CASES]
+    values += [(each, each, {"again": each}) for each in values] + values
+    assignments = [(f"T[{index + 1}]", value) for index, value in enumerate(values)]
+    lines = _lua.assigned(assignments)
+    assert any(line.startswith("S[") for line in lines)
+    plain = "{" + ",".join(_lua.write(value) for value in values) + "}"
+    shared = "(function() local T = {}\n" + "\n".join(lines) + "\nreturn T end)()"
+    assert _in_lua(lua, shared) == _in_lua(lua, plain)
+
+
 @pytest.fixture(scope="module")
 def lowered():
     books = Corpus.installed()

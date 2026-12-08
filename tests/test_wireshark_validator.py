@@ -750,10 +750,16 @@ def test_every_reference_has_a_document_url_and_a_real_page(whole):
         assert clause
         assert page is None or (isinstance(page, int) and page > 0)
     # Every reading, command print and error form the rules hold cites a
-    # place: an `at` of its own, beside its rules and flag entries.
+    # place: an `at` of its own, beside its rules and flag entries. A table
+    # whose text recurs is written once, as `S[n]`, and named where it does.
+    shared = dict(
+        line.split("=", 1) for line in rules.splitlines() if line.startswith("S[")
+    )
     for line in rules.splitlines():
         if line.startswith(("avps[", "rs.prints[", "rs.forms[")):
-            own = line[line.index("={") + 2 : -1]
+            value = line.split("=", 1)[1]
+            value = shared.get(value, value)
+            own = value[1:-1]
             while (inner := re.sub(r"\{[^{}]*\}", "", own)) != own:
                 own = inner
             assert re.search(r"(^|,)at=\d+(,|$)", own), line[:120]

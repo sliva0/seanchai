@@ -2,7 +2,8 @@
 the corpus's readings as a Lua table, and where the corpus prints them.
 
 `rules_chunk` writes every reading of every AVP (its name, the V bit's rule,
-where it is written, an Enumerated's values), the result codes, bits and
+where it is written, an Enumerated's values; for a build of some applications
+those its rule set holds and each identity's own), the result codes, bits and
 values the documents name and the element entries the rules check, as
 `seanchai dictionary` reads them. The rule set (`_engine`) is written beside
 it and says the rest: the commands, their bodies and rules, the flag cells.
@@ -19,7 +20,7 @@ document that a newer one in the corpus obsoletes (`; Obsoletes:`,
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -661,6 +662,7 @@ def rules_chunk(
     *,
     before: Sequence[str] = (),
     returned: Sequence[str] = (),
+    readings: Collection[str] | None = None,
 ) -> str:
     """What an AVP is, as a Lua chunk returning the table `core.lua` reads
     beside the rule set (`_engine`): every reading of every AVP the corpus
@@ -672,19 +674,27 @@ def rules_chunk(
     at its clause; empty for no such links. The plugin leaves it empty and
     hands `core.validate` its preference instead. `before` are lines written
     before the table is returned (the rule set), `returned` fields it is
-    returned with."""
+    returned with. `readings`, where given, are the reading keys the rule
+    set it is written beside holds: of the others, those an identity names
+    alone are written, since an AVP of any identity may come."""
     lines = [
         "local avps = {}",
         "local result_codes, bits, bits_at, values, values_at = {}, {}, {}, {}, {}",
         "local docs, cites, base, elements = {}, {}, {}, {}",
     ]
-    readings: dict[str, list[str]] = defaultdict(list)
+    of: dict[str, list[str]] = defaultdict(list)
     for avp in built.avps:
-        lines.append(f"avps[{lua_string(avp.id)}]={_avp(avp, places)}")
-        readings[f"{avp.vendor_id}:{avp.code}"].append(avp.id)
+        of[f"{avp.vendor_id}:{avp.code}"].append(avp.id)
     # The core looks a reading up by identity too, where a body does not name
     # it: the defining one, or failing that in the output, the first.
-    for identity, ids in readings.items():
+    named = {identity if identity in ids else ids[0] for identity, ids in of.items()}
+    for avp in built.avps:
+        # Each is made, so that `places` numbers what it cites alike in
+        # every build.
+        written = f"avps[{lua_string(avp.id)}]={_avp(avp, places)}"
+        if readings is None or avp.id in readings or avp.id in named:
+            lines.append(written)
+    for identity, ids in of.items():
         if identity not in ids:
             lines.append(f"avps[{lua_string(identity)}]=avps[{lua_string(ids[0])}]")
     codes: dict[int, dict[int, str]] = defaultdict(dict)

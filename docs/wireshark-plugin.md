@@ -263,13 +263,16 @@ carried to a body listing another AVP by a name it uses.
 
 A plugin of one application (`--application`) says of that application's
 messages exactly what the whole corpus's says: the same findings, candidates,
-other readings and rules unchecked. Its rules are the whole corpus's with the
-other applications' commands left out as candidates, not those of a smaller
-corpus: beside the application's commands it holds those printing no id, which
-answer for any, and of the prints those alone, but the whole rule set's every
-reading, body, rule and AVP the corpus knows, since a `* [ AVP ]` admits any,
-with the bits, values and result codes of all, so about half the whole rules'
-size. A name a rule
+other readings and rules unchecked. Its rules are the whole corpus's cut to
+what the application's commands reach, not those of a smaller corpus: beside
+the application's commands it holds those printing no id, which answer for
+any, and of the rest of the rule set what those prints reach (their bodies,
+error forms, rules and the readings they list, each reading's body and rules,
+to the end), with the reading each identity is held to where a `* [ AVP ]`
+admits it, since one admits any, every AVP's definition, the whole corpus's
+bits, values and result codes, and its tables of what a request keeps and
+which identities some document types Grouped. So its rules are about 1.1 to
+1.3 MB against the whole corpus's 2.7 MB. A name a rule
 reads is the whole corpus's reading of it either way, and a result code's name
 in a rule the number its own document gives it: DIAMETER_ERROR_ABSENT_USER is
 5550 in TS 29.338, 4201 in TS 29.173. A plugin of one document (`--document`)
@@ -644,11 +647,14 @@ it, and a Cx UAR breaking TS 29.229's clause 5.3 held to TS 29.229 under
 tshark. The vectors of an obsoleted document are held to a plugin of that
 document (`--document`). `tests/test_application_builds.py` holds each
 application's own build to say of every vector of it, and of messages holding
-every AVP the corpus defines, all the whole corpus's says, under each Lua;
+every AVP the corpus defines, all the whole corpus's says, every field of the
+result alike, under each Lua, and its rules, read in Lua, to be the whole
+corpus's cut to what its prints reach, naming nothing they do not hold;
 `tests/test_application_rules.py` holds what is said of an AVP a `* [ AVP ]`
 admits, by its code and vendor, kind of rule by kind, and `tests/test_unread.py`
 what is not read. `tests/test_conformance.py` holds the core to cases whose
 verdicts a person wrote from the specifications' text
 (`tests/conformance/README.md`), and `tests/test_metamorphic.py` to
 properties relating its own judgements ([development](development.md)). All
-skip what is not installed.
+skip what is not installed, but CI and a release require `lua5.1` and
+`lua5.4` ([development](development.md#releases)).

@@ -1,5 +1,7 @@
 import ctypes
 import gc
+import os
+import shutil
 import sys
 import threading
 from collections.abc import Callable
@@ -329,6 +331,23 @@ def pytest_addoption(parser):
         action="store_true",
         help="Rewrite tests/export.sha256 from the export before comparing.",
     )
+
+
+def pytest_configure(config):
+    """With `SEANCHAI_REQUIRE_LUA` naming Lua interpreters, as a release's
+    checks set it ("lua5.1 lua5.4"), each must be on PATH: the suites
+    holding the plugin's core (the conformance cases, the properties, the
+    vectors) skip without a Lua, and a release does not pass on a skip
+    (docs/development.md#releases)."""
+    missing = [
+        name
+        for name in os.environ.get("SEANCHAI_REQUIRE_LUA", "").split()
+        if shutil.which(name) is None
+    ]
+    if missing:
+        raise pytest.UsageError(
+            "SEANCHAI_REQUIRE_LUA names " + ", ".join(missing) + ", not on PATH"
+        )
 
 
 def _trimmer() -> Callable[[int], int] | None:
