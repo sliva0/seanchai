@@ -1,0 +1,61 @@
+# TS 29.212 5.4.1: answering an initial CCR that holds Supported-Features,
+# the PCRF's CCA holds Supported-Features with the M bit cleared. Here it
+# is set: a note of the reading's flag rule, read with the request.
+[case]
+id = "ts29212-initial-cca-supported-features-m-set"
+quote = [
+  """\
+    TS 29.212 5.4.1: The following exceptions apply to the initial CCR/CCA \
+    command pair: ... If the CCR command contains the Supported-Features \
+    AVP, the PCRF shall include the Supported-Features AVP in the CCA \
+    command, with the 'M' bit cleared, indicating only the features that \
+    both the PCRF and PCEF support.""",
+]
+pin = "TS29.212"
+
+[message]
+header = { code = 272, application = 16777238, flags = "P" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Auth-Application-Id", code = 258, u32 = 16777238 },
+  { name = "Origin-Host", code = 264, utf8 = "pcrf.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Result-Code", code = 268, u32 = 2001 },
+  { name = "CC-Request-Type", code = 416, u32 = 1 },
+  { name = "CC-Request-Number", code = 415, u32 = 0 },
+  { name = "Supported-Features", code = 628, vendor = 10415, avps = [
+    { name = "Vendor-Id", code = 266, u32 = 10415 },
+    { name = """\
+      Feature-List-ID""", code = 629, vendor = 10415, flags = "V", u32 = 1 },
+    { name = """\
+      Feature-List""", code = 630, vendor = 10415, flags = "V", u32 = 3 },
+  ] },
+]
+
+[request]
+header = { code = 272, application = 16777238, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Auth-Application-Id", code = 258, u32 = 16777238 },
+  { name = "Origin-Host", code = 264, utf8 = "client.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "CC-Request-Type", code = 416, u32 = 1 },
+  { name = "CC-Request-Number", code = 415, u32 = 0 },
+  { name = """\
+    Supported-Features""", code = 628, vendor = 10415, flags = "V", avps = [
+    { name = "Vendor-Id", code = 266, u32 = 10415 },
+    { name = """\
+      Feature-List-ID""", code = 629, vendor = 10415, flags = "V", u32 = 1 },
+    { name = """\
+      Feature-List""", code = 630, vendor = 10415, flags = "V", u32 = 3 },
+  ] },
+]
+
+[expect]
+print = { document = "TS29.212", section = "5.6.3" }
+findings = [
+  { severity = "note", rule = "constraint-flag", path = """\
+    Supported-Features""", request = true },
+]
+asked = true

@@ -4346,10 +4346,19 @@ class _Negatives:
                         self.builder.top = trial.nodes
                         target, outer, run = list(self.each_grouped(trial))[index]
                         # A rule under conditions, made to hold: on the
-                        # siblings, or on a path from the AVP itself.
+                        # siblings, or on a path from the AVP itself, which
+                        # reads this instance alone, as `members_apply` does,
+                        # so that the others of its run keep theirs (TS
+                        # 29.212's Gx CCR holds two Packet-Filter-Information).
                         if rule.conditions and not (
                             all(
-                                self.make_hold(run, c, outer)
+                                self.make_hold(
+                                    [target]
+                                    if c.root is None and c.path[0] == name
+                                    else run,
+                                    c,
+                                    outer,
+                                )
                                 for c in rule.conditions[0]
                             )
                             and self.builder.members_apply(rule, target, run)

@@ -3894,7 +3894,7 @@
     },
     "TS29.212.dadx#ccr-event-charging-rule-report": {
      "kind": "interpret",
-     "reason": "interpreted from clause 5.3.7: 'The PCC-Rule-Status AVP within the Charging-Rule-Report AVP shall indicate that these PCC rules are temporarily inactive.'; 'The PCC-Rule-Status AVP within the Charging-Rule-Report AVP shall indicate that these rules are active again.'; 'If the PCEF receives from the access network some RAN/NAS release cause(s), TWAN release cause(s) or untrusted WLAN release cause(s), the PCEF shall also provide the received cause(s) in the Charging-Rule-Report AVP.'"
+     "reason": "interpreted from clause 5.3.7: 'If the PCEF receives from the access network some RAN/NAS release cause(s), TWAN release cause(s) or untrusted WLAN release cause(s), the PCEF shall also provide the received cause(s) in the Charging-Rule-Report AVP.'"
     },
     "TS29.212.dadx#ccr-event-rat-type": {
      "kind": "interpret",
@@ -3923,6 +3923,10 @@
     "TS29.212.dadx#ccr-location-change-user-location-info": {
      "kind": "interpret",
      "reason": "interpreted from clause 5.3.7: 'When used in a CCR command, this value indicates that the PCEF generated the request because there has been a change in the user location. The new location value shall be provided in the 3GPP-User-Location-Info AVP.'; 'If the user location has been changed but the PCEF can not get the detail location information (e.g. handover from 3G to 2G network), the PCEF shall send the 3GPP-User-Location-Info AVP to the PCRF by setting the LAC of the CGI/SAI to value 0x0000'; 'When used in a CCR command, this value indicates that the PCEF generated the request because there has been a change in the TAI. The new TAI value shall be provided in the 3GPP-User-Location-Info AVP.'; 'If the user tracking area location has been changed but the PCEF can not get the detail location information, the PCEF shall send the 3GPP-User-Location-Info AVP to the PCRF by setting the TAC of the TAI to value 0x0000.'; 'When used in a CCR command, this value indicates that the PCEF generated the request because there has been a change in the ECGI. The new ECGI value shall be provided in the 3GPP-User-Location-Info AVP.'; 'If the ECGI has been changed but the PCEF can not get the detail location information, the PCEF shall send the 3GPP-User-Location-Info AVP to the PCRF by setting the ECI of the ECGI to value 0x0000.'; 'When used in a CCR command, this value indicates that the PCEF generated the request because there has been a change in the user location of eNB change granularity, the new eNB ID value shall be provided in the 3GPP-User-Location-Info AVP.'"
+    },
+    "TS29.212.dadx#ccr-loss-recovery-of-bearer-report": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.3.7: 'This value shall be used in CCA and RAR commands by the PCRF to indicate that upon loss of bearer, GW should inform PCRF. When used in a CCR command, this value indicates that the PCEF generated the request because the bearer associated with the PCC rules indicated by the corresponding Charging-Rule-Report AVP was lost. The PCC-Rule-Status AVP within the Charging-Rule-Report AVP shall indicate that these PCC rules are temporarily inactive.'; 'This value shall be in CCA and RAR commands by the PCRF used to indicate that upon recovery of bearer, GW should inform PCRF. When used in a CCR command, this value indicates that the PCEF generated the request because the bearer associated with the PCC rules indicated by the corresponding Charging-Rule-Report AVP was recovered. The PCC-Rule-Status AVP within the Charging-Rule-Report AVP shall indicate that these rules are active again.'"
     },
     "TS29.212.dadx#ccr-plmn-change-sgsn-mcc-mnc": {
      "kind": "interpret",
@@ -4096,13 +4100,17 @@
      "kind": "interpret",
      "reason": "interpreted from clause 5.3.65: 'The PCRF shall not use the value UNSPECIFIED in filters created by the network in NW-initiated procedures. The PCRF shall only include the value UNSPECIFIED in filters in UE-initiated procedures if the same value is received from in the CCR request from the PCEF.'"
     },
+    "TS29.212.dadx#flow-information-direction-or-identifier-alone": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.3.53: 'The Flow-Direction AVP shall be included unless no other AVPs other than Packet-Filter-Identifier AVP are included within the Flow-Information AVP.'"
+    },
     "TS29.212.dadx#flow-information-flow-description": {
      "kind": "interpret",
      "reason": "interpreted from clause 5.4.2: 'Source IP address (possibly masked) or, to indicate that the value is not used for matching packets, the keyword \"any\".'; 'Source port is optional and, if present, shall be the decimal port number or port range.'; 'Destination IP address (possibly masked) or, to indicate that the value is not used for matching packets, the keyword \"assigned\".'; 'Destination port is optional and, if present, shall be the decimal port number or port range.'"
     },
     "TS29.212.dadx#flow-information-flow-direction": {
      "kind": "interpret",
-     "reason": "interpreted from clause 5.3.53: 'The Flow-Description, ToS-Traffic-Class, Security-Parameter-Index and Flow-Label AVPs specify the parameters to be used for matching payload packets. If any of these AVPs is present, then the Flow-Direction AVP shall also be included.'; 'The Flow-Information AVP shall include the Flow-Direction AVP, declaring in what direction(s) the filter applies.'; 'The Flow-Direction AVP shall be included unless no other AVPs other than Packet-Filter-Identifier AVP are included within the Flow-Information AVP.'"
+     "reason": "interpreted from clause 5.3.53: 'The Flow-Description, ToS-Traffic-Class, Security-Parameter-Index and Flow-Label AVPs specify the parameters to be used for matching payload packets. If any of these AVPs is present, then the Flow-Direction AVP shall also be included.'; 'The Flow-Information AVP shall include the Flow-Direction AVP, declaring in what direction(s) the filter applies.'"
     },
     "TS29.212.dadx#flow-information-packet-filter-identifier": {
      "kind": "interpret",
@@ -4111,6 +4119,10 @@
     "TS29.212.dadx#flow-information-routing-rule-identifier": {
      "kind": "interpret",
      "reason": "interpreted from clause 5.3.53: 'The Routing-Rule-Identifier AVP shall be included in the case of NBIFOM and when the PCRF initiates/has initiated the NBIFOM routing rule(s).'"
+    },
+    "TS29.212.dadx#flow-information-routing-rule-identifier-form": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.3.71: 'The Routing-Rule-Identifier AVP content shall be encoded as a UTF8String and begin with the type of node that assigned the NBIFOM routing ruleidentifier, i.e. \"PCEF\" or \"PCRF\", the remainder of the Routing-Rule-Identifier AVP is delimited by a \";\" character and may be any sequence.'"
     },
     "TS29.212.dadx#framed-ipv6-prefix-layout": {
      "kind": "interpret",
@@ -4158,7 +4170,7 @@
     },
     "TS29.212.dadx#gxx-ccr-deletion-packet-filter-identifier": {
      "kind": "interpret",
-     "reason": "interpreted from clause 4a.5.1: 'When the UE requests to delete resources the BBERF shall set the Packet-Filter-Operation AVP to \"DELETION\", and shall include within the CC-Request a Packet-Filter-Information AVP for each packet filter deleted by the UE. Each Packet-Filter-Information AVP shall include a packet filter identifier as provided by the PCRF within the QoS rule within the Packet-Filter-Identifier AVP identifying the previously requested packet filter being deleted.'"
+     "reason": "interpreted from clause 4a.5.1: 'When the UE requests to allocate new resources the BBERF shall set the Packet-Filter-Operation AVP to \"ADDITION\", and shall include within the CC-Request a Packet-Filter-Information AVP for each packet filter requested by the UE and the QoS-Information AVP to indicate the requested QoS for the affected packet filters.'; 'When the UE requests to delete resources the BBERF shall set the Packet-Filter-Operation AVP to \"DELETION\", and shall include within the CC-Request a Packet-Filter-Information AVP for each packet filter deleted by the UE. Each Packet-Filter-Information AVP shall include a packet filter identifier as provided by the PCRF within the QoS rule within the Packet-Filter-Identifier AVP identifying the previously requested packet filter being deleted.'"
     },
     "TS29.212.dadx#gxx-ccr-initial-an-gw-address": {
      "kind": "interpret",
@@ -4323,6 +4335,10 @@
     "TS29.212.dadx#routing-rule-report-instances": {
      "kind": "interpret",
      "reason": "interpreted from clause 5.3.118: 'Multiple instances of Routing-Rule-Report AVPs shall be used in the case it is required to report different Routing-Rule-Failure-Code values for different groups of rules within the same Diameter command.'"
+    },
+    "TS29.212.dadx#routing-rule-report-routing-rule-identifier-form": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.3.71: 'The Routing-Rule-Identifier AVP content shall be encoded as a UTF8String and begin with the type of node that assigned the NBIFOM routing ruleidentifier, i.e. \"PCEF\" or \"PCRF\", the remainder of the Routing-Rule-Identifier AVP is delimited by a \";\" character and may be any sequence.'"
     },
     "TS29.212.dadx#rule-failure-code-an-gw-failed": {
      "kind": "interpret",
@@ -5098,7 +5114,7 @@
     },
     "TS29.212.dadx#ccr-event-charging-rule-report": {
      "kind": "interpret",
-     "reason": "interpreted from clause 5.3.7: 'The PCC-Rule-Status AVP within the Charging-Rule-Report AVP shall indicate that these PCC rules are temporarily inactive.'; 'The PCC-Rule-Status AVP within the Charging-Rule-Report AVP shall indicate that these rules are active again.'; 'If the PCEF receives from the access network some RAN/NAS release cause(s), TWAN release cause(s) or untrusted WLAN release cause(s), the PCEF shall also provide the received cause(s) in the Charging-Rule-Report AVP.'"
+     "reason": "interpreted from clause 5.3.7: 'If the PCEF receives from the access network some RAN/NAS release cause(s), TWAN release cause(s) or untrusted WLAN release cause(s), the PCEF shall also provide the received cause(s) in the Charging-Rule-Report AVP.'"
     },
     "TS29.212.dadx#ccr-event-rat-type": {
      "kind": "interpret",
@@ -5127,6 +5143,10 @@
     "TS29.212.dadx#ccr-location-change-user-location-info": {
      "kind": "interpret",
      "reason": "interpreted from clause 5.3.7: 'When used in a CCR command, this value indicates that the PCEF generated the request because there has been a change in the user location. The new location value shall be provided in the 3GPP-User-Location-Info AVP.'; 'If the user location has been changed but the PCEF can not get the detail location information (e.g. handover from 3G to 2G network), the PCEF shall send the 3GPP-User-Location-Info AVP to the PCRF by setting the LAC of the CGI/SAI to value 0x0000'; 'When used in a CCR command, this value indicates that the PCEF generated the request because there has been a change in the TAI. The new TAI value shall be provided in the 3GPP-User-Location-Info AVP.'; 'If the user tracking area location has been changed but the PCEF can not get the detail location information, the PCEF shall send the 3GPP-User-Location-Info AVP to the PCRF by setting the TAC of the TAI to value 0x0000.'; 'When used in a CCR command, this value indicates that the PCEF generated the request because there has been a change in the ECGI. The new ECGI value shall be provided in the 3GPP-User-Location-Info AVP.'; 'If the ECGI has been changed but the PCEF can not get the detail location information, the PCEF shall send the 3GPP-User-Location-Info AVP to the PCRF by setting the ECI of the ECGI to value 0x0000.'; 'When used in a CCR command, this value indicates that the PCEF generated the request because there has been a change in the user location of eNB change granularity, the new eNB ID value shall be provided in the 3GPP-User-Location-Info AVP.'"
+    },
+    "TS29.212.dadx#ccr-loss-recovery-of-bearer-report": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.3.7: 'This value shall be used in CCA and RAR commands by the PCRF to indicate that upon loss of bearer, GW should inform PCRF. When used in a CCR command, this value indicates that the PCEF generated the request because the bearer associated with the PCC rules indicated by the corresponding Charging-Rule-Report AVP was lost. The PCC-Rule-Status AVP within the Charging-Rule-Report AVP shall indicate that these PCC rules are temporarily inactive.'; 'This value shall be in CCA and RAR commands by the PCRF used to indicate that upon recovery of bearer, GW should inform PCRF. When used in a CCR command, this value indicates that the PCEF generated the request because the bearer associated with the PCC rules indicated by the corresponding Charging-Rule-Report AVP was recovered. The PCC-Rule-Status AVP within the Charging-Rule-Report AVP shall indicate that these rules are active again.'"
     },
     "TS29.212.dadx#ccr-plmn-change-sgsn-mcc-mnc": {
      "kind": "interpret",
@@ -5300,13 +5320,17 @@
      "kind": "interpret",
      "reason": "interpreted from clause 5.3.65: 'The PCRF shall not use the value UNSPECIFIED in filters created by the network in NW-initiated procedures. The PCRF shall only include the value UNSPECIFIED in filters in UE-initiated procedures if the same value is received from in the CCR request from the PCEF.'"
     },
+    "TS29.212.dadx#flow-information-direction-or-identifier-alone": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.3.53: 'The Flow-Direction AVP shall be included unless no other AVPs other than Packet-Filter-Identifier AVP are included within the Flow-Information AVP.'"
+    },
     "TS29.212.dadx#flow-information-flow-description": {
      "kind": "interpret",
      "reason": "interpreted from clause 5.4.2: 'Source IP address (possibly masked) or, to indicate that the value is not used for matching packets, the keyword \"any\".'; 'Source port is optional and, if present, shall be the decimal port number or port range.'; 'Destination IP address (possibly masked) or, to indicate that the value is not used for matching packets, the keyword \"assigned\".'; 'Destination port is optional and, if present, shall be the decimal port number or port range.'"
     },
     "TS29.212.dadx#flow-information-flow-direction": {
      "kind": "interpret",
-     "reason": "interpreted from clause 5.3.53: 'The Flow-Description, ToS-Traffic-Class, Security-Parameter-Index and Flow-Label AVPs specify the parameters to be used for matching payload packets. If any of these AVPs is present, then the Flow-Direction AVP shall also be included.'; 'The Flow-Information AVP shall include the Flow-Direction AVP, declaring in what direction(s) the filter applies.'; 'The Flow-Direction AVP shall be included unless no other AVPs other than Packet-Filter-Identifier AVP are included within the Flow-Information AVP.'"
+     "reason": "interpreted from clause 5.3.53: 'The Flow-Description, ToS-Traffic-Class, Security-Parameter-Index and Flow-Label AVPs specify the parameters to be used for matching payload packets. If any of these AVPs is present, then the Flow-Direction AVP shall also be included.'; 'The Flow-Information AVP shall include the Flow-Direction AVP, declaring in what direction(s) the filter applies.'"
     },
     "TS29.212.dadx#flow-information-packet-filter-identifier": {
      "kind": "interpret",
@@ -5315,6 +5339,10 @@
     "TS29.212.dadx#flow-information-routing-rule-identifier": {
      "kind": "interpret",
      "reason": "interpreted from clause 5.3.53: 'The Routing-Rule-Identifier AVP shall be included in the case of NBIFOM and when the PCRF initiates/has initiated the NBIFOM routing rule(s).'"
+    },
+    "TS29.212.dadx#flow-information-routing-rule-identifier-form": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.3.71: 'The Routing-Rule-Identifier AVP content shall be encoded as a UTF8String and begin with the type of node that assigned the NBIFOM routing ruleidentifier, i.e. \"PCEF\" or \"PCRF\", the remainder of the Routing-Rule-Identifier AVP is delimited by a \";\" character and may be any sequence.'"
     },
     "TS29.212.dadx#framed-ipv6-prefix-layout": {
      "kind": "interpret",
@@ -5362,7 +5390,7 @@
     },
     "TS29.212.dadx#gxx-ccr-deletion-packet-filter-identifier": {
      "kind": "interpret",
-     "reason": "interpreted from clause 4a.5.1: 'When the UE requests to delete resources the BBERF shall set the Packet-Filter-Operation AVP to \"DELETION\", and shall include within the CC-Request a Packet-Filter-Information AVP for each packet filter deleted by the UE. Each Packet-Filter-Information AVP shall include a packet filter identifier as provided by the PCRF within the QoS rule within the Packet-Filter-Identifier AVP identifying the previously requested packet filter being deleted.'"
+     "reason": "interpreted from clause 4a.5.1: 'When the UE requests to allocate new resources the BBERF shall set the Packet-Filter-Operation AVP to \"ADDITION\", and shall include within the CC-Request a Packet-Filter-Information AVP for each packet filter requested by the UE and the QoS-Information AVP to indicate the requested QoS for the affected packet filters.'; 'When the UE requests to delete resources the BBERF shall set the Packet-Filter-Operation AVP to \"DELETION\", and shall include within the CC-Request a Packet-Filter-Information AVP for each packet filter deleted by the UE. Each Packet-Filter-Information AVP shall include a packet filter identifier as provided by the PCRF within the QoS rule within the Packet-Filter-Identifier AVP identifying the previously requested packet filter being deleted.'"
     },
     "TS29.212.dadx#gxx-ccr-initial-an-gw-address": {
      "kind": "interpret",
@@ -5527,6 +5555,10 @@
     "TS29.212.dadx#routing-rule-report-instances": {
      "kind": "interpret",
      "reason": "interpreted from clause 5.3.118: 'Multiple instances of Routing-Rule-Report AVPs shall be used in the case it is required to report different Routing-Rule-Failure-Code values for different groups of rules within the same Diameter command.'"
+    },
+    "TS29.212.dadx#routing-rule-report-routing-rule-identifier-form": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.3.71: 'The Routing-Rule-Identifier AVP content shall be encoded as a UTF8String and begin with the type of node that assigned the NBIFOM routing ruleidentifier, i.e. \"PCEF\" or \"PCRF\", the remainder of the Routing-Rule-Identifier AVP is delimited by a \";\" character and may be any sequence.'"
     },
     "TS29.212.dadx#rule-failure-code-an-gw-failed": {
      "kind": "interpret",

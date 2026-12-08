@@ -1,0 +1,36 @@
+# TS 29.212 4.5.3: an Event-Trigger NO_EVENT_TRIGGERS stands alone in the
+# CCA. A Gx CCA holding it beside RAT_CHANGE breaks the reading's `occurs 1
+# if Event-Trigger = NO_EVENT_TRIGGERS`, once for the command.
+[case]
+id = "ts29212-no-event-triggers-beside-another-in-gx-cca"
+quote = [
+  """\
+    TS 29.212 4.5.3: The PCRF may remove all previously provided event \
+    triggers by providing the Event-Trigger AVP set to the value \
+    NO_EVENT_TRIGGERS. When an Event-Trigger AVP is provided with this \
+    value, no other Event-Trigger AVP shall be provided in the CCA or RAR \
+    command.""",
+  "TS 29.212 5.3.7: NO_EVENT_TRIGGERS (14) ... RAT_CHANGE (2)",
+]
+pin = "TS29.212"
+
+[message]
+header = { code = 272, application = 16777238, flags = "P" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Auth-Application-Id", code = 258, u32 = 16777238 },
+  { name = "Origin-Host", code = 264, utf8 = "pcrf.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Result-Code", code = 268, u32 = 2001 },
+  { name = "CC-Request-Type", code = 416, u32 = 2 },
+  { name = "CC-Request-Number", code = 415, u32 = 1 },
+  { name = "Event-Trigger", code = 1006, vendor = 10415, u32 = 14 },
+  { name = "Event-Trigger", code = 1006, vendor = 10415, u32 = 2 },
+]
+
+[expect]
+print = { document = "TS29.212", section = "5.6.3" }
+findings = [
+  { severity = "note", rule = "constraint-occurs", path = "Event-Trigger[2]" },
+]
+unchecked = { request = 5 }

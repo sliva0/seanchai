@@ -10,8 +10,9 @@ core and compares.
 A directory is a family: `flags` (AVP flag rules), `applicability` (which
 rules hold where), `unknown` (what cannot be known: a message held in part,
 an AVP that does not frame, a type not known), `request` (rules reading an
-answer's request), `format` (a grouped AVP's own format) and `forms` (which
-body a message is held to).
+answer's request), `format` (a grouped AVP's own format), `forms` (which
+body a message is held to) and `readings` (a document's interpreted rules,
+each on the message its clause describes).
 
 ## A case
 

@@ -1,0 +1,40 @@
+# TS 29.212 5.3.7: a CCR the PCEF sends because a bearer was lost holds the
+# Charging-Rule-Report of the bearer's PCC rules, its PCC-Rule-Status
+# TEMPORARILY INACTIVE. This CCR's one report says ACTIVE, so no report
+# says what LOSS_OF_BEARER asks: a note on the Event-Trigger.
+[case]
+id = "ts29212-loss-of-bearer-without-inactive-report-in-gx-ccr"
+quote = [
+  """\
+    TS 29.212 5.3.7: LOSS_OF_BEARER (5) ... When used in a CCR command, \
+    this value indicates that the PCEF generated the request because the \
+    bearer associated with the PCC rules indicated by the corresponding \
+    Charging-Rule-Report AVP was lost. The PCC-Rule-Status AVP within the \
+    Charging-Rule-Report AVP shall indicate that these PCC rules are \
+    temporarily inactive.""",
+  "TS 29.212 5.3.19: ACTIVE (0) ... TEMPORARILY INACTIVE (2)",
+]
+pin = "TS29.212"
+
+[message]
+header = { code = 272, application = 16777238, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Auth-Application-Id", code = 258, u32 = 16777238 },
+  { name = "Origin-Host", code = 264, utf8 = "client.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "CC-Request-Type", code = 416, u32 = 2 },
+  { name = "CC-Request-Number", code = 415, u32 = 1 },
+  { name = "Event-Trigger", code = 1006, vendor = 10415, u32 = 5 },
+  { name = "Charging-Rule-Report", code = 1018, vendor = 10415, avps = [
+    { name = "Charging-Rule-Name", code = 1005, vendor = 10415, utf8 = "r1" },
+    { name = "PCC-Rule-Status", code = 1019, vendor = 10415, u32 = 0 },
+  ] },
+]
+
+[expect]
+print = { document = "TS29.212", section = "5.6.2" }
+findings = [
+  { severity = "note", rule = "constraint-requires", path = "Event-Trigger" },
+]

@@ -1,0 +1,29 @@
+# The control of ts29212-no-event-triggers-beside-another-in-gx-cca: a Gx
+# CCA whose one Event-Trigger is NO_EVENT_TRIGGERS keeps TS 29.212 4.5.3.
+[case]
+id = "ts29212-no-event-triggers-alone-in-gx-cca"
+quote = [
+  """\
+    TS 29.212 4.5.3: When an Event-Trigger AVP is provided with this \
+    value, no other Event-Trigger AVP shall be provided in the CCA or RAR \
+    command.""",
+]
+pin = "TS29.212"
+
+[message]
+header = { code = 272, application = 16777238, flags = "P" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Auth-Application-Id", code = 258, u32 = 16777238 },
+  { name = "Origin-Host", code = 264, utf8 = "pcrf.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Result-Code", code = 268, u32 = 2001 },
+  { name = "CC-Request-Type", code = 416, u32 = 2 },
+  { name = "CC-Request-Number", code = 415, u32 = 1 },
+  { name = "Event-Trigger", code = 1006, vendor = 10415, u32 = 14 },
+]
+
+[expect]
+print = { document = "TS29.212", section = "5.6.3" }
+findings = []
+unchecked = { request = 5 }

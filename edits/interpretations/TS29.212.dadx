@@ -203,7 +203,7 @@
 > AVP is provided with this value, no other Event-Trigger AVP shall be provided
 > in the CCA or RAR command.
     values 14 if Event-Trigger = NO_EVENT_TRIGGERS
-    partial
+    occurs 1 if Event-Trigger = NO_EVENT_TRIGGERS
 
 
 ; Type: Interpreted Constraints
@@ -218,7 +218,7 @@
 > AVP is provided with this value, no other Event-Trigger AVP shall be provided
 > in the CCA or RAR command.
     values 14 if Event-Trigger = NO_EVENT_TRIGGERS
-    partial
+    occurs 1 if Event-Trigger = NO_EVENT_TRIGGERS
 
 
 ; Type: Interpreted Constraints
@@ -235,9 +235,12 @@
     partial
 
 
-;; An RAA reports a PUSH installation's failure alone, each report its own
-;; rules, code and status; a CCR's reports a lost or recovered bearer's
-;; rules and a resource allocation's outcome too.
+;; An RAA reports a PUSH installation's failure, each report its own rules
+;; and code; a CCR's reports a lost or recovered bearer's rules and a
+;; resource allocation's outcome too. The status is not held: the report of
+;; a UE's rejection of an NBIFOM routing rule (clauses 4.5.25.2.4 and
+;; 5.3.18), which no clause keeps out of an RAA, holds the rule's name and a
+;; Rule-Failure-Code and no stated PCC-Rule-Status.
 ; Type: Interpreted Constraints
 ; Id: raa-charging-rule-report-failure
 ; AVP: Charging-Rule-Report
@@ -254,7 +257,6 @@
 > and shall include the PCC-Rule-Status AVP as described below:
     absent-if not Charging-Rule-Report/Charging-Rule-Name and not Charging-Rule-Report/Charging-Rule-Base-Name
     absent-if not Charging-Rule-Report/Rule-Failure-Code
-    absent-if not Charging-Rule-Report/PCC-Rule-Status
     partial
 
 
@@ -475,6 +477,8 @@
     partial
 
 
+;; ADDITION and DELETION are each set in one case alone, which includes
+;; Packet-Filter-Information; how many, one for each filter, is the UE's.
 ;; A modification's filters added to an existing TFT carry no identifier
 ;; (Annex B, which amends clauses 4.5.1 and 4a.5.1): a deletion's each
 ;; carry one.
@@ -485,6 +489,13 @@
 ; Application-ID: 16777266
 ; Section: 4a.5.1
 ; Versions: 18.2.0..19.1.0
+> When the UE requests to allocate new resources the BBERF shall set the
+> Packet-Filter-Operation AVP to "ADDITION", and shall include within the
+> CC-Request a Packet-Filter-Information AVP for each packet filter requested by
+> the UE and the QoS-Information AVP to indicate the requested QoS for the
+> affected packet filters.
+    present-if Packet-Filter-Operation = ADDITION
+    partial
 > When the UE requests to delete resources the BBERF shall set the
 > Packet-Filter-Operation AVP to "DELETION", and shall include within the
 > CC-Request a Packet-Filter-Information AVP for each packet filter deleted by
@@ -492,6 +503,7 @@
 > identifier as provided by the PCRF within the QoS rule within the
 > Packet-Filter-Identifier AVP identifying the previously requested packet
 > filter being deleted.
+    present-if Packet-Filter-Operation = DELETION
     absent-if Packet-Filter-Operation = DELETION and not Packet-Filter-Information/Packet-Filter-Identifier
     partial
 
@@ -506,7 +518,7 @@
 > When an Event-Trigger AVP is provided with this value, no other Event-Trigger
 > AVP shall be provided in the CCA or RAR command.
     values 14 if Event-Trigger = NO_EVENT_TRIGGERS
-    partial
+    occurs 1 if Event-Trigger = NO_EVENT_TRIGGERS
 
 
 ; Type: Interpreted Constraints
@@ -519,7 +531,7 @@
 > When an Event-Trigger AVP is provided with this value, no other Event-Trigger
 > AVP shall be provided in the CCA or RAR command.
     values 14 if Event-Trigger = NO_EVENT_TRIGGERS
-    partial
+    occurs 1 if Event-Trigger = NO_EVENT_TRIGGERS
 
 
 ; Type: Interpreted Constraints
@@ -577,7 +589,7 @@
 > When an Event-Trigger AVP is provided with this value, no other Event-Trigger
 > AVP shall be provided in the CCA or RAR command.
     values 14 if Event-Trigger = NO_EVENT_TRIGGERS
-    partial
+    occurs 1 if Event-Trigger = NO_EVENT_TRIGGERS
 
 
 ; Type: Interpreted Constraints
@@ -590,7 +602,7 @@
 > When an Event-Trigger AVP is provided with this value, no other Event-Trigger
 > AVP shall be provided in the CCA or RAR command.
     values 14 if Event-Trigger = NO_EVENT_TRIGGERS
-    partial
+    occurs 1 if Event-Trigger = NO_EVENT_TRIGGERS
 
 
 ;; A TSA and an RAA report a PUSH installation's failure alone, a
@@ -1054,8 +1066,38 @@
     present-if Event-Trigger = PLMN_CHANGE
 
 
-;; Which of the reports a CCR holds are those of the lost, recovered or
-;; released bearer's rules, it does not say.
+;; A CCR the PCEF sends for a lost (recovered) bearer holds a report of the
+;; bearer's rules marked temporarily inactive (active); which of its reports
+;; are that bearer's is the node's. Read on the Event-Trigger, whose value
+;; the path reads in the instance checked alone.
+; Type: Interpreted Constraints
+; Id: ccr-loss-recovery-of-bearer-report
+; AVP: Event-Trigger
+; Command: CC-Request
+; Application-ID: 16777238
+; Section: 5.3.7
+; Versions: 18.2.0..19.1.0
+> This value shall be used in CCA and RAR commands by the PCRF to indicate that
+> upon loss of bearer, GW should inform PCRF. When used in a CCR command, this
+> value indicates that the PCEF generated the request because the bearer
+> associated with the PCC rules indicated by the corresponding
+> Charging-Rule-Report AVP was lost. The PCC-Rule-Status AVP within the
+> Charging-Rule-Report AVP shall indicate that these PCC rules are temporarily
+> inactive.
+    requires not Event-Trigger = LOSS_OF_BEARER or Charging-Rule-Report[PCC-Rule-Status = "TEMPORARILY INACTIVE"]
+    partial
+> This value shall be in CCA and RAR commands by the PCRF used to indicate that
+> upon recovery of bearer, GW should inform PCRF. When used in a CCR command,
+> this value indicates that the PCEF generated the request because the bearer
+> associated with the PCC rules indicated by the corresponding
+> Charging-Rule-Report AVP was recovered. The PCC-Rule-Status AVP within the
+> Charging-Rule-Report AVP shall indicate that these rules are active again.
+    requires not Event-Trigger = RECOVERY_OF_BEARER or Charging-Rule-Report[PCC-Rule-Status = ACTIVE]
+    partial
+
+
+;; Which of the reports a CCR holds are those of the released bearer's
+;; rules, it does not say.
 ; Type: Interpreted Constraints
 ; Id: ccr-event-charging-rule-report
 ; AVP: Charging-Rule-Report
@@ -1063,12 +1105,6 @@
 ; Application-ID: 16777238
 ; Section: 5.3.7
 ; Versions: 18.2.0..19.1.0
-> The PCC-Rule-Status AVP within the Charging-Rule-Report AVP shall indicate
-> that these PCC rules are temporarily inactive.
-    text-only
-> The PCC-Rule-Status AVP within the Charging-Rule-Report AVP shall indicate
-> that these rules are active again.
-    text-only
 > If the PCEF receives from the access network some RAN/NAS release cause(s),
 > TWAN release cause(s) or untrusted WLAN release cause(s), the PCEF shall also
 > provide the received cause(s) in the Charging-Rule-Report AVP.
@@ -1806,10 +1842,18 @@
 > The Flow-Information AVP shall include the Flow-Direction AVP, declaring in
 > what direction(s) the filter applies.
     text-only
+
+
+;; Read on the grouped AVP: without a Flow-Direction it holds nothing but a
+;; Packet-Filter-Identifier, those `* [ AVP ]` admits among them.
+; Type: Interpreted Constraints
+; Id: flow-information-direction-or-identifier-alone
+; AVP: Flow-Information
+; Section: 5.3.53
+; Versions: 18.2.0..19.1.0
 > The Flow-Direction AVP shall be included unless no other AVPs other than
 > Packet-Filter-Identifier AVP are included within the Flow-Information AVP.
-    present-if Flow-Description or Packet-Filter-Usage or ToS-Traffic-Class or Security-Parameter-Index or Flow-Label or Routing-Rule-Identifier
-    partial
+    members only Packet-Filter-Identifier if not Flow-Information/Flow-Direction
 
 
 ; Type: Interpreted Constraints
@@ -1884,17 +1928,17 @@
     text-only
 
 
+;; Read on the grouped AVP: without a Flow-Direction it holds nothing but a
+;; Packet-Filter-Identifier, those `* [ AVP ]` admits among them.
 ; Type: Interpreted Constraints
 ; Id: packet-filter-information-flow-direction
-; AVP: Flow-Direction
-; Within: Packet-Filter-Information
+; AVP: Packet-Filter-Information
 ; Section: 5.3.56
 ; Versions: 18.2.0..19.1.0
 > The Flow-Direction AVP shall be included unless no other AVPs other than
 > Packet-Filter-Identifier AVP are included within the Packet-Filter-Information
 > AVP.
-    present-if Precedence or Packet-Filter-Content or ToS-Traffic-Class or Security-Parameter-Index or Flow-Label
-    partial
+    members only Packet-Filter-Identifier if not Packet-Filter-Information/Flow-Direction
 
 
 ;; Gx's: Sd's table 5b.4.0.1 has no PCC_RULE_LEVEL, and names no default.
@@ -1923,7 +1967,8 @@
 
 
 ;; An NBIFOM routing rule's identifier: the IP flow mobility rule's the
-;; PCEF assigns is not held to the form, and no kind tests a text's start.
+;; PCEF assigns is not held to the form, so the AVP is held to it only where
+;; it names an NBIFOM rule alone, below.
 ; Type: Interpreted Constraints
 ; Id: routing-rule-identifier-nbifom-form
 ; AVP: Routing-Rule-Identifier
@@ -1934,6 +1979,39 @@
 > i.e. "PCEF" or "PCRF", the remainder of the Routing-Rule-Identifier AVP is
 > delimited by a ";" character and may be any sequence.
     text-only
+
+
+;; Flow-Information's identifier is an NBIFOM routing rule's (clause 5.3.53:
+;; "included in the case of NBIFOM"). Whether the ";" follows the node type
+;; is left to a reader.
+; Type: Interpreted Constraints
+; Id: flow-information-routing-rule-identifier-form
+; AVP: Routing-Rule-Identifier
+; Within: Flow-Information
+; Section: 5.3.71
+; Versions: 18.2.0..19.1.0
+> The Routing-Rule-Identifier AVP content shall be encoded as a UTF8String and
+> begin with the type of node that assigned the NBIFOM routing ruleidentifier,
+> i.e. "PCEF" or "PCRF", the remainder of the Routing-Rule-Identifier AVP is
+> delimited by a ";" character and may be any sequence.
+    values starts text "PCEF", starts text "PCRF"
+    partial
+
+
+;; Routing-Rule-Report's identifiers are NBIFOM routing rules' (its clause:
+;; "a reference for a specific NBIFOM routing rule").
+; Type: Interpreted Constraints
+; Id: routing-rule-report-routing-rule-identifier-form
+; AVP: Routing-Rule-Identifier
+; Within: Routing-Rule-Report
+; Section: 5.3.71
+; Versions: 18.2.0..19.1.0
+> The Routing-Rule-Identifier AVP content shall be encoded as a UTF8String and
+> begin with the type of node that assigned the NBIFOM routing ruleidentifier,
+> i.e. "PCEF" or "PCRF", the remainder of the Routing-Rule-Identifier AVP is
+> delimited by a ";" character and may be any sequence.
+    values starts text "PCEF", starts text "PCRF"
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -2288,7 +2366,8 @@
 > This AVP may only be included in a Charging-Rule-definition AVP if the
 > SERVICE_IDENTIFIER_LEVEL reporting is being selected with the Reporting-Level
 > AVP.
-    text-only
+    excludes Reporting-Level and not Reporting-Level = SERVICE_IDENTIFIER_LEVEL
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -2389,6 +2468,7 @@
 > the Supported-Features AVP in the CCA command, with the 'M' bit cleared,
 > indicating only the features that both the PCRF and PCEF support.
     present-if CC-Request-Type = INITIAL_REQUEST and request/Supported-Features and Result-Code = DIAMETER_SUCCESS
+    flag M clear if CC-Request-Type = INITIAL_REQUEST and request/Supported-Features
     partial
 > If the CCR command does not contain any Supported-Features AVP(s) and the PCRF
 > supports Rel-7 Gx functionality, the CCA command shall not include the
@@ -2747,6 +2827,8 @@
     exclude 1
 
 
+;; Every TS-Request establishes the TDF session (clause 5b.6.2), so every
+;; TSR/TSA pair is the initial one.
 ; Type: Interpreted Constraints
 ; Id: sd-tsa-supported-features
 ; AVP: Supported-Features
@@ -2759,7 +2841,6 @@
 > If the TSR command does not contain any Supported-Features AVP(s), the TSA
 > command shall not include the Supported-Features AVP.
     absent-if not request/Supported-Features
-    partial
 
 
 ;; Clause 5b.5.1, the Experimental-Result of every Sd answer.
