@@ -8208,6 +8208,10 @@
      "kind": "interpret",
      "reason": "interpreted from clause 5.3: 'Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses.'"
     },
+    "TS29.229.dadx#mar-sip-authorization-rand-auts": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.3.11: 'The Authorization Information has a fixed length of 30 octets; the 16 most significant octets shall contain the RAND, the 14 least significant octets shall contain the AUTS.'"
+    },
     "TS29.229.dadx#pcscf-ip-address-family": {
      "kind": "interpret",
      "reason": "interpreted from clause 6.3.76: 'The PCSCF-IP-Address AVP is of type Address and contains the IPv4 or IPv6 address of the P-CSCF.'"
@@ -8374,11 +8378,11 @@
     },
     "TS29.229.dadx#sip-authentication-scheme-values": {
      "kind": "interpret",
-     "reason": "interpreted from clause 6.3.9: 'The Authentication-Scheme AVP is of type UTF8String and indicates the authentication scheme used in the authentication of SIP messages. The following values are defined:'"
+     "reason": "interpreted from clause 6.3.9: 'The Authentication-Scheme AVP is of type UTF8String and indicates the authentication scheme used in the authentication of SIP messages. The following values are defined:'; '\"Digest-AKAv1-MD5\": it indicates IMS-AKA authentication scheme.'; '\"SIP Digest\": it indicates SIP Digest authentication scheme.'; '\"NASS-Bundled\": it indicates NASS Bundled authentication scheme.'; '\"Early-IMS-Security\": it indicates GPRS-IMS-Bundled authentication scheme.'; '\"Unknown\": it indicates that the authentication scheme to be used is unknown at this point.'"
     },
     "TS29.229.dadx#sip-authorization-by-direction": {
      "kind": "interpret",
-     "reason": "interpreted from clause 6.3.11: 'The Authorization Information has a fixed length of 30 octets; the 16 most significant octets shall contain the RAND, the 14 least significant octets shall contain the AUTS.'; 'When included in an Authentication Request Response, it shall contain, binary encoded, the expected response XRES.'"
+     "reason": "interpreted from clause 6.3.11: 'When included in an Authentication Request Response, it shall contain, binary encoded, the expected response XRES.'"
     },
     "TS29.229.dadx#supported-features-discovery": {
      "kind": "interpret",
@@ -8636,6 +8640,10 @@
      "kind": "interpret",
      "reason": "interpreted from clause 5.3: 'Neither the Authorization-Lifetime AVP nor the Session-Timeout AVP shall be present in requests or responses.'"
     },
+    "TS29.229.dadx#mar-sip-authorization-rand-auts": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.3.11: 'The Authorization Information has a fixed length of 30 octets; the 16 most significant octets shall contain the RAND, the 14 least significant octets shall contain the AUTS.'"
+    },
     "TS29.229.dadx#pcscf-ip-address-family": {
      "kind": "interpret",
      "reason": "interpreted from clause 6.3.76: 'The PCSCF-IP-Address AVP is of type Address and contains the IPv4 or IPv6 address of the P-CSCF.'"
@@ -8802,11 +8810,11 @@
     },
     "TS29.229.dadx#sip-authentication-scheme-values": {
      "kind": "interpret",
-     "reason": "interpreted from clause 6.3.9: 'The Authentication-Scheme AVP is of type UTF8String and indicates the authentication scheme used in the authentication of SIP messages. The following values are defined:'"
+     "reason": "interpreted from clause 6.3.9: 'The Authentication-Scheme AVP is of type UTF8String and indicates the authentication scheme used in the authentication of SIP messages. The following values are defined:'; '\"Digest-AKAv1-MD5\": it indicates IMS-AKA authentication scheme.'; '\"SIP Digest\": it indicates SIP Digest authentication scheme.'; '\"NASS-Bundled\": it indicates NASS Bundled authentication scheme.'; '\"Early-IMS-Security\": it indicates GPRS-IMS-Bundled authentication scheme.'; '\"Unknown\": it indicates that the authentication scheme to be used is unknown at this point.'"
     },
     "TS29.229.dadx#sip-authorization-by-direction": {
      "kind": "interpret",
-     "reason": "interpreted from clause 6.3.11: 'The Authorization Information has a fixed length of 30 octets; the 16 most significant octets shall contain the RAND, the 14 least significant octets shall contain the AUTS.'; 'When included in an Authentication Request Response, it shall contain, binary encoded, the expected response XRES.'"
+     "reason": "interpreted from clause 6.3.11: 'When included in an Authentication Request Response, it shall contain, binary encoded, the expected response XRES.'"
     },
     "TS29.229.dadx#supported-features-discovery": {
      "kind": "interpret",

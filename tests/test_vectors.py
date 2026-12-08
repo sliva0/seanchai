@@ -2236,20 +2236,21 @@ def test_an_undefined_bit_a_bits_only_rule_leaves_out_is_still_sent(built):
 
 
 def test_two_rules_on_one_avp_are_each_broken_beside_the_other_kept(built):
-    """Cx's SAA carrying SCSCF-Restoration-Info indicates IMSRestorationInd
-    in its own Supported-Features and answers a SAR indicating it (TS 29.229
-    clause 7.2), two `requires` rules of one block: placing the AVP to keep
-    or break one would break the other, so each pair is built with the
-    other's conditions made to hold, and each negative breaks its own
-    alone."""
-    cx = _vectors(built, 16777216)
-    what = "constraint-requires/SCSCF-Restoration-Info/7.2"
-    built_ids = [v.id for v in cx.vectors if v.id.startswith("16777216/SAA/")]
-    assert built_ids.count(f"16777216/SAA/negative/{what}") == 2
-    assert "16777216/SAA/maximal/request/requires/SCSCF-Restoration-Info/7.2" in (
+    """S6b's DEA carrying QoS-Resources answers a DER holding QoS-Capability
+    and succeeds (TS 29.273 clause 9.1.2.1.1), two `requires` rules of one
+    block: placing the AVP to keep or break one would break the other, so
+    each pair is built with the other's conditions made to hold, and each
+    negative breaks its own alone."""
+    s6b = _vectors(built, 16777272)
+    what = "constraint-requires/QoS-Resources/9.1.2.1.1"
+    built_ids = [v.id for v in s6b.vectors if v.id.startswith("16777272/DEA/")]
+    assert built_ids.count(f"16777272/DEA/negative/{what}") == 2
+    assert "16777272/DEA/maximal/request/requires/QoS-Resources/9.1.2.1.1" in (
         built_ids
     )
-    assert not [s for s in cx.skipped if s.command == "16777216/SAA" and s.what == what]
+    assert not [
+        s for s in s6b.skipped if s.command == "16777272/DEA" and s.what == what
+    ]
 
 
 @pytest.fixture(scope="module")

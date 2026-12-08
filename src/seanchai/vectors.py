@@ -4026,7 +4026,7 @@ class _Negatives:
                         # reading and value may sit in another grouped AVP
                         # (TS 29.273's PDN-Type in TWAN-Connectivity-Parameters
                         # and in APN-Configuration).
-                        target, _, _ = list(self.each_leaf(trial))[index]
+                        target, inner, siblings = list(self.each_leaf(trial))[index]
                         target.payload = payload
                         if any(n is target for n in trial.nodes):
                             # The optional AVPs an `absent-if` or `excludes`
@@ -4036,9 +4036,17 @@ class _Negatives:
                             self.drop_kept_out(
                                 trial.nodes, self.scope, name, rule, trial
                             )
-                        if self.builder.broken(self.scope, trial.nodes, trial.asked):
+                        if self.builder.broken(
+                            self.scope, trial.nodes, trial.asked
+                        ) or (
+                            siblings is not trial.nodes
+                            and self.builder.broken(inner, siblings)
+                        ):
                             # Every value breaking it breaks a predicate on a
-                            # path to it too.
+                            # path to it too, or on a sibling: TS 29.228's
+                            # SIP-Authorization, in the MAR's
+                            # SIP-Auth-Data-Item, requires the IMS-AKA scheme
+                            # another scheme breaks.
                             self.skip(
                                 f"constraint-{rule.kind}/{name}/{each.section}",
                                 "the value breaking it breaks a predicate on it too",
@@ -6398,7 +6406,19 @@ class _Negatives:
                 nodes[:] = [
                     n for n in nodes if n.avp.name != condition.avp or n is node
                 ]
-            for payload in _other_octets(literals[0], node.avp):
+            # The other values the AVP's own `values` rules list first, where
+            # they list them: TS 29.229's SIP-Authentication-Scheme, which
+            # takes one of five texts, none near another.
+            listed = [
+                item.octets
+                for rule in self.builder.rules_for(
+                    node.avp, scope, node.member.name if node.member else node.avp.name
+                )
+                if rule.kind == "values" and not rule.conditions
+                for item in rule.values
+                if isinstance(item, dictionary.OctetLiteral) and not item.starts
+            ]
+            for payload in (*listed, *_other_octets(literals[0], node.avp)):
                 if not _items_hold(literals, node.avp, payload) and self.keeps_rules(
                     node, scope, payload
                 ):

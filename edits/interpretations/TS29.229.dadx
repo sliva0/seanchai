@@ -769,16 +769,30 @@
     text-only
 
 
-;; A text value: a condition tests a number, or a name of one.
+;; Cx's schemes, read in Cx's messages alone: other applications carry the
+;; AVP with schemes of their own (TS 29.273's SWx, "EAP-AKA").
 ; Type: Interpreted Constraints
 ; Id: sip-authentication-scheme-values
 ; AVP: SIP-Authentication-Scheme
+; Within: SIP-Auth-Data-Item
+; Application-ID: 16777216
 ; Section: 6.3.9
 ; Versions: 18.1.0..19.1.0
 > The Authentication-Scheme AVP is of type UTF8String and indicates the
 > authentication scheme used in the authentication of SIP messages. The
 > following values are defined:
-    text-only
+>
+> "Digest-AKAv1-MD5": it indicates IMS-AKA authentication scheme.
+>
+> "SIP Digest": it indicates SIP Digest authentication scheme.
+>
+> "NASS-Bundled": it indicates NASS Bundled authentication scheme.
+>
+> "Early-IMS-Security": it indicates GPRS-IMS-Bundled authentication scheme.
+>
+> "Unknown": it indicates that the authentication scheme to be used is unknown
+> at this point.
+    values text "Digest-AKAv1-MD5", text "SIP Digest", text "NASS-Bundled", text "Early-IMS-Security", text "Unknown"
 
 
 ;; RAND and AUTN, 16 octets each (TS 33.102 clause 6.3.7): the registry's
@@ -800,21 +814,31 @@
     partial
 
 
-;; The request's RAND and AUTS, 30 octets, and the answer's XRES, 4 to 16
-;; (TS 33.102 clause 6.3.7), share the grouped AVP, whose scope does not
-;; tell a request's from an answer's.
+;; The answer's XRES, whose width is TS 33.102's (clause 6.3.7, 4 to 16
+;; octets), no sentence here states.
 ; Type: Interpreted Constraints
 ; Id: sip-authorization-by-direction
 ; AVP: SIP-Authorization
 ; Section: 6.3.11
 ; Versions: 18.1.0..19.1.0
-> The Authorization Information has a fixed length of 30 octets; the 16 most
-> significant octets shall contain the RAND, the 14 least significant octets
-> shall contain the AUTS.
-    text-only
 > When included in an Authentication Request Response, it shall contain, binary
 > encoded, the expected response XRES.
     text-only
+
+
+;; The request's RAND and AUTS, 30 octets, which any 30 octets meet.
+; Type: Interpreted Constraints
+; Id: mar-sip-authorization-rand-auts
+; AVP: SIP-Authorization
+; Command: Multimedia-Auth-Request
+; Within: SIP-Auth-Data-Item
+; Section: 6.3.11
+; Versions: 18.1.0..19.1.0
+> The Authorization Information has a fixed length of 30 octets; the 16 most
+> significant octets shall contain the RAND, the 14 least significant octets
+> shall contain the AUTS.
+    length 30 octets
+    partial
 
 
 ;; The three values are SWx's (TS 29.273), held to Cx's print of the
@@ -1068,16 +1092,12 @@
 
 
 ;; Clause 7.2, a message's features: those it uses, its own Supported-Features
-;; indicate, an answer's the request's too. Of table 7.1.1's features two show
-;; in an AVP of their own: P-CSCF-Restoration-mechanism, the S-CSCF sending
-;; "the P-CSCF-Restoration-Indication in SAR-Flags AVP to the HSS", and
+;; indicate. Of table 7.1.1's features two show in an AVP of their own:
+;; P-CSCF-Restoration-mechanism, the S-CSCF sending "the
+;; P-CSCF-Restoration-Indication in SAR-Flags AVP to the HSS", and
 ;; IMSRestorationInd, its "S-CSCF Restoration Information" in SAR and SAA. The
-;; others shape the user profile's XML. A path from the command reads any
-;; of its Supported-Features, the bit named in Cx's feature list 1, and no
-;; kind binds a Vendor-Id, a Feature-List-ID and a bit to one instance: a
-;; message holding a 3GPP list 1 and another vendor's list with the bit
-;; set meets the condition, so the rule is a necessary one, never stricter
-;; than the sentence.
+;; others shape the user profile's XML. The bit is read in the list a
+;; Supported-Features holds for 3GPP's Vendor-Id and Feature-List-ID 1.
 ; Type: Interpreted Constraints
 ; Id: sar-p-cscf-restoration-feature
 ; AVP: SAR-Flags
@@ -1086,8 +1106,7 @@
 ; Versions: 18.1.0..19.1.0
 > Features that are not indicated in the Supported-Features AVPs within a given
 > application message shall not be used to construct that message.
-    excludes SAR-Flags bit "P-CSCF Restoration Indication" and not Supported-Features/Vendor-Id = 10415 or SAR-Flags bit "P-CSCF Restoration Indication" and not Supported-Features/Feature-List-ID = 1 or SAR-Flags bit "P-CSCF Restoration Indication" and not Supported-Features/Feature-List bit P-CSCF-Restoration-mechanism
-    partial
+    excludes SAR-Flags bit "P-CSCF Restoration Indication" and not Supported-Features[Vendor-Id = 10415 and Feature-List-ID = 1]/Feature-List bit P-CSCF-Restoration-mechanism
 
 
 ; Type: Interpreted Constraints
@@ -1098,10 +1117,14 @@
 ; Versions: 18.1.0..19.1.0
 > Features that are not indicated in the Supported-Features AVPs within a given
 > application message shall not be used to construct that message.
-    requires Supported-Features/Feature-List bit IMSRestorationInd and Supported-Features/Vendor-Id = 10415 and Supported-Features/Feature-List-ID = 1
-    partial
+    requires Supported-Features[Vendor-Id = 10415 and Feature-List-ID = 1]/Feature-List bit IMSRestorationInd
 
 
+;; The features the SAR's sender and the HSS commonly support need not be
+;; the SAR's own: a host may use the features another command pair
+;; discovered (clause 7.2), and a request to a host whose features its
+;; sender knows need not hold Supported-Features (clause 7.2.1), so the
+;; request is not read.
 ; Type: Interpreted Constraints
 ; Id: saa-restoration-info-feature
 ; AVP: SCSCF-Restoration-Info
@@ -1110,12 +1133,10 @@
 ; Versions: 18.1.0..19.1.0
 > Features that are not indicated in the Supported-Features AVPs within a given
 > application message shall not be used to construct that message.
-    requires Supported-Features/Feature-List bit IMSRestorationInd and Supported-Features/Vendor-Id = 10415 and Supported-Features/Feature-List-ID = 1
-    partial
+    requires Supported-Features[Vendor-Id = 10415 and Feature-List-ID = 1]/Feature-List bit IMSRestorationInd
 > An answer application message shall be compliant with the features commonly
 > supported by the sender of the request and answer application messages.
-    requires request/Supported-Features/Feature-List bit IMSRestorationInd and request/Supported-Features/Vendor-Id = 10415 and request/Supported-Features/Feature-List-ID = 1
-    partial
+    text-only
 
 
 ;; Clause 7.2.1's discovery of features, wherever a document reads the AVP:
@@ -1167,8 +1188,9 @@
 
 
 ;; Clause 7.2.1, in each answer. A feature-unsupported answer lists the
-;; features its sender supports. No kind reads an AVP's M bit, which the
-;; answer's Supported-Features never sets.
+;; features its sender supports. The answer's Supported-Features never sets
+;; its M bit; the request's half, whose exception turns on what its sender
+;; intends, is not read.
 ; Type: Interpreted Constraints
 ; Id: uaa-supported-features
 ; AVP: Supported-Features
@@ -1185,7 +1207,8 @@
 > The Supported-Features AVP within a request application message shall always
 > have the 'M' bit set and within an answer application message the AVP shall
 > never have the 'M' bit set.
-    text-only
+    flag M clear
+    partial
 
 
 ;; An answer to a request holding no Supported-Features reports no
@@ -1224,7 +1247,8 @@
 > The Supported-Features AVP within a request application message shall always
 > have the 'M' bit set and within an answer application message the AVP shall
 > never have the 'M' bit set.
-    text-only
+    flag M clear
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1260,7 +1284,8 @@
 > The Supported-Features AVP within a request application message shall always
 > have the 'M' bit set and within an answer application message the AVP shall
 > never have the 'M' bit set.
-    text-only
+    flag M clear
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1296,7 +1321,8 @@
 > The Supported-Features AVP within a request application message shall always
 > have the 'M' bit set and within an answer application message the AVP shall
 > never have the 'M' bit set.
-    text-only
+    flag M clear
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1332,7 +1358,8 @@
 > The Supported-Features AVP within a request application message shall always
 > have the 'M' bit set and within an answer application message the AVP shall
 > never have the 'M' bit set.
-    text-only
+    flag M clear
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1368,7 +1395,8 @@
 > The Supported-Features AVP within a request application message shall always
 > have the 'M' bit set and within an answer application message the AVP shall
 > never have the 'M' bit set.
-    text-only
+    flag M clear
+    partial
 
 
 ; Type: Interpreted Constraints

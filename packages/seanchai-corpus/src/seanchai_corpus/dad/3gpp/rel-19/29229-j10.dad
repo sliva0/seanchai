@@ -1195,13 +1195,26 @@ Server-Capabilities ::= < AVP header: 603 10415 >
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.229.dadx#sip-authentication-scheme-values)
 ; AVP: SIP-Authentication-Scheme
+; Within: SIP-Auth-Data-Item
+; Application-ID: 16777216
 ; Section: 6.3.9
 ; Page: 25
 ; Versions: 18.1.0..19.1.0
 > The Authentication-Scheme AVP is of type UTF8String and indicates the
 > authentication scheme used in the authentication of SIP messages. The
 > following values are defined:
-    text-only
+>
+> "Digest-AKAv1-MD5": it indicates IMS-AKA authentication scheme.
+>
+> "SIP Digest": it indicates SIP Digest authentication scheme.
+>
+> "NASS-Bundled": it indicates NASS Bundled authentication scheme.
+>
+> "Early-IMS-Security": it indicates GPRS-IMS-Bundled authentication scheme.
+>
+> "Unknown": it indicates that the authentication scheme to be used is unknown
+> at this point.
+    values text "Digest-AKAv1-MD5", text "SIP Digest", text "NASS-Bundled", text "Early-IMS-Security", text "Unknown"
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.229.dadx#sip-authenticate-rand-autn)
@@ -1223,13 +1236,23 @@ Server-Capabilities ::= < AVP header: 603 10415 >
 ; Section: 6.3.11
 ; Page: 26
 ; Versions: 18.1.0..19.1.0
-> The Authorization Information has a fixed length of 30 octets; the 16 most
-> significant octets shall contain the RAND, the 14 least significant octets
-> shall contain the AUTS.
-    text-only
 > When included in an Authentication Request Response, it shall contain, binary
 > encoded, the expected response XRES.
     text-only
+
+
+; Type: Interpreted Constraints ;; interpreted: (TS29.229.dadx#mar-sip-authorization-rand-auts)
+; AVP: SIP-Authorization
+; Command: Multimedia-Auth-Request
+; Within: SIP-Auth-Data-Item
+; Section: 6.3.11
+; Page: 26
+; Versions: 18.1.0..19.1.0
+> The Authorization Information has a fixed length of 30 octets; the 16 most
+> significant octets shall contain the RAND, the 14 least significant octets
+> shall contain the AUTS.
+    length 30 octets
+    partial
 
 
 ; Type: Grouped AVP
@@ -1793,8 +1816,7 @@ P-CSCF-Restoration-mechanism = 3 ; O
 ; Versions: 18.1.0..19.1.0
 > Features that are not indicated in the Supported-Features AVPs within a given
 > application message shall not be used to construct that message.
-    excludes SAR-Flags bit "P-CSCF Restoration Indication" and not Supported-Features/Vendor-Id = 10415 or SAR-Flags bit "P-CSCF Restoration Indication" and not Supported-Features/Feature-List-ID = 1 or SAR-Flags bit "P-CSCF Restoration Indication" and not Supported-Features/Feature-List bit P-CSCF-Restoration-mechanism
-    partial
+    excludes SAR-Flags bit "P-CSCF Restoration Indication" and not Supported-Features[Vendor-Id = 10415 and Feature-List-ID = 1]/Feature-List bit P-CSCF-Restoration-mechanism
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.229.dadx#sar-restoration-info-feature)
@@ -1805,8 +1827,7 @@ P-CSCF-Restoration-mechanism = 3 ; O
 ; Versions: 18.1.0..19.1.0
 > Features that are not indicated in the Supported-Features AVPs within a given
 > application message shall not be used to construct that message.
-    requires Supported-Features/Feature-List bit IMSRestorationInd and Supported-Features/Vendor-Id = 10415 and Supported-Features/Feature-List-ID = 1
-    partial
+    requires Supported-Features[Vendor-Id = 10415 and Feature-List-ID = 1]/Feature-List bit IMSRestorationInd
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.229.dadx#saa-restoration-info-feature)
@@ -1817,12 +1838,10 @@ P-CSCF-Restoration-mechanism = 3 ; O
 ; Versions: 18.1.0..19.1.0
 > Features that are not indicated in the Supported-Features AVPs within a given
 > application message shall not be used to construct that message.
-    requires Supported-Features/Feature-List bit IMSRestorationInd and Supported-Features/Vendor-Id = 10415 and Supported-Features/Feature-List-ID = 1
-    partial
+    requires Supported-Features[Vendor-Id = 10415 and Feature-List-ID = 1]/Feature-List bit IMSRestorationInd
 > An answer application message shall be compliant with the features commonly
 > supported by the sender of the request and answer application messages.
-    requires request/Supported-Features/Feature-List bit IMSRestorationInd and request/Supported-Features/Vendor-Id = 10415 and request/Supported-Features/Feature-List-ID = 1
-    partial
+    text-only
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.229.dadx#supported-features-discovery)
@@ -1880,7 +1899,8 @@ P-CSCF-Restoration-mechanism = 3 ; O
 > The Supported-Features AVP within a request application message shall always
 > have the 'M' bit set and within an answer application message the AVP shall
 > never have the 'M' bit set.
-    text-only
+    flag M clear
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.229.dadx#uaa-feature-unsupported-without-request-features)
@@ -1916,7 +1936,8 @@ P-CSCF-Restoration-mechanism = 3 ; O
 > The Supported-Features AVP within a request application message shall always
 > have the 'M' bit set and within an answer application message the AVP shall
 > never have the 'M' bit set.
-    text-only
+    flag M clear
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.229.dadx#saa-feature-unsupported-without-request-features)
@@ -1952,7 +1973,8 @@ P-CSCF-Restoration-mechanism = 3 ; O
 > The Supported-Features AVP within a request application message shall always
 > have the 'M' bit set and within an answer application message the AVP shall
 > never have the 'M' bit set.
-    text-only
+    flag M clear
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.229.dadx#lia-feature-unsupported-without-request-features)
@@ -1988,7 +2010,8 @@ P-CSCF-Restoration-mechanism = 3 ; O
 > The Supported-Features AVP within a request application message shall always
 > have the 'M' bit set and within an answer application message the AVP shall
 > never have the 'M' bit set.
-    text-only
+    flag M clear
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.229.dadx#maa-feature-unsupported-without-request-features)
@@ -2024,7 +2047,8 @@ P-CSCF-Restoration-mechanism = 3 ; O
 > The Supported-Features AVP within a request application message shall always
 > have the 'M' bit set and within an answer application message the AVP shall
 > never have the 'M' bit set.
-    text-only
+    flag M clear
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.229.dadx#rta-feature-unsupported-without-request-features)
@@ -2060,7 +2084,8 @@ P-CSCF-Restoration-mechanism = 3 ; O
 > The Supported-Features AVP within a request application message shall always
 > have the 'M' bit set and within an answer application message the AVP shall
 > never have the 'M' bit set.
-    text-only
+    flag M clear
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.229.dadx#ppa-feature-unsupported-without-request-features)
