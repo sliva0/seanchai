@@ -1010,31 +1010,47 @@
     members at-least-one SIP-Authentication-Scheme
 
 
-;; Which scheme is IMS-AKA's is a text value, SIP-Authentication-Scheme's
-;; "Digest-AKAv1-MD5" (TS 29.229 clause 6.3.9), which no condition tests.
+;; IMS-AKA's scheme is SIP-Authentication-Scheme's "Digest-AKAv1-MD5" (TS
+;; 29.229 clause 6.3.9, which names it for AKAv1 and AKAv2 alike).
 ; Type: Interpreted Constraints
 ; Id: mar-sip-authentication-context
 ; AVP: SIP-Authentication-Context
+; Command: Multimedia-Auth-Request
+; Within: SIP-Auth-Data-Item
 ; Section: 6.3
 ; Table: 6.3.2
 ; Versions: 18.0.0..19.2.0
 > It shall be absent for IMS-AKA authentication schemes.
-    text-only
+    absent-if SIP-Authentication-Scheme = text "Digest-AKAv1-MD5"
 
 
-;; In MAR, as the request's; in MAA, IMS-AKA's alone.
+;; The MAR's: only a synchronization failure sends it, which nothing else
+;; on the wire shows; the MAA's: IMS-AKA's alone.
 ; Type: Interpreted Constraints
-; Id: mar-maa-sip-authorization
+; Id: mar-sip-authorization
 ; AVP: SIP-Authorization
+; Command: Multimedia-Auth-Request
+; Within: SIP-Auth-Data-Item
 ; Section: 6.3
+; Table: 6.3.2
 ; Versions: 18.0.0..19.2.0
 > This information element shall only be present for a request due to an IMS-AKA
 > synchronization failure. If present, only IMS-AKA authentication schemes are
 > allowed.
-    text-only
+    requires SIP-Authentication-Scheme = text "Digest-AKAv1-MD5"
+
+
+; Type: Interpreted Constraints
+; Id: maa-sip-authorization
+; AVP: SIP-Authorization
+; Command: Multimedia-Auth-Answer
+; Within: SIP-Auth-Data-Item
+; Section: 6.3
+; Table: 6.3.5
+; Versions: 18.0.0..19.2.0
 > This information element shall only be present for IMS-AKA authentication
 > schemes.
-    text-only
+    requires SIP-Authentication-Scheme = text "Digest-AKAv1-MD5"
 
 
 ;; As TS 29.273 reads SWx's MAA.
@@ -1128,11 +1144,14 @@
     requires Experimental-Result/Vendor-Id = 10415
 
 
-;; Table 6.3.5, the MAA's SIP-Auth-Data-Item: each member by the scheme, a
-;; text value no condition tests.
+;; Table 6.3.5, the MAA's SIP-Auth-Data-Item: each member by the scheme,
+;; SIP-Authentication-Scheme's text (TS 29.229 clause 6.3.9). Whether the
+;; items' order is significant is the HSS's.
 ; Type: Interpreted Constraints
 ; Id: maa-sip-item-number
 ; AVP: SIP-Item-Number
+; Command: Multimedia-Auth-Answer
+; Within: SIP-Auth-Data-Item
 ; Section: 6.3
 ; Table: 6.3.5
 ; Versions: 18.0.0..19.2.0
@@ -1141,40 +1160,47 @@
 > occurrences of the Authentication Data information element in the
 > Authentication Request Response, and the order in which they should be
 > processed is significant.
-    text-only
+    requires SIP-Authentication-Scheme = text "Digest-AKAv1-MD5"
+    partial
 
 
 ; Type: Interpreted Constraints
 ; Id: maa-sip-authenticate
 ; AVP: SIP-Authenticate
+; Command: Multimedia-Auth-Answer
+; Within: SIP-Auth-Data-Item
 ; Section: 6.3
 ; Table: 6.3.5
 ; Versions: 18.0.0..19.2.0
 > This information element shall only be present for IMS-AKA authentication
 > schemes.
-    text-only
+    requires SIP-Authentication-Scheme = text "Digest-AKAv1-MD5"
 
 
 ; Type: Interpreted Constraints
 ; Id: maa-confidentiality-key
 ; AVP: Confidentiality-Key
+; Command: Multimedia-Auth-Answer
+; Within: SIP-Auth-Data-Item
 ; Section: 6.3
 ; Table: 6.3.5
 ; Versions: 18.0.0..19.2.0
 > This information element shall be present for IMS AKA authentication schemes.
 > It shall contain the confidentiality key.
-    text-only
+    present-if SIP-Authentication-Scheme = text "Digest-AKAv1-MD5"
 
 
 ; Type: Interpreted Constraints
 ; Id: maa-integrity-key
 ; AVP: Integrity-Key
+; Command: Multimedia-Auth-Answer
+; Within: SIP-Auth-Data-Item
 ; Section: 6.3
 ; Table: 6.3.5
 ; Versions: 18.0.0..19.2.0
 > This information element shall only be present for IMS-AKA authentication
 > schemes. This information element shall contain the integrity key.
-    text-only
+    requires SIP-Authentication-Scheme = text "Digest-AKAv1-MD5"
 
 
 ; Type: Interpreted Constraints
@@ -1241,17 +1267,21 @@
     text-only
 
 
-;; Table 6.3.7, the MAA's SIP-Digest-Authenticate: text values.
+;; Table 6.3.7, the MAA's SIP-Digest-Authenticate. The value assumed where
+;; neither algorithm is present is text, which `default` does not take.
 ; Type: Interpreted Constraints
 ; Id: maa-digest-algorithm
 ; AVP: Digest-Algorithm
+; Command: Multimedia-Auth-Answer
+; Within: SIP-Auth-Data-Item/SIP-Digest-Authenticate
 ; Section: 6.3
 ; Table: 6.3.7
 ; Versions: 18.0.0..19.2.0
 > If this information element is present, it shall contain "MD5". If neither the
 > Digest Algorithm information element nor the Alternate Digest Algorithm
 > information element are present, then the value "MD5" is assumed.
-    text-only
+    values text "MD5"
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1282,6 +1312,22 @@
 > information element shall be determined by the Alternate Digest Algorithm
 > information element.
     text-only
+
+
+;; Table 6.3.7's NOTE 1: the MD5 algorithm is the Digest Algorithm's alone.
+;; Whether "MD5-sess" is "the MD5 algorithm" is left to a reader.
+; Type: Interpreted Constraints
+; Id: maa-alternate-digest-algorithm-not-md5
+; AVP: Alternate-Digest-Algorithm
+; Command: Multimedia-Auth-Answer
+; Within: SIP-Auth-Data-Item/SIP-Digest-Authenticate
+; Section: 6.3
+; Table: 6.3.7
+; Versions: 18.0.0..19.2.0
+> NOTE 1: The MD5 algorithm is only supported for backward compatibility and may
+> only be provided within the Digest Algorithm information element.
+    exclude text "MD5"
+    partial
 
 
 ;; Clause 6.3.1's answers. The items downloaded are at most the MAR's

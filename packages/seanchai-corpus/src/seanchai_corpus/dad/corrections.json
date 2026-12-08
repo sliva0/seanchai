@@ -7386,6 +7386,10 @@
      "kind": "interpret",
      "reason": "interpreted from table 6.1.4.1: 'This information element shall be present and set to REGISTRATION_AND_CAPABILITIES by the I-CSCF if IMS Restoration Procedures are supported and the S-CSCF currently assigned to the Public User Identity in the HSS cannot be contacted.'; 'If those conditions are not fulfilled, the Information Element shall be absent.'"
     },
+    "TS29.228.dadx#maa-alternate-digest-algorithm-not-md5": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.7: 'NOTE 1: The MD5 algorithm is only supported for backward compatibility and may only be provided within the Digest Algorithm information element.'"
+    },
     "TS29.228.dadx#maa-alternate-digest-ha1": {
      "kind": "interpret",
      "reason": "interpreted from table 6.3.7: 'NOTE 1: The MD5 algorithm is only supported for backward compatibility and may only be provided within the Digest Algorithm information element. NOTE 2: If the Alternate Digest HA1 information element is present, the Digest HA1 information element shall also be present and the Digest HA1 information element shall contain the MD5 hash. The algorithm of the Alternate Digest HA1 information element shall be determined by the Alternate Digest Algorithm information element.'"
@@ -7446,6 +7450,10 @@
      "kind": "interpret",
      "reason": "interpreted from table 6.3.5: 'This information element shall only be present for IMS-AKA authentication schemes.'"
     },
+    "TS29.228.dadx#maa-sip-authorization": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.5: 'This information element shall only be present for IMS-AKA authentication schemes.'"
+    },
     "TS29.228.dadx#maa-sip-digest-authenticate": {
      "kind": "interpret",
      "reason": "interpreted from table 6.3.5: 'This information element shall only be present for SIP Digest authentication scheme.'"
@@ -7466,10 +7474,6 @@
      "kind": "interpret",
      "reason": "interpreted from table 6.3.1: 'If the S-CSCF knows the HSS name this AVP shall be present.'"
     },
-    "TS29.228.dadx#mar-maa-sip-authorization": {
-     "kind": "interpret",
-     "reason": "interpreted from clause 6.3: 'This information element shall only be present for a request due to an IMS-AKA synchronization failure. If present, only IMS-AKA authentication schemes are allowed.'; 'This information element shall only be present for IMS-AKA authentication schemes.'"
-    },
     "TS29.228.dadx#mar-sip-authentication-context": {
      "kind": "interpret",
      "reason": "interpreted from table 6.3.2: 'It shall be absent for IMS-AKA authentication schemes.'"
@@ -7477,6 +7481,10 @@
     "TS29.228.dadx#mar-sip-authentication-scheme": {
      "kind": "interpret",
      "reason": "interpreted from table 6.3.2: 'A mandatory Information Element shall always be present in the command.'; 'This information element indicates the authentication scheme. See 3GPP TS 29.229 [5] for a list of values'"
+    },
+    "TS29.228.dadx#mar-sip-authorization": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.2: 'This information element shall only be present for a request due to an IMS-AKA synchronization failure. If present, only IMS-AKA authentication schemes are allowed.'"
     },
     "TS29.228.dadx#ppa-experimental-result-vendor": {
      "kind": "interpret",
@@ -7741,6 +7749,10 @@
      "kind": "interpret",
      "reason": "interpreted from table 6.1.4.1: 'This information element shall be present and set to REGISTRATION_AND_CAPABILITIES by the I-CSCF if IMS Restoration Procedures are supported and the S-CSCF currently assigned to the Public User Identity in the HSS cannot be contacted.'; 'If those conditions are not fulfilled, the Information Element shall be absent.'"
     },
+    "TS29.228.dadx#maa-alternate-digest-algorithm-not-md5": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.7: 'NOTE 1: The MD5 algorithm is only supported for backward compatibility and may only be provided within the Digest Algorithm information element.'"
+    },
     "TS29.228.dadx#maa-alternate-digest-ha1": {
      "kind": "interpret",
      "reason": "interpreted from table 6.3.7: 'NOTE 1: The MD5 algorithm is only supported for backward compatibility and may only be provided within the Digest Algorithm information element. NOTE 2: If the Alternate Digest HA1 information element is present, the Digest HA1 information element shall also be present and the Digest HA1 information element shall contain the MD5 hash. The algorithm of the Alternate Digest HA1 information element shall be determined by the Alternate Digest Algorithm information element.'"
@@ -7801,6 +7813,10 @@
      "kind": "interpret",
      "reason": "interpreted from table 6.3.5: 'This information element shall only be present for IMS-AKA authentication schemes.'"
     },
+    "TS29.228.dadx#maa-sip-authorization": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.5: 'This information element shall only be present for IMS-AKA authentication schemes.'"
+    },
     "TS29.228.dadx#maa-sip-digest-authenticate": {
      "kind": "interpret",
      "reason": "interpreted from table 6.3.5: 'This information element shall only be present for SIP Digest authentication scheme.'"
@@ -7821,10 +7837,6 @@
      "kind": "interpret",
      "reason": "interpreted from table 6.3.1: 'If the S-CSCF knows the HSS name this AVP shall be present.'"
     },
-    "TS29.228.dadx#mar-maa-sip-authorization": {
-     "kind": "interpret",
-     "reason": "interpreted from clause 6.3: 'This information element shall only be present for a request due to an IMS-AKA synchronization failure. If present, only IMS-AKA authentication schemes are allowed.'; 'This information element shall only be present for IMS-AKA authentication schemes.'"
-    },
     "TS29.228.dadx#mar-sip-authentication-context": {
      "kind": "interpret",
      "reason": "interpreted from table 6.3.2: 'It shall be absent for IMS-AKA authentication schemes.'"
@@ -7832,6 +7844,10 @@
     "TS29.228.dadx#mar-sip-authentication-scheme": {
      "kind": "interpret",
      "reason": "interpreted from table 6.3.2: 'A mandatory Information Element shall always be present in the command.'; 'This information element indicates the authentication scheme. See 3GPP TS 29.229 [5] for a list of values'"
+    },
+    "TS29.228.dadx#mar-sip-authorization": {
+     "kind": "interpret",
+     "reason": "interpreted from table 6.3.2: 'This information element shall only be present for a request due to an IMS-AKA synchronization failure. If present, only IMS-AKA authentication schemes are allowed.'"
     },
     "TS29.228.dadx#ppa-experimental-result-vendor": {
      "kind": "interpret",

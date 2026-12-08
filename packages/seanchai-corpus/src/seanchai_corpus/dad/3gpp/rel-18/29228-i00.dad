@@ -1106,26 +1106,41 @@ DIAMETER_UNABLE_TO_COMPLY
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.228.dadx#mar-sip-authentication-context)
 ; AVP: SIP-Authentication-Context
+; Command: Multimedia-Auth-Request
+; Within: SIP-Auth-Data-Item
 ; Section: 6.3
 ; Table: 6.3.2
 ; Page: 37
 ; Versions: 18.0.0..19.2.0
 > It shall be absent for IMS-AKA authentication schemes.
-    text-only
+    absent-if SIP-Authentication-Scheme = text "Digest-AKAv1-MD5"
 
 
-; Type: Interpreted Constraints ;; interpreted: (TS29.228.dadx#mar-maa-sip-authorization)
+; Type: Interpreted Constraints ;; interpreted: (TS29.228.dadx#mar-sip-authorization)
 ; AVP: SIP-Authorization
+; Command: Multimedia-Auth-Request
+; Within: SIP-Auth-Data-Item
 ; Section: 6.3
+; Table: 6.3.2
 ; Page: 37
 ; Versions: 18.0.0..19.2.0
 > This information element shall only be present for a request due to an IMS-AKA
 > synchronization failure. If present, only IMS-AKA authentication schemes are
 > allowed.
-    text-only
+    requires SIP-Authentication-Scheme = text "Digest-AKAv1-MD5"
+
+
+; Type: Interpreted Constraints ;; interpreted: (TS29.228.dadx#maa-sip-authorization)
+; AVP: SIP-Authorization
+; Command: Multimedia-Auth-Answer
+; Within: SIP-Auth-Data-Item
+; Section: 6.3
+; Table: 6.3.5
+; Page: 37
+; Versions: 18.0.0..19.2.0
 > This information element shall only be present for IMS-AKA authentication
 > schemes.
-    text-only
+    requires SIP-Authentication-Scheme = text "Digest-AKAv1-MD5"
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.228.dadx#maa-public-identity)
@@ -1218,6 +1233,8 @@ DIAMETER_UNABLE_TO_COMPLY
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.228.dadx#maa-sip-item-number)
 ; AVP: SIP-Item-Number
+; Command: Multimedia-Auth-Answer
+; Within: SIP-Auth-Data-Item
 ; Section: 6.3
 ; Table: 6.3.5
 ; Page: 37
@@ -1227,40 +1244,47 @@ DIAMETER_UNABLE_TO_COMPLY
 > occurrences of the Authentication Data information element in the
 > Authentication Request Response, and the order in which they should be
 > processed is significant.
-    text-only
+    requires SIP-Authentication-Scheme = text "Digest-AKAv1-MD5"
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.228.dadx#maa-sip-authenticate)
 ; AVP: SIP-Authenticate
+; Command: Multimedia-Auth-Answer
+; Within: SIP-Auth-Data-Item
 ; Section: 6.3
 ; Table: 6.3.5
 ; Page: 37
 ; Versions: 18.0.0..19.2.0
 > This information element shall only be present for IMS-AKA authentication
 > schemes.
-    text-only
+    requires SIP-Authentication-Scheme = text "Digest-AKAv1-MD5"
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.228.dadx#maa-confidentiality-key)
 ; AVP: Confidentiality-Key
+; Command: Multimedia-Auth-Answer
+; Within: SIP-Auth-Data-Item
 ; Section: 6.3
 ; Table: 6.3.5
 ; Page: 37
 ; Versions: 18.0.0..19.2.0
 > This information element shall be present for IMS AKA authentication schemes.
 > It shall contain the confidentiality key.
-    text-only
+    present-if SIP-Authentication-Scheme = text "Digest-AKAv1-MD5"
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.228.dadx#maa-integrity-key)
 ; AVP: Integrity-Key
+; Command: Multimedia-Auth-Answer
+; Within: SIP-Auth-Data-Item
 ; Section: 6.3
 ; Table: 6.3.5
 ; Page: 37
 ; Versions: 18.0.0..19.2.0
 > This information element shall only be present for IMS-AKA authentication
 > schemes. This information element shall contain the integrity key.
-    text-only
+    requires SIP-Authentication-Scheme = text "Digest-AKAv1-MD5"
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.228.dadx#maa-sip-digest-authenticate)
@@ -1324,6 +1348,8 @@ DIAMETER_UNABLE_TO_COMPLY
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.228.dadx#maa-digest-algorithm)
 ; AVP: Digest-Algorithm
+; Command: Multimedia-Auth-Answer
+; Within: SIP-Auth-Data-Item/SIP-Digest-Authenticate
 ; Section: 6.3
 ; Table: 6.3.7
 ; Page: 37
@@ -1331,7 +1357,8 @@ DIAMETER_UNABLE_TO_COMPLY
 > If this information element is present, it shall contain "MD5". If neither the
 > Digest Algorithm information element nor the Alternate Digest Algorithm
 > information element are present, then the value "MD5" is assumed.
-    text-only
+    values text "MD5"
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.228.dadx#maa-digest-qop)
@@ -1358,6 +1385,20 @@ DIAMETER_UNABLE_TO_COMPLY
 > information element shall be determined by the Alternate Digest Algorithm
 > information element.
     text-only
+
+
+; Type: Interpreted Constraints ;; interpreted: (TS29.228.dadx#maa-alternate-digest-algorithm-not-md5)
+; AVP: Alternate-Digest-Algorithm
+; Command: Multimedia-Auth-Answer
+; Within: SIP-Auth-Data-Item/SIP-Digest-Authenticate
+; Section: 6.3
+; Table: 6.3.7
+; Page: 37
+; Versions: 18.0.0..19.2.0
+> NOTE 1: The MD5 algorithm is only supported for backward compatibility and may
+> only be provided within the Digest Algorithm information element.
+    exclude text "MD5"
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.228.dadx#maa-auth-data-download)
