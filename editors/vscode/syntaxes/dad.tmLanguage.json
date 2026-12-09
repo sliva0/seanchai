@@ -426,7 +426,7 @@
         { "include": "#comment" },
         { "include": "#directive-text" },
         { "include": "#directive-within" },
-    { "include": "#directive" },
+        { "include": "#directive" },
         { "include": "#element-row" },
         { "include": "#element-avp-row" },
         { "include": "#table-row" }
@@ -440,7 +440,7 @@
         { "include": "#comment" },
         { "include": "#directive-text" },
         { "include": "#directive-within" },
-    { "include": "#directive" },
+        { "include": "#directive" },
         {
           "match": "^(\"(?:[^\"\\\\]|\\\\[\"\\\\])*\"|[A-Za-z0-9][A-Za-z0-9_-]*)(\\s*;;.*)?$",
           "captures": {
