@@ -983,7 +983,10 @@ them (TS 29.272 clauses 7.3.35 and 5.2.2.2.1):
   or a bit, by number or by its bit table's name, a Feature-List's by
   its features table's name (`Feature-List-ID = 1 and Feature-List bit
   Update-Eff`), read in the feature lists of the block's application and
-  of the Feature-List-ID beside it. The list runs to the
+  of the Feature-List-ID beside it, its document's, else, for a block on
+  another document's command (TS 29.328's on TS 29.329's PUA), the
+  feature lists of the document printing the command; a name no such list
+  numbers is refused. The list runs to the
   next ` and `, ` or ` or the line's end, a value listed once and none
   inside a listed range; `not` before such a condition says it holds of
   none. A rule the formatter finds past 80 columns is wrapped after a comma

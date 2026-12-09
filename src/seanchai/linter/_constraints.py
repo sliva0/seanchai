@@ -181,6 +181,23 @@ def _feature_lists(
     ]
 
 
+def _features_read(
+    spec: ast.Specification,
+    block: ast.InterpretedConstraints,
+    home: ast.Specification | None,
+    scoped: ast.InterpretedConstraints,
+    name: str,
+) -> list[tuple[int | None, dict[str, int]]]:
+    """The feature lists a feature's name in `block` is read in: `spec`'s,
+    else, where `spec` prints none of `name` and the block is on another
+    document's command, `home`'s, that document's (`_companion`), the block
+    as it names the command there (`scoped`), as the rule set reads them
+    (`dictionary.feature_bit`)."""
+    return _feature_lists(spec, block, name) or (
+        [] if home is None else _feature_lists(home, scoped, name)
+    )
+
+
 def _body(
     spec: ast.Specification, block: ast.InterpretedConstraints, cited: _Cited | None
 ) -> tuple[tuple[ast.AvpRule, ...] | None, str | None]:
@@ -1443,7 +1460,7 @@ def _constraints(
                 elif (
                     known.bits is not None
                     and condition.bit not in known.bits
-                    and not _feature_lists(doc, scoped, condition.avp)
+                    and not _features_read(spec, block, home, scoped, condition.avp)
                 ):
                     found(
                         "constraint-value-unknown",
@@ -1451,7 +1468,13 @@ def _constraints(
                         f"{condition.avp} names no bit {condition.bit!r}",
                     )
         # A feature's name, read in the feature lists of the block's
-        # application and the Feature-List-ID beside it.
+        # application and the Feature-List-ID beside it: its own document's,
+        # else, for a block on another document's command, that document's,
+        # as the rule set reads it (`dictionary.feature_bit`). Where neither
+        # prints one and the AVP's bits are named nowhere read, nothing reads
+        # the name: refused, but where what the AVP is was not read (a
+        # re-used AVP, the file linted alone) or the block is linted alone
+        # and its command's document is not read.
         for rule in rules:
             if not isinstance(rule, ast.PredicateRule | ast.ValuesRule):
                 continue
@@ -1466,8 +1489,21 @@ def _constraints(
                     known = fact(condition.avp)
                     if known.bits is not None and condition.bit in known.bits:
                         continue
-                    lists = _feature_lists(doc, scoped, condition.avp)
+                    lists = _features_read(spec, block, home, scoped, condition.avp)
                     if not lists:
+                        if (
+                            known.bits is None
+                            and known.data_type is not None
+                            and not lenient
+                        ):
+                            found(
+                                "constraint-value-unknown",
+                                block,
+                                f"{condition.avp} names no feature"
+                                f" {condition.bit!r}: no document the block is"
+                                " read in prints a feature list of it; name the"
+                                " bit by number",
+                            )
                         continue
                     where = (
                         "the feature lists of the block's application"

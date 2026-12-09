@@ -153,9 +153,13 @@ class _Compiler:
         message: _Run | None = None,
         request: _Run | None = None,
         request_body: int | None = None,
+        printed: tuple[str, str | None] | None = None,
     ) -> list[int]:
         """The ids of `block`'s rules bound in a context: `also` is the
-        document of the print it is attached to; `scope` the run its
+        document of the print it is attached to, `printed` that document
+        and its version (None for its newest copy), whose feature lists a
+        feature's name is read in where the block's document prints none
+        (`dictionary.feature_bit`); `scope` the run its
         unrooted names are read in (the grouped AVP of `; Within:`, the
         command's body), `message` and `request` those of `@message/` and
         `@request/`, `request_body` the request's body. Each path is bound
@@ -211,6 +215,7 @@ class _Compiler:
                         scope=scope,
                         message=message,
                         request=request,
+                        printed=printed,
                     )
                 except _lower.Unlowered as missed:
                     self.omit_at(locator, missed.reason)
@@ -318,6 +323,7 @@ class _Compiler:
         scope: _Run | None,
         message: _Run | None,
         request: _Run | None,
+        printed: tuple[str, str | None] | None = None,
     ) -> _lower.Check:
         """`rule`'s check, its names read as `block_rules` binds them."""
         assert self.lowering is not None
@@ -334,7 +340,9 @@ class _Compiler:
         def member(avp: model.Avp, name: str) -> model.Avp | None:
             return self.name(block, name, also, _members(avp))
 
-        return self.lowering.lower(block, rule, subject, first, member, scoped=scoped)
+        return self.lowering.lower(
+            block, rule, subject, first, member, scoped=scoped, printed=printed
+        )
 
     def omit(
         self,
@@ -479,6 +487,7 @@ def _attached(
             message=body,
             request=asked,
             request_body=asked_body,
+            printed=(document, message.version),
         ):
             compiler.attached[rule].add(at)
             if block.within_path:

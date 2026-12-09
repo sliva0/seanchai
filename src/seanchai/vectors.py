@@ -7443,8 +7443,10 @@ def build(
 def _own_numbers(built: dictionary.Dictionary) -> dictionary.Dictionary:
     """`built` with each condition's feature name (`Feature-List bit
     "Update-Eff"`) the bit it stands for in its constraint's feature list
-    (`dictionary.feature_bit`), so that a condition reads it as a bit
-    table's; a name standing for no one bit stays, and does not resolve. And
+    (`dictionary.feature_bit`), a command's constraint read in its print's
+    document's feature lists where the constraint's prints none, so that a
+    condition reads it as a bit table's; a name standing for no one bit
+    stays, and does not resolve. And
     each result code's name two tables number differently the number its own
     document gives it (`dictionary.result_code`): TS 29.338's
     DIAMETER_ERROR_ABSENT_USER, 5550, beside TS 29.173's, 4201."""
@@ -7464,8 +7466,9 @@ def _own_numbers(built: dictionary.Dictionary) -> dictionary.Dictionary:
         each: dictionary.Constraint,
         conjunction: Sequence[dictionary.Condition],
         c: dictionary.Condition,
+        printed: tuple[str, str | None] | None,
     ) -> dictionary.Condition:
-        bit = dictionary.feature_bit(built, each, conjunction, c)
+        bit = dictionary.feature_bit(built, each, conjunction, c, printed)
         read = {
             "bit": c.bit if bit is None else bit,
             "value": number(each, c.avp, c.value),
@@ -7474,13 +7477,15 @@ def _own_numbers(built: dictionary.Dictionary) -> dictionary.Dictionary:
         changed = {k: v for k, v in read.items() if v != getattr(c, k)}
         return c.model_copy(update=changed) if changed else c
 
-    def constraint(each: dictionary.Constraint) -> dictionary.Constraint:
+    def constraint(
+        each: dictionary.Constraint, printed: tuple[str, str | None] | None = None
+    ) -> dictionary.Constraint:
         readings = []
         for reading in each.readings:
             rules = []
             for rule in reading.rules:
                 conditions = tuple(
-                    tuple(condition(each, conjunction, c) for c in conjunction)
+                    tuple(condition(each, conjunction, c, printed) for c in conjunction)
                     for conjunction in rule.conditions
                 )
                 rules.append(
@@ -7501,7 +7506,14 @@ def _own_numbers(built: dictionary.Dictionary) -> dictionary.Dictionary:
                             command.model_copy(
                                 update={
                                     "constraints": tuple(
-                                        map(constraint, command.constraints)
+                                        constraint(
+                                            each,
+                                            (
+                                                application.reference,
+                                                application.version,
+                                            ),
+                                        )
+                                        for each in command.constraints
                                     )
                                 }
                             )

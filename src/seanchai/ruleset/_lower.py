@@ -395,13 +395,16 @@ class Lowering:
         member: Member,
         *,
         scoped: bool,
+        printed: tuple[str, str | None] | None = None,
     ) -> Check:
         """`rule` of `block`, on `subject`, its names read by `first` and
         `member`; `scoped` where its unrooted paths start at the scope's
         run (a `; Command:`, `; Within:` or `; Messages:` block), else at
-        the AVP itself. Raises `Unlowered`."""
+        the AVP itself; `printed` the document and version of the print it
+        is attached to, whose feature lists a feature's name is read in
+        where the block's document prints none. Raises `Unlowered`."""
         self.values.document = (block.reference, block.version)
-        context = _Context(self, block, subject, first, member, scoped)
+        context = _Context(self, block, subject, first, member, scoped, printed)
         return context.check(rule)
 
 
@@ -413,6 +416,7 @@ class _Context:
     first: First
     member: Member
     scoped: bool
+    printed: tuple[str, str | None] | None = None
 
     # --- paths ----------------------------------------------------------
 
@@ -459,6 +463,7 @@ class _Context:
             lambda root, name: self.member(avp, name),
             self.member,
             True,
+            self.printed,
         )
         lowered = [inner.condition(test, (), kids=True) for test in tests]
         return lowered[0] if len(lowered) == 1 else All(tuple(lowered))
@@ -553,6 +558,7 @@ class _Context:
                     self.block,
                     conjunction,
                     condition,
+                    self.printed,
                 )
             if number is None:
                 raise Unlowered("no-number")

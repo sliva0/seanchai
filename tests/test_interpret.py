@@ -2565,6 +2565,121 @@ def test_the_linter_reads_a_companions_block_in_the_protocol_documents_print(
     assert alone == []
 
 
+# A procedures document whose table describes TS 29.999's Beta-Request,
+# whose application numbers feature lists 1 and 2, the procedures document
+# printing none: as TS 29.328's blocks on TS 29.329's PUA.
+_FEATURED_PROCEDURES = "\n".join(
+    (
+        "; Specification: 3GPP TS 29.998",
+        "; Version: 19.0.0",
+        "; Vendor-ID: 10415",
+        "",
+        "",
+        "; Type: Information Elements",
+        "; Command: Beta-Request",
+        "; From: TS29.999",
+        "; Section: 7.1",
+        "; Table: 7.1.1",
+        "; Columns: Name AVP Cat",
+        '"Features" Supported-Features O',
+        "",
+        "",
+        "; Type: Interpreted Constraints",
+        "; AVP: Feature-List",
+        "; Command: Beta-Request",
+        "; Within: Supported-Features",
+        "; Section: 7.1",
+        "; Versions: 19.0.0",
+        "> Q.",
+        "    excludes Feature-List-ID = 2 and Feature-List bit {name}",
+        "",
+    )
+)
+
+
+def test_a_companions_feature_name_is_read_in_the_commands_document(tmp_path):
+    """A feature's name in a block on another document's command, whose own
+    document prints no feature list, is read in the feature lists of the
+    document printing the command, by the linter and the rule set alike, so
+    that a name the linter accepts is checked: bit 5, Beta's list 2's
+    "Shared", where the rule set omitted it (`no-number`) and the vectors
+    left it unresolved. A name neither document prints is refused."""
+    import shutil
+
+    from seanchai_corpus import CORPUS_DIR
+
+    from seanchai import dictionary, linter, ruleset, vectors
+    from seanchai.corpus import Corpus
+    from seanchai.model import HolePolicy, Model
+    from seanchai.ruleset import _lower
+    from seanchai.wireshark._engine import _Names
+
+    (tmp_path / "29999-j00.dad").write_text(_features(), "utf-8")
+    shutil.copy(CORPUS_DIR / "rfc" / "rfc6733.dad", tmp_path / "rfc6733.dad")
+
+    def built(name: str):
+        text = _FEATURED_PROCEDURES.format(name=name)
+        (tmp_path / "29998-j00.dad").write_text(text, "utf-8")
+        return Corpus.load(tmp_path)
+
+    def refused(name: str) -> list[str]:
+        books = built(name)
+        entry = next(e for e in books if e.reference == "TS29.998")
+        return [
+            finding.message
+            for finding in linter.lint_with_corpus(entry.spec, books)
+            if finding.rule == "constraint-value-unknown"
+        ]
+
+    assert refused("Shared") == []
+    assert refused("Other") == [
+        "Feature-List in Beta-Request > Supported-Features: Feature-List"
+        " names no feature 'Other' in the feature lists of the block's"
+        " application"
+    ]
+    books = built("Shared")
+    resolved = Model.build(books, holes=HolePolicy.ANY)
+    whole = dictionary.build(resolved)
+    rules = ruleset.build(
+        books,
+        resolved,
+        lowering=_lower.Lowering(resolved, whole, _Names(whole, resolved)),
+    )
+    assert not [each for each in rules.omitted if each.locator.document == "TS29.998"]
+    (rule,) = [each for each in rules.rules if each.locator.document == "TS29.998"]
+    assert "bit=5" in repr(rule.check)
+    command = next(
+        command
+        for application in vectors._own_numbers(whole).applications
+        for command in application.commands
+        if command.name == "Beta-Request"
+    )
+    (constraint,) = command.constraints
+    (reading,) = constraint.readings
+    (excluded,) = reading.rules
+    assert [condition.bit for condition in excluded.conditions[0]] == [None, 5]
+
+
+def test_a_feature_name_no_document_numbers_is_refused():
+    """A feature's name where no document the block is read in prints a
+    feature list of its AVP stands for no bit the rule set can read, so
+    the linter refuses it, where it lint clean and was never checked."""
+    assert _asked(
+        "; Command: Example-Answer", "    requires request/Example-Flags bit Shared"
+    ) == [
+        (
+            "constraint-value-unknown",
+            "Example-Number in Example-Answer: Example-Flags names no feature"
+            " 'Shared': no document the block is read in prints a feature list"
+            " of it; name the bit by number",
+        )
+    ]
+    assert (
+        _asked("; Command: Example-Answer", "    requires request/Example-Flags bit 3")
+        == []
+    )
+
+
 def test_a_command_path_through_a_scalar_is_refused():
     """A step the file types otherwise than Grouped is no grouped AVP the
     path passes through, whatever body the file prints for it."""

@@ -2153,24 +2153,34 @@ def feature_bit(
     constraint: _Scoped,
     conjunction: Sequence[_BitTested],
     condition: _BitTested,
+    printed: tuple[str, str | None] | None = None,
 ) -> int | None:
     """The bit `condition`'s bit name stands for where it is a feature's
     (`Feature-List bit "Update-Eff"`): the bit the features tables of the
     constraint's document name it, of the feature lists of the constraint's
     application where it has one (`application_id`), and of the
     Feature-List-ID `conjunction` holds beside it
-    (`constraints.feature_list_id`); None where the name is a number, or
-    no such table names it, or the tables name it for more than one bit, a
-    name the linter refuses (`constraint-value-unknown`)."""
+    (`constraints.feature_list_id`); where that document prints no features
+    table of the AVP, those numbering the feature lists of the applications
+    of `printed`, the document (and version, None for its newest copy, as an
+    application names it) printing the command the constraint is attached
+    to, as the linter reads a companion's block in that document's print
+    (TS 29.328's blocks on TS 29.329's PUA name TS 29.329's features); None
+    where the name is a number, or no such table names it, or the tables
+    name it for more than one bit, a name the linter refuses
+    (`constraint-value-unknown`)."""
     if not isinstance(condition.bit, str):
         return None
     owners = {each.id: each.application_id for each in built.applications}
-    lists = [
-        (table.feature_list_id, {row.name: row.value for row in table.rows})
+    tables = [
+        table
         for table in built.value_tables
-        if table.kind is ast.ValueKind.FEATURES
-        and table.avp == condition.avp
-        and table.reference == constraint.reference
+        if table.kind is ast.ValueKind.FEATURES and table.avp == condition.avp
+    ]
+    own = [
+        table
+        for table in tables
+        if table.reference == constraint.reference
         and table.version == constraint.version
         and (
             constraint.application_id is None
@@ -2178,6 +2188,28 @@ def feature_bit(
             or constraint.application_id
             in {owners.get(each) for each in table.applications}
         )
+    ]
+    if (
+        not any(
+            table.reference == constraint.reference
+            and table.version == constraint.version
+            for table in tables
+        )
+        and printed is not None
+    ):
+        prints = {
+            each.id
+            for each in built.applications
+            if (each.reference, each.version) == printed
+            and (
+                constraint.application_id is None
+                or each.application_id == constraint.application_id
+            )
+        }
+        own = [table for table in tables if prints & set(table.applications)]
+    lists = [
+        (table.feature_list_id, {row.name: row.value for row in table.rows})
+        for table in own
     ]
     numbers = constraints.feature_bits(
         condition.bit, lists, constraints.feature_list_id(conjunction, condition)
