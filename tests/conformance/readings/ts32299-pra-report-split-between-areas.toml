@@ -1,0 +1,55 @@
+# TS 32.299 7.2.236: a CCR reporting CHANGE_OF_UE_PRESENCE_IN_PRESENCE_
+# REPORTING_AREA provides the area's identifier and status in a
+# Presence-Reporting-Area-Information. Here one such AVP holds the
+# identifier and another the status: no one area holds both, a note on the
+# Multiple-Services-Credit-Control carrying the trigger.
+[case]
+id = "ts32299-pra-report-split-between-areas"
+quote = [
+  """\
+    TS 32.299 7.2.236: When used in a CCR, the \
+    Presence-Reporting-Area-Identifier AVP and \
+    Presence-Reporting-Area-Status AVP shall be provided in the \
+    Presence-Reporting-Area-Information AVP with the event report.""",
+]
+pin = "TS32.299"
+
+[message]
+header = { code = 272, application = 4, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "pgw.example.com;1;1" },
+  { name = "Origin-Host", code = 264, utf8 = "pgw.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Auth-Application-Id", code = 258, u32 = 4 },
+  { name = "Service-Context-Id", code = 461, utf8 = "32251@3gpp.org" },
+  { name = "CC-Request-Type", code = 416, u32 = 2 },
+  { name = "CC-Request-Number", code = 415, u32 = 1 },
+  { name = """\
+    Multiple-Services-Credit-Control""", code = 456, avps = [
+    { name = "Trigger", code = 1264, vendor = 10415, avps = [
+      { name = "Trigger-Type", code = 870, vendor = 10415, u32 = 73 },
+    ] },
+  ] },
+  { name = "Service-Information", code = 873, vendor = 10415, avps = [
+    { name = "PS-Information", code = 874, vendor = 10415, avps = [
+      { code = 2822, vendor = 10415, flags = "V", avps = [
+        { code = 2821, vendor = 10415, flags = "V", hex = "000001", name = """\
+          Presence-Reporting-Area-Identifier""" },
+      ], name = """\
+        Presence-Reporting-Area-Information""" },
+      { code = 2822, vendor = 10415, flags = "V", avps = [
+        { code = 2823, vendor = 10415, flags = "V", u32 = 0, name = """\
+          Presence-Reporting-Area-Status""" },
+      ], name = """\
+        Presence-Reporting-Area-Information""" },
+    ] },
+  ] },
+]
+
+[expect]
+print = { document = "TS32.299", section = "6.4.2" }
+findings = [
+  { severity = "note", rule = "constraint-excludes", path = """\
+    Multiple-Services-Credit-Control""" },
+]

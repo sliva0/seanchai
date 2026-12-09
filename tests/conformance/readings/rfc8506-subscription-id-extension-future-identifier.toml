@@ -1,0 +1,34 @@
+# RFC 8506 8.58: a Subscription-Id-Extension holds exactly one AVP, its
+# body's [ AVP ] admitting an identifier type defined after the RFC. Here
+# it holds one such AVP alone: nothing is reported.
+[case]
+id = "rfc8506-subscription-id-extension-future-identifier"
+quote = [
+  """\
+    RFC 8506 8.58: Exactly one sub-AVP MUST be included inside the \
+    Subscription-Id-Extension AVP.""",
+  """\
+    RFC 8506 8.58: Subscription-Id-Extension ::= < AVP Header: 659 > ... \
+    [ Subscription-Id-Private ] [ AVP ]""",
+]
+pin = "RFC8506"
+
+[message]
+header = { code = 272, application = 4, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Origin-Host", code = 264, utf8 = "client.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Auth-Application-Id", code = 258, u32 = 4 },
+  { name = "Service-Context-Id", code = 461, utf8 = "ctx@example.com" },
+  { name = "CC-Request-Type", code = 416, u32 = 1 },
+  { name = "CC-Request-Number", code = 415, u32 = 0 },
+  { name = "Subscription-Id-Extension", code = 659, avps = [
+    { code = 64999, flags = "", utf8 = "new-identifier" },
+  ] },
+]
+
+[expect]
+print = { document = "RFC8506", section = "3.1" }
+findings = []

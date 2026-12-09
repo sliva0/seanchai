@@ -1,0 +1,35 @@
+# RFC 8506 8.60: Subscription-Id-IMSI holds an IMSI, at most 15 decimal
+# digits (ITU-T E.212). Here the Subscription-Id-Extension holds that one
+# identifier, 15 digits: nothing is reported.
+[case]
+id = "rfc8506-subscription-id-extension-imsi-fifteen-digits"
+quote = [
+  """\
+    RFC 8506 8.60: The Subscription-Id-IMSI AVP (AVP Code 661) is of type \
+    UTF8String and is used to identify the end user when the IMSI \
+    identifier type is used.""",
+  """\
+    RFC 8506 8.58: Exactly one sub-AVP MUST be included inside the \
+    Subscription-Id-Extension AVP.""",
+]
+pin = "RFC8506"
+
+[message]
+header = { code = 272, application = 4, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Origin-Host", code = 264, utf8 = "client.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Auth-Application-Id", code = 258, u32 = 4 },
+  { name = "Service-Context-Id", code = 461, utf8 = "ctx@example.com" },
+  { name = "CC-Request-Type", code = 416, u32 = 1 },
+  { name = "CC-Request-Number", code = 415, u32 = 0 },
+  { name = "Subscription-Id-Extension", code = 659, avps = [
+    { name = "Subscription-Id-IMSI", code = 661, utf8 = "001011234567890" },
+  ] },
+]
+
+[expect]
+print = { document = "RFC8506", section = "3.1" }
+findings = []

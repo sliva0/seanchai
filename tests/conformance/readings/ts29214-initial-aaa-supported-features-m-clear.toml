@@ -1,0 +1,58 @@
+# TS 29.214 5.4.1: answering an initial AAR that holds Supported-Features,
+# the PCRF's AAA holds Supported-Features with the M bit cleared,
+# indicating the features both support. Here the pair does so: nothing is
+# reported, the request read.
+[case]
+id = "ts29214-initial-aaa-supported-features-m-clear"
+quote = [
+  """\
+    TS 29.214 5.4.1: The following exceptions apply to the initial and \
+    stateless AAR/AAA command pair: If the AAR command contains the \
+    Supported-Features AVP(s), the PCRF shall include the \
+    Supported-Features AVP(s) in the AAA command, with the 'M' bit \
+    cleared, indicating only the features that both the PCRF and AF \
+    support.""",
+]
+pin = "TS29.214"
+
+[message]
+header = { code = 265, application = 16777236, flags = "P" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "af.example.com;1;1" },
+  { name = "Auth-Application-Id", code = 258, u32 = 16777236 },
+  { name = "Origin-Host", code = 264, utf8 = "pcrf.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Result-Code", code = 268, u32 = 2001 },
+  { name = """\
+    Supported-Features""", code = 628, vendor = 10415, flags = "V", avps = [
+    { name = "Vendor-Id", code = 266, u32 = 10415 },
+    { name = """\
+      Feature-List-ID""", code = 629, vendor = 10415, flags = "V", u32 = 1 },
+    { name = """\
+      Feature-List""", code = 630, vendor = 10415, flags = "V", u32 = 1 },
+  ] },
+]
+
+[request]
+header = { code = 265, application = 16777236, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "af.example.com;1;1" },
+  { name = "Auth-Application-Id", code = 258, u32 = 16777236 },
+  { name = "Origin-Host", code = 264, utf8 = "af.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Rx-Request-Type", code = 533, vendor = 10415, u32 = 0 },
+  { name = """\
+    Supported-Features""", code = 628, vendor = 10415, flags = "V", avps = [
+    { name = "Vendor-Id", code = 266, u32 = 10415 },
+    { name = """\
+      Feature-List-ID""", code = 629, vendor = 10415, flags = "V", u32 = 1 },
+    { name = """\
+      Feature-List""", code = 630, vendor = 10415, flags = "V", u32 = 3 },
+  ] },
+]
+
+[expect]
+print = { document = "TS29.214", section = "5.6.2" }
+findings = []
+asked = true

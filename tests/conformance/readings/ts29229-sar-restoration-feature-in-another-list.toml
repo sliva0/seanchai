@@ -1,0 +1,62 @@
+# TS 29.229 7.2: an UNREGISTERED_USER SAR setting SAR-Flags' P-CSCF
+# Restoration Indication uses the P-CSCF-Restoration-mechanism feature, bit 3
+# of 3GPP's feature list 1, so a Supported-Features of 3GPP's list 1 indicates
+# it. Here bit 3 is set in list 2's Supported-Features and list 1's holds bit
+# 0 alone: no one group indicates the feature, a note of the selector's rule.
+[case]
+id = "ts29229-sar-restoration-feature-in-another-list"
+quote = [
+  """\
+    TS 29.229 7.2: Features that are not indicated in the \
+    Supported-Features AVPs within a given application message shall not \
+    be used to construct that message.""",
+  """\
+    TS 29.229 table 7.1.1: Feature bit 3, P-CSCF-Restoration-mechanism \
+    ... Feature-List-ID 1""",
+]
+pin = "TS29.229"
+
+[message]
+header = { code = 301, application = 16777216, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "scscf.example.com;1;1" },
+  { name = "Vendor-Specific-Application-Id", code = 260, avps = [
+    { name = "Vendor-Id", code = 266, u32 = 10415 },
+    { name = "Auth-Application-Id", code = 258, u32 = 16777216 },
+  ] },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "scscf.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "User-Name", code = 1, utf8 = "user@example.com" },
+  { name = """\
+    Supported-Features""", code = 628, vendor = 10415, flags = "V", avps = [
+    { name = "Vendor-Id", code = 266, u32 = 10415 },
+    { name = """\
+      Feature-List-ID""", code = 629, vendor = 10415, flags = "V", u32 = 2 },
+    { name = """\
+      Feature-List""", code = 630, vendor = 10415, flags = "V", u32 = 8 },
+  ] },
+  { name = """\
+    Supported-Features""", code = 628, vendor = 10415, flags = "V", avps = [
+    { name = "Vendor-Id", code = 266, u32 = 10415 },
+    { name = """\
+      Feature-List-ID""", code = 629, vendor = 10415, flags = "V", u32 = 1 },
+    { name = """\
+      Feature-List""", code = 630, vendor = 10415, flags = "V", u32 = 1 },
+  ] },
+  { name = "Public-Identity", code = 601, vendor = 10415, utf8 = """\
+    sip:user@example.com""" },
+  { name = "Server-Name", code = 602, vendor = 10415, utf8 = """\
+    sip:scscf.example.com""" },
+  { name = "Server-Assignment-Type", code = 614, vendor = 10415, u32 = 3 },
+  { name = """\
+    User-Data-Already-Available""", code = 624, vendor = 10415, u32 = 0 },
+  { name = "SAR-Flags", code = 655, vendor = 10415, flags = "V", u32 = 1 },
+]
+
+[expect]
+print = { document = "TS29.229", section = "6.1.3" }
+findings = [
+  { severity = "note", rule = "constraint-excludes", path = "SAR-Flags" },
+]
