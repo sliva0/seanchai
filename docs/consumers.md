@@ -800,11 +800,11 @@ seanchai dictionary --application 16777251 --release 18 -o s6a-18.json
 seanchai diff --release 18 --release 19 --application 16777251
 ```
 
-`--release N` takes the same meaning in `show`, `commands`, `dictionary`,
-`vectors` and `wireshark-plugin`, and `seanchai diff --release 18 --release
-19` compares the two readings of the corpus; its summary line names the two
-releases and counts the documents read at another version, which `--json`
-lists. The dictionary, `show --json`,
+`--release N` takes the same meaning in `show`, `commands`, `dictionary`
+and `vectors`, and `seanchai diff --release 18 --release 19` compares the two
+readings of the corpus; its summary line names the two releases and counts
+the documents read at another version, which `--json` lists. The Wireshark
+plugin is the newest's alone. The dictionary, `show --json`,
 `commands --json` and each side of a diff name the release read as
 `release`. `Corpus.at(18)` is the corpus viewed at Release 18, sharing its
 copies; asking for a release the corpus holds only in part (Release 6, 7 or
@@ -1469,10 +1469,7 @@ resolved rule set as plain data, and beside it what each AVP is.
   another document defines), each bit's cell, undecided, permitted or
   defaulted with the row it rests on. `rs.by_key["16777238:272:1"]` lists the
   candidates for a header (application id, command code, 1 for a request and
-  0 for an answer), `"*:272:1"` those printing no id. A build of some
-  applications or documents keeps the prints its keys list and, of the rest
-  of the rule set, what those prints reach, each under its whole build's
-  number; the tables keyed by identity below are whole in it.
+  0 for an answer), `"*:272:1"` those printing no id.
   `rs.forms[n]` is an `<answer-message>` an answer with the E bit is held
   to, `rs.base_form` RFC 6733's, and `rs.requests` the request AVPs an
   answer's rules read, which `request_values` keeps.

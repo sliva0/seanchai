@@ -15,10 +15,7 @@
 --                   (`by_key`, "app:code:R", "*:code:R" for id-less ones),
 --                   the request paths answers read, the default reading of
 --                   each identity, the `contested` identities and the values
---                   registry; a build of some applications or documents
---                   keeps the prints its keys list and what they reach of
---                   the rest, each under its whole build's number
---                   (`_engine.closure`), the tables keyed by identity whole
+--                   registry
 --   avps[id]        what an AVP is: name, the document it is read through,
 --                   its definition's flags (the V bit is read from them),
 --                   values and citations
@@ -1673,7 +1670,7 @@ local function value_of(ctx, node, expect)
 end
 
 -- Whether some reading of the whole corpus types `id` Grouped
--- (`rs.grouped`, whole in every build).
+-- (`rs.grouped`).
 local function may_group(rs, id)
   return rs.grouped[id] == true
 end

@@ -8,20 +8,13 @@ prints, readings, bodies, rules with their checks, flag entries, error forms
 and the candidates per header key, every index 1-based, every value written
 by `_lua.assigned` (each table recurring among them written once), and
 beside them what an AVP is (its name, the V bit's rule, values, where it is
-written), the value tables, element entries and citations. With some
-applications or documents selected the chunk holds, of the prints, those its
-header keys reach (with those printing no id, for applications), and of the
-rest of the rule set the reference closure of those prints (`closure`), each
-id as in the whole chunk; the whole corpus's indices (`rs.defaults`,
-`rs.contested`, `rs.grouped`, `rs.values`, `rs.requests`), every AVP's
-definition and the value tables and citations are whole in every build. So a
-plugin of some applications says of their messages what the whole corpus's
-says, which `tests/test_vectors.py` holds over every vector."""
+written), the value tables, element entries and citations. The chunk is the
+whole corpus's: there is one plugin build."""
 
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 from .. import corpus, dictionary, model, ruleset
@@ -280,17 +273,9 @@ def _requests(rs: RuleSet) -> dict[str, set[Wire]]:
     return found
 
 
-@dataclass(frozen=True)
-class Built:
-    """The chunk, and what it was made from."""
-
-    text: str
-    ruleset: RuleSet
-
-
 class Engine:
     """One corpus's rule set and readings, built once: `text` writes the
-    chunk of the whole build or of some applications' or documents'."""
+    chunk."""
 
     def __init__(self, books: corpus.Corpus | None = None, explorer: str = "") -> None:
         if books is None:
@@ -307,37 +292,10 @@ class Engine:
         self.explorer = explorer
         self.versions = versions(self.built)
 
-    def chosen(
-        self, application_ids: Sequence[int] = (), documents: Sequence[str] = ()
-    ) -> list[dictionary.Application]:
-        """The applications whose commands a selection keeps."""
-        return [
-            each
-            for each in self.built.applications
-            if (not documents or each.reference in documents)
-            and (not application_ids or each.application_id in application_ids)
-        ]
-
-    def text(
-        self,
-        application_ids: Sequence[int] = (),
-        documents: Sequence[str] = (),
-        *,
-        cut: bool = True,
-    ) -> str:
-        """The chunk the core reads, the whole corpus's or with
-        `application_ids` or `documents` the prints they reach and their
-        closure (`closure`); not `cut`, the selection's candidates over the
-        whole rule set, what its build is held to."""
-        keyed = _keyed(
-            self.ruleset, self.resolved, self.built, application_ids, documents
-        )
-        kept = (
-            None
-            if not cut or (not application_ids and not documents)
-            else closure(self.ruleset, (each - 1 for _, ids in keyed for each in ids))
-        )
-        lines = _rs_lines(self.ruleset, self.resolved, self.places, keyed, kept)
+    def text(self) -> str:
+        """The chunk the core reads."""
+        keyed = _keyed(self.ruleset, self.resolved, self.built)
+        lines = _rs_lines(self.ruleset, self.resolved, self.places, keyed)
         return rules_chunk(
             self.built,
             self.places,
@@ -345,110 +303,11 @@ class Engine:
             self.explorer,
             before=lines,
             returned=["rs=rs"],
-            readings=(
-                None
-                if kept is None
-                else {self.ruleset.readings[each].key for each in kept.readings}
-            ),
         )
 
 
-def rules_text(
-    books: corpus.Corpus | None = None,
-    *,
-    application_ids: Sequence[int] = (),
-    explorer: str = "",
-) -> Built:
-    """The rules chunk the core reads, the whole corpus's or with
-    `application_ids` the prints they reach and their closure
-    (`Built.ruleset` is the whole rule set either way)."""
-    engine = Engine(books, explorer)
-    return Built(engine.text(application_ids), engine.ruleset)
-
-
-@dataclass(frozen=True)
-class Kept:
-    """What a selection's chunk holds of the rule set, by 0-based index:
-    the reference closure of the prints its header keys reach (`closure`)."""
-
-    prints: frozenset[int]
-    forms: frozenset[int]
-    bodies: frozenset[int]
-    readings: frozenset[int]
-    rules: frozenset[int]
-
-
-def closure(rs: RuleSet, prints: Iterable[int]) -> Kept:
-    """Everything the core can reach from `prints` and the whole build's
-    indices: each print's body, rules, path rules, admitted readings and
-    error form, and the base form, with each form's body and rules; every
-    reading `rs.defaults` names (an AVP of any identity may come where a
-    `* [ AVP ]` admits it); and from these, each body's rules and slot
-    readings, each reading's body and rules, and each rule's request body,
-    to the end. The core reaches a print through `rs.by_key` alone and the
-    rest through these ids alone, so a message judged by these prints reads
-    nothing outside them; a rule's prints and forms (`LWhere`) are kept
-    among these, being only asked whether they hold the one judged."""
-    printed = frozenset(prints)
-    forms: set[int] = set()
-    bodies: set[int] = set()
-    readings: set[int] = set(rs.defaults.values())
-    rules: set[int] = set()
-    if rs.base_error_form is not None:
-        forms.add(rs.base_error_form)
-    for index in printed:
-        each = rs.prints[index]
-        bodies.add(each.body)
-        readings.update(each.admitted.values())
-        rules.update(each.rules)
-        rules.update(rule for _, rule in each.path_rules)
-        if each.error_form is not None:
-            forms.add(each.error_form)
-    for index in forms:
-        bodies.add(rs.error_forms[index].body)
-        rules.update(rs.error_forms[index].rules)
-    bodies_to, readings_to, rules_to = list(bodies), list(readings), list(rules)
-    while bodies_to or readings_to or rules_to:
-        for index in bodies_to:
-            body = rs.bodies[index]
-            rules_to += [rule for rule in body.rules if rule not in rules]
-            readings_to += [
-                slot.reading
-                for slot in body.slots
-                if slot.reading is not None and slot.reading not in readings
-            ]
-            rules.update(body.rules)
-            readings.update(readings_to)
-        bodies_to = []
-        for index in readings_to:
-            reading = rs.readings[index]
-            if reading.body is not None and reading.body not in bodies:
-                bodies.add(reading.body)
-                bodies_to.append(reading.body)
-            rules_to += [rule for rule in reading.rules if rule not in rules]
-            rules.update(reading.rules)
-        readings_to = []
-        for index in rules_to:
-            asked = rs.rules[index].request_body
-            if asked is not None and asked not in bodies:
-                bodies.add(asked)
-                bodies_to.append(asked)
-        rules_to = []
-    return Kept(
-        printed,
-        frozenset(forms),
-        frozenset(bodies),
-        frozenset(readings),
-        frozenset(rules),
-    )
-
-
 def _keyed(
-    rs: RuleSet,
-    resolved: model.Model,
-    built: dictionary.Dictionary,
-    application_ids: Sequence[int],
-    documents: Sequence[str],
+    rs: RuleSet, resolved: model.Model, built: dictionary.Dictionary
 ) -> list[tuple[str, tuple[int, ...]]]:
     """The candidates per header key, as today's are chosen and ordered, by
     1-based print id."""
@@ -468,13 +327,8 @@ def _keyed(
         for number, (application, message) in enumerate(messages)
     }
     assert len(index_of) == len(messages), "two prints share a key"
-    chosen = [
-        each
-        for each in built.applications
-        if not documents or each.reference in documents
-    ]
     keyed: list[tuple[str, tuple[int, ...]]] = []
-    for key, entries in sorted(_candidates(chosen, resolved, application_ids).items()):
+    for key, entries in sorted(_candidates(built.applications, resolved).items()):
         ids: list[int] = []
         for application, command in entries:
             ids.append(
@@ -500,11 +354,9 @@ def _rs_lines(
     rs: RuleSet,
     resolved: model.Model,
     places: Places,
-    keyed: Sequence[tuple[str, tuple[int, ...]]],
-    kept: Kept | None,
+    keyed: list[tuple[str, tuple[int, ...]]],
 ) -> list[str]:
-    """The rule set as Lua lines: the whole of it, or with `kept` what a
-    selection keeps of it (the prints `keyed` reaches and their closure)."""
+    """The rule set as Lua lines, `keyed` the candidates per header key."""
     cites = _Cites(resolved, places)
     messages = _messages(resolved)
     assert len(messages) == len(rs.prints)
@@ -520,21 +372,9 @@ def _rs_lines(
     def put(table: str, key: object, value: object) -> None:
         assignments.append((f"rs.{table}[{_lua.write(key)}]", value))
 
-    kept_readings = None if kept is None else kept.readings
-    kept_bodies = None if kept is None else kept.bodies
-    kept_rules = None if kept is None else kept.rules
-    kept_prints = None if kept is None else kept.prints
-    kept_forms = None if kept is None else kept.forms
-
-    # Each value is made whether or not it is written, so that `places`
-    # numbers the clauses and tables cited alike in every build.
-    def held(index: int, among: frozenset[int] | None) -> bool:
-        return among is None or index in among
-
-    def ids(found: Iterable[int], among: frozenset[int] | None) -> frozenset[int]:
-        """1-based, those `among` holds: a rule naming a print or form a
-        selection leaves out names one no message of it is held to."""
-        return frozenset(each + 1 for each in found if held(each, among))
+    def ids(found: Iterable[int]) -> frozenset[int]:
+        """1-based."""
+        return frozenset(each + 1 for each in found)
 
     for reading in rs.readings:
         value = LReading(
@@ -545,8 +385,7 @@ def _rs_lines(
             None if reading.body is None else reading.body + 1,
             tuple(each + 1 for each in reading.rules),
         )
-        if held(reading.id, kept_readings):
-            put("readings", reading.id + 1, value)
+        put("readings", reading.id + 1, value)
     for index, body in enumerate(rs.bodies):
         value = LBody(
             tuple(
@@ -564,8 +403,7 @@ def _rs_lines(
             None if body.wildcard is None else LWild(*body.wildcard),
             tuple(each + 1 for each in body.rules),
         )
-        if held(index, kept_bodies):
-            put("bodies", index + 1, value)
+        put("bodies", index + 1, value)
     for rule in rs.rules:
         assert rule.check is not None, rule.locator
         value = LRule(
@@ -576,8 +414,8 @@ def _rs_lines(
             LWhere(
                 rule.where.authority.value,
                 rule.where.application,
-                ids(rule.where.prints or (), kept_prints),
-                ids(rule.where.forms, kept_forms),
+                ids(rule.where.prints or ()),
+                ids(rule.where.forms),
             ),
             rule.anchor,
             rule.check,
@@ -586,8 +424,7 @@ def _rs_lines(
             cites.rule(rule),
             None if rule.request_body is None else rule.request_body + 1,
         )
-        if held(rule.id, kept_rules):
-            put("rules", rule.id + 1, value)
+        put("rules", rule.id + 1, value)
 
     def flag_map(
         flags: Mapping[tuple[int, int], tuple[FlagEntry, ...]],
@@ -655,8 +492,7 @@ def _rs_lines(
             },
             error_flags(each, own_flags, flag_map(each.error_flags)),
         )
-        if held(each.id, kept_prints):
-            put("prints", each.id + 1, value)
+        put("prints", each.id + 1, value)
     for form in rs.error_forms:
         value = LForm(
             form.document,
@@ -666,13 +502,12 @@ def _rs_lines(
             places.clause(form.document, form.section),
             form_flags[form.id],
         )
-        if held(form.id, kept_forms):
-            put("forms", form.id + 1, value)
+        put("forms", form.id + 1, value)
     for key, found in keyed:
         put("by_key", key, found)
-    # Whole in every build: a request is kept by its own "app:code" and by
-    # "*:code", which answers of any document may name, and whether one is
-    # kept is part of what the core says of its answer (`asked`).
+    # A request is kept by its own "app:code" and by "*:code", which answers
+    # of any document may name, and whether one is kept is part of what the
+    # core says of its answer (`asked`).
     for key, identities in sorted(_requests(rs).items()):
         put("requests", key, tuple(sorted(identities)))
     assignments.append(
@@ -708,8 +543,4 @@ def _rs_lines(
     return lines + _lua.assigned(assignments)
 
 
-__all__: Iterable[str] = (
-    "Built",
-    "Engine",
-    "rules_text",
-)
+__all__: Iterable[str] = ("Engine",)

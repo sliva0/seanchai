@@ -21,11 +21,10 @@ line endings on every platform, so that a line ends in no CR.
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-from .. import corpus, dictionary
+from .. import corpus
 from ..errors import SeanchaiError
 from ._engine import Engine
 from ._rules import lua_string
@@ -74,26 +73,20 @@ class Plugin:
 def generate(
     books: corpus.Corpus | None = None,
     *,
-    documents: Iterable[str] = (),
-    application_ids: Iterable[int] = (),
     explorer: str = EXPLORER,
     rules_only: bool = False,
 ) -> Plugin:
-    """The plugin for `books`, the installed corpus by default.
+    """The plugin for `books`, the installed corpus by default: the whole of
+    it, every application's commands.
 
-    `documents` and `application_ids` keep only those documents' or
-    application ids' commands, as `seanchai dictionary` does, with those
-    printing no id; the AVPs a message of theirs may hold are the corpus's, so
-    that a plugin of some applications says of their messages what the whole
-    corpus's says. `explorer` is the explorer site each reference links to, the
-    plugin's default for its `seanchai.explorer_url` preference; empty for no
-    such links. It may not hold a double quote, a backslash or a control
+    `explorer` is the explorer site each reference links to, the plugin's
+    default for its `seanchai.explorer_url` preference; empty for no such
+    links. It may not hold a double quote, a backslash or a control
     character, since the plugin's `EXPLORER_LINE` holds it unescaped.
     `rules_only` gives the rules alone, a Lua chunk returning the table
     `core.lua`'s `validate` reads, with `explorer` in it.
 
-    Raises `PluginError` for such an address, and `model.ModelError` for a
-    selection the corpus does not hold.
+    Raises `PluginError` for such an address.
     """
     if any(char in '"\\' or ord(char) < 32 or ord(char) == 127 for char in explorer):
         raise PluginError(
@@ -101,14 +94,8 @@ def generate(
             " or a control character"
         )
     engine = Engine(books, explorer if rules_only else "")
-    documents, application_ids = list(documents), list(application_ids)
-    references, _ = dictionary.selected(
-        engine.resolved, documents=documents, application_ids=application_ids
-    )
-    # The whole corpus's whatever is selected, the prints cut out of it.
-    selected = references if documents else []
-    text = engine.text(application_ids, selected)
-    applications = len(engine.chosen(application_ids, selected))
+    text = engine.text()
+    applications = len(engine.built.applications)
     avps = len(engine.built.avps)
     if not rules_only:
         text = _plugin(text, engine.versions, explorer, applications, avps)

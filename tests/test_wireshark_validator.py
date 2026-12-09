@@ -451,7 +451,7 @@ def _marked(text: str) -> list[str]:
 
 def test_the_plugin_holds_one_explorer_line_and_one_versions_line(plugin):
     text = plugin.read_text("utf-8")
-    unlinked = wireshark.generate(application_ids=[0], explorer="").text
+    unlinked = wireshark.generate(explorer="").text
 
     assert _marked(text) == [
         f'local EXPLORER = "{wireshark.EXPLORER}" -- seanchai:explorer'
@@ -485,7 +485,7 @@ def test_the_plugin_is_written_as_utf8_with_lf_line_endings(plugin):
 @pytest.mark.parametrize("address", ['https://x/"', "https://x/\\", "https://x/\n"])
 def test_an_explorer_address_the_marked_line_cannot_hold_is_refused(address):
     with pytest.raises(wireshark.PluginError):
-        wireshark.generate(application_ids=[0], explorer=address)
+        wireshark.generate(explorer=address)
 
     done = CliRunner().invoke(
         main, ["wireshark-plugin", "--explorer", address, "-o", "out.lua"]

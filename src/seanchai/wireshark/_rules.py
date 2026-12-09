@@ -2,8 +2,7 @@
 the corpus's readings as a Lua table, and where the corpus prints them.
 
 `rules_chunk` writes every reading of every AVP (its name, the V bit's rule,
-where it is written, an Enumerated's values; for a build of some applications
-those its rule set holds and each identity's own), the result codes, bits and
+where it is written, an Enumerated's values), the result codes, bits and
 values the documents name and the element entries the rules check, as
 `seanchai dictionary` reads them. The rule set (`_engine`) is written beside
 it and says the rest: the commands, their bodies and rules, the flag cells.
@@ -20,7 +19,7 @@ document that a newer one in the corpus obsoletes (`; Obsoletes:`,
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Collection, Iterable, Sequence
+from collections.abc import Iterable, Sequence
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -593,13 +592,10 @@ type _Keyed = dict[str, list[tuple[dictionary.Application, dictionary.Command]]]
 
 
 def _candidates(
-    applications: Iterable[dictionary.Application],
-    built: model.Model,
-    application_ids: Sequence[int] = (),
+    applications: Iterable[dictionary.Application], built: model.Model
 ) -> _Keyed:
-    """The candidate commands per `app:code:R` key, with `application_ids`
-    those under them and those printing no id, which answer for any
-    application's.
+    """The candidate commands per `app:code:R` key, `*` for the app of those
+    printing no id, which answer for any application's.
 
     An obsoleted document's commands are dropped where the obsoleting document
     defines commands of its own. The documents' commands come in their
@@ -620,11 +616,6 @@ def _candidates(
         ):
             continue
         for command in application.commands:
-            if application_ids and command.application_id not in (
-                None,
-                *application_ids,
-            ):
-                continue
             app = "*" if command.application_id is None else str(command.application_id)
             key = f"{app}:{command.command_code}:{1 if command.is_request else 0}"
             keyed[key].append((application, command))
@@ -662,7 +653,6 @@ def rules_chunk(
     *,
     before: Sequence[str] = (),
     returned: Sequence[str] = (),
-    readings: Collection[str] | None = None,
 ) -> str:
     """What an AVP is, as a Lua chunk returning the table `core.lua` reads
     beside the rule set (`_engine`): every reading of every AVP the corpus
@@ -674,9 +664,7 @@ def rules_chunk(
     at its clause; empty for no such links. The plugin leaves it empty and
     hands `core.validate` its preference instead. `before` are lines written
     before the table is returned (the rule set), `returned` fields it is
-    returned with. `readings`, where given, are the reading keys the rule
-    set it is written beside holds: of the others, those an identity names
-    alone are written, since an AVP of any identity may come."""
+    returned with."""
     lines = [
         "local avps = {}",
         "local result_codes, bits, bits_at, values, values_at = {}, {}, {}, {}, {}",
@@ -685,15 +673,9 @@ def rules_chunk(
     of: dict[str, list[str]] = defaultdict(list)
     for avp in built.avps:
         of[f"{avp.vendor_id}:{avp.code}"].append(avp.id)
+        lines.append(f"avps[{lua_string(avp.id)}]={_avp(avp, places)}")
     # The core looks a reading up by identity too, where a body does not name
     # it: the defining one, or failing that in the output, the first.
-    named = {identity if identity in ids else ids[0] for identity, ids in of.items()}
-    for avp in built.avps:
-        # Each is made, so that `places` numbers what it cites alike in
-        # every build.
-        written = f"avps[{lua_string(avp.id)}]={_avp(avp, places)}"
-        if readings is None or avp.id in readings or avp.id in named:
-            lines.append(written)
     for identity, ids in of.items():
         if identity not in ids:
             lines.append(f"avps[{lua_string(identity)}]=avps[{lua_string(ids[0])}]")

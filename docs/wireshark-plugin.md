@@ -27,14 +27,13 @@ checks) and `plugin.lua` (the Wireshark side), which come with the library in
 | Option | Effect |
 |---|---|
 | `-o FILE` | the file to write |
-| `--application ID` | only this application id's commands, and those printing no id; repeatable ([below](#one-applications-plugin)) |
-| `--document REF` | only this document's commands; repeatable |
 | `--corpus DIR` | read another corpus than the installed one; repeatable |
 | `--explorer URL` | the default of the `seanchai.explorer_url` preference, `https://sliva0.github.io/seanchai-explorer/` by default; `''` for none |
 | `--rules-only` | write the rules alone, as a Lua chunk returning them, for running `core.lua` outside Wireshark |
 
-Regenerate after upgrading the corpus. The plugin's `seanchai.corpus` field
-says which corpus it holds.
+There is one plugin: the whole corpus, every application's commands, each
+document at its newest version. Regenerate after upgrading the corpus. The
+plugin's `seanchai.corpus` field says which corpus it holds.
 
 To check a capture without installing the plugin:
 
@@ -257,28 +256,9 @@ member the command, or the grouped AVP its document reads, lists by it, else
 what the block's own document means, else the command's; a name none of them
 reads is left out, and none is guessed from the corpus. A block holding
 in every message, or within a grouped AVP another document prints too, is not
-carried to a body listing another AVP by a name it uses.
-
-### One application's plugin
-
-A plugin of one application (`--application`) says of that application's
-messages exactly what the whole corpus's says: the same findings, candidates,
-other readings and rules unchecked. Its rules are the whole corpus's cut to
-what the application's commands reach, not those of a smaller corpus: beside
-the application's commands it holds those printing no id, which answer for
-any, and of the rest of the rule set what those prints reach (their bodies,
-error forms, rules and the readings they list, each reading's body and rules,
-to the end), with the reading each identity is held to where a `* [ AVP ]`
-admits it, since one admits any, every AVP's definition, the whole corpus's
-bits, values and result codes, and its tables of what a request keeps and
-which identities some document types Grouped. So its rules are about 1.1 to
-1.3 MB against the whole corpus's 2.7 MB. A name a rule
-reads is the whole corpus's reading of it either way, and a result code's name
-in a rule the number its own document gives it: DIAMETER_ERROR_ABSENT_USER is
-5550 in TS 29.338, 4201 in TS 29.173. A plugin of one document (`--document`)
-holds that document's commands alone beside the same AVPs, so that an obsoleted
-document's are held to it (RFC 4006's, which the whole corpus's plugin holds to
-RFC 8506).
+carried to a body listing another AVP by a name it uses. A result code's name
+in a rule is the number its own document gives it: DIAMETER_ERROR_ABSENT_USER
+is 5550 in TS 29.338, 4201 in TS 29.173.
 
 It cannot check what the documents say only in prose and no one has read as
 a constraint, what depends on negotiated features, or anything across more

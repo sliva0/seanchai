@@ -628,21 +628,6 @@ def export_command(
     help="The Lua file to write.",
 )
 @click.option(
-    "--application",
-    "application_ids",
-    multiple=True,
-    type=int,
-    metavar="ID",
-    help="Only this application id's commands and their AVPs. Repeatable.",
-)
-@click.option(
-    "--document",
-    "documents",
-    multiple=True,
-    metavar="REF",
-    help="Only this document's applications and AVPs. Repeatable.",
-)
-@click.option(
     "--corpus",
     "corpus_paths",
     multiple=True,
@@ -662,48 +647,33 @@ def export_command(
     help="Write the rules alone, as a Lua chunk returning them, for running"
     " core.lua outside Wireshark.",
 )
-@_release_option
 def wireshark_plugin_command(
     output: Path,
-    application_ids: tuple[int, ...],
-    documents: tuple[str, ...],
     corpus_paths: tuple[Path, ...],
     explorer: str,
     rules_only: bool,
-    release: int | None,
 ) -> None:
     """Write a Wireshark plugin that checks Diameter traffic against the corpus.
 
     One Lua file for Wireshark's plugin directory, which reports each message's
     breaches of its documents as a subtree, expert info and seanchai.* fields,
     each citing the clause its rule is written at (docs/wireshark-plugin.md).
+    It holds the whole corpus, each document at its newest version.
     Regenerate it after upgrading the corpus.
 
     \b
     Installed for Wireshark:
         seanchai wireshark-plugin \\
             -o ~/.local/lib/wireshark/plugins/seanchai_diameter.lua
-    Cx and Rx only:
-        seanchai wireshark-plugin --application 16777216 \\
-            --application 16777236 -o seanchai_diameter.lua
-    A network on Release 18:
-        seanchai wireshark-plugin --release 18 -o seanchai_diameter.lua
     """
     from ..corpus import Corpus
     from ..wireshark import PluginError, generate
 
     with reported():
-        books = (Corpus.load(corpus_paths) if corpus_paths else Corpus.installed()).at(
-            release
-        )
+        books = Corpus.load(corpus_paths) if corpus_paths else Corpus.installed()
         try:
-            plugin = generate(
-                books,
-                documents=documents,
-                application_ids=application_ids,
-                explorer=explorer,
-                rules_only=rules_only,
-            )
+            # The newest view: each document at its newest version.
+            plugin = generate(books.at(None), explorer=explorer, rules_only=rules_only)
         except PluginError as error:
             raise click.BadParameter(str(error), param_hint="'--explorer'") from None
     try:
