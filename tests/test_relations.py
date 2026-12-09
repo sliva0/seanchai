@@ -866,9 +866,10 @@ def test_a_merged_block_reads_header_fields_and_inherited_top_level_avps():
         assert line in " ".join(merged.split())
 
 
-# Section 11.3's line on RFC 6733's Auth-Application-Id, merged as the corpus
-# merges an interpretation, held by the plugin to the messages of its
-# vectors: a relayed AAR is exempt, by the lead's ruling.
+# Section 11.3's line on RFC 6733's Auth-Application-Id, the lead's ruling,
+# which the corpus holds at the top level of every request
+# (`request-auth-application-id-the-headers`, section 6.8), held by the
+# plugin to the messages of its vectors: a relayed AAR is exempt.
 _BASE_CASES = [
     (275, 0, 2, True),  # RFC 4004's STR, header 0
     (258, 0, 9, True),  # RFC 5866's RAR, header 0
@@ -906,14 +907,9 @@ _AUTHORIZED = (
 def test_the_plugin_holds_section_11_3s_merged_rule(lua, tmp_path):
     corpus = tmp_path / "corpus"
     corpus.mkdir()
-    (corpus / "rfc6733.dad").write_text(
-        _merged_base(
-            "; Type: Interpreted Constraints\n; Id: auth-application-id-header\n"
-            "; AVP: Auth-Application-Id\n; Section: 2.4\n> Read.\n"
-            f"    {_APPLICATION_ID}"
-        ),
-        "utf-8",
-    )
+    committed = (CORPUS_DIR / "rfc" / "rfc6733.dad").read_text("utf-8")
+    assert _APPLICATION_ID in " ".join(committed.split())
+    (corpus / "rfc6733.dad").write_text(committed, "utf-8")
     (corpus / "29990-j00.dad").write_text(_AUTHORIZED, "utf-8")
     rules = tmp_path / "rules.lua"
     done = CliRunner().invoke(

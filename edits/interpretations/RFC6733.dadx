@@ -229,7 +229,9 @@
     text-only
 
 
-;; The header's Application-ID, which no rule reads.
+;; At the top level of every request and answer, below: no scope reaches
+;; an Auth-Application-Id inside a grouped AVP too, TS 29.229's
+;; Supported-Applications listing other applications'.
 ; Type: Interpreted Constraints
 ; Id: auth-application-id-the-headers
 ; AVP: Auth-Application-Id
@@ -238,6 +240,38 @@
 > Auth-Application-Id AVP MUST match the Application Id present in the Diameter
 > message header.
     text-only
+
+
+;; Partial: a header holding the relay id 4294967295 is not compared, nor
+;; one of the session commands' (STR, ASR, RAR and their answers) holding
+;; 0, which RFC 4004 section 4 says STR/STA and ASR/ASA SHOULD use, their
+;; Auth-Application-Id 2.
+; Type: Interpreted Constraints
+; Id: request-auth-application-id-the-headers
+; AVP: Auth-Application-Id
+; Messages: requests
+; Section: 6.8
+> If present in a message other than CER and CEA, the value of the
+> Auth-Application-Id AVP MUST match the Application Id present in the Diameter
+> message header.
+    equals @header/Application-ID if not @header/Command-Code in 257, 258, 274,
+        275 and not @header/Application-ID = 4294967295 or @header/Command-Code in 258,
+        274, 275 and not @header/Application-ID in 0, 4294967295
+    partial
+
+
+; Type: Interpreted Constraints
+; Id: answer-auth-application-id-the-headers
+; AVP: Auth-Application-Id
+; Messages: answers
+; Section: 6.8
+> If present in a message other than CER and CEA, the value of the
+> Auth-Application-Id AVP MUST match the Application Id present in the Diameter
+> message header.
+    equals @header/Application-ID if not @header/Command-Code in 257, 258, 274,
+        275 and not @header/Application-ID = 4294967295 or @header/Command-Code in 258,
+        274, 275 and not @header/Application-ID in 0, 4294967295
+    partial
 
 
 ;; As Auth-Application-Id's.
@@ -249,6 +283,38 @@
 > Acct-Application-Id AVP MUST match the Application Id present in the Diameter
 > message header.
     text-only
+
+
+;; Partial: a header holding the relay id 4294967295 is not compared, nor
+;; one of the session commands' (STR, ASR, RAR and their answers) holding
+;; 0, which RFC 4004 section 4 says STR/STA and ASR/ASA SHOULD use, their
+;; Auth-Application-Id 2.
+; Type: Interpreted Constraints
+; Id: request-acct-application-id-the-headers
+; AVP: Acct-Application-Id
+; Messages: requests
+; Section: 6.9
+> If present in a message other than CER and CEA, the value of the
+> Acct-Application-Id AVP MUST match the Application Id present in the Diameter
+> message header.
+    equals @header/Application-ID if not @header/Command-Code in 257, 258, 274,
+        275 and not @header/Application-ID = 4294967295 or @header/Command-Code in 258,
+        274, 275 and not @header/Application-ID in 0, 4294967295
+    partial
+
+
+; Type: Interpreted Constraints
+; Id: answer-acct-application-id-the-headers
+; AVP: Acct-Application-Id
+; Messages: answers
+; Section: 6.9
+> If present in a message other than CER and CEA, the value of the
+> Acct-Application-Id AVP MUST match the Application Id present in the Diameter
+> message header.
+    equals @header/Application-ID if not @header/Command-Code in 257, 258, 274,
+        275 and not @header/Application-ID = 4294967295 or @header/Command-Code in 258,
+        274, 275 and not @header/Application-ID in 0, 4294967295
+    partial
 
 
 ;; The capabilities exchange it is negotiated in: table 10.1 gives it "0" in
@@ -277,8 +343,11 @@
     default NO_INBAND_SECURITY
 
 
-;; One of the two present, and not both (the block below); the header's
-;; Application-ID no rule reads.
+;; One of the two present, and not both (the block below). Its member
+;; matching the header's Application-ID is left to the text: a block within
+;; Vendor-Specific-Application-Id reaches every one, those inside TS
+;; 29.229's Supported-Applications listing other applications' too, and
+;; `; Messages:` takes no `; Within:`.
 ; Type: Interpreted Constraints
 ; Id: vendor-specific-application-id-one-application
 ; AVP: Vendor-Specific-Application-Id
@@ -473,7 +542,11 @@
     text-only
 
 
-;; Two values compared, and an answer's with its request's.
+;; Two values compared, and an answer's with its request's, which a
+;; relation says; but where either is 0 or 4294967295, Session-Timeout's no
+;; limit and Authorization-Lifetime's re-authorization at once or never
+;; (sections 8.13, 8.9), no time is compared, and that reading is not yet
+;; written.
 ; Type: Interpreted Constraints
 ; Id: authorization-lifetime-not-above-the-timeout
 ; AVP: Authorization-Lifetime
@@ -515,7 +588,8 @@
     partial
 
 
-;; Two values compared.
+;; As the block above: Session-Timeout's 0 and Authorization-Lifetime's 0
+;; and 4294967295 are no times to compare, a reading not yet written.
 ; Type: Interpreted Constraints
 ; Id: session-timeout-not-below-the-lifetime
 ; AVP: Session-Timeout

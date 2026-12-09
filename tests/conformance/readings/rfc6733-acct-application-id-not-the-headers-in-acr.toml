@@ -1,0 +1,32 @@
+# RFC 6733 6.9: outside CER and CEA, an Acct-Application-Id matches the
+# Application Id of the message's header. Here an
+# ACR, its header base accounting's 3, holds credit control's 4: a note
+# of the `equals @header/Application-ID` rule.
+[case]
+id = "rfc6733-acct-application-id-not-the-headers-in-acr"
+quote = [
+  """\
+    RFC 6733 6.9: If present in a message other than CER and CEA, the \
+    value of the Acct-Application-Id AVP MUST match the Application Id \
+    present in the Diameter message header.""",
+]
+pin = "RFC6733"
+
+[message]
+header = { code = 271, application = 3, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Origin-Host", code = 264, utf8 = "client.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Accounting-Record-Type", code = 480, u32 = 1 },
+  { name = "Accounting-Record-Number", code = 485, u32 = 0 },
+  { name = "Acct-Application-Id", code = 259, u32 = 4 },
+]
+
+[expect]
+print = { document = "RFC6733", section = "9.7.1" }
+findings = [
+  { severity = "note", rule = "constraint-equals", path = """\
+    Acct-Application-Id""" },
+]

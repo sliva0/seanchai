@@ -1275,7 +1275,9 @@
     bits clear 0 1
 
 
-;; Digits as text where a sibling's value says IMEISV: no kind says it.
+;; Digits as text where the type says IMEISV, in User-Equipment-Info-Value,
+;; RFC 4006's member, which this document does not print: a block here
+;; names no AVP of RFC 4006's grouped AVP.
 ; Type: Interpreted Constraints
 ; Id: user-equipment-info-imeisv
 ; AVP: User-Equipment-Info

@@ -3,7 +3,7 @@
   "bodies": 1083,
   "contested": 0,
   "documents": 81,
-  "error form rules": 580,
+  "error form rules": 742,
   "error forms": 81,
   "flag entries": {
     "M must": 21948,
@@ -51,19 +51,19 @@
   },
   "omitted": {
     "default": 85,
-    "text-only": 978,
+    "text-only": 964,
     "unresolved-name": 1
   },
   "prints": 500,
   "prints with flag entries": 500,
   "readings": 3136,
   "rules": {
-    "attached": 2751,
-    "carried": 295,
+    "attached": 2772,
+    "carried": 297,
     "format": 407
   },
-  "rules reading the request": 836,
-  "rules with an application": 489,
+  "rules reading the request": 841,
+  "rules with an application": 492,
   "sources used": [
     "3GPP2-X.S0013-014 5.2.3 Ty base protocol AVPs",
     "ETSI-ES283.026 table 6",

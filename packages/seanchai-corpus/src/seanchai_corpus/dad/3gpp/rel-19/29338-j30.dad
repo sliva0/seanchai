@@ -2546,7 +2546,7 @@ NR-Cell-Global-Identity           NR-Cell-Global-Identity           O
     requires Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code = DIAMETER_ERROR_ABSENT_USER and request/Maximum-Retransmission-Time
 > The Requested Retransmission Time shall not exceed the Maximum Retransmission
 > Time received from the SMS-GMSC.
-    text-only
+    at-most request/Maximum-Retransmission-Time
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.338.dadx#tfa-user-identifier)

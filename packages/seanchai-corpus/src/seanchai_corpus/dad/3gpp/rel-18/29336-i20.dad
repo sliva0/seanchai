@@ -1778,6 +1778,19 @@ Additional-Serving-Node ::= < AVP header: 2406 10415 >
     text-only
 
 
+; Type: Interpreted Constraints ;; interpreted: (TS29.336.dadx#nia-granted-validity-time)
+; AVP: Granted-Validity-Time
+; Command: NIDD-Information-Answer
+; Within: NIDD-Authorization-Response
+; Section: 7.2.3.2
+; Page: 41
+; Versions: 18.2.0..19.1.0
+> The HSS may indicate within the NIDD-Authorization-Response AVP a granted
+> validity time which shall not be later than the requested validity time as
+> received within the NIDD-Authorization-Request AVP (if any).
+    at-most request/NIDD-Authorization-Request/Requested-Validity-Time
+
+
 ; Type: Interpreted Constraints ;; interpreted: (TS29.336.dadx#group-user-identifier-member)
 ; AVP: Group-User-Identifier
 ; Section: 7.2.3.2
@@ -3199,7 +3212,7 @@ APN-Validity-Time ::= < AVP header: 3169 10415 >
 > applies to all granted NIDD Authorizations for the user. In this case only one
 > APN-Validity-Time AVP shall be present within the NIDD-Authorization-Update
 > AVP.
-    text-only
+    occurs 1 if APN-Validity-Time[not Service-Selection]
 
 
 ; Type: Grouped AVP

@@ -130,7 +130,7 @@
 ; Versions: 18.0.0..19.0.0
 > If more than one transfer policies are included in the BTA command, the PCRF
 > shall also include the PCRF Id within the PCRF-Address AVP in the BTA command.
-    text-only
+    present-if count(Transfer-Policy) in 2..*
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.154.dadx#btr-notification-reference-id)
@@ -536,7 +536,7 @@ Transfer-Policy ::= < AVP header: 4207 10415 > ;; corrected: (TS29.154.py#vendor
 ; Page: 12
 ; Versions: 18.0.0..19.0.0
 > This AVP and all AVPs within this grouped AVP shall have the 'M' bit cleared.
-    text-only
+    flag M clear deep
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.154.dadx#btr-supported-features-vendor)
@@ -869,7 +869,7 @@ Event-Reports ::= < AVP header: 4215 10415 > ;; corrected: (TS29.154.py#vendor-i
 ; Table: A.6.4.1-1
 ; Versions: 18.0.0..19.0.0
 > This AVP and all AVPs within this grouped AVP shall have the 'M' bit cleared.
-    text-only
+    flag M clear deep
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.154.dadx#era-load-m-bit)
@@ -879,7 +879,7 @@ Event-Reports ::= < AVP header: 4215 10415 > ;; corrected: (TS29.154.py#vendor-i
 ; Table: A.6.4.1-1
 ; Versions: 18.0.0..19.0.0
 > This AVP and all AVPs within this grouped AVP shall have the 'M' bit cleared.
-    text-only
+    flag M clear deep
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.154.dadx#ecr-supported-features-vendor)

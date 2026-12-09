@@ -535,9 +535,9 @@
     range 10415
 
 
-;; The charging domain decides the digits' form, which the AVP does not
-;; carry, and digits as text where a sibling's value says IMEISV no kind
-;; says.
+;; The charging domain decides the digits' form, hexadecimal for PS and
+;; decimal for IMS, which the message does not carry, and no codec reads
+;; hexadecimal digits, which both forms are.
 ; Type: Interpreted Constraints
 ; Id: user-equipment-info-imeisv
 ; AVP: User-Equipment-Info

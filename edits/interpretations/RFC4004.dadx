@@ -175,8 +175,7 @@
 
 
 ;; The Registration Request's home address and home agent fields are in
-;; MIP-Reg-Request, a Mobile IPv4 message no rule reads into; an
-;; Address's all-zero or all-ones value no kind refuses.
+;; MIP-Reg-Request, a Mobile IPv4 message no rule reads into.
 ; Type: Interpreted Constraints
 ; Id: amr-mip-mobile-node-address
 ; AVP: MIP-Mobile-Node-Address
@@ -512,9 +511,11 @@
     text-only
 
 
-;; Two values compared, which no kind reads, and an AVP's value against a
-;; field of MIP-Reg-Request's Registration Request, which no rule reads
-;; into.
+;; Read on the AMA and HAR, the commands printing MIP-MSA-Lifetime, below:
+;; with no scope the rule would reach RFC 5778's MIP-MN-HA-MSA, Mobile
+;; IPv6's session key, which the section, Mobile IPv4's, does not bind. The
+;; Lifetime field is MIP-Reg-Request's Registration Request's, a Mobile
+;; IPv4 message no rule reads into.
 ; Type: Interpreted Constraints
 ; Id: mip-msa-lifetime-authorization-lifetime
 ; AVP: MIP-MSA-Lifetime
@@ -525,6 +526,31 @@
 > The content of the Authorization-Lifetime AVP corresponds to the Lifetime
 > field in the MIP header [MOBILEIP].
     text-only
+
+
+;; The command's Authorization-Lifetime, where both are present, but its
+;; 4294967295, no lifetime at all (RFC 6733 section 8.9), no MSA lifetime
+;; reaches.
+; Type: Interpreted Constraints
+; Id: ama-mip-msa-lifetime-authorization-lifetime
+; AVP: MIP-MSA-Lifetime
+; Command: AA-Mobile-Node-Answer
+; Section: 8.1
+> If not zero, the value of the MIP-MSA-Lifetime AVP MUST be at least equal to
+> the value in the Authorization Lifetime AVP.
+    at-least Authorization-Lifetime if not MIP-MSA-Lifetime = 0 and not Authorization-Lifetime = 4294967295
+    partial
+
+
+; Type: Interpreted Constraints
+; Id: har-mip-msa-lifetime-authorization-lifetime
+; AVP: MIP-MSA-Lifetime
+; Command: Home-Agent-MIP-Request
+; Section: 8.1
+> If not zero, the value of the MIP-MSA-Lifetime AVP MUST be at least equal to
+> the value in the Authorization Lifetime AVP.
+    at-least Authorization-Lifetime if not MIP-MSA-Lifetime = 0 and not Authorization-Lifetime = 4294967295
+    partial
 
 
 ;; The nonce's 128 bits at least, as the FA-HA key's below, its sentence's

@@ -1,0 +1,54 @@
+# TS 29.336 7.2.3.2: a granted validity time in the NIA's
+# NIDD-Authorization-Response is not later than the one the NIR's
+# NIDD-Authorization-Request asked for. Here
+# it is an hour earlier: nothing reported.
+[case]
+id = "ts29336-nia-granted-validity-time-before-the-requested"
+quote = [
+  """\
+    TS 29.336 7.2.3.2: The HSS may indicate within the \
+    NIDD-Authorization-Response AVP a granted validity time which shall \
+    not be later than the requested validity time as received within the \
+    NIDD-Authorization-Request AVP (if any).""",
+]
+pin = "TS29.336"
+
+[message]
+header = { code = 8388726, application = 16777345, flags = "P" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "scef.example.com;1;1" },
+  { name = "Result-Code", code = 268, u32 = 2001 },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "hss.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = """\
+    NIDD-Authorization-Response""", code = 3151, vendor = 10415, avps = [
+    { name = "User-Name", code = 1, utf8 = "001010123456789" },
+    { code = 3160, vendor = 10415, flags = "V", u32 = 3900000000, name = """\
+      Granted-Validity-Time""" },
+  ] },
+]
+
+[request]
+header = { code = 8388726, application = 16777345, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "scef.example.com;1;1" },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "scef.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "User-Identifier", code = 3102, vendor = 10415, avps = [
+    { name = "External-Identifier", code = 3111, vendor = 10415, utf8 = """\
+      ue1@example.com""" },
+  ] },
+  { name = """\
+    NIDD-Authorization-Request""", code = 3150, vendor = 10415, avps = [
+    { name = "Service-Selection", code = 493, utf8 = "nidd.example" },
+    { code = 3159, vendor = 10415, flags = "V", u32 = 3900003600, name = """\
+      Requested-Validity-Time""" },
+  ] },
+]
+
+[expect]
+print = { document = "TS29.336", section = "8.2.8" }
+findings = []

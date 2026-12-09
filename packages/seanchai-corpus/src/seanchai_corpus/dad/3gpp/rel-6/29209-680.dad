@@ -519,7 +519,7 @@ Flow-Grouping ::= < AVP header: 508 10415 > ;; corrected: (TS29.209.py#vendor-id
 ; Versions: 6.8.0
 > A Flow-Grouping AVP containing no Flows AVP shall not be supplied together
 > with other Flow-Grouping AVP(s).
-    occurs 0..1 if not Flow-Grouping/Flows
+    occurs 0..1 if Flow-Grouping[not Flows]
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.209.dadx#raa-flow-grouping-empty-alone)
@@ -530,7 +530,7 @@ Flow-Grouping ::= < AVP header: 508 10415 > ;; corrected: (TS29.209.py#vendor-id
 ; Versions: 6.8.0
 > A Flow-Grouping AVP containing no Flows AVP shall not be supplied together
 > with other Flow-Grouping AVP(s).
-    occurs 0..1 if not Flow-Grouping/Flows
+    occurs 0..1 if Flow-Grouping[not Flows]
 
 
 ; Type: Grouped AVP

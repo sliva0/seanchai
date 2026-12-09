@@ -205,7 +205,7 @@
 
 
 ;; How many reports the request held, against how many statuses the answer
-;; holds: no kind counts, and the SCEF may leave out the successful ones.
+;; holds, need not match: the SCEF may leave out the successful ones.
 ; Type: Interpreted Constraints
 ; Id: ria-monitoring-event-report-status
 ; AVP: Monitoring-Event-Report-Status
@@ -408,7 +408,7 @@
     present-if not Experimental-Result
 
 
-;; Two times compared: no kind says it.
+;; The TDR's Maximum-Retransmission-Time, where both are present.
 ; Type: Interpreted Constraints
 ; Id: tda-requested-retransmission-time
 ; AVP: Requested-Retransmission-Time
@@ -418,7 +418,7 @@
 ; Versions: 18.0.0..19.2.0
 > The Requested Retransmission Time shall not exceed the Maximum Retransmission
 > Time received from the SCEF.
-    text-only
+    at-most request/Maximum-Retransmission-Time
 
 
 ;; Clause 5.6.3: the bit (clause 6.4.31's Acknowledged Delivery, bit 0) is

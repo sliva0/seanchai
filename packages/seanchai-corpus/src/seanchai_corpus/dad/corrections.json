@@ -19260,6 +19260,10 @@
      "kind": "interpret",
      "reason": "interpreted from table 8.4.72-1: 'NOTE: Bits not defined in this table shall be cleared by the sender and discarded by the receiver of the command.'"
     },
+    "TS29.336.dadx#nia-granted-validity-time": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.2.3.2: 'The HSS may indicate within the NIDD-Authorization-Response AVP a granted validity time which shall not be later than the requested validity time as received within the NIDD-Authorization-Request AVP (if any).'"
+    },
     "TS29.336.dadx#nia-group-user-identifier": {
      "kind": "interpret",
      "reason": "interpreted from table 7.2.3.1-2: 'This information element shall be present if the request was for a group of UEs and the Result-Code is DIAMETER_SUCCESS.'"
@@ -20067,6 +20071,10 @@
     "TS29.336.dadx#nia-flags-undefined-bits": {
      "kind": "interpret",
      "reason": "interpreted from table 8.4.72-1: 'NOTE: Bits not defined in this table shall be cleared by the sender and discarded by the receiver of the command.'"
+    },
+    "TS29.336.dadx#nia-granted-validity-time": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.2.3.2: 'The HSS may indicate within the NIDD-Authorization-Response AVP a granted validity time which shall not be later than the requested validity time as received within the NIDD-Authorization-Request AVP (if any).'"
     },
     "TS29.336.dadx#nia-group-user-identifier": {
      "kind": "interpret",
@@ -26996,6 +27004,10 @@
      "kind": "interpret",
      "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-MN-AAA-Auth | 1 | 0 | 0 | 0 |'"
     },
+    "RFC4004.dadx#ama-mip-msa-lifetime-authorization-lifetime": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 8.1: 'If not zero, the value of the MIP-MSA-Lifetime AVP MUST be at least equal to the value in the Authorization Lifetime AVP.'"
+    },
     "RFC4004.dadx#ama-mip-originating-foreign-aaa-table-absent": {
      "kind": "interpret",
      "reason": "interpreted from clause 11.1: '0 The AVP MUST NOT be present in the message.'; 'MIP-Originating-Foreign-AAA | 0-1 | 0 | 0-1 | 0 |'"
@@ -27331,6 +27343,10 @@
     "RFC4004.dadx#har-mip-mobile-node-address": {
      "kind": "interpret",
      "reason": "interpreted from clause 5.3: 'If the HAR message does not include a MIP-Mobile-Node-Address AVP, the Registration Request has 0.0.0.0 for the home address, and the HAR is successfully processed, the Home Agent MUST allocate the mobile nodes address. If, on the other hand, the home agent's local AAA server allocates the mobile node's home address, the local AAA server MUST include the assigned address in a MIP-Mobile-Node-Address AVP.'"
+    },
+    "RFC4004.dadx#har-mip-msa-lifetime-authorization-lifetime": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 8.1: 'If not zero, the value of the MIP-MSA-Lifetime AVP MUST be at least equal to the value in the Authorization Lifetime AVP.'"
     },
     "RFC4004.dadx#har-mip-reg-reply-table-absent": {
      "kind": "interpret",
@@ -29753,6 +29769,14 @@
      "kind": "interpret",
      "reason": "interpreted from clause 9.5: 'In all accounting records, the Session-Id AVP MUST be present; the User-Name AVP MUST be present if it is available to the Diameter client.'"
     },
+    "RFC6733.dadx#answer-acct-application-id-the-headers": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.9: 'If present in a message other than CER and CEA, the value of the Acct-Application-Id AVP MUST match the Application Id present in the Diameter message header.'"
+    },
+    "RFC6733.dadx#answer-auth-application-id-the-headers": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.8: 'If present in a message other than CER and CEA, the value of the Auth-Application-Id AVP MUST match the Application Id present in the Diameter message header.'"
+    },
     "RFC6733.dadx#answer-destination-host-absent": {
      "kind": "interpret",
      "reason": "interpreted from clause 6.5: 'This AVP MUST be present in all unsolicited agent initiated messages, MAY be present in request messages, and MUST NOT be present in answer messages.'"
@@ -31016,6 +31040,14 @@
     "RFC6733.dadx#redirect-max-cache-time-redirect-indication": {
      "kind": "interpret",
      "reason": "interpreted from clause 6.14: 'This AVP MUST be present in answer messages whose 'E' bit is set, whose Result-Code AVP is set to DIAMETER_REDIRECT_INDICATION, and whose Redirect-Host-Usage AVP set to a non-zero value.'"
+    },
+    "RFC6733.dadx#request-acct-application-id-the-headers": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.9: 'If present in a message other than CER and CEA, the value of the Acct-Application-Id AVP MUST match the Application Id present in the Diameter message header.'"
+    },
+    "RFC6733.dadx#request-auth-application-id-the-headers": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.8: 'If present in a message other than CER and CEA, the value of the Auth-Application-Id AVP MUST match the Application Id present in the Diameter message header.'"
     },
     "RFC6733.dadx#route-record-appended-by-an-agent": {
      "kind": "interpret",
@@ -32789,6 +32821,10 @@
      "kind": "interpret",
      "reason": "interpreted from clause A.1.2: 'When receiving the first final SIP response, the P-CSCF shall send an AA request without the SIP-Forking-Indication AVP and include the service information derived from the SDP corresponding to the dialogue of the final response.'"
     },
+    "ETSI-TS183.017.dadx#aar-flow-grouping-empty-alone": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.3.18: 'A Flow-Grouping AVP containing no Flows AVP shall not be supplied together with other Flow-Grouping AVP(s).'"
+    },
     "ETSI-TS183.017.dadx#aar-hard-state-authorization-lifetime": {
      "kind": "interpret",
      "reason": "interpreted from clause 5.1.1: 'When requesting for Hard-state reservation, the AF shall not include an Authorization-Lifetime AVP.'"
@@ -32844,6 +32880,10 @@
     "ETSI-TS183.017.dadx#media-component-two-phase-modification": {
      "kind": "interpret",
      "reason": "interpreted from clause 5.1.2: 'When using the two phases method, the Flow-Status-AVP value of the first AA-Request message for modifications shall be set to DISABLED.'"
+    },
+    "ETSI-TS183.017.dadx#raa-flow-grouping-empty-alone": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.3.18: 'A Flow-Grouping AVP containing no Flows AVP shall not be supplied together with other Flow-Grouping AVP(s).'"
     },
     "ETSI-TS183.017.dadx#raa-no-modification": {
      "kind": "interpret",
@@ -32929,7 +32969,7 @@
      "targets": [
       [
        "sections",
-       51
+       53
       ]
      ]
     },

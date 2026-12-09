@@ -315,9 +315,9 @@
     text-only
 
 
-;; Which Flow-Grouping AVPs a message holds no kind counts: an empty one
-;; beside one holding Flows. Two empty ones are read on the AAR and RAA,
-;; the commands printing it, below.
+;; Read on the AAR and RAA, the commands printing Flow-Grouping, below:
+;; with no scope the rule reaches no message's Flow-Groupings. Whether
+;; grouping restricts an earlier message's further no one message shows.
 ; Type: Interpreted Constraints
 ; Id: flow-grouping-empty-alone
 ; AVP: Flow-Grouping
@@ -333,9 +333,8 @@
     text-only
 
 
-;; Where no Flow-Grouping holds Flows, one at most: two empty ones are
-;; each supplied with another. An empty one beside one holding Flows no
-;; condition tells, one holding them meeting the path.
+;; Where a Flow-Grouping holds no Flows, one at most: an empty one is
+;; supplied with no other, empty or holding Flows.
 ; Type: Interpreted Constraints
 ; Id: aar-flow-grouping-empty-alone
 ; AVP: Flow-Grouping
@@ -344,7 +343,7 @@
 ; Versions: 6.8.0
 > A Flow-Grouping AVP containing no Flows AVP shall not be supplied together
 > with other Flow-Grouping AVP(s).
-    occurs 0..1 if not Flow-Grouping/Flows
+    occurs 0..1 if Flow-Grouping[not Flows]
 
 
 ; Type: Interpreted Constraints
@@ -355,7 +354,7 @@
 ; Versions: 6.8.0
 > A Flow-Grouping AVP containing no Flows AVP shall not be supplied together
 > with other Flow-Grouping AVP(s).
-    occurs 0..1 if not Flow-Grouping/Flows
+    occurs 0..1 if Flow-Grouping[not Flows]
 
 
 ; Type: Interpreted Constraints

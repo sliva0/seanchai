@@ -129,7 +129,7 @@
     partial
 
 
-;; How many Transfer-Policy AVPs the BTA holds no kind counts.
+;; More than one Transfer-Policy, counted in the BTA.
 ; Type: Interpreted Constraints
 ; Id: bta-pcrf-address
 ; AVP: PCRF-Address
@@ -138,7 +138,7 @@
 ; Versions: 18.0.0..19.0.0
 > If more than one transfer policies are included in the BTA command, the PCRF
 > shall also include the PCRF Id within the PCRF-Address AVP in the BTA command.
-    text-only
+    present-if count(Transfer-Policy) in 2..*
 
 
 ; Type: Interpreted Constraints
@@ -277,9 +277,9 @@
     unique
 
 
-;; Clause 5.4.1's table: the M bit of Load and its members cleared, a
-;; header flag no kind reads (RFC 8583 leaves it to the application), in
-;; the BTA, the Nt command printing Load.
+;; Clause 5.4.1's table: the M bit of Load and of every AVP within it
+;; cleared (RFC 8583 section 7.5 leaves it to the application), in the
+;; BTA, the Nt command printing Load.
 ; Type: Interpreted Constraints
 ; Id: bta-load-m-bit
 ; AVP: Load
@@ -288,7 +288,7 @@
 ; Table: 5.4.1
 ; Versions: 18.0.0..19.0.0
 > This AVP and all AVPs within this grouped AVP shall have the 'M' bit cleared.
-    text-only
+    flag M clear deep
 
 
 ;; Clause 5.4.2, in the BTR and BTA. TS 29.229 clause 6.3.29 has a vendor's own
@@ -601,7 +601,7 @@
 ; Table: A.6.4.1-1
 ; Versions: 18.0.0..19.0.0
 > This AVP and all AVPs within this grouped AVP shall have the 'M' bit cleared.
-    text-only
+    flag M clear deep
 
 
 ; Type: Interpreted Constraints
@@ -612,7 +612,7 @@
 ; Table: A.6.4.1-1
 ; Versions: 18.0.0..19.0.0
 > This AVP and all AVPs within this grouped AVP shall have the 'M' bit cleared.
-    text-only
+    flag M clear deep
 
 
 ;; Clause A.6.4.2, in the ECR and ECA, the commands printing Supported-Features.

@@ -666,6 +666,28 @@ Flow-Grouping ::= < AVP header: 508 10415 > ;; corrected: (ETSI-TS183.017.py#ven
     text-only
 
 
+; Type: Interpreted Constraints ;; interpreted: (ETSI-TS183.017.dadx#aar-flow-grouping-empty-alone), quoted from the PDF
+; AVP: Flow-Grouping
+; Command: AA-Request
+; Section: 7.3.18
+; Page: 26
+; Versions: 3.2.1
+> A Flow-Grouping AVP containing no Flows AVP shall not be supplied together
+> with other Flow-Grouping AVP(s).
+    occurs 0..1 if Flow-Grouping[not Flows]
+
+
+; Type: Interpreted Constraints ;; interpreted: (ETSI-TS183.017.dadx#raa-flow-grouping-empty-alone), quoted from the PDF
+; AVP: Flow-Grouping
+; Command: RA-Answer
+; Section: 7.3.18
+; Page: 26
+; Versions: 3.2.1
+> A Flow-Grouping AVP containing no Flows AVP shall not be supplied together
+> with other Flow-Grouping AVP(s).
+    occurs 0..1 if Flow-Grouping[not Flows]
+
+
 ; Type: Grouped AVP
 ; Name: Flows
 ; Section: 7.3.20

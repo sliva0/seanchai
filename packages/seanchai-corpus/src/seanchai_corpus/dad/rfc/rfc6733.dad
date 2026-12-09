@@ -580,6 +580,34 @@ Proxy-Info ::= < AVP header: 284 >
     text-only
 
 
+; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#request-auth-application-id-the-headers)
+; AVP: Auth-Application-Id
+; Messages: requests
+; Section: 6.8
+; Page: 83
+> If present in a message other than CER and CEA, the value of the
+> Auth-Application-Id AVP MUST match the Application Id present in the Diameter
+> message header.
+    equals @header/Application-ID if not @header/Command-Code in 257, 258, 274,
+        275 and not @header/Application-ID = 4294967295 or @header/Command-Code in 258,
+        274, 275 and not @header/Application-ID in 0, 4294967295
+    partial
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#answer-auth-application-id-the-headers)
+; AVP: Auth-Application-Id
+; Messages: answers
+; Section: 6.8
+; Page: 83
+> If present in a message other than CER and CEA, the value of the
+> Auth-Application-Id AVP MUST match the Application Id present in the Diameter
+> message header.
+    equals @header/Application-ID if not @header/Command-Code in 257, 258, 274,
+        275 and not @header/Application-ID = 4294967295 or @header/Command-Code in 258,
+        274, 275 and not @header/Application-ID in 0, 4294967295
+    partial
+
+
 ; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#acct-application-id-the-headers)
 ; AVP: Acct-Application-Id
 ; Section: 6.9
@@ -588,6 +616,34 @@ Proxy-Info ::= < AVP header: 284 >
 > Acct-Application-Id AVP MUST match the Application Id present in the Diameter
 > message header.
     text-only
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#request-acct-application-id-the-headers)
+; AVP: Acct-Application-Id
+; Messages: requests
+; Section: 6.9
+; Page: 84
+> If present in a message other than CER and CEA, the value of the
+> Acct-Application-Id AVP MUST match the Application Id present in the Diameter
+> message header.
+    equals @header/Application-ID if not @header/Command-Code in 257, 258, 274,
+        275 and not @header/Application-ID = 4294967295 or @header/Command-Code in 258,
+        274, 275 and not @header/Application-ID in 0, 4294967295
+    partial
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#answer-acct-application-id-the-headers)
+; AVP: Acct-Application-Id
+; Messages: answers
+; Section: 6.9
+; Page: 84
+> If present in a message other than CER and CEA, the value of the
+> Acct-Application-Id AVP MUST match the Application Id present in the Diameter
+> message header.
+    equals @header/Application-ID if not @header/Command-Code in 257, 258, 274,
+        275 and not @header/Application-ID = 4294967295 or @header/Command-Code in 258,
+        274, 275 and not @header/Application-ID in 0, 4294967295
+    partial
 
 
 ; Type: Value Table

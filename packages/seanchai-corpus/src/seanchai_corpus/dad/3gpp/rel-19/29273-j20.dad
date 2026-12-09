@@ -5199,7 +5199,7 @@ Result                                      Result-Code/Experimental-Result   M
 ; Page: 125
 ; Versions: 18.6.0..19.2.0
 > This IE shall be present if the Authentication Method is EAP-AKA'.
-    text-only
+    present-if SIP-Auth-Data-Item/SIP-Authentication-Scheme = text "EAP-AKA'"
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.273.dadx#swx-maa-user-name-imsi)
@@ -5225,7 +5225,7 @@ Result                                      Result-Code/Experimental-Result   M
     present-if Result-Code = DIAMETER_SUCCESS
 > This AVP shall indicate the number of authentication vectors delivered in the
 > Authentication Data information element.
-    text-only
+    equals count(SIP-Auth-Data-Item)
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.273.dadx#swx-maa-sip-auth-data-item)
@@ -5276,7 +5276,7 @@ Result                                      Result-Code/Experimental-Result   M
 ; Page: 125
 ; Versions: 18.6.0..19.2.0
 > It shall contain one of the values EAP-AKA or EAP-AKA'.
-    text-only
+    values text "EAP-AKA", text "EAP-AKA'"
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.273.dadx#swx-sip-auth-data-item-sip-authenticate)
@@ -6531,7 +6531,7 @@ APN                                         Service-Selection            O
     present-if Result-Code = DIAMETER_SUCCESS
 > None of the PMIP6_SUPPORTED or MIP4_SUPPORTED flags shall be set, since
 > DSMIPv6 is used in this case.
-    text-only
+    bits clear 40 44
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.273.dadx#s6b-dea-mobile-node-identifier)
@@ -7225,7 +7225,7 @@ APN                                         Service-Selection            C
 > The 3GPP AAA Server shall insert this AVP if the authorization was successful.
     present-if Result-Code = DIAMETER_SUCCESS
 > The MIP4_SUPPORTED flag shall be set.
-    text-only
+    bits set 44
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.273.dadx#s6b-mip4-aaa-qos-resources)

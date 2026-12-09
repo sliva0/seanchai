@@ -1687,8 +1687,8 @@
 
 
 ;; The bitrates the bearer requested, and the SGSN's support, are the
-;; request's and the bearer's earlier messages'; no kind compares two
-;; values.
+;; request's and the bearer's earlier messages': which of the request's
+;; QoS-Information an authorized bitrate answers no rule pairs.
 ; Type: Interpreted Constraints
 ; Id: cca-qos-upgrade-bitrates
 ; AVP: QoS-Information
@@ -2445,8 +2445,9 @@
     text-only
 
 
-;; Digits as text where the type says IMEISV: an encoding resting on a
-;; sibling's value has no form.
+;; Digits as text where the type says IMEISV, in User-Equipment-Info-Value,
+;; RFC 4006's member, which this document does not print: a block here
+;; names no AVP of RFC 4006's grouped AVP.
 ; Type: Interpreted Constraints
 ; Id: user-equipment-info-imeisv
 ; AVP: User-Equipment-Info

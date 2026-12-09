@@ -797,7 +797,7 @@ SCEF-Reference-ID-for-Deletion-Ext    TS29.336
 ; Versions: 18.0.0..19.2.0
 > The Requested Retransmission Time shall not exceed the Maximum Retransmission
 > Time received from the SCEF.
-    text-only
+    at-most request/Maximum-Retransmission-Time
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.128.dadx#tda-acknowledged-delivery-success)

@@ -743,8 +743,9 @@
     excludes Requested-EUTRAN-Authentication-Info/Immediate-Response-Preferred and Requested-UTRAN-GERAN-Authentication-Info/Immediate-Response-Preferred
 
 
-;; Whether more than one vector of a kind, or of all kinds, is carried has
-;; no form: no rule counts AVPs.
+;; Whether more than one vector of a kind, or of all kinds, is carried is
+;; the Authentication-Info's: a rule within a vector reads no count of its
+;; siblings there.
 ; Type: Interpreted Constraints
 ; Id: aia-authentication-info-resynchronization
 ; AVP: Authentication-Info
@@ -2958,8 +2959,9 @@
     text-only
 
 
-;; PDP-Type's value is a TS 29.002 PDP-Type, two octets no condition can
-;; compare (7.3.75), so a condition on it stays text.
+;; PDP-Type's value is a TS 29.002 PDP-Type, two octets (7.3.75): Non-IP's
+;; HEX 02 is its type number, beside an organisation octet whose spare bits
+;; the text does not fix, so no one literal tells it.
 ; Type: Interpreted Constraints
 ; Id: pdp-context-ext-pdp-type
 ; AVP: Ext-PDP-Type

@@ -265,7 +265,8 @@
 
 ;; Clause 7.3: the AVPs, read wherever the document reads them. The
 ;; pairs a list holds for each Media-Component-Description, and their order,
-;; no kind counts, and an AAA's output list answers its AAR's components.
+;; no rule reads: `count` counts AVPs, not pairs by the component they are
+;; for; and an AAA's output list answers its AAR's components.
 ; Type: Interpreted Constraints
 ; Id: binding-input-list-pairs
 ; AVP: Binding-Input-List
@@ -324,7 +325,8 @@
     encoding ip-filter from any to any
 
 
-;; Which Flow-Grouping AVPs a message holds no kind counts.
+;; Read on the AAR and RAA, the commands printing Flow-Grouping, below:
+;; with no scope the rule reaches no message's Flow-Groupings.
 ; Type: Interpreted Constraints
 ; Id: flow-grouping-empty-alone
 ; AVP: Flow-Grouping
@@ -333,6 +335,30 @@
 > A Flow-Grouping AVP containing no Flows AVP shall not be supplied together
 > with other Flow-Grouping AVP(s).
     text-only
+
+
+;; Where a Flow-Grouping holds no Flows, one at most: an empty one is
+;; supplied with no other, empty or holding Flows.
+; Type: Interpreted Constraints
+; Id: aar-flow-grouping-empty-alone
+; AVP: Flow-Grouping
+; Command: AA-Request
+; Section: 7.3.18
+; Versions: 3.2.1
+> A Flow-Grouping AVP containing no Flows AVP shall not be supplied together
+> with other Flow-Grouping AVP(s).
+    occurs 0..1 if Flow-Grouping[not Flows]
+
+
+; Type: Interpreted Constraints
+; Id: raa-flow-grouping-empty-alone
+; AVP: Flow-Grouping
+; Command: RA-Answer
+; Section: 7.3.18
+; Versions: 3.2.1
+> A Flow-Grouping AVP containing no Flows AVP shall not be supplied together
+> with other Flow-Grouping AVP(s).
+    occurs 0..1 if Flow-Grouping[not Flows]
 
 
 ; Type: Interpreted Constraints
@@ -344,8 +370,10 @@
     default NO_INFORMATION
 
 
-;; An offer from an answer no kind reads; the one offer's sentence is
-;; quoted from its "and", the PDF printing "contains on e Codec-Data AVP".
+;; That of two Codec-Data AVPs one is an offer and the other an answer
+;; pairs two instances' contents, which no rule compares, and an answer for
+;; an offer the AF has is the AF's; the one offer's sentence is quoted from
+;; its "and", the PDF printing "contains on e Codec-Data AVP".
 ; Type: Interpreted Constraints
 ; Id: media-component-codec-data
 ; AVP: Codec-Data

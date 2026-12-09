@@ -1,0 +1,32 @@
+# RFC 4004 section 8.1: a MIP-MSA-Lifetime other than zero is at least the
+# Authorization-Lifetime. Here a successful AMA's keys outlive its hour's
+# authorization: nothing reported. No AMR is given, so the eight rules
+# reading it are not checked.
+[case]
+id = "rfc4004-ama-msa-lifetime-above-the-authorization-lifetime"
+quote = [
+  """\
+    RFC 4004 8.1: If not zero, the value of the MIP-MSA-Lifetime AVP MUST \
+    be at least equal to the value in the Authorization Lifetime AVP.""",
+]
+pin = "RFC4004"
+
+[message]
+header = { code = 260, application = 2, flags = "P" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "fa.example.com;1;1" },
+  { name = "Auth-Application-Id", code = 258, u32 = 2 },
+  { name = "Result-Code", code = 268, u32 = 2001 },
+  { name = "Origin-Host", code = 264, utf8 = "aaah.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Authorization-Lifetime", code = 291, u32 = 3600 },
+  { name = "Re-Auth-Request-Type", code = 285, u32 = 0 },
+  { name = "MIP-MSA-Lifetime", code = 367, u32 = 7200 },
+  { name = "MIP-Home-Agent-Address", code = 334, hex = "0001c0000201" },
+  { name = "MIP-Mobile-Node-Address", code = 333, hex = "0001c0000202" },
+]
+
+[expect]
+print = { document = "RFC4004", section = "5.2" }
+findings = []
+unchecked = { request = 8 }

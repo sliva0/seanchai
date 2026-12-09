@@ -1,0 +1,33 @@
+# RFC 6733 6.8 holds an Auth-Application-Id to the header's Application Id,
+# but RFC 4004 section 4 says STR/STA and ASR/ASA SHOULD use 0 while their
+# Auth-Application-Id is Mobile IPv4's 2: the rule leaves out a session
+# command whose header holds 0. Here an STR does: nothing reported.
+[case]
+id = "rfc6733-auth-application-id-of-an-str-under-application-0"
+quote = [
+  """\
+    RFC 6733 6.8: If present in a message other than CER and CEA, the \
+    value of the Auth-Application-Id AVP MUST match the Application Id \
+    present in the Diameter message header.""",
+  """\
+    RFC 4004 4: The value of zero (0) SHOULD be used as the Application-Id \
+    in all STR/STA and ASR/ASA commands, as these are defined in the \
+    Diameter base protocol and no additional mandatory AVPs for those \
+    commands are defined in this document.""",
+]
+pin = "RFC6733"
+
+[message]
+header = { code = 275, application = 0, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "fa.example.com;1;1" },
+  { name = "Origin-Host", code = 264, utf8 = "fa.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Auth-Application-Id", code = 258, u32 = 2 },
+  { name = "Termination-Cause", code = 295, u32 = 1 },
+]
+
+[expect]
+print = { document = "RFC6733", section = "8.4.1" }
+findings = []

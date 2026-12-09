@@ -620,7 +620,8 @@
     text-only
 
 
-;; Two AVPs' contents differing: no kind says it.
+;; Two grouped AVPs' contents differing: `differs` compares values, not
+;; grouped AVPs' members.
 ; Type: Interpreted Constraints
 ; Id: sra-additional-serving-node
 ; AVP: Additional-Serving-Node
@@ -979,7 +980,8 @@
     present-if not Experimental-Result
 
 
-;; The MSISDN the HSS stores, and two values differing, which no kind says.
+;; The Alert MSISDN the HSS stores, which the answer shows only where it
+;; is sent.
 ; Type: Interpreted Constraints
 ; Id: rda-user-identifier
 ; AVP: User-Identifier
@@ -992,7 +994,8 @@
     text-only
 
 
-;; Two AVPs' contents differing: no kind says it.
+;; Two grouped AVPs' contents differing: `differs` compares values, not
+;; grouped AVPs' members.
 ; Type: Interpreted Constraints
 ; Id: rda-additional-serving-node
 ; AVP: Additional-Serving-Node
@@ -1857,7 +1860,7 @@
         EQUIPMENT_PROTOCOL_ERROR, EQUIPMENT_NOT_SM-EQUIPPED
 
 
-;; Two times compared: no kind says it.
+;; The TFR's Maximum-Retransmission-Time, where both are present.
 ; Type: Interpreted Constraints
 ; Id: tfa-requested-retransmission-time
 ; AVP: Requested-Retransmission-Time
@@ -1871,7 +1874,7 @@
     requires Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code = DIAMETER_ERROR_ABSENT_USER and request/Maximum-Retransmission-Time
 > The Requested Retransmission Time shall not exceed the Maximum Retransmission
 > Time received from the SMS-GMSC.
-    text-only
+    at-most request/Maximum-Retransmission-Time
 
 
 ;; Whether the SMS Router sends the answer it does not carry; TS 29.336's

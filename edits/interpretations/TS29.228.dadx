@@ -1319,7 +1319,8 @@
 ;; TS 29.229's alternate-digest-ha1-algorithm reads, within
 ;; SIP-Digest-Authenticate, the Alternate-Digest-Algorithm beside an
 ;; Alternate-Digest-HA1, and its body prints Digest-HA1 required; which
-;; hash a Digest-HA1 holds, and an algorithm's name, are text no rule reads.
+;; hash a Digest-HA1 holds no message shows, and MD5's place is a NOTE's,
+;; which states no requirement.
 ; Type: Interpreted Constraints
 ; Id: maa-alternate-digest-ha1
 ; AVP: Alternate-Digest-HA1

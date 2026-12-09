@@ -948,7 +948,8 @@
     partial
 
 
-;; The algorithms are RFC 7616's tokens, text values no kind reads.
+;; The algorithms are those RFC 7616's registry holds (section 6.1),
+;; which may grow: a list of today's names would be stricter than the text.
 ; Type: Interpreted Constraints
 ; Id: digest-algorithm-values
 ; AVP: Digest-Algorithm
@@ -1059,8 +1060,8 @@
     bits only 0
 
 
-;; The NOTE has MD5 sent only in Digest-Algorithm, a text value no kind
-;; reads.
+;; The NOTE has MD5 sent only in Digest-Algorithm: a NOTE, which states
+;; no requirement.
 ; Type: Interpreted Constraints
 ; Id: alternate-digest-algorithm-values
 ; AVP: Alternate-Digest-Algorithm
@@ -1146,8 +1147,8 @@
 ;; Clause 7.2.1's discovery of features, wherever a document reads the AVP:
 ;; what the sender knows of its peer's features, or which it supports, the
 ;; message does not show, nor whether it is prepared to accept an answer
-;; using features, which decides the exceptions; no kind reads an AVP's M
-;; bit. A node not supporting Supported-Features "will" answer
+;; using features, which decides the exceptions, and so the M bit a `flag`
+;; rule would hold it to. A node not supporting Supported-Features "will" answer
 ;; DIAMETER_AVP_UNSUPPORTED with a Failed-AVP holding one: why a base
 ;; protocol error was returned the answer does not say, and a block on the
 ;; answer's Result-Code or Failed-AVP would set aside RFC 6733's readings of

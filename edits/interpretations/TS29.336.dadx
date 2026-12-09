@@ -851,7 +851,7 @@
 ;; 3a answers before any configuration is handled ("Stop processing."), a
 ;; request the table does not keep from holding a configuration. That each
 ;; requested configuration has its status, the request's reference IDs
-;; against the answer's, no kind compares.
+;; against the answer's, no rule pairs.
 ; Type: Interpreted Constraints
 ; Id: cia-monitoring-event-config-status
 ; AVP: Monitoring-Event-Config-Status
@@ -1098,8 +1098,8 @@
 
 
 ;; Clause 7.2.2.3, the SCEF: how many reports the request held, against how
-;; many statuses the answer holds: no kind counts, and the SCEF may leave
-;; out the successful ones.
+;; many statuses the answer holds, need not match: the SCEF may leave out
+;; the successful ones.
 ; Type: Interpreted Constraints
 ; Id: ria-monitoring-event-report-status
 ; AVP: Monitoring-Event-Report-Status
@@ -1241,8 +1241,8 @@
 ;; 8.4.36) or EXTERNAL-UE-IDENTIFIER-TYPE, and an MSISDN are one UE's,
 ;; whose IMSI the response's User-Name carries (clause 8.4.45), in a
 ;; success's answer. An IMSI's MSISDN and External Identifier (step 6), and
-;; each other identity "if available", are what the subscription holds; two
-;; times compared no kind says.
+;; each other identity "if available", are what the subscription holds. The
+;; granted validity time is read on Granted-Validity-Time, below.
 ; Type: Interpreted Constraints
 ; Id: nia-nidd-authorization-response-identities
 ; AVP: NIDD-Authorization-Response
@@ -1269,6 +1269,20 @@
 > validity time which shall not be later than the requested validity time as
 > received within the NIDD-Authorization-Request AVP (if any).
     text-only
+
+
+;; The NIR's requested validity time, where both are present.
+; Type: Interpreted Constraints
+; Id: nia-granted-validity-time
+; AVP: Granted-Validity-Time
+; Command: NIDD-Information-Answer
+; Within: NIDD-Authorization-Response
+; Section: 7.2.3.2
+; Versions: 18.2.0..19.1.0
+> The HSS may indicate within the NIDD-Authorization-Response AVP a granted
+> validity time which shall not be later than the requested validity time as
+> received within the NIDD-Authorization-Request AVP (if any).
+    at-most request/NIDD-Authorization-Request/Requested-Validity-Time
 
 
 ;; Each Group-User-Identifier is one member's, in the first NIA or a
@@ -2180,8 +2194,7 @@
     bits only 0 1 2 3 4
 
 
-;; One APN-Validity-Time where one of them holds no Service-Selection:
-;; no kind counts a body's AVPs by what each holds.
+;; One APN-Validity-Time where one of them holds no Service-Selection.
 ; Type: Interpreted Constraints
 ; Id: nidd-authorization-update-all-apns
 ; AVP: APN-Validity-Time
@@ -2192,10 +2205,13 @@
 > applies to all granted NIDD Authorizations for the user. In this case only one
 > APN-Validity-Time AVP shall be present within the NIDD-Authorization-Update
 > AVP.
-    text-only
+    occurs 1 if APN-Validity-Time[not Service-Selection]
 
 
-;; Two AVPs' values compared.
+;; Two members' values compared, SCEF-Reference-ID with each
+;; SCEF-Reference-ID-for-Deletion: a condition compares a value with a
+;; number, a name, a literal or the request's or the message's top level's
+;; AVP, not with a sibling's.
 ; Type: Interpreted Constraints
 ; Id: suggested-network-configuration-deletion
 ; AVP: Suggested-Network-Configuration

@@ -58,8 +58,8 @@
 
 ;; The agent's role, and the answer it received. The note's one PEER report
 ;; is at most one: section 6.1.2 has the agent report only in sufficient
-;; answers, so an answer it sends may hold none. No kind counts the Loads
-;; of one Load-Type an answer holds.
+;; answers, so an answer it sends may hold none; and whether the sender is
+;; an agent the answer does not show.
 ; Type: Interpreted Constraints
 ; Id: load-peer-reports-stripped
 ; AVP: Load

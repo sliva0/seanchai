@@ -258,7 +258,9 @@
     length 4 octets
 
 
-;; The request's OctetString's value, which no condition reads.
+;; The request's netmask of all ones, read in a success: a response
+;; refusing the user configures no netmask, which the sentence leaves to
+;; the text.
 ; Type: Interpreted Constraints
 ; Id: aaa-framed-ip-netmask-after-all-ones
 ; AVP: Framed-IP-Netmask
@@ -266,7 +268,8 @@
 ; Section: 6.11.2
 > This AVP MUST be present in a response if the request included this AVP with a
 > value of 0xFFFFFFFF.
-    text-only
+    present-if request/Framed-IP-Netmask = hex "ffffffff" and Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ;; A route's text, which no codec reads.

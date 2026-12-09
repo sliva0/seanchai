@@ -691,6 +691,28 @@ MIP-Home-Agent-Host ::= < AVP header: 348 >
     text-only
 
 
+; Type: Interpreted Constraints ;; interpreted: (RFC4004.dadx#ama-mip-msa-lifetime-authorization-lifetime)
+; AVP: MIP-MSA-Lifetime
+; Command: AA-Mobile-Node-Answer
+; Section: 8.1
+; Page: 34
+> If not zero, the value of the MIP-MSA-Lifetime AVP MUST be at least equal to
+> the value in the Authorization Lifetime AVP.
+    at-least Authorization-Lifetime if not MIP-MSA-Lifetime = 0 and not Authorization-Lifetime = 4294967295
+    partial
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4004.dadx#har-mip-msa-lifetime-authorization-lifetime)
+; AVP: MIP-MSA-Lifetime
+; Command: Home-Agent-MIP-Request
+; Section: 8.1
+; Page: 34
+> If not zero, the value of the MIP-MSA-Lifetime AVP MUST be at least equal to
+> the value in the Authorization Lifetime AVP.
+    at-least Authorization-Lifetime if not MIP-MSA-Lifetime = 0 and not Authorization-Lifetime = 4294967295
+    partial
+
+
 ; Type: Interpreted Constraints ;; interpreted: (RFC4004.dadx#mip-nonce-random)
 ; AVP: MIP-Nonce
 ; Section: 8.2

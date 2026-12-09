@@ -333,9 +333,9 @@
 
 
 ;; The location's coding turns on the node and on the Geographic Location
-;; Type in its first octet, which no kind reads; the types no Gi or SGi
-;; message carries, which a referencing specification may endorse, are read
-;; in the document's own commands below.
+;; Type in its first octet, each type's layout no codec reads; the types no
+;; Gi or SGi message carries, which a referencing specification may endorse,
+;; are read in the document's own commands below.
 ; Type: Interpreted Constraints
 ; Id: user-location-info-coding
 ; AVP: 3GPP-User-Location-Info

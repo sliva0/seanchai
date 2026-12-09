@@ -1421,15 +1421,16 @@ from the value.
 | `length` | 12: 7 in octets (SSID, HESSID, TWAG-UP-Address, SIP-Authenticate, S6b's Visited-Network-Identifier thrice), 5 in digits |
 | `range` | 32: Auth-Request-Type in 18 commands, Re-Auth-Request-Type in 3 RARs, Auth-Session-State NO_STATE_MAINTAINED in SWx's 8, SWa's AN-Trusted UNTRUSTED, PDN-Type in TWAN-Connectivity-Parameters, Server-Assignment-Type |
 | `exclude` | 28: Result-Code in each of 26 answers, none of clause 10.3's codes IETF RFC 6733 does not number too, Subscription-Id-Type, Server-Assignment-Type's codes no row names |
-| `requires`, `present-if`, `absent-if`, `excludes` | 46, 48, 20, 4 |
-| `values` | 4: Feature-List-ID 1 within a 3GPP Supported-Features, in each of the 4 applications' messages |
+| `requires`, `present-if`, `absent-if`, `excludes` | 46, 49, 20, 4: the SWx MAR's ANID where its SIP-Authentication-Scheme is EAP-AKA' among them |
+| `values` | 5: Feature-List-ID 1 within a 3GPP Supported-Features, in each of the 4 applications' messages, SWx's SIP-Authentication-Scheme `text "EAP-AKA"` or `text "EAP-AKA'"` |
+| `equals` | 1: the SWx MAA's SIP-Number-Auth-Items, `count(SIP-Auth-Data-Item)` |
 | `absent` | 58: Auth-Session-State in every SWa, STa, SWd, SWm and S6b command but the ASR, whose Auth-Session-State a 3GPP AAA Proxy may set (clauses 5.1.2.2.3, 7.1.2.4.3, 9.1.2.4.4), Authorization-Lifetime and Session-Timeout in SWx's 8 commands, MIP6-Home-Link-Prefix in S6b's MIP6-Agent-Info |
 | reading the request | 17: SAA's Non-3GPP-User-Data as the SAR's Server-Assignment-Type asks, and its UE-Usage-Type as its Supported-Features do, S6b answers' QoS-Resources only after a QoS-Capability, MIP-Session-Key after an MIP-MN-HA-SPI, MIP6-Feature-Vector after a PMIPv6 or GTPv2 request's, no APN-Configuration for an emergency, no success for an RAR asking AUTHORIZE_AUTHENTICATE, STa's AA-Answer's MIP6-Feature-Vector only after the request's, the ERP answer's Key and the first exchange's EAP-Master-Session-Key by the request's DER-Flags (in STa's and SWd's prints), SWa's Mobile-Node-Identifier after a BBF Transport-Access-Type, SWm's subscription data not after an emergency request |
 | `default` | 1: Access-Authorization-Flags in TWAN-Access-Info |
-| `bits` | 22: `only` 14 (a flags AVP's NOTE that undefined bits are cleared, and the selected TWAN-Connection-Mode SCM or MCM in STa's and SWd's answer), `at-most-one` 3 and `at-least-one` 2 (the selected mode one of the two, RAR-Flags' P-CSCF restoration alone), `set` 3 (SWx SAR's Emergency-Indication, STa's AA-Request's and AA-Answer's MIP6-Feature-Vector PMIP6_SUPPORTED and OPTIMIZED_IDLE_MODE_MOBILITY) |
+| `bits` | 24: `only` 14 (a flags AVP's NOTE that undefined bits are cleared, and the selected TWAN-Connection-Mode SCM or MCM in STa's and SWd's answer), `at-most-one` 3 and `at-least-one` 2 (the selected mode one of the two, RAR-Flags' P-CSCF restoration alone), `set` 4 (SWx SAR's Emergency-Indication, STa's AA-Request's and AA-Answer's MIP6-Feature-Vector PMIP6_SUPPORTED and OPTIMIZED_IDLE_MODE_MOBILITY, S6b's MIPv4 AA-Answer's MIP4_SUPPORTED) and `clear` 1 (S6b's DEA's PMIP6_SUPPORTED and MIP4_SUPPORTED) |
 | `members` | 18: `only` 7 (Trace-Info in an answer), `at-least-one` 11 (Trace-Info, Access-Network-Info's SSID, IMEI in STa's and SWd's Terminal-Information, the requested connectivity's Connectivity-Flags and PDN-Type, a PGW identity's address or host name) |
 | `unique` | 1: WLAN-Identifier in TWAN-Access-Info, octet for octet |
-| `text-only` | 120 |
+| `text-only` | 115 |
 | `partial` | 88 |
 
 Clause 5.2.3.24's Location-Information, Location-Data and Operator-Name
@@ -1457,28 +1458,29 @@ restoration's PPR holds an empty one no kind says. SWd's Full- and
 Short-Network-Name "shall be set" beside a Visited-Network-Identifier
 are text-only, the 3GPP AAA Proxy inserting the identifier into every
 request it forwards (clause 6.1.2.1.1); STa's are read. The rest a single
-message could show but the format cannot say: a text value (the
-authentication scheme in SIP-Auth-Data-Item, EAP-AKA', ANID's "HRPD", the
-reset PPR's "*" or IMSI prefix), a count
-(SIP-Number-Auth-Items against the SIP-Auth-Data-Items, at most one
-TWAN-Access-Info without a WLAN-Identifier), a length a scope cannot tell
-apart (SIP-Authorization's XRES in the answer and RAND and AUTS in the
+message could show but the format cannot say: a text value (ANID's
+"HRPD" beside STa's AMBR, the reset PPR's "*" or IMSI prefix), a count (at
+most one TWAN-Access-Info without a WLAN-Identifier), a length a scope cannot
+tell apart (SIP-Authorization's XRES in the answer and RAND and AUTS in the
 synchronization failure's request), an address family's bits (an IPv6
 interface identifier's upper 64 bits zero), the QoS-Profile-Id deep in
-QoS-Resources. MIP6-Feature-Vector's flags clause 5.2.3.3 lists each with
-its mask (MIP6_INTEGRATED bit 0, PMIP6_SUPPORTED 40, ASSIGN_LOCAL_IP 43,
-MIP4_SUPPORTED 44, OPTIMIZED_IDLE_MODE_MOBILITY 45, GTPv2_SUPPORTED 46),
-and clause 8.2.3.28 four of them for SWx, are the document's bit tables
-([extractor.md](extractor.md#docx-enumerated-values)), which in its reading
-of the AVP set aside RFC 5447's and RFC 5779's: STa's AA-Request and
-AA-Answer set bits 40 and 45, "the PMIP_SUPPORTED and the
-OPTIMIZED_IDLE_MODE_MOBILITY flags", the clause's PMIP6_SUPPORTED. Five rows'
-AVP the command's ABNF leaves to its `* [ AVP ]` and whose condition is the
-node's (Transport-Access-Type in STa's and SWd's request,
-IMEI-Check-In-VPLMN-Result, AMBR in STa's AA-Answer, AN-Trusted in S6b's
-Diameter-EAP-Answer) are read where the document reads the AVP.
-ME-Identity-Check-Request's and -Answer's rows (clause 11) are TS 29.272's
-commands, which this file does not print, and TS 29.272's file reads them.
+QoS-Resources. MIP6-Feature-Vector's flags clause 5.2.3.3 lists each with its
+mask (MIP6_INTEGRATED bit 0, PMIP6_SUPPORTED 40, ASSIGN_LOCAL_IP 43,
+MIP4_SUPPORTED 44, OPTIMIZED_IDLE_MODE_MOBILITY 45, GTPv2_SUPPORTED 46), and
+clause 8.2.3.28 four of them for SWx, are the document's bit tables
+([extractor.md](extractor.md#docx-enumerated-values)), which in its reading of
+the AVP set aside RFC 5447's and RFC 5779's: STa's AA-Request and AA-Answer
+set bits 40 and 45, "the PMIP_SUPPORTED and the OPTIMIZED_IDLE_MODE_MOBILITY
+flags", the clause's PMIP6_SUPPORTED, S6b's DEA clears 40 and 44 and its MIPv4
+AA-Answer sets 44. SWx's authentication scheme is a text: table 8.1.2.1.1/2's
+"EAP-AKA or EAP-AKA'", the MAR's ANID present beside the latter, and the MAA's
+SIP-Number-Auth-Items the number of its SIP-Auth-Data-Items. Five rows' AVP
+the command's ABNF leaves to its `* [ AVP ]` and whose condition is the node's
+(Transport-Access-Type in STa's and SWd's request, IMEI-Check-In-VPLMN-Result,
+AMBR in STa's AA-Answer, AN-Trusted in S6b's Diameter-EAP-Answer) are read
+where the document reads the AVP. ME-Identity-Check-Request's and -Answer's
+rows (clause 11) are TS 29.272's commands, which this file does not print, and
+TS 29.272's file reads them.
 
 Clause 10.3.1's "the Result-Code AVP shall be absent" beside one of its
 codes in Experimental-Result is read in SWx's four answers, whose bodies
@@ -2018,11 +2020,12 @@ S6c's application (clause 6.3.2.2), so the tables of clauses 5.2.2.1 and
 | `requires`, `present-if`, `absent-if`, `excludes` | 26, 12, 9, 9 |
 | `values` | 2: Feature-List-ID 1 within a 3GPP Supported-Features, in S6c's messages and in SGd's |
 | `absent` | 20: Authorization-Lifetime and Session-Timeout in each of the 10 commands |
-| reading the request | 2: the SRA's Serving-Node in a success's answer to a request without SM-Delivery-Not-Intended, the TFA's Requested-Retransmission-Time only after a Maximum-Retransmission-Time |
+| reading the request | 3: the SRA's Serving-Node in a success's answer to a request without SM-Delivery-Not-Intended, the TFA's Requested-Retransmission-Time only after a Maximum-Retransmission-Time and no later than it |
+| `at-most` | 1: the TFA's Requested-Retransmission-Time, the TFR's Maximum-Retransmission-Time at most (table 6.2.2.1/2) |
 | `bits` | 7: `only` 6 (a flags AVP's NOTE that undefined bits are cleared, MWD-Status's once per release), `at-least-one` (the SGd ALR's SMS-GMSC-Alert-Event) |
 | `members` | 2: `at-least-one`, Serving-Node's and Additional-Serving-Node's numbers |
 | `present` | 2: the TFR's SM-Delivery-Timer and SM-Delivery-Start-Time, which "should be included" |
-| `text-only` | 61, 10 of them Vendor-Specific-Application-Id's in each command and 10 the Supported-Features Vendor-Id |
+| `text-only` | 60, 10 of them Vendor-Specific-Application-Id's in each command and 10 the Supported-Features Vendor-Id |
 | `partial` | 14 |
 
 Clause 4.5's "shall include ... the Auth-Session-State AVP set to the value
@@ -2093,10 +2096,12 @@ answer the SRA does not tell apart. The routing clause's Destination-Host
 address/name" of the HSS, the MPS-Priority of an OFR or TFR after an earlier
 IDR, ULA or SRA, and the RDR's failed nodes "as previously provided" in an
 earlier SRA are text-only.
-The rest a single message could show but no kind says: two AVPs' contents
-differing (an Additional-Serving-Node not repeating the Serving-Node, the
-RDA's Alert MSISDN differing from the request's), two times compared (the
-Requested-Retransmission-Time within the Maximum-Retransmission-Time).
+The rest a single message could show but no rule reads: two grouped AVPs'
+contents differing (an Additional-Serving-Node not repeating the
+Serving-Node), `differs` comparing no grouped AVP; the RDA's Alert MSISDN,
+the one the HSS stores, is the HSS's. The Requested-Retransmission-Time is
+within the request's Maximum-Retransmission-Time, `at-most`, two Times
+compared by era.
 SM-Delivery-Timer's and SM-Delivery-Start-Time's "should be included" in
 the TFR, a presence with no condition of an AVP the ABNF prints optional,
 are read as `present`. The SRA's
@@ -2168,10 +2173,11 @@ holds of both, as an establishment's AVPs, which the SCEF never requests.
 | `exclude` | 7: Uplink-Rate-Limit and Downlink-Rate-Limit 1 to 9, each answer's Result-Code none of the codes clause 6.3.3 lists but 5001 |
 | `requires`, `present-if`, `absent-if`, `excludes` | 16, 14, 5, 2 |
 | `absent` | 20: Authorization-Lifetime and Session-Timeout in each of the 10 commands |
-| reading the request | 1: the CMA's PDN-Connection-Charging-ID answering an establishment with DIAMETER_SUCCESS |
+| reading the request | 2: the CMA's PDN-Connection-Charging-ID answering an establishment with DIAMETER_SUCCESS, the TDA's Requested-Retransmission-Time |
+| `at-most` | 1: the TDA's Requested-Retransmission-Time, the TDR's Maximum-Retransmission-Time at most (clause 5.6.3) |
 | `values` | 2: a reachability report's Reachability-Information REACHABLE_FOR_DATA, the TDA's Result-Code DIAMETER_SUCCESS beside the Acknowledged Delivery bit |
 | `bits` | 2, each `only`: CMR-Flags, TDA-Flags |
-| `text-only` | 41, 10 of them Vendor-Specific-Application-Id's in each command and 10 the Supported-Features Vendor-Id |
+| `text-only` | 40, 10 of them Vendor-Specific-Application-Id's in each command and 10 the Supported-Features Vendor-Id |
 | `partial` | 11 |
 
 Clause 6.1.4's session handling and clause 6.2.2's Vendor-Specific-
@@ -2212,14 +2218,15 @@ information from the UE", "If an immediate report is available", "When the
 \"Extended Reference IDs\" feature is supported", "if Serving PLMN Rate
 Control is configured"), a request's purpose its own AVP's presence already
 tells (Non-IP-Data "shall be present when the request conveys Non-IP
-data"), and two times compared (the TDA's Requested-Retransmission-Time
-within the request's Maximum-Retransmission-Time). Clause 6.1.6's
+data"). The TDA's Requested-Retransmission-Time is within the request's
+Maximum-Retransmission-Time, `at-most`, the two Times compared by era.
+Clause 6.1.6's
 Destination-Host, the SCEF-ID an earlier S6a/b exchange or the subscribed
 APN gave, a host the SCEF knows or one an earlier request's Origin-Host
 named, and kept by the IWK-SCEF as a proxy, is text-only in the RIR, CIR,
 ODR, TDR and CMR; so is clause 5.2.3's list of statuses an RIA holds for an
-RIR of several reports, no kind counting the request's reports, and the
-SCEF leaving out the successful ones. The CMR's RAT-Type and
+RIR of several reports, as many as the request's no more, the SCEF
+leaving out the successful ones. The CMR's RAT-Type and
 Visited-PLMN-Id "shall be present if the request is for a T6a/b connection
 establishment or for a T6a/b connection update" are read of an
 establishment alone: an update is the SCEF's request too (clause 5.8.1),
@@ -2273,10 +2280,10 @@ TS 29.283's User-Identifier holds an MC service user's identity.
 | with nothing to declare | 61 |
 | information-element C rows | 16, each stating a condition |
 | the tables' blocks (clauses 5.2.1.1 to 7.2.3.1), M and O rows and each answer's Result among them | 34 |
-| procedure clauses (5.2.1.2 to 5.2.1.4, 7.2.1.2, 7.2.2.2, 7.2.2.3, 7.2.3.2) | 16 blocks |
+| procedure clauses (5.2.1.2 to 5.2.1.4, 7.2.1.2, 7.2.2.2, 7.2.2.3, 7.2.3.2) | 17 blocks |
 | clauses 6.1.4's and 8.1.4's sessions, 8.1.6's routing, 6.1.9's and 8.1.9's Supported-Features, 6.2.2's and 8.2.2's commands, 6.3.3's and 8.3.3's result codes | 24, 1, 8, 8, 4 blocks |
-| blocks | 169: 97 within a command, 41 within a grouped AVP, 31 on an AVP wherever read |
-| readings | 185 |
+| blocks | 170: 98 within a command, 41 within a grouped AVP, 31 on an AVP wherever read |
+| readings | 186 |
 
 | Rules | |
 |---|---|
@@ -2287,12 +2294,14 @@ TS 29.283's User-Identifier holds an MC service user's identity.
 | `requires`, `present-if`, `absent-if`, `excludes` | 36, 19, 17, 15 |
 | `absent` | 12: Authorization-Lifetime and Session-Timeout in each of the 6 S6t commands |
 | `equals` | 1: the CIR's Origin-Host, the SCEF-ID of its Monitoring-Event-Configuration |
-| reading the request | 17: the SIA's Service-Data after the SIR's Service-ID, its User-Identifier answering S6n, each holding no two identities, and its Auth-Session-State, Authorization-Lifetime and Session-Timeout answering the MTC-IWF, the CIA's User-Identifier, Number-Of-UEs and IMSI-Group-Id as the CIR's group or flags ask, its Monitoring-Event-Config-Status after a Monitoring-Event-Configuration but for an IMSI Group Id retrieval and its Enhanced-Coverage-Restriction-Data after the query, the NIA's NIDD-Authorization-Response answering the HSS's update, present and holding the IMSI after a success for an MSISDN or an individual UE's External Identifier, its Group-User-Identifier for a group |
+| reading the request | 18: the SIA's Service-Data after the SIR's Service-ID, its User-Identifier answering S6n, each holding no two identities, and its Auth-Session-State, Authorization-Lifetime and Session-Timeout answering the MTC-IWF, the CIA's User-Identifier, Number-Of-UEs and IMSI-Group-Id as the CIR's group or flags ask, its Monitoring-Event-Config-Status after a Monitoring-Event-Configuration but for an IMSI Group Id retrieval and its Enhanced-Coverage-Restriction-Data after the query, the NIA's NIDD-Authorization-Response answering the HSS's update, present and holding the IMSI after a success for an MSISDN or an individual UE's External Identifier, its Group-User-Identifier for a group, its Granted-Validity-Time |
+| `at-most` | 1: the NIA's Granted-Validity-Time, the NIR's Requested-Validity-Time at most (clause 7.2.3.2) |
+| `occurs` | 1: NIDD-Authorization-Update's APN-Validity-Time, one alone where one holds no Service-Selection (clause 8.4.65) |
 | `default` | 7: Reachability-Type, MONTE-Location-Type, Scheduled-Communication-Time's Day-Of-Week-Mask, every day, 127 as RFC 5777 reads it, and Time-Of-Day-Start, Type-Of-External-Identifier, Supported-Monitoring-Events, PLMN-ID-Requested |
 | `values` | 4: Maximum-Number-of-Reports at most one for an SMS reachability or a last known location (clause 8.4.8), Auth-Session-State NO_STATE_MAINTAINED in the SIR and SIA where the S6m/S6n Indicator is set, Service-Result's Vendor-Id 0 or 10415 |
 | `bits` | 16: `only` 12, a flags AVP's NOTE that undefined bits are cleared, Supported-Monitoring-Events' in Release 19 alone; `at-most-one` 4 (Reachability-Type, IMEI-Change, Battery-Indicator's bit 0 against bits 1 and 2) |
 | `members` | 13, each `at-least-one`: User-Identifier not empty, Serving-Node's and Additional-Serving-Node's numbers, the reference IDs of Monitoring-Event-Configuration, AESE-Communication-Pattern and Updated-Network-Configuration, the SCEF's NIDD-Authorization-Request's APN, each Group-User-Identifier's IMSI and MSISDN or External-Identifier, AdditionalIdentifiers, Exclude-Identifiers, Include-Identifiers, Enhanced-Coverage-Restriction's lists |
-| `text-only` | 49, 8 of them Vendor-Specific-Application-Id's in each command and 8 the Supported-Features Vendor-Id |
+| `text-only` | 48, 8 of them Vendor-Specific-Application-Id's in each command and 8 the Supported-Features Vendor-Id |
 | `partial` | 31 |
 
 Clauses 6.1.4 and 8.1.4's session handling and clauses 6.2.2 and 8.2.2's
@@ -2334,6 +2343,10 @@ conditions hold where the Monitoring-Event-Configuration has a reference ID,
 the Monitoring-Type of a deletion alone being ignored (clause 8.4.2), and
 of an absent Reachability-Type or MONTE-Location-Type too, whose
 defaults are the values the clause names (clauses 8.4.12, 8.4.16). The
+NIA's granted validity time is no later than the NIR's requested one, two
+Times compared by era (clause 7.2.3.2), and an APN-Validity-Time without a
+Service-Selection, for all granted authorizations, is the
+NIDD-Authorization-Update's only one. The
 blocks with no scope, or within a grouped AVP, hold where TS 29.128 and TS
 29.272 read the AVPs, which they re-use from this document
 ([Precedence](#precedence)): Monitoring-Event-Configuration's reference IDs
@@ -2357,17 +2370,17 @@ identifier, a UE's or a group's of TS 23.003 clauses 19.7.2 and 19.7.3 by
 the interface and Type-Of-External-Identifier, a username@realm text no
 codec reads; which of Service-Result's two Vendor-Ids goes with its code,
 which turns on which document defines a code the base protocol's and 3GPP's
-share numbers of (5001); two values compared (a
-Suggested-Network-Configuration's reference IDs, the NIA's granted validity
-time against the NIR's requested one); an IPv6 prefix's low 64 bits, and
+share numbers of (5001); two members' values compared (a
+Suggested-Network-Configuration's reference IDs, a condition comparing no
+value with a sibling's); an IPv6 prefix's low 64 bits, and
 two Served-Party-IP-Addresses of one family or beside a PDN-Type not IPv4v6,
 no kind counting a family's addresses; the configuration statuses a CIA
 holds against the configurations its CIR held and the statuses an RIA
-holds for an RIR of several reports (clause 7.2.2.3), no kind comparing two
-lists or counting; a configuration with neither Maximum-Number-of-Reports
-nor Monitoring-Duration a one-time request (clause 8.4.2), a default
-`default` cannot condition; and Time-Of-Day-End's "end of the day", RFC
-5777's 86400 or one second before it.
+holds for an RIR of several reports (clause 7.2.2.3), no rule pairing two
+lists' entries, and the SCEF leaving out the successful ones; a
+configuration with neither Maximum-Number-of-Reports nor Monitoring-Duration a
+one-time request (clause 8.4.2), a default `default` cannot condition; and
+Time-Of-Day-End's "end of the day", RFC 5777's 86400 or one second before it.
 
 The document disagrees with itself where the corpus reads around it: table
 7.2.3.1-1 has the SCEF's NIR hold "either an External Identifier or an
@@ -2579,12 +2592,13 @@ the values of, says, 0 or 1.
 |---|---|
 | `encoding element` | 1: Network-Area-Info-List, TS 29.274's Presence Reporting Area Action from octet 9, as TS 29.212's Presence-Reporting-Area-Elements-List ([above](#elements)) |
 | `range` | 8: Auth-Session-State NO_STATE_MAINTAINED in each of the 6 commands, Event-Configuration's Monitoring-Type LOCATION_REPORTING, Transfer-Request-Type 0 or 1 |
-| `requires`, `present-if` | 4, 10 |
+| `requires`, `present-if` | 4, 11: the BTA's PCRF-Address beside more than one Transfer-Policy among them |
+| `flag` | 3: `M clear deep`, Load in the BTA, ECA and ERA (5.4.1, A.6.4.1) |
 | reading the request | 4: the BTA's Transfer-Policy and Reference-Id answering a transfer policy request, the ECA's Event-Configuration-Status and Event-Reports holding the ECR's Extended-SCEF-Reference-ID |
 | `members` | 5: 4 `at-least-one`, a Transfer-Policy's Time-Window and Rating-Group, Event-Configuration's Location-Information-Configuration and its MONTE-Location-Type, and 1 `only`, that Location-Information-Configuration's MONTE-Location-Type |
 | `unique` | 1: Transfer-Policy-Id within Transfer-Policy |
 | `present` | 2: the ECR's Event-Configuration and the ERR's Event-Reports, which their bodies print optional |
-| `text-only` | 25, 4 of them Vendor-Specific-Application-Id's in each of Nta's commands, 4 the Supported-Features Vendor-Id and 3 Load's M bit |
+| `text-only` | 21, 4 of them Vendor-Specific-Application-Id's in each of Nta's commands and 4 the Supported-Features Vendor-Id |
 | `partial` | 11 |
 
 A transfer policy request's BTR carries the ASP's identity, a volume, the
@@ -2622,21 +2636,23 @@ respectively", "If the PCRF has at least one active IP-CAN session ... the
 PCEF/BBERF supports the NetLoc feature", "if available and local policy allows
 it", "If the PCRF receives NetLoc-Access-Support", an Extended-SCEF-Reference-ID
 "not known by the SCEF"), a Reference-Id unique per PLMN and a session of one
-exchange, which no message shows, and what no kind says: the BTA's PCRF-Address
-beside more than one Transfer-Policy, which no kind counts, Load's M bit, "and
-all AVPs within this grouped AVP", a header flag no kind reads, which RFC 8583
-leaves free, in each answer printing Load. The ECR's Event-Configuration and the
-ERR's Event-Reports, which clauses A.4.1 and A.4.2 have the SCEF and the PCRF
-include and the ABNF prints optional, are `present`. The document names in
-clause A.4.2 DIAMETER_ERROR_SCEF_REFERENCE_ID_UNKNOWN (5515), TS 29.336's code,
-which clause 5.5, the one clause A.6.5 makes Nta's, does not list, and names the
-Nt application in clause A.6.4.2's heading and first paragraph, in Nta's annex,
+exchange, which no message shows. The BTA's PCRF-Address beside more than one
+Transfer-Policy is `present-if count(Transfer-Policy) in 2..*`, and Load's M
+bit, "and all AVPs within this grouped AVP", which RFC 8583 leaves free,
+`flag M clear deep` in each answer printing Load. The ECR's
+Event-Configuration and the ERR's Event-Reports, which clauses A.4.1 and A.4.2
+have the SCEF and the PCRF include and the ABNF prints optional, are
+`present`. The document names in clause A.4.2
+DIAMETER_ERROR_SCEF_REFERENCE_ID_UNKNOWN (5515), TS 29.336's code, which
+clause 5.5, the one clause A.6.5 makes Nta's, does not list, and names the Nt
+application in clause A.6.4.2's heading and first paragraph, in Nta's annex,
 whose table is Nta's. Left unread: the tables' "Only LOCATION_REPORTING (2) is
-applicable", read from clause A.4.1's shall instead; the sentences repeating the
-ABNF (the Time-Window's start and end times, the Event-Reports' final report);
-the header's Application-ID of clauses 5.1 and A.6.1, which no rule reads; the
-capabilities exchange of clauses 5.2 and A.6.2, RFC 6733's commands'; and the
-procedures' result codes, which are what a node answers with.
+applicable", read from clause A.4.1's shall instead; the sentences repeating
+the ABNF (the Time-Window's start and end times, the Event-Reports' final
+report); the header's Application-ID of clauses 5.1 and A.6.1, which no rule
+reads; the capabilities exchange of clauses 5.2 and A.6.2, RFC 6733's
+commands'; and the procedures' result codes, which are what a node answers
+with.
 
 ## TS 29.173
 
@@ -3103,18 +3119,19 @@ commands: sections 2.4 to 9, and section 10.1's occurrence table. The base
 protocol's AVPs are read by every application, so a block with no scope says
 only what the RFC says of the AVP wherever it is sent; what it says of
 answer messages in general is read in every answer of any application
-(`; Messages: answers`), and what it says of one of its commands on its own
-prints of CER/CEA, DWR/DWA, DPR/DPA, RAR/RAA, STR/STA, ASR/ASA and ACR/ACA,
-which no application's own print of a command shares
-([Precedence](#precedence)). An RFC has one edition, so no block names
-`; Versions:`.
+(`; Messages: answers`), what it says of the application ids at every
+request's or answer's top level there (`; Messages: requests`, `; Messages:
+answers`), and what it says of one of its commands on its own prints of
+CER/CEA, DWR/DWA, DPR/DPA, RAR/RAA, STR/STA, ASR/ASA and ACR/ACA, which no
+application's own print of a command shares ([Precedence](#precedence)). An
+RFC has one edition, so no block names `; Versions:`.
 
 | | |
 |---|---|
-| sections 2.4 to 9.8 (applications, capabilities, routing, errors, sessions, accounting) | 47 blocks |
+| sections 2.4 to 9.8 (applications, capabilities, routing, errors, sessions, accounting) | 51 blocks |
 | section 10.1's table, each "0" cell, and the RAR's two "0-1" cells, of an AVP the command's body admits only through `* [ AVP ]` | 333 blocks, 2 of them text-only |
-| blocks | 380: 348 within a command, 9 in every answer, 1 within a grouped AVP, 22 on an AVP wherever read |
-| readings | 386 |
+| blocks | 384: 348 within a command, 2 in every request, 11 in every answer, 1 within a grouped AVP, 22 on an AVP wherever read |
+| readings | 390 |
 
 | Rules | |
 |---|---|
@@ -3124,12 +3141,12 @@ which no application's own print of a command shares
 | `members` | 1: `at-least-one`, Vendor-Specific-Application-Id's Auth- and Acct-Application-Id |
 | `excludes` | 1: the two within Vendor-Specific-Application-Id, exactly one of them |
 | `present-if` | 7, in every answer: Session-Id and Proxy-Info after the request's (section 6.2), Failed-AVP with the seven permanent failures whose clause requires one (7.1.5), Redirect-Host with DIAMETER_REDIRECT_INDICATION (6.12), Redirect-Max-Cache-Time beside a Redirect-Host-Usage other than DONT_CACHE (6.14), Result-Code where there is no Experimental-Result (7.6) and Re-Auth-Request-Type beside an Authorization-Lifetime of 1 to 4294967294 (8.12) |
-| `equals` | 2: Session-Id in every answer (section 6.2) and in ACA (9.7.2), the request's |
+| `equals` | 6: Session-Id in every answer (section 6.2) and in ACA (9.7.2), the request's, and Auth-Application-Id and Acct-Application-Id in every request and answer, the header's Application-ID (6.8, 6.9) |
 | `absent` | 337: Destination-Host and Destination-Realm in every answer (sections 6.5, 6.6) and in CER, DPR and DWR, which cannot be proxied (6.1), and table 10.1's other "0" cells, Inband-Security-Id's among them in the ten commands after CER and CEA |
 | `occurs` | 2: the RAR's Acct-Interim-Interval and Accounting-Realtime-Required at most once, table 10.1's "0-1" |
 | reading the request | 4: the answers' Session-Id and Proxy-Info, ACA's Session-Id |
 | `text-only` | 30 |
-| `partial` | 24 |
+| `partial` | 28 |
 
 The header's fields and flags (sections 3 and 7.2: the version, the R, P, E
 and T bits, a protocol error's E bit, the P bit an answer shares with its
@@ -3162,7 +3179,17 @@ follows an Authorization-Lifetime of 1 to 4294967294: all ones means, as
 the AVP's absence does, that no re-auth is expected (section 8.9), and
 AUTHORIZE_ONLY's "default value if the AVP is not present in answer
 messages that include the Authorization-Lifetime" is for a lifetime of
-zero or all ones, which require none.
+zero or all ones, which require none. Sections 6.8's and 6.9's
+Auth-Application-Id and Acct-Application-Id matching "the Application Id
+present in the Diameter message header", but in CER and CEA, are read at
+the top level of every request and answer, `partial`: not where the header
+holds the relay's 4294967295 (section 2.4), nor where a STR, ASR or RAR or
+their answers hold 0, the base protocol's, which RFC 4004's section 4 has
+STR/STA and ASR/ASA use beside an Auth-Application-Id of 2. The blocks with
+no scope stay `text-only`, as does Vendor-Specific-Application-Id's member
+(6.11): those would reach the AVP inside a grouped AVP too, TS 29.229's
+Supported-Applications listing other applications', and `; Messages:` takes
+no `; Within:`.
 
 The text-only rules are conditions on the transport (Host-IP-Address per
 address over SCTP), the node (a relay or redirect agent's Relay Application
@@ -3176,12 +3203,12 @@ messages, Class carried on, Acct-Multi-Session-Id in the later accounting
 messages and unchanged, a sub-session's identifier rising, the service an
 ACR accounts and its records' START, INTERIM and STOP sequence), two values
 compared (Session-Timeout and Authorization-Lifetime, an answer's
-Authorization-Lifetime and its request's), the request against its
-command's definition (DIAMETER_MISSING_AVP's Failed-AVP holding "an example
-of the missing AVP"), and the header's Application-ID, which no rule reads
-(Auth-Application-Id, Acct-Application-Id and Vendor-Specific-Application-Id
-"MUST match the Application Id present in the Diameter message header",
-sections 6.8, 6.9, 6.11).
+Authorization-Lifetime and its request's, where 0 and 4294967295 are no
+times to compare, sections 8.9 and 8.13, a reading not yet written), the
+request against its command's definition (DIAMETER_MISSING_AVP's Failed-AVP
+holding "an example of the missing AVP"), and the header's Application-ID
+wherever the AVP is read, inside a grouped AVP too (sections 6.8, 6.9,
+6.11), read at the top level above.
 
 The document disagrees with itself where the corpus reads around it: table
 10.1 gives Inband-Security-Id "0" in CER and CEA, whose bodies print
@@ -3802,8 +3829,8 @@ one edition, so no block names `; Versions:`.
 |---|---|
 | sections read | 3 to 9, 11.1, 11.2 |
 | table 11.1's "0" cells, each an AVP the command's body admits only through `* [ AVP ]` | 67: 17 in the AMR, 13 in the AMA, 16 in the HAR, 21 in the HAA |
-| blocks | 120: 104 within a command, 2 within a grouped AVP, 14 on an AVP wherever read |
-| readings | 129: 101 rules, 28 `text-only` |
+| blocks | 122: 106 within a command, 2 within a grouped AVP, 14 on an AVP wherever read |
+| readings | 131: 103 rules, 28 `text-only` |
 
 | Rules | |
 |---|---|
@@ -3814,9 +3841,10 @@ one edition, so no block names `; Versions:`.
 | `present-if`, `absent-if`, `requires` | 11, 2, 2: a successful HAA's MIP-Reg-Reply (section 3.1); the AMR's MIP-Candidate-Home-Agent-Host and MIP-Originating-Foreign-AAA beside Foreign-Home-Agent-Available (section 3.2) and its Acct-Multi-Session-Id beside Co-Located-Mobile-Node (section 3.3); a successful AMA's MIP-Home-Agent-Address and MIP-Mobile-Node-Address, its MIP-Reg-Reply if and only if the AMR's Co-Located-Mobile-Node bit is clear, and its MIP-MN-to-HA-MSA and MIP-HA-to-MN-MSA after the AMR's MN-HA-Key-Request beside that bit (section 5.2); the AMR's MIP-Feature-Vector holding MN-HA-Key-Request beside Mobile-Node-Home-Address-Requested or Home-Agent-Requested, but a co-located node's (section 7.5); the AMR's MIP-HA-to-FA-SPI with its FA-HA-Key-Request, and a successful HAA's MIP-FA-to-HA-SPI after an HAR's MIP-HA-to-FA-MSA (section 8.5); the AMA's and HAA's User-Name after the request's (sections 5.2, 5.4) |
 | `occurs` | 3: table 11.1's "0-1" cells of an AVP the body admits only through `* [ AVP ]`, the HAR's MIP-Candidate-Home-Agent-Host and MIP-Home-Agent-Host and the HAA's MIP-HA-to-FA-SPI |
 | `absent` | 67: table 11.1's "0" cells |
+| `at-least` | 2: MIP-MSA-Lifetime in the AMA and HAR, the command's Authorization-Lifetime at least, where neither is 0 nor the lifetime 4294967295 (section 8.1) |
 | reading the request | 6 readings, in the AMA and HAA |
 | `text-only` | 28 |
-| `partial` | 17 |
+| `partial` | 19 |
 
 MIP-Feature-Vector's flags, which section 7.5 lists by value, "1
 Mobile-Node-Home-Address-Requested" to "256 Co-Located-Mobile-Node", are
@@ -3862,8 +3890,10 @@ MIP-Originating-Foreign-AAA and MIP-Home-Agent-Host copied into the HAR,
 the AMA's FA MSAs where the HAR held them, the keys the HAR carries after
 the AMR asked for them), the HA's allocation of a home address and where
 it stands, an HAA of an HA in the visited realm holding both addresses
-(section 3.2), which no HAA tells from a home realm HA's, two values
-compared (MIP-MSA-Lifetime at least the Authorization-Lifetime), a key's
+(section 3.2), which no HAA tells from a home realm HA's, MIP-MSA-Lifetime
+at least the Authorization-Lifetime wherever read, RFC 5778's Mobile IPv6
+MIP-MN-HA-MSA among them, which section 8.1 does not bind, and so read on
+the AMA and HAR, the commands printing it, a key's
 lifetime, an AMR's MIP-Feature-Vector the FA "SHOULD" include, a Mobile
 IPv4 session's RAR, which one message does not tell from another
 session's, and the base protocol's commands: section 4's Application-Id 2
@@ -3932,12 +3962,12 @@ so no block names `; Versions:`.
 |---|---|
 | `length` | 15: Originating-Line-Info 2 octets, User-Password at most 128, CHAP-Ident 1, CHAP-Response 16, ARAP-Challenge-Response 8, Framed-IP-Address and Framed-IP-Netmask 4, in each NASREQ document; the DER's EAP-Key-Name empty (RFC 4072 section 4.1.4) |
 | `range` | 14: Auth-Application-Id 1 in RFC 4005's AA-Request and AA-Answer (section 1.3) and in RFC 7155's AA-Request, Re-Auth-Request, Session-Termination-Request and Abort-Session-Request (section 1.5); Framed-MTU 64 to 65535, Framed-AppleTalk-Link and -Network and Login-TCP-Port at most 65535, in each |
-| `requires`, `present-if`, `absent-if`, `excludes` | 25, 7, 2, 3: the AA-Request's CHAP-Auth with a CHAP-Challenge and its ARAP-Password without a User-Password or CHAP-Auth, the AA-Answer's Login-LAT-Service, -Node, -Group and -Port with Login-Service LAT, CHAP-Auth's CHAP-Response for CHAP with MD5, ARAP-Password and the AA-Answer's ARAP-Challenge-Response with an ARAP Framed-Protocol (RFC 4005 sections 5.9, 5.10, RFC 7155 4.3.9, 4.3.10), the Accounting-Request's octet and packet counters and Acct-Session-Time in an INTERIM_RECORD or STOP_RECORD (RFC 4005 8.1 to 8.5, RFC 7155 4.6.1 to 4.6.5), in each NASREQ document; RFC 4005's Accounting-Request and -Answer holding an Acct-Application-Id or a Vendor-Specific-Application-Id (sections 3.9, 3.10), the answer's each where the request held it and not otherwise; the DEA's EAP-Reissued-Payload with DIAMETER_MULTI_ROUND_AUTH and no EAP-Payload, its Reply-Message never beside an EAP-Payload, and its EAP-Key-Name only where the DER held its empty one (RFC 4072 sections 2.4, 2.8.3, 4.1.4) |
+| `requires`, `present-if`, `absent-if`, `excludes` | 25, 9, 2, 3: the AA-Request's CHAP-Auth with a CHAP-Challenge and its ARAP-Password without a User-Password or CHAP-Auth, the AA-Answer's Login-LAT-Service, -Node, -Group and -Port with Login-Service LAT, CHAP-Auth's CHAP-Response for CHAP with MD5, ARAP-Password and the AA-Answer's ARAP-Challenge-Response with an ARAP Framed-Protocol (RFC 4005 sections 5.9, 5.10, RFC 7155 4.3.9, 4.3.10), the Accounting-Request's octet and packet counters and Acct-Session-Time in an INTERIM_RECORD or STOP_RECORD (RFC 4005 8.1 to 8.5, RFC 7155 4.6.1 to 4.6.5), the AA-Answer's Framed-IP-Netmask, in a success, after the request's 0xFFFFFFFF (RFC 4005 6.11.2, RFC 7155 4.4.10.5.2), in each NASREQ document; RFC 4005's Accounting-Request and -Answer holding an Acct-Application-Id or a Vendor-Specific-Application-Id (sections 3.9, 3.10), the answer's each where the request held it and not otherwise; the DEA's EAP-Reissued-Payload with DIAMETER_MULTI_ROUND_AUTH and no EAP-Payload, its Reply-Message never beside an EAP-Payload, and its EAP-Key-Name only where the DER held its empty one (RFC 4072 sections 2.4, 2.8.3, 4.1.4) |
 | `members`, `equals` | 1, 3: RFC 4005's Accounting-Request's Vendor-Specific-Application-Id holding an Acct-Application-Id (section 3.9), its Accounting-Answer's Session-Id and Acct-Application-Id the request's (3.10), and RFC 7155's Accounting-Answer's Session-Id (3.10) |
 | `absent` | 187: the tables' "0" cells |
-| reading the request | 8 rules, in the NASREQ documents' Accounting-Answer, RFC 4005's 6, and RFC 4072's DEA |
-| `text-only` | 27: RFC 4005's 10, RFC 7155's 12, RFC 4072's 5 |
-| `partial` | 34: RFC 4005's 18, RFC 7155's 14, RFC 4072's 2 |
+| reading the request | 10 rules, in the NASREQ documents' AA-Answer and Accounting-Answer, RFC 4005's 7, and RFC 4072's DEA |
+| `text-only` | 25: RFC 4005's 9, RFC 7155's 11, RFC 4072's 5 |
+| `partial` | 36: RFC 4005's 19, RFC 7155's 15, RFC 4072's 2 |
 
 The text-only rules are an earlier message (the State an AA-Request or DER
 returns from the answer before, RFC 4005 section 9.3.4's State returned
@@ -3946,8 +3976,10 @@ and an EAP-Payload no longer than the Framed-MTU an earlier DER of the EAP
 conversation gave, less the link's overhead by its NAS-Port-Type, RFC
 4072 section 2.6), the server's choice (a Tunneling's Tunnel-Client-Auth-Id and
 Tunnel-Server-Auth-Id "if an authentication name other than the default
-is desired", a fatal error's EAP Failure), a request's OctetString value
-(the AA-Answer's Framed-IP-Netmask after the request's 0xFFFFFFFF), the
+is desired", a fatal error's EAP Failure), the AA-Answer's Framed-IP-Netmask
+after the request's 0xFFFFFFFF where the answer is no success, which
+configures no netmask (read as `present-if request/Framed-IP-Netmask = hex
+"ffffffff" and Result-Code = DIAMETER_SUCCESS`, `partial`), the
 EAP packet's Code within the EAP-Payload (no EAP Request in a DER, no
 DIAMETER_MULTI_ROUND_AUTH beside an EAP-Success or EAP-Failure), and texts
 no codec reads: the QoSFilterRule, Framed-Route's and Framed-IPv6-Route's
@@ -4040,7 +4072,7 @@ command holds the AVP.
 | `exclude` | 2: Specific-Action's INDICATION_OF_ESTABLISHMENT_OF_BEARER, "not used by the Gq Protocol", in the AAR and RAR |
 | `present-if` | 2: the RAR's Access-Network-Charging-Identifier with CHARGING_CORRELATION_EXCHANGE, and a success's RAA's Media-Component-Description answering SERVICE_INFORMATION_REQUEST |
 | `requires` | 1: the RAR's Access-Network-Charging-Identifier beside CHARGING_CORRELATION_EXCHANGE |
-| `occurs` | 3: one Specific-Action at most in a RAR holding two of its loss, recovery and release of a bearer, which two make, so never; one Flow-Grouping at most in the AAR and RAA where none holds Flows |
+| `occurs` | 3: one Specific-Action at most in a RAR holding two of its loss, recovery and release of a bearer, which two make, so never; one Flow-Grouping at most in the AAR and RAA where one holds no Flows |
 | `default` | 2: Flow-Usage NO_INFORMATION, SIP-Forking-Indication SINGLE_DIALOGUE |
 | reading the request | 1: the RAA's Media-Component-Description |
 | `text-only` | 19 |
@@ -4079,8 +4111,8 @@ instance alone, its conditions on the AVP's own name reading that one, so
 that an `excludes` or `absent-if` naming two of its values holds them to
 one instance and is never broken, and `occurs 0` is an `absent-if`.
 Clause 6.5.9's Flow-Grouping without Flows beside another is read where
-none holds Flows, one at most in the AAR and RAA; one without Flows beside
-one holding them no condition tells, a path meeting any instance.
+one holds no Flows, `occurs 0..1 if Flow-Grouping[not Flows]`, in the AAR
+and RAA, the other empty or holding Flows alike.
 Access-Network-Charging-Address is an IP address. Flow-Description is
 `ip-filter from any to any`, the
 restrictions of the IPFilterRule type the clause sets for Rx and Gq alike,
@@ -4105,8 +4137,7 @@ later offer-answer exchange, the AA-Request of the first final one without
 SIP-Forking-Indication and with the full service information), the
 server's answer to a request breaking a filter restriction, an answer
 against its request no rule on Flow-Description reads, and what no kind
-says: a Flow-Grouping without Flows beside one holding them, a later
-Flow-Grouping restricting no earlier flow, one IP flow in one
+says: a later Flow-Grouping restricting no earlier flow, one IP flow in one
 Media-Component-Description, a filter describing a single IP flow, which
 the filters tell and the Flow-Number, a component's own, does not, and the
 Authorization Token RFC 3520 does not name, its AUTH_SESSION policy
@@ -4154,20 +4185,20 @@ one reads it, TS 183 020, built on it, among them.
 | | |
 |---|---|
 | AVP clauses (clause 7.3, not its General clause) | 39 |
-| with something to declare | 8, in 9 blocks |
+| with something to declare | 8, in 11 blocks |
 | with nothing to declare | 31 |
 | procedure clauses (5.1.1, 5.1.2, 5.2.1) | 8 blocks |
 | clause 6.3's sessions, 6.5's routing, 7's application, 7.1.3's RAR | 1, 2, 5, 1 blocks |
 | Annex A.1.2's forking, Annex B.1's SDP mapping | 1, 2 blocks |
-| blocks | 29: 16 within a command, 5 within a grouped AVP, 8 on an AVP wherever read |
-| readings | 31 |
+| blocks | 31: 18 within a command, 5 within a grouped AVP, 8 on an AVP wherever read |
+| readings | 33 |
 
 | Rules | |
 |---|---|
 | `encoding`, a codec | 1: `ip-filter from any to any` (Flow-Description) |
 | `range` | 5: Auth-Application-Id 16777222 in the AAR, AAA, RAR, STR and ASR, the commands printing it |
 | `present` | 2: the AF's AAR and STR's Destination-Host, which their bodies print optional |
-| `occurs` | 2: one Specific-Action at most in a RAR holding two of its five values, which two make, so never; a Media-Component-Description's Codec-Data, two at most (clause 7.3.26) |
+| `occurs` | 4: one Specific-Action at most in a RAR holding two of its five values, which two make, so never; a Media-Component-Description's Codec-Data, two at most (clause 7.3.26); one Flow-Grouping at most in the AAR and RAA where one holds no Flows (7.3.18) |
 | `default` | 4: Reservation-Priority DEFAULT in the AAR and in a Media-Component-Description, Flow-Usage NO_INFORMATION, SIP-Forking-Indication SINGLE_DIALOGUE |
 | `text-only` | 17 |
 | `partial` | none |
@@ -4189,7 +4220,10 @@ are every value the AVP has. Flow-Description is
 `ip-filter from any to any`: "permit", no options, no "!" and no "assigned" at
 either end, the ports any list or range, as clause 7.3.17's "Source and
 destination port (list or ranges)" allows. A RAR's RAA holds the RAR's
-Session-Id, as RFC 6733 section 6.2 holds in every answer.
+Session-Id, as RFC 6733 section 6.2 holds in every answer. Clause 7.3.18's
+Flow-Grouping without Flows "not supplied together with other Flow-Grouping
+AVP(s)" is read on the AAR and RAA, the commands printing it, as TS
+29.209's clause 6.5.9 is: `occurs 0..1 if Flow-Grouping[not Flows]`.
 
 The text-only rules are conditions on the procedure or an earlier message
 (a hard-state reservation's Authorization-Lifetime, the initial AAR's
@@ -4200,10 +4234,11 @@ Description, a Binding-Output-List from the Ia interface, a RAR's
 Session-Id new to every established session, an SDP offer's answer in a
 later message), the P-CSCF's SIP and SDP (the first final response's AAR
 without SIP-Forking-Indication, an SDP flow's source ports not supplied and
-its Flow-Usage RTCP), and what no kind says: the Binding-Input-List's and
+its Flow-Usage RTCP), and what no rule reads: the Binding-Input-List's and
 Binding-Output-List's pairs for each Media-Component-Description and their
-order, a Flow-Grouping without Flows alone, two Codec-Data AVPs an offer
-and an answer, and one IP flow in one Media-Component-Description,
+order, `count` counting AVPs and not pairs by their component, two
+Codec-Data AVPs an offer and an answer, two instances' contents paired,
+and one IP flow in one Media-Component-Description,
 which the flows' filters tell and the Flow-Number, a component's own, does
 not. The PDF prints words split by a space ("va lues",
 "AF-Charging-Id entifier"), as a quote must print them, and none is quoted

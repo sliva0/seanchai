@@ -30,7 +30,8 @@ avps = [
     { code = 1060, vendor = 10415, flags = "V", hex = "01", name = """\
       Packet-Filter-Identifier""" },
     { name = "Precedence", code = 1010, vendor = 10415, u32 = 10 },
-    { name = "Flow-Direction", code = 1080, vendor = 10415, flags = "V", u32 = 3 },
+    { code = 1080, vendor = 10415, flags = "V", u32 = 3, name = """\
+      Flow-Direction""" },
   ], name = "Packet-Filter-Information" },
   { code = 1062, vendor = 10415, flags = "V", u32 = 0, name = """\
     Packet-Filter-Operation""" },

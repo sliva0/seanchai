@@ -936,7 +936,8 @@ Framed-Compression ::= < Enumerated AVP header: 13 >
 ; Page: 37
 > This AVP MUST be present in a response if the request included this AVP with a
 > value of 0xFFFFFFFF.
-    text-only
+    present-if request/Framed-IP-Netmask = hex "ffffffff" and Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC7155.dadx#framed-route-text)

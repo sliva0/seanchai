@@ -44,10 +44,9 @@
     partial
 
 
-;; The EAP packet's Code, the EAP-Payload's first octet, which no condition
-;; reads.
-;; The Framed-MTU of a request earlier in the EAP conversation, and the
-;; link's overhead by its NAS-Port-Type, which no length rule reads.
+;; The Framed-MTU of a request earlier in the EAP conversation, which no
+;; rule reads, less the link's overhead by its NAS-Port-Type, which the
+;; section does not give.
 ; Type: Interpreted Constraints
 ; Id: dea-eap-payload-framed-mtu
 ; AVP: EAP-Payload

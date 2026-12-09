@@ -648,7 +648,7 @@ findings, their octets and fields, and its Chat expert info, under each Lua and
 tshark, the message held to TS 29.273's print before another document's printing
 the command alike with no interpreted rules and to that one after it, and a Cx
 UAR breaking TS 29.229's clause 5.3 held to TS 29.229 under tshark. The vectors
-of an obsoleted document, 238 of RFC 4005 and 78 of RFC 4006, are left out of
+of an obsoleted document, 242 of RFC 4005 and 79 of RFC 4006, are left out of
 the check: the plugin holds their commands to the newer document's prints, RFC
 7155's and RFC 8506's, the obsoleted prints no candidates.
 `tests/test_application_rules.py` holds what is said of an AVP a `* [ AVP ]`

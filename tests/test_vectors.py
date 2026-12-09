@@ -368,8 +368,27 @@ def _kept(v: vectors.Vector, valid: Sequence[vectors.Vector]) -> _Kept:
 
 def _header(octets: str, application: int) -> str:
     """A message's octets in hex with the header's application id
-    `application`."""
-    return octets[:16] + f"{application:08x}" + octets[24:]
+    `application`, and each top-level Auth-Application-Id and
+    Acct-Application-Id holding the header's id as built holding it too,
+    as RFC 6733 sections 6.8 and 6.9 have them."""
+    data = bytearray.fromhex(octets)
+    built = bytes(data[8:12])
+    data[8:12] = application.to_bytes(4, "big")
+    at = 20
+    while at + 8 <= len(data):
+        length = int.from_bytes(data[at + 5 : at + 8], "big")
+        if length < 8:
+            break
+        if (
+            int.from_bytes(data[at : at + 4], "big") in (258, 259)
+            and not data[at + 4] & 0x80
+            and length == 12
+            and data[at + 8 : at + 12] == built
+        ):
+            data[at + 8 : at + 12] = application.to_bytes(4, "big")
+        at += (length + 3) & ~3
+    found = data.hex()
+    return found if octets == octets.lower() else found.upper()
 
 
 def _lines(v: vectors.Vector) -> str:
@@ -759,11 +778,11 @@ def test_the_plugin_reports_exactly_what_each_vector_expects(lua, checked):
 # the plugin holds to the newer document's prints (RFC 4005's to RFC 7155's,
 # RFC 4006's to RFC 8506's), their prints no candidates
 # (`_rules._candidates`); `seanchai vectors` writes them all the same.
-_LEFT_OUT = {"RFC4005": 238, "RFC4006": 78}
+_LEFT_OUT = {"RFC4005": 242, "RFC4006": 79}
 
 
 def test_an_obsoleted_documents_vectors_are_left_out_of_the_check(checked):
-    """316 vectors, every one of them of an obsoleted document."""
+    """321 vectors, every one of them of an obsoleted document."""
     assert dict(checked.left_out) == _LEFT_OUT
 
 

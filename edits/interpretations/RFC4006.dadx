@@ -105,7 +105,8 @@
     text-only
 
 
-;; Two AVPs' values compared, which no kind says.
+;; Two instances' CC-Unit-Types differing where their G-S-U-Pool-Identifiers
+;; are equal: no rule pairs one instance with another by a value.
 ; Type: Interpreted Constraints
 ; Id: g-s-u-pool-reference-unit-types-differ
 ; AVP: G-S-U-Pool-Reference
@@ -454,7 +455,8 @@
     partial
 
 
-;; Two Multiple-Services-Credit-Control AVPs, which no kind counts; and
+;; Two Multiple-Services-Credit-Control AVPs of one service or rating
+;; group, which `count` cannot tell from those of others; and
 ;; an answer's Multiple-Services-Credit-Control against the request's of
 ;; the same service or rating group, which held no Requested-Service-Unit:
 ;; no rule pairs an instance of the answer with one of the request, and an
@@ -575,7 +577,9 @@
     present-if Final-Unit-Action = REDIRECT
 
 
-;; A text's form chosen by a sibling's value, which no kind reads.
+;; A text address's form, chosen by Redirect-Address-Type: no codec reads
+;; an address written as text (`ip-address` reads the Address type's
+;; octets), a URL or a SIP URI.
 ; Type: Interpreted Constraints
 ; Id: redirect-server-address-by-type
 ; AVP: Redirect-Server-Address

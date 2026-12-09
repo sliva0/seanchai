@@ -1,0 +1,47 @@
+# TS 29.338 table 6.2.2.1/2: the TFA's Requested Retransmission Time
+# shall not exceed the Maximum Retransmission Time the TFR gave. Here
+# the TFA asks for an hour before it: nothing reported.
+[case]
+id = "ts29338-tfa-retransmission-time-before-the-tfrs-maximum"
+quote = [
+  """\
+    TS 29.338 table 6.2.2.1/2: The Requested Retransmission Time shall not \
+    exceed the Maximum Retransmission Time received from the SMS-GMSC.""",
+]
+pin = "TS29.338"
+
+[message]
+header = { code = 8388646, application = 16777313, flags = "P" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "gmsc.example.com;1;1" },
+  { name = "Experimental-Result", code = 297, avps = [
+    { name = "Vendor-Id", code = 266, u32 = 10415 },
+    { name = """\
+      Experimental-Result-Code""", code = 298, u32 = 5550 },
+  ] },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "mme.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { code = 3331, vendor = 10415, flags = "V", u32 = 3900000000, name = """\
+    Requested-Retransmission-Time""" },
+]
+
+[request]
+header = { code = 8388646, application = 16777313, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "gmsc.example.com;1;1" },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "gmsc.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Host", code = 293, utf8 = "mme.example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "User-Name", code = 1, utf8 = "001010123456789" },
+  { name = "SC-Address", code = 3300, vendor = 10415, hex = "11223344" },
+  { name = "SM-RP-UI", code = 3301, vendor = 10415, hex = "0011" },
+  { code = 3330, vendor = 10415, flags = "V", u32 = 3900003600, name = """\
+    Maximum-Retransmission-Time""" },
+]
+
+[expect]
+print = { document = "TS29.338", section = "6.3.2.6" }
+findings = []
