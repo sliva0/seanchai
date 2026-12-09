@@ -109,10 +109,11 @@ runs on GitHub and on Forgejo, which reads `.github/workflows/` while
   (`src/seanchai/ruleset/`), which the plugin's rules and the vectors' flags
   are read from, and nothing else. It checks the registry of what tables
   do not state (`sources.toml`: mark columns, tables outside their commands'
-  clause, reference points, rows whose cells the corpus file keeps in prose,
-  prose overriding, defaulting or adopting flag cells, each cited with the
-  edition it was read in, which must be the corpus's newest, and the clause
-  a finding resting on it cites; an Enumerated AVP's values where another
+  clause, tables a clause gives another interface's commands (TS 29.273 4.2.3
+  gives SWa STa's), reference points, rows whose cells the corpus file keeps
+  in prose, prose overriding, defaulting or adopting flag cells, each cited
+  with the edition it was read in, which must be the corpus's newest, and the
+  clause a finding resting on it cites; an Enumerated AVP's values where another
   document extends them or the text leaves them open), the flag evidence of
   the cases the reviews named (a listed AVP the carrying document states
   nothing of holding its definition's row, last; a position inside another

@@ -17,9 +17,13 @@
 #   meaning = "reference-points": the marks name reference points, which
 #     `[[reference_points]]` maps to prints.
 #   meaning = "none": the column restricts no flag cell.
-# `[[tables]]`: the prints a table covers (its interface clause holding none),
-#   at the uses its columns mark.
-#   prints = "document": every print of the document.
+# `[[tables]]`: the prints a table covers, where its interface clause does not
+#   say.
+#   prints = "document": every print of the document (its interface clause
+#     holding none), at the uses its columns mark.
+#   prints = "clauses": the prints of the interface clauses `clauses`, at every
+#     occurrence, as a table sitting in each; its own clause too only where
+#     listed. `cites` is the clause giving them the table.
 # `[[reference_points]]`: the reference points the prints of `clause` are on;
 #   a message does not say which one, so a row covers them only where it marks
 #   every one.
@@ -323,7 +327,7 @@ source = "3GPP2 X.S0013-014 tables 5.1-1 and 5.1-2, their access type column"
 [[tables]]
 document = "TS32.299"
 edition = "19.0.0"
-tables = ["7.1.0.1", "7.2.0.1", "7.1", "7.2", "7.3", "7.3.1", "7.4.1", "7.5.1"]
+tables = ["7.1.0.1", "7.2.0.1", "7.3.1", "7.4.1", "7.5.1"]
 prints = "document"
 source = """\
   TS 32.299 7.1.0: The use of the Attribute Value Pairs (AVPs) that are \
@@ -331,6 +335,17 @@ source = """\
   charging and in clause 6.4 for online charging. 7.2.0: For the purpose of \
   offline charging additional AVPs are used in ACR / ACA and for online \
   charging additional AVPs are used in CCR / CCA."""
+
+[[tables]]
+document = "TS29.273"
+edition = "19.2.0"
+tables = ["5.2.3.1/1", "5.2.3.1/2"]
+prints = "clauses"
+clauses = ["4", "5"]
+cites = "4.2.3"
+source = """\
+  TS 29.273 4.2.3: The information elements of SWa are the same as the IEs \
+  defined for the STa interface described in the clause 5.2.3."""
 
 [[reference_points]]
 document = "TS29.061"

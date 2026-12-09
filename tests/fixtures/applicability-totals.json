@@ -6,18 +6,18 @@
   "error form rules": 580,
   "error forms": 81,
   "flag entries": {
-    "M must": 21838,
-    "M must_not": 14190,
-    "M undecided": 158,
-    "P default": 26104,
-    "P must_not": 1110,
-    "P permitted": 11105,
+    "M must": 21910,
+    "M must_not": 14326,
+    "M undecided": 157,
+    "P default": 26174,
+    "P must_not": 1232,
+    "P permitted": 11120,
     "P permitted undecided": 46,
     "P undecided": 64,
-    "at any": 23632,
+    "at any": 23868,
     "at below": 50,
     "at inside": 638,
-    "at uses": 14067
+    "at uses": 14038
   },
   "flag rows": {
     "avp-table": 2902,
@@ -141,6 +141,7 @@
     "column oneM2M-TS-0004 CCA",
     "column oneM2M-TS-0004 CCR",
     "reference points TS29.061 16a",
+    "tables TS29.273 5.2.3.1/1, 5.2.3.1/2",
     "tables TS32.299"
   ],
   "untargeted tables": 2

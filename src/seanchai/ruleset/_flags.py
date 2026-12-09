@@ -324,14 +324,25 @@ class _Reader:
 
     def covered(self, table: _Table, tables: list[_Table]) -> _Covered:
         prints = self.prints.get(table.document, [])
-        listed = self.registry.tables.get(table.document)
-        if (
-            listed is not None
-            and listed.edition == table.version
-            and table.label in listed.tables
-        ):
+        listed = (
+            None
+            if table.label is None
+            else self.registry.tables.get((table.document, table.label))
+        )
+        if listed is not None and listed.edition == table.version:
             self.rows.used.add(listed.name)
-            return _Covered(tuple(prints), USES)
+            if listed.clauses is None:
+                return _Covered(tuple(prints), USES)
+            # The interface clauses the text gives the table's information
+            # elements: a table sitting in each, every occurrence.
+            return _Covered(
+                tuple(
+                    each
+                    for each in prints
+                    if ast.interface_clause(each.section) in listed.clauses
+                ),
+                ANY,
+            )
         clause = ast.interface_clause(table.clause)
         here = tuple(
             each for each in prints if ast.interface_clause(each.section) == clause

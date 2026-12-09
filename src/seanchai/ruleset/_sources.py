@@ -44,14 +44,25 @@ class Column:
 
 @dataclass(frozen=True)
 class Tables:
+    """The prints tables of `document` state flags for: every print of the
+    document, at the uses their columns mark (`clauses` None: tables apart
+    from their commands' clause); or the prints of the interface clauses
+    `clauses`, at every occurrence, as a table sitting in each (the text
+    `cites` names giving one interface the information elements of
+    another's tables)."""
+
     document: str
     tables: frozenset[str]
     source: str
     edition: str = ""
+    clauses: frozenset[str] | None = None
+    cites: str | None = None
 
     @property
     def name(self) -> str:
-        return f"tables {self.document}"
+        if self.clauses is None:
+            return f"tables {self.document}"
+        return f"tables {self.document} {', '.join(sorted(self.tables))}"
 
 
 @dataclass(frozen=True)
@@ -138,7 +149,8 @@ class Registry:
     """The registry, read-only: the cached one is shared."""
 
     columns: Mapping[tuple[str, str], Column]
-    tables: Mapping[str, Tables]
+    # (document, table) -> the entry naming the prints the table covers.
+    tables: Mapping[tuple[str, str], Tables]
     reference_points: Mapping[tuple[str, str], ReferencePoints]
     prose: tuple[Prose, ...]
     # (document, table, row name) -> the entry stating its cells.
@@ -152,7 +164,7 @@ class Registry:
     ) -> list[Column | Tables | ReferencePoints | Row | Prose | Values]:
         return [
             *self.columns.values(),
-            *self.tables.values(),
+            *dict.fromkeys(self.tables.values()),
             *self.reference_points.values(),
             *dict.fromkeys(self.rows.values()),
             *self.prose,
@@ -235,6 +247,7 @@ _COLUMN = frozenset(
     {"document", "edition", "column", "meaning", "marks", "command", "below", "source"}
 )
 _TABLES = frozenset({"document", "edition", "tables", "prints", "source"})
+_TABLES_CLAUSES = _TABLES | {"clauses", "cites"}
 _POINTS = frozenset({"document", "edition", "clause", "points", "source"})
 _ROW = frozenset(
     {"name", "document", "edition", "table", "names", "cells", "complete", "source"}
@@ -309,20 +322,32 @@ def parse(text: str) -> Registry:
         if key in columns:
             raise RegistryError(f"column {key} twice")
         columns[key] = column
-    tables: dict[str, Tables] = {}
+    tables: dict[tuple[str, str], Tables] = {}
     for entry in data.get("tables", []):
-        entry = _keys(entry, "tables", _TABLES)
-        if entry.get("prints") != "document":
-            raise RegistryError(f"{entry!r}: prints must be 'document'")
+        prints = entry.get("prints") if isinstance(entry, dict) else None
+        if prints == "clauses":
+            entry = _keys(entry, "tables", _TABLES_CLAUSES)
+            clauses: frozenset[str] | None = frozenset(_texts(entry, "clauses"))
+            cites: str | None = _text(entry, "cites")
+        else:
+            entry = _keys(entry, "tables", _TABLES)
+            if prints != "document":
+                raise RegistryError(
+                    f"{entry!r}: prints must be 'document' or 'clauses'"
+                )
+            clauses = cites = None
         each = Tables(
             _text(entry, "document"),
             frozenset(_texts(entry, "tables")),
             _cited(entry),
             _text(entry, "edition"),
+            clauses,
+            cites,
         )
-        if each.document in tables:
-            raise RegistryError(f"tables {each.document} twice")
-        tables[each.document] = each
+        for table in sorted(each.tables):
+            if (each.document, table) in tables:
+                raise RegistryError(f"tables {each.document} {table} twice")
+            tables[each.document, table] = each
     points: dict[tuple[str, str], ReferencePoints] = {}
     for entry in data.get("reference_points", []):
         entry = _keys(entry, "reference_points", _POINTS)

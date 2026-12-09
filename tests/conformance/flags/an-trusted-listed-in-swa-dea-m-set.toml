@@ -1,0 +1,41 @@
+# The control: the SWa DEA AN-Trusted with the M bit set, as TS 29.273 table
+# 5.2.3.1/1 asks of the STa information elements TS 29.273 4.2.3 gives SWa.
+[case]
+id = "an-trusted-listed-in-swa-dea-m-set"
+quote = [
+  """\
+    TS 29.273 4.2.3: The information elements of SWa are the same as the IEs \
+    defined for the STa interface described in the clause 5.2.3.""",
+  """\
+    TS 29.273 table 5.2.3.1/1 (Diameter STa AVPs): AN-Trusted, 1503, 5.2.3.9, \
+    Enumerated, Must M,V, Must not P.""",
+  "TS 29.273 4.2.2.1.2: <Diameter-EAP-Answer> ::= ... [ AN-Trusted ]",
+  """\
+    TS 29.273 table 4.1.2.1/2: Trust Relationship Indicator, AN-Trusted, M, \
+    ... For the SWa case, the value \"UNTRUSTED\" shall be used.""",
+]
+pin = "TS29.273"
+
+[message]
+header = { code = 268, application = 16777250, flags = "P" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "twan.example.com;1;1" },
+  { name = "Auth-Application-Id", code = 258, u32 = 16777250 },
+  { name = "Result-Code", code = 268, u32 = 2001 },
+  { name = "Origin-Host", code = 264, utf8 = "aaa.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Auth-Request-Type", code = 274, u32 = 3 },
+  { name = "EAP-Payload", code = 462, hex = "01010004" },
+  { name = "User-Name", code = 1, utf8 = "0234150999999999@example.com" },
+  { name = "EAP-Master-Session-Key", code = 464, hex = """\
+    00112233445566778899aabbccddeeff""" },
+  { name = "AN-Trusted", code = 1503, vendor = 10415, flags = "VM", u32 = 1 },
+]
+
+[expect]
+print = { document = "TS29.273", section = "4.2.2.1.2" }
+findings = []
+# Judged without its DER: RFC 6733 6.2's three rules on the request
+# (Session-Id present and equal, Proxy-Info) and TS 29.273 4.1.2.1.1's
+# Mobile-Node-Identifier, read by the request's Transport-Access-Type.
+unchecked = { request = 4 }

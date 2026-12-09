@@ -212,11 +212,15 @@ it reads (docs/development.md, the rule set):
   document defines (both documents' rows, undecided where they differ), or
   admitted by `* [ AVP ]`, where the command's document's rows alone hold and
   never the defining document's table. A row a table prints for some commands, a
-  column of one interface or a reference point holds there alone; one whose
-  scope the registry cannot settle leaves the bit undecided. A P bit set where
-  no row requires it is RFC 6733 section 4.1's warning, unless a row of the
-  command's document permits it for the command. An answer with the E bit set
-  is placed by the `<answer-message>` it takes: an AVP its body lists is a
+  column of one interface or a reference point holds there alone; an interface
+  table holds in its own interface's commands, and in another's only where a
+  clause gives it them (TS 29.273 clause 4.2.3: SWa's information elements
+  are STa's); one whose scope the registry cannot settle, or a document
+  deferred to whose interfaces' tables differ (TS 29.061's Gi/SGi and Gmb
+  tables, for an AVP TS 29.215 re-uses), leaves the bit undecided. A P bit set
+  where no row requires it is RFC 6733 section 4.1's warning, unless a row of
+  the command's document permits it for the command. An answer with the E bit
+  set is placed by the `<answer-message>` it takes: an AVP its body lists is a
   listed one (RFC 6733 section 7.2's Origin-Host and Failed-AVP, M by section
   4.5's table), read by the command's document's rows, or by the form's own
   document's where no print of the command is known.

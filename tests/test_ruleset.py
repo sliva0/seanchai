@@ -19,7 +19,8 @@ from seanchai_corpus import CORPUS_DIR
 
 from seanchai import ruleset
 from seanchai.corpus import Corpus
-from seanchai.model import Model
+from seanchai.dad import ast
+from seanchai.model import Model, ModelError
 from seanchai.ruleset import _flags, _sources
 from seanchai.ruleset._ir import (
     ANY,
@@ -67,6 +68,8 @@ EVENT_TRIGGER = (10415, 1006)
 SUPPORTED_FEATURES = (10415, 628)
 QCI = (10415, 1028)
 VENDOR_ID = (0, 266)
+AN_TRUSTED = (10415, 1503)
+RAT_TYPE = (10415, 1032)
 
 
 @pytest.fixture(scope="module")
@@ -171,6 +174,26 @@ def test_every_registry_entry_cites_the_edition_the_corpus_holds(built):
             "edition",
         ),
         (
+            '[[tables]]\ndocument = "X"\nedition = "1"\nprints = "clauses"\n'
+            'tables = ["7.1"]\ncites = "4.2.3"\nsource = "s"\n',
+            "clauses lists non-empty strings",
+        ),
+        (
+            '[[tables]]\ndocument = "X"\nedition = "1"\nprints = "clauses"\n'
+            'tables = ["7.1"]\nclauses = ["4"]\nsource = "s"\n',
+            "cites must be a non-empty string",
+        ),
+        (
+            '[[tables]]\ndocument = "X"\nedition = "1"\nprints = "document"\n'
+            'tables = ["7.1"]\nclauses = ["4"]\nsource = "s"\n',
+            "reads no",
+        ),
+        (
+            '[[tables]]\ndocument = "X"\nedition = "1"\nprints = "interface"\n'
+            'tables = ["7.1"]\nsource = "s"\n',
+            "prints must be 'document' or 'clauses'",
+        ),
+        (
             '[[row]]\nname = "n"\ndocument = "X"\nedition = "1"\ntable = "1"\n'
             'names = []\ncomplete = true\nsource = "s"\n',
             "names lists non-empty strings",
@@ -246,6 +269,39 @@ def test_every_registry_row_states_a_row_of_its_table(rules):
     for entry in dict.fromkeys(registry.rows.values()):
         held = cited.count((entry.document, entry.table, entry.name))
         assert held == len(entry.names), entry.name
+
+
+def test_every_registry_tables_entry_names_tables_and_clauses_of_its_document(
+    built,
+):
+    """A `[[tables]]` entry names flag tables its document's newest copy
+    prints, and, giving them to interface clauses, clauses holding prints
+    of the document: a name it misspells would place nothing, and a clause
+    holding none would say nothing."""
+    resolved, rules = built
+    books = Corpus.installed()
+    printed: dict[str, set[str | None]] = {}
+    for entry in books:
+        try:
+            reference = resolved.canonical(entry.reference)
+        except ModelError:
+            continue
+        if entry.spec.version != resolved.version(reference):
+            continue
+        printed.setdefault(reference, set()).update(
+            table.label
+            for table in _flags._tables(entry, reference)
+            if table.states_flags
+        )
+    clauses: dict[str, set[str]] = {}
+    for place in rules.prints:
+        clauses.setdefault(place.document, set()).add(
+            ast.interface_clause(place.section)
+        )
+    for each in dict.fromkeys(_sources.registry().tables.values()):
+        assert each.tables <= printed.get(each.document, set()), each.name
+        if each.clauses is not None:
+            assert each.clauses <= clauses.get(each.document, set()), each.name
 
 
 # --- flags: the named cases --------------------------------------------------
@@ -492,6 +548,45 @@ def test_review_a_sgmb_re_used_vsas_are_held_to_m(rules):
         if place.document == "TS29.061" and place.section.startswith("20."):
             for entry in place.flags.get((10415, 6), ()):
                 assert _cell(entry.m) == "must", place
+
+
+def test_swa_prints_take_the_sta_tables_ts_29_273_4_2_3_gives_them(rules):
+    """TS 29.273 4.2.3: "The information elements of SWa are the same as the
+    IEs defined for the STa interface described in the clause 5.2.3". The
+    SWa DEA's AN-Trusted is held to table 5.2.3.1/1's M, where every table
+    of the document was read at once (STa's and SWd's M, SWx's M cleared)
+    and the bit left undecided; an SWa DER's RAT-Type to its P must-not,
+    where TS 29.212's definition permitted P; and a wildcard occurrence in
+    an SWa print to the tables, as in an STa print."""
+    dea = _print(rules, "TS29.273", "4.2.2.1.2", False)
+    m, p = _facts(dea, AN_TRUSTED, USES)
+    assert (_cell(m), _cell(p)) == ("must", "must_not")
+    assert isinstance(m.requirement, Requirement)
+    assert [(row.document, row.table) for row in m.requirement.via] == [
+        ("TS29.273", "5.2.3.1/1")
+    ]
+    assert _facts(dea, AN_TRUSTED, ANY) == (m, p)
+    der = _print(rules, "TS29.273", "4.2.2.1.1", True)
+    m, p = _facts(der, RAT_TYPE, USES)
+    assert (_cell(m), _cell(p)) == ("must_not", "must_not")
+    sta = _print(rules, "TS29.273", "5.2.2.1.1", True)
+    assert _facts(der, RAT_TYPE, ANY) == _facts(sta, RAT_TYPE, ANY)
+
+
+def test_a_table_given_to_no_interface_of_the_print_leaves_it_undecided(rules):
+    """No clause gives S6b the STa, SWd or SWx table, so the S6b AAA's
+    AN-Trusted, listed and of no S6b table, is read by its definition, every
+    table of TS 29.273 at once, which differ: undecided, as the text leaves
+    it; and so in the documents re-using it from TS 29.273 or TS 29.061
+    (TS 29.215's S9 CCA), whose own text names no table of the origin."""
+    aaa = _print(rules, "TS29.273", "9.2.2.2.2", False)
+    m, _ = _facts(aaa, AN_TRUSTED, USES)
+    assert isinstance(m.requirement, Undecided)
+    assert m.requirement.why == "rows differ: must, must_not"
+    s9 = _print(rules, "TS29.215", "5.5.3", False)
+    for identity in (AN_TRUSTED, (10415, 6), (10415, 22)):
+        m, _ = _facts(s9, identity, USES)
+        assert isinstance(m.requirement, Undecided), identity
 
 
 def test_tables_apart_from_prints_holding_tables_cover_no_print(rules):
@@ -1145,6 +1240,13 @@ def test_review_b_s4_no_entry_of_another_edition_is_applied(built):
             '[[tables]]\ndocument = "X"\nedition = "1"\ntables = ["1"]\n'
             'prints = "document"\nsource = "s"\n' * 2,
             "twice",
+        ),
+        (
+            '[[tables]]\ndocument = "X"\nedition = "1"\ntables = ["1", "2"]\n'
+            'prints = "document"\nsource = "s"\n'
+            '[[tables]]\ndocument = "X"\nedition = "1"\ntables = ["2"]\n'
+            'prints = "clauses"\nclauses = ["4"]\ncites = "4"\nsource = "s"\n',
+            "tables X 2 twice",
         ),
         (
             '[[reference_points]]\ndocument = "X"\nedition = "1"\nclause = "5"\n'
