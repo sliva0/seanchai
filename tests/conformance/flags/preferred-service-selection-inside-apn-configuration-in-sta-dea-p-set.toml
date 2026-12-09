@@ -1,0 +1,57 @@
+# FLAGPREC tier 2, the more directly applicable document: Service-Selection
+# inside an APN-Configuration, a group TS 29.272 defines, in TS 29.273's STa
+# DEA, with the P bit set. TS 29.273's STa table asks it clear ("Must not");
+# TS 29.272, whose group holds it, re-uses it with no setting of its own,
+# RFC 5778's definition leaving P free. No text says which of the two
+# governs here: the DEA is held to TS 29.273, the document defining the STa
+# interface, as a note naming TS 29.272, not an error.
+[case]
+id = "preferred-service-selection-inside-apn-configuration-in-sta-dea-p-set"
+quote = [
+  """\
+    TS 29.273 table 5.2.3.1/1 (Diameter STa AVPs): Service-Selection, 493, \
+    5.2.3.5, UTF8String, Must M, Must not V,P.""",
+  """\
+    TS 29.272 table 7.3.1/2 (S6a/S6d, S7a/S7d and S13/S13' re-used Diameter \
+    AVPs): Service-Selection, IETF RFC 5778 [20], See clause 7.3.36, M-bit \
+    blank.""",
+  """\
+    TS 29.272 7.3.35: APN-Configuration ::= <AVP header: 1430 10415> { \
+    Context-Identifier } ... { PDN-Type } { Service-Selection } ...""",
+  """\
+    TS 29.273 5.2.2.1.2: <Diameter-EAP-Answer> ::= ... *[ APN-Configuration \
+    ] ...""",
+]
+pin = "TS29.273"
+
+[message]
+header = { code = 268, application = 16777250, flags = "P" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "twan.example.com;1;1" },
+  { name = "Auth-Application-Id", code = 258, u32 = 16777250 },
+  { name = "Result-Code", code = 268, u32 = 2001 },
+  { name = "Origin-Host", code = 264, utf8 = "aaa.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Auth-Request-Type", code = 274, u32 = 3 },
+  { name = "EAP-Payload", code = 462, hex = "01010004" },
+  { name = "EAP-Master-Session-Key", code = 464, hex = """\
+    00112233445566778899aabbccddeeff""" },
+  { name = "APN-Configuration", code = 1430, vendor = 10415, avps = [
+    { name = "Context-Identifier", code = 1423, vendor = 10415, u32 = 1 },
+    { name = "PDN-Type", code = 1456, vendor = 10415, u32 = 0 },
+    { name = "Service-Selection", code = 493, flags = "MP", utf8 = """\
+      example.org""" },
+  ] },
+]
+
+[expect]
+print = { document = "TS29.273", section = "5.2.2.1.2" }
+findings = [
+  { severity = "note", rule = "flag-must-not-preferred", path = """\
+    APN-Configuration > Service-Selection""", says = """\
+    TS 29.272 table 7.3.1/2 says otherwise""" },
+]
+# Judged without its DER: RFC 6733 6.2's rules on the request (Session-Id
+# present and equal, Proxy-Info), TS 29.273's read by the request's
+# Transport-Access-Type and those on the request APN-Configuration brings.
+unchecked = { request = 6 }

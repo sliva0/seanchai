@@ -558,7 +558,7 @@ def build(
             )
             paired = found[0] if len(found) == 1 else None
         top, pathed = _attached(compiler, message, index, requests, paired)
-        positions, defining, bodies = _flags.listed(
+        positions, defining, bodies, clauses = _flags.listed(
             message.avps, anchors[message.defined_in], message.defined_in
         )
         places.append(
@@ -571,6 +571,7 @@ def build(
                 positions,
                 defining,
                 bodies,
+                clauses,
             )
         )
         drafts.append((application, message, top, pathed))
@@ -602,7 +603,7 @@ def build(
             )
         )
     rows = _flags.read_rows(books, resolved, places, registry)
-    resolver = _flags.Resolver(rows, resolved, books)
+    resolver = _flags.Resolver(rows, resolved, books, registry)
     # Each error form's flag entries, in no print (REVIEW-E B1): what the
     # defining rows say of the AVPs it lists.
     form_avps = {forms[key]: answer.avps for key, answer in answers.items()}
@@ -723,11 +724,11 @@ def _form_place(
     """An error form's body as flag resolution reads it: in the print
     `print_id` of `document` (-1: in none), its listed positions the
     form's."""
-    positions, defining, bodies = _flags.listed(
+    positions, defining, bodies, clauses = _flags.listed(
         avps, anchors.get(document, frozenset()), document
     )
     return _flags.PrintPlace(
-        print_id, document, "", 0, False, positions, defining, bodies
+        print_id, document, "", 0, False, positions, defining, bodies, clauses
     )
 
 

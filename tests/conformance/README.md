@@ -61,8 +61,9 @@ A case keeps to 80 columns, as every TOML file does
 each of its lines ending in a backslash, which TOML joins without the line
 break or the next line's indentation.
 
-`findings` lists every error and warning and every note of an interpreted
-rule (`constraint-*`), compared exactly as (severity, rule, path); a finding
+`findings` lists every error and warning, every note of an interpreted
+rule (`constraint-*`) and every note of a flag cell held by precedence
+(`flag-*-preferred`), compared exactly as (severity, rule, path); a finding
 may add `request = true` (it says it read the request) or `says` (text its
 message holds). Other notes are compared only where `notes` lists them, each
 exactly as many times as it is listed. Rules left unchecked for want of the

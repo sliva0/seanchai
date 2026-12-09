@@ -122,6 +122,32 @@ class Prose:
     cells: tuple[tuple[Bit, Cell], ...]
     origin: str | None
     source: str
+    # A default's: the documents besides its own whose statements are the
+    # "otherwise stated" it yields to where it reaches a print the
+    # document's tables do not cover (TS 29.215's S9 re-uses Gx's AVPs "as
+    # specified in clauses 5.4.0 and 5a.4.0 of 3GPP TS 29.212").
+    otherwise: frozenset[str] = frozenset()
+
+
+@dataclass(frozen=True)
+class Precedence:
+    """A document's statement that the flag cells its re-used rows of
+    `tables` state for `bits` govern those of the specifications the rows
+    reference (TS 29.272 table 7.3.1/2 NOTE 1: "The M-bit settings for
+    re-used AVPs override those of the defining specifications that are
+    referenced"). Inside a grouped AVP another document defines, where such
+    a row states the bit and the group's document states it as the
+    referenced specification does, the row decides; read alone the two
+    would differ and leave the bit undecided. `cites` is the clause
+    `source` quotes."""
+
+    name: str
+    document: str
+    edition: str
+    tables: frozenset[str]
+    bits: frozenset[Bit]
+    cites: str
+    source: str
 
 
 @dataclass(frozen=True)
@@ -158,10 +184,14 @@ class Registry:
         default_factory=lambda: MappingProxyType({})
     )
     values: tuple[Values, ...] = ()
+    # (document, table) -> the entry saying its re-used rows' cells govern.
+    precedence: Mapping[tuple[str, str], Precedence] = field(
+        default_factory=lambda: MappingProxyType({})
+    )
 
     def entries(
         self,
-    ) -> list[Column | Tables | ReferencePoints | Row | Prose | Values]:
+    ) -> list[Column | Tables | ReferencePoints | Row | Prose | Values | Precedence]:
         return [
             *self.columns.values(),
             *dict.fromkeys(self.tables.values()),
@@ -169,6 +199,7 @@ class Registry:
             *dict.fromkeys(self.rows.values()),
             *self.prose,
             *self.values,
+            *dict.fromkeys(self.precedence.values()),
         ]
 
 
@@ -264,11 +295,15 @@ _PROSE = frozenset(
         "position",
         "cells",
         "origin",
+        "otherwise",
         "source",
     }
 )
 _VALUES = frozenset(
     {"name", "document", "edition", "avp", "extended_by", "open", "cites", "source"}
+)
+_PRECEDENCE = frozenset(
+    {"name", "document", "edition", "tables", "bits", "cites", "source"}
 )
 
 
@@ -285,6 +320,7 @@ def parse(text: str) -> Registry:
         "row",
         "prose",
         "values",
+        "precedence",
     }
     if unknown:
         raise RegistryError(f"unknown sections {sorted(unknown)}")
@@ -415,6 +451,13 @@ def parse(text: str) -> Registry:
             raise RegistryError(
                 f"{entry!r}: an override or default states cells, an adoption an origin"
             )
+        otherwise = (
+            frozenset(_texts(entry, "otherwise"))
+            if "otherwise" in entry
+            else frozenset()
+        )
+        if otherwise and kind != "default":
+            raise RegistryError(f"{entry!r}: only a default yields to otherwise")
         prose.append(
             Prose(
                 _text(entry, "name"),
@@ -428,6 +471,7 @@ def parse(text: str) -> Registry:
                 cells,
                 origin,
                 _cited(entry),
+                otherwise,
             )
         )
     values = []
@@ -452,13 +496,35 @@ def parse(text: str) -> Registry:
                 _cited(entry),
             )
         )
+    precedence: dict[tuple[str, str], Precedence] = {}
+    for entry in data.get("precedence", []):
+        entry = _keys(entry, "precedence", _PRECEDENCE)
+        try:
+            bits = frozenset(Bit(each) for each in _texts(entry, "bits"))
+        except ValueError as error:
+            raise RegistryError(f"{entry!r}: {error}") from None
+        found_precedence = Precedence(
+            _text(entry, "name"),
+            _text(entry, "document"),
+            _text(entry, "edition"),
+            frozenset(_texts(entry, "tables")),
+            bits,
+            _text(entry, "cites"),
+            _cited(entry),
+        )
+        for table in sorted(found_precedence.tables):
+            key = (found_precedence.document, table)
+            if key in precedence:
+                raise RegistryError(f"precedence {key} twice")
+            precedence[key] = found_precedence
     names = (
         [each.name for each in prose]
         + [each.name for each in dict.fromkeys(rows.values())]
         + [each.name for each in values]
+        + [each.name for each in dict.fromkeys(precedence.values())]
     )
     if len(names) != len(set(names)):
-        raise RegistryError("a prose, row or values entry's name twice")
+        raise RegistryError("a prose, row, values or precedence entry's name twice")
     return Registry(
         MappingProxyType(columns),
         MappingProxyType(tables),
@@ -466,6 +532,7 @@ def parse(text: str) -> Registry:
         tuple(prose),
         MappingProxyType(rows),
         tuple(values),
+        MappingProxyType(precedence),
     )
 
 

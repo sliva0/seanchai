@@ -22,6 +22,7 @@ from ..ruleset import _lower
 from ..ruleset._ir import (
     FlagEntry,
     FlagFact,
+    Preferred,
     Print,
     Requirement,
     RowRef,
@@ -77,8 +78,10 @@ class LReading:
 @dataclass(frozen=True)
 class LFact:
     """One bit's fact: the cell required here, where it is written, why it
-    is undecided; for P whether a row permits it (or that is undecided) and
-    whether RFC 6733 4.1's default applies."""
+    is undecided; where the cell is held by precedence alone (`Preferred`),
+    where the document it is preferred to writes its own; for P whether a
+    row permits it (or that is undecided) and whether RFC 6733 4.1's
+    default applies."""
 
     cell: str | None = lua("c", None)
     at: int | None = lua("at", None)
@@ -86,6 +89,8 @@ class LFact:
     permitted: bool = lua("pm", False)
     permitted_undecided: bool = lua("pu", False)
     default: bool = lua("d", False)
+    preferred: bool = lua("pf", False)
+    over: int | None = lua("ov", None)
 
 
 @dataclass(frozen=True)
@@ -187,17 +192,26 @@ class _Cites:
 
     def row(self, ref: RowRef) -> int | None:
         document = ref.document + ("" if ref.version is None else f" V{ref.version}")
-        if ref.kind == "prose" or ref.table is None:
+        if ref.kind == "prose":
+            return self.places.quoted(document, ref.section)
+        if ref.table is None:
             return self.places.clause(document, ref.section)
         return self.places.flag_table(document, ref.section, ref.table)
 
 
 def _fact(fact: FlagFact, cites: _Cites) -> LFact:
     requirement = fact.requirement
-    cell = at = undecided = None
+    cell = at = undecided = over = None
+    preferred = False
     if isinstance(requirement, Requirement):
         cell = requirement.cell.value
         at = cites.row(requirement.via[-1]) if requirement.via else None
+    elif isinstance(requirement, Preferred):
+        held = requirement.held
+        if held is not None:
+            cell, preferred = held.value, True
+            at = cites.row(requirement.via[-1]) if requirement.via else None
+            over = cites.row(requirement.over[0]) if requirement.over else None
     elif isinstance(requirement, Undecided):
         undecided = requirement.why or "undecided"
     return LFact(
@@ -207,6 +221,8 @@ def _fact(fact: FlagFact, cites: _Cites) -> LFact:
         fact.permitted is True,
         isinstance(fact.permitted, Undecided),
         fact.default,
+        preferred,
+        over,
     )
 
 

@@ -210,6 +210,18 @@ class Places:
                 return self._cite(entry, clause, placed[clause])
         return None
 
+    def quoted(self, document: str, clause: str) -> int | None:
+        """The citation of `clause` in `document` where a registry entry
+        quotes it: placed where the corpus places it, else the clause alone,
+        with no page and nothing for the explorer to show (TS 29.215 5.4.0,
+        prose the corpus file holds no block of). None where the corpus holds
+        no copy of the document."""
+        found = self.clause(document, clause)
+        if found is not None:
+            return found
+        entry = self.entry(document)
+        return None if entry is None else self._cite(entry, clause, None)
+
     def table_row(self, document: str, name: str) -> int | None:
         """The AVP-table row `document` prints for `name`, as its table's
         clause, page and label, or failing one, its re-used row stating an M

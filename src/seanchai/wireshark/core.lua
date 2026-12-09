@@ -1223,6 +1223,8 @@ end
 
 local FLAG_RULES = {
   ["flag-must"] = true, ["flag-must-not"] = true, ["flag-should-not"] = true,
+  ["flag-must-preferred"] = true, ["flag-must-not-preferred"] = true,
+  ["flag-should-not-preferred"] = true,
 }
 
 -- A path cut to its last two names, "… > MIP-Home-Agent-Host >
@@ -2717,14 +2719,38 @@ local M_AND_P = { "M", "P" }
 
 local BIT_OF = { M = AVP_M, V = AVP_V, P = AVP_P }
 
+-- A cell no text decides, held by precedence alone (FLAGPREC tier 2): the
+-- document defining the interface the print belongs to is preferred to the
+-- one the AVP or the grouped AVP holding it is taken from, which says
+-- otherwise. Its breach is a note, `preferred`, naming both.
+local PREFERRED_FINDINGS = {
+  must = { "flag-must-preferred", "%s bit clear, must be set" },
+  must_not = { "flag-must-not-preferred", "%s bit set, must not be" },
+  should_not = { "flag-should-not-preferred", "%s bit set, should not be" },
+}
+
 -- A finding where the flag `letter` of `node` breaks `cell`, cited at
--- `cite`, else where `old` is read through.
-local function flag_report(ctx, node, place, reading, old, letter, cell, cite)
+-- `cite`, else where `old` is read through. Where the cell is preferred,
+-- `over` is where the document it is preferred to writes its own.
+local function flag_report(ctx, node, place, reading, old, letter, cell, cite,
+                           preferred, over)
   local said = CELL_FINDINGS[cell]
   local set = has(node.flags, BIT_OF[letter])
   if said and set == said[4] then
-    local found = finding(ctx.findings, said[1], said[2],
-      string.format(said[3], letter), node.offset, node.span, place, cite, reading.n)
+    local found
+    if preferred then
+      local text = PREFERRED_FINDINGS[cell]
+      local other = M.reference(ctx.rules, over)
+      found = finding(ctx.findings, NOTE, text[1],
+        string.format(text[2], letter) .. " by the interface's specification; "
+          .. (other and other.short or "the specification it re-uses")
+          .. " says otherwise and the text does not say which governs",
+        node.offset, node.span, place, cite, reading.n)
+      found.preferred = true
+    else
+      found = finding(ctx.findings, said[1], said[2],
+        string.format(said[3], letter), node.offset, node.span, place, cite, reading.n)
+    end
     if not M.reference(ctx.rules, cite) and old then
       found.source = old.read_through
     end
@@ -2757,7 +2783,8 @@ local function check_flags(ctx, node, info, place)
     if fact and fact.u then
       unchecked(ctx, "flags " .. letter, "flag-scope", node.offset)
     elseif fact and fact.c then
-      flag_report(ctx, node, place, reading, old, letter, fact.c, fact.at)
+      flag_report(ctx, node, place, reading, old, letter, fact.c, fact.at,
+        fact.pf, fact.ov)
     elseif letter == "P" then
       if fact and fact.pu then
         if has(node.flags, AVP_P) then

@@ -35,6 +35,7 @@ from ._ir import (
     FlagRow,
     Identity,
     Position,
+    Preferred,
     Requirement,
     RowRef,
     Scope,
@@ -79,6 +80,20 @@ class PrintPlace:
     # Per grouped AVP of an `inside` position, the documents defining the
     # bodies it is listed in (BUILD-D ruling 6).
     bodies: Mapping[Identity, frozenset[str]] = field(default_factory=dict)
+    # Per grouped AVP of an `inside` position, the interface clauses of the
+    # clauses defining it (`5` of TS 29.212's 5.3.30): where a prose default
+    # of its document holds of its members.
+    clauses: Mapping[Identity, frozenset[str]] = field(default_factory=dict)
+
+
+# The causes FLAGPREC leaves undecided for the notes a preference would draw
+# on valid traffic, by the print's document and the identity: TS 29.273
+# defines a Visited-Network-Identifier of its own, M set (9.2.3.1.2), where
+# TS 29.272's APN-Configuration and Specific-APN-Info hold TS 29.229's, "Must
+# not set" (table 7.3.1/2); held to TS 29.273, every valid vector of its
+# prints carrying APN-Configuration, its member flagged as the dictionary
+# reads it in TS 29.272's group, drew a note.
+_UNPREFERRED: frozenset[tuple[str, Identity]] = frozenset({("TS29.273", (10415, 600))})
 
 
 def contains(case: Position, occurrence: Position) -> bool:
@@ -269,6 +284,12 @@ class Rows:
     # interface clause holds no print while other flag tables of the
     # document sit with its commands: they rule on no print here.
     untargeted: set[tuple[str, str | None, str]] = field(default_factory=set)
+    # Per (document, identity), the prints a table of the document's newest
+    # copy covers with a row of the identity, whatever its marks say there:
+    # where a prose override or default is placed by the rows alone.
+    tabled: dict[tuple[str, Identity], set[int]] = field(
+        default_factory=lambda: defaultdict(set)
+    )
 
     def all(self) -> Iterator[FlagRow]:
         for found in self.by.values():
@@ -573,6 +594,10 @@ class _Reader:
         self.rows.copies[reference, version, identity].append(flag)
         if covered is not None:
             self.rows.by[reference, identity].append(flag)
+            if kind != "editorial":
+                self.rows.tabled[reference, identity].update(
+                    place.id for place in covered.prints
+                )
 
     def version(self, document: str) -> str | None:
         """The newest version of `document`; None where the corpus holds no
@@ -581,6 +606,28 @@ class _Reader:
             return self.model.version(document)
         except model.ModelError:
             return None
+
+    def stated_otherwise(self, entry: _sources.Prose, identity: Identity) -> bool:
+        """Whether a default's "unless otherwise stated" holds of `identity`
+        where the default reaches a print by naming alone: a row of the
+        newest copy of its document, or of a document it names `otherwise`,
+        states one of its bits (TS 29.212's Gx table clears the M bit of
+        3GPP-GGSN-Address, which Gxx and S9 re-use from it). An override
+        yields to no statement."""
+        if entry.kind != "default":
+            return False
+        bits = {bit for bit, _ in entry.cells}
+        for document in {entry.document, *entry.otherwise}:
+            version = self.version(document)
+            for each in self.rows.by.get((document, identity), []):
+                if (
+                    each.ref.kind != "prose"
+                    and each.origin_kind != "editorial"
+                    and each.ref.version == version
+                    and any(each.stance.get(bit) is Stance.STATED for bit in bits)
+                ):
+                    return True
+        return False
 
     def prose(self) -> None:
         for index, entry in enumerate(self.registry.prose):
@@ -631,14 +678,33 @@ class _Reader:
                         Scope(cases),
                     )
                 else:
-                    # Where the document re-uses the AVP: where its rows hold.
+                    # Where the document re-uses the AVP: where its rows hold,
+                    # and where a print lists it and no table of the document
+                    # covers the print with a row of it (TS 29.215's S9, which
+                    # prints no table of re-used AVPs): the document re-uses
+                    # it by naming it in a command. A row whose marks leave
+                    # the print out keeps the entry from it (TS 32.299's CCA,
+                    # REVIEW-A S1).
+                    tabled = self.rows.tabled.get((entry.document, identity), set())
+                    listed = (
+                        set()
+                        if self.stated_otherwise(entry, identity)
+                        else {
+                            (place.id, USES)
+                            for place in self.prints.get(entry.document, [])
+                            if place.id in prints
+                            and place.id not in tabled
+                            and identity in place.listed
+                        }
+                    )
                     scope = Scope(
                         frozenset(
                             case
                             for each in local
                             for case in each.scope.cases
                             if case[0] in prints
-                        ),
+                        )
+                        | listed,
                         frozenset(
                             case
                             for each in local
@@ -703,6 +769,17 @@ def read_rows(
 type _Said = tuple[Cell | None, tuple[RowRef, ...]] | Undecided | None
 
 
+@dataclass(frozen=True)
+class _Open:
+    """A row of the print's document the registry cannot place at the
+    occurrence (a blank mark cell, a reference point of several): what
+    holds is decided where it comes to the same whether the row holds or
+    not, else left undecided for `why`."""
+
+    why: str
+    row: FlagRow
+
+
 def _combined(found: list[_Said]) -> _Said:
     """What rows of one tier say together: their cell where they agree,
     undecided where one states a cell and another another or is silent on
@@ -764,10 +841,17 @@ def _tiers(rows: list[FlagRow], bit: Bit) -> list[list[FlagRow]]:
 class Resolver:
     """`facts(print, document, identity, position)` over the rows read."""
 
-    def __init__(self, rows: Rows, resolved: model.Model, books: corpus.Corpus) -> None:
+    def __init__(
+        self,
+        rows: Rows,
+        resolved: model.Model,
+        books: corpus.Corpus,
+        registry: _sources.Registry | None = None,
+    ) -> None:
         self.rows = rows
         self.model = resolved
         self.books = books
+        self.registry = registry or _sources.registry()
         self._cited: dict[tuple[RowRef, Identity], Copy | Undecided | None] = {}
         # The identities each print has a row of its document for, placed or
         # undecided there.
@@ -868,24 +952,33 @@ class Resolver:
         )
 
     def own(
-        self, print_id: int, document: str, identity: Identity, at: Position, bit: Bit
-    ) -> tuple[_Said, bool]:
+        self,
+        print_id: int,
+        document: str,
+        identity: Identity,
+        at: Position,
+        bit: Bit,
+        assume: Mapping[RowRef, bool] | None = None,
+    ) -> tuple[_Said | _Open, bool]:
         """What the print's document says of `bit` at `at`, by the first
         tier holding there, and whether it says anything: a row stating the
-        bit or silent on it, or a delegation reaching a statement."""
+        bit or silent on it, or a delegation reaching a statement. A row the
+        registry cannot place there is `_Open`, unless `assume` says
+        whether it holds."""
+        assume = assume or {}
         for tier in _tiers(self.local(document, identity), bit):
+            holding = []
             for each in tier:
-                for place, case, why in sorted(each.scope.undecided, key=str):
-                    if place == print_id and contains(case, at):
-                        return Undecided(why, (each.ref,)), True
-            holding = [
-                each
-                for each in tier
-                if any(
+                held = assume.get(each.ref)
+                if held is None:
+                    for place, case, why in sorted(each.scope.undecided, key=str):
+                        if place == print_id and contains(case, at):
+                            return _Open(why, each), True
+                if held or any(
                     place == print_id and contains(case, at)
                     for place, case in each.scope.cases
-                )
-            ]
+                ):
+                    holding.append(each)
             if not holding:
                 continue
             found = _combined([self.said(each, bit, ()) for each in holding])
@@ -928,25 +1021,80 @@ class Resolver:
         ]
         return _combined([self.follow(each, identity, bit, ()) for each in copies])
 
+    def home(
+        self, place: PrintPlace, below: Identity, identity: Identity, bit: Bit
+    ) -> _Said:
+        """What the documents defining the grouped AVP `below`'s body say of
+        `bit` (`stated_by`); where a copy's rows neither state a cell nor are
+        silent, its default ("unless otherwise stated") of the interface
+        clause defining the group, standing in for their delegations as in
+        the document's own prints: TS 29.212 5.4.0's M set of the RADIUS
+        VSAs in Gx's Event-Report-Indication."""
+        documents = place.bodies.get(below, ())
+        theirs = self.stated_by(documents, place, identity, bit)
+        clauses = place.clauses.get(below, frozenset())
+        if not clauses:
+            return theirs
+        found = []
+        for each in sorted(documents):
+            copy = self.copy_of(each, place)
+            if copy is None:
+                return theirs
+            rows = [
+                row
+                for row in self.rows.copies.get((*copy, identity), [])
+                if row.origin_kind != "editorial"
+            ]
+            _, own, _, _ = _tiers(rows, bit)
+            defaults = [
+                row
+                for row in self.local(each, identity)
+                if row.origin_kind == "default"
+                and row.ref.version == copy[1]
+                and row.stance.get(bit) is Stance.STATED
+                and self.registry.prose[row.ref.row].clause in clauses
+            ]
+            if own or not defaults:
+                return theirs
+            found.append(_combined([self.said(row, bit, ()) for row in defaults]))
+        return _combined(found)
+
     def said_at(
         self,
         place: PrintPlace,
         identity: Identity,
         at: Position,
         bit: Bit,
-    ) -> _Said:
+        assume: Mapping[RowRef, bool] | None = None,
+    ) -> _Said | Preferred:
         """What holds of `bit` at `at`: the print's document's statement;
         inside a grouped AVP whose body another document defines, that
-        document's where the print's says nothing, and undecided where the
-        two differ (BUILD-D ruling 6); at a listed position where neither
-        says anything, the AVP's defining document's rows (ruling 1). An
-        occurrence `* [ AVP ]` admits is held to the print's alone."""
-        found, spoke = self.own(place.id, place.document, identity, at, bit)
+        document's where the print's says nothing (BUILD-D ruling 6), the
+        print's where the body's documents state no one cell; where both
+        state cells that differ, the print's where a precedence it states
+        reaches the other (`settled`), else the print's held by precedence
+        alone (`Preferred`, FLAGPREC tier 2); at a listed position where
+        neither says anything, the AVP's defining document's rows (ruling
+        1). An occurrence `* [ AVP ]` admits is held to the print's alone. A
+        row of the print's document the registry cannot place here decides
+        nothing unless what holds is the same with it and without it."""
+        found, spoke = self.own(place.id, place.document, identity, at, bit, assume)
+        if isinstance(found, _Open):
+            ref = found.row.ref
+            held = self.said_at(place, identity, at, bit, {**(assume or {}), ref: True})
+            apart = self.said_at(
+                place, identity, at, bit, {**(assume or {}), ref: False}
+            )
+            if (
+                isinstance(held, Undecided | Preferred)
+                or isinstance(apart, Undecided | Preferred)
+                or _outcome(held) != _outcome(apart)
+            ):
+                return Undecided(found.why, (ref,))
+            return held
         if at.kind == "inside":
             assert at.below is not None
-            theirs = self.stated_by(
-                place.bodies.get(at.below, ()), place, identity, bit
-            )
+            theirs = self.home(place, at.below, identity, bit)
             if not spoke:
                 found, spoke = theirs, theirs is not None
             elif theirs is not None and not isinstance(found, Undecided):
@@ -954,17 +1102,90 @@ class Resolver:
                     return Undecided(f"inside {at.below}: {theirs.why}", theirs.via)
                 mine, other = _outcome(found), _outcome(theirs)
                 if mine != other:
-                    via = () if found is None else found[1]
-                    return Undecided(
-                        f"rows differ inside {at.below[0]}:{at.below[1]}:"
-                        f" {mine}, {other}",
-                        tuple(dict.fromkeys((*via, *theirs[1]))),
+                    settled = (
+                        None
+                        if found is None
+                        else self.settled(place, identity, bit, found, theirs)
                     )
+                    if settled is not None:
+                        return settled
+                    if (place.document, identity) in _UNPREFERRED:
+                        via = () if found is None else found[1]
+                        return Undecided(
+                            f"rows differ inside {at.below[0]}:{at.below[1]}:"
+                            f" {mine}, {other}",
+                            tuple(dict.fromkeys((*via, *theirs[1]))),
+                        )
+                    if found is None:
+                        return Preferred(None, (), theirs[1])
+                    return Preferred(found[0], found[1], theirs[1])
         if not spoke and at.kind != "any":
             found = self.stated_by(
                 place.defining.get(identity, ()), place, identity, bit
             )
         return found
+
+    def settled(
+        self,
+        place: PrintPlace,
+        identity: Identity,
+        bit: Bit,
+        found: tuple[Cell | None, tuple[RowRef, ...]],
+        theirs: tuple[Cell | None, tuple[RowRef, ...]],
+    ) -> tuple[Cell | None, tuple[RowRef, ...]] | None:
+        """The print's statement `found`, where the text says it governs
+        `theirs`: every row of the print's document it rests on is a re-used
+        row stating the bit in a table whose document says such cells
+        override the specifications the rows reference (`[[precedence]]`),
+        and `theirs` comes to what each referenced specification states. The
+        statement's rows end with the entry's clause."""
+        refs = set(found[1])
+        rows = [
+            each for each in self.local(place.document, identity) if each.ref in refs
+        ]
+        if not rows:
+            return None
+        entries = []
+        for each in rows:
+            entry = (
+                None
+                if each.ref.table is None
+                else self.registry.precedence.get((each.ref.document, each.ref.table))
+            )
+            if (
+                entry is None
+                or entry.edition != each.ref.version
+                or bit not in entry.bits
+                or each.ref.kind != "reused"
+                or each.stance.get(bit) is not Stance.STATED
+            ):
+                return None
+            origin = self.cited(each)
+            if not isinstance(origin, tuple):
+                return None
+            referenced = self.follow(origin, identity, bit, ())
+            if isinstance(referenced, Undecided) or _outcome(referenced) != _outcome(
+                theirs
+            ):
+                return None
+            entries.append(entry)
+        for entry in entries:
+            self.rows.used.add(entry.name)
+        cited = tuple(
+            dict.fromkeys(
+                RowRef(
+                    entry.document,
+                    entry.edition,
+                    "prose",
+                    None,
+                    entry.cites,
+                    0,
+                    entry.name,
+                )
+                for entry in entries
+            )
+        )
+        return (found[0], (*cited, *found[1]))
 
     def requirement(
         self,
@@ -974,12 +1195,15 @@ class Resolver:
         at: Position,
         bit: Bit,
         place: PrintPlace | None = None,
-    ) -> Requirement | Undecided | None:
+    ) -> Requirement | Preferred | Undecided | None:
+        found: _Said | _Open | Preferred
         if place is None:
             found, _ = self.own(print_id, document, identity, at, bit)
         else:
             found = self.said_at(place, identity, at, bit)
-        if found is None or isinstance(found, Undecided):
+        if isinstance(found, _Open):
+            return Undecided(found.why, (found.row.ref,))
+        if found is None or isinstance(found, Undecided | Preferred):
             return found
         cell, via = found
         if cell is None or cell is Cell.MAY:
@@ -1004,10 +1228,13 @@ class Resolver:
                 for each in tier
                 if any(place == print_id for place, _ in each.scope.cases)
             ]
+            # A row the registry cannot place in the command matters only
+            # where it could permit P.
             open_ = [
                 each
                 for each in tier
                 if any(place == print_id for place, _, _ in each.scope.undecided)
+                and _may_permit(self.said(each, Bit.P, ()))
             ]
             if not covering and not open_:
                 continue
@@ -1027,6 +1254,8 @@ class Resolver:
             found = self.said_at(place, identity, at, Bit.P)
             if isinstance(found, Undecided):
                 return found, ()
+            if isinstance(found, Preferred):
+                return found.cell is Cell.MAY, found.via if found.cell else ()
             if found is not None and found[0] is Cell.MAY:
                 return True, found[1]
         return False, ()
@@ -1049,6 +1278,12 @@ class Resolver:
             via,
         )
         return m, p
+
+
+def _may_permit(said: _Said) -> bool:
+    """Whether a row saying `said` of P could permit it: it says P may, or
+    what it hands the bit to is open."""
+    return isinstance(said, Undecided) or (said is not None and said[0] is Cell.MAY)
 
 
 def _outcome(said: _Said) -> str:
@@ -1113,14 +1348,17 @@ def listed(
     dict[Identity, frozenset[Position]],
     dict[Identity, frozenset[str]],
     dict[Identity, frozenset[str]],
+    dict[Identity, frozenset[str]],
 ]:
     """Every identity a body of `document` lists at any depth, with the
     positions its listed paths give it; the documents defining the readings
     listed for each; and for each grouped AVP another document's body of
-    which lists something, the documents of those bodies."""
+    which lists something, the documents of those bodies and the interface
+    clauses of the clauses defining it."""
     found: dict[Identity, set[Position]] = defaultdict(set)
     defining: dict[Identity, set[str]] = defaultdict(set)
     bodies: dict[Identity, set[str]] = defaultdict(set)
+    clauses: dict[Identity, set[str]] = defaultdict(set)
     seen: set[tuple[int, frozenset[Identity]]] = set()
 
     def walk(
@@ -1139,6 +1377,8 @@ def listed(
             if holder is not None and holder.defined_in != document:
                 found[avp.identity].add(Position("inside", holder.identity))
                 bodies[holder.identity].add(holder.defined_in)
+                if holder.section is not None:
+                    clauses[holder.identity].add(ast.interface_clause(holder.section))
             defining[avp.identity].add(avp.defined_in)
             if isinstance(avp, model.Grouped):
                 inner = above | ({avp.identity} & below)
@@ -1152,4 +1392,5 @@ def listed(
         {identity: frozenset(each) for identity, each in found.items()},
         {identity: frozenset(each) for identity, each in defining.items()},
         {identity: frozenset(each) for identity, each in bodies.items()},
+        {identity: frozenset(each) for identity, each in clauses.items()},
     )

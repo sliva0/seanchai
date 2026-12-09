@@ -1,0 +1,47 @@
+# FLAGPREC tier 1, a re-using document's own wording: TS 29.215's S9 CCR
+# lists 3GPP-User-Location-Info, a 3GPP RADIUS VSA of TS 29.061, and S9
+# prints no table of its re-used AVPs. TS 29.061 states the AVP's M in two
+# tables that differ (table 9a, Gi/SGi: M must not; table 10, Gmb: M must)
+# and neither is S9's, so the bit was undecided. TS 29.215 5.4.0 re-uses the
+# AVPs Gx re-uses "as specified in clauses 5.4.0 ... of 3GPP TS 29.212",
+# whose wording sets the M flag of a re-used 3GPP RADIUS VSA: M clear breaks
+# it.
+[case]
+id = "reuse-wording-uli-listed-in-s9-ccr-m-clear"
+quote = [
+  """\
+    TS 29.215 5.4.0: The S9 reference point re-uses all of the Gx and Gxx \
+    AVPs specified in 3GPP TS 29.212 [3], including the AVPs re-used by Gx \
+    and Gxx as specified in clauses 5.4.0 and 5a.4.0 of 3GPP TS 29.212 [3] \
+    with exceptions noted below.""",
+  """\
+    TS 29.212 5.4.0: Where 3GPP Radius VSAs are re-used, unless otherwise \
+    stated, they shall be translated to Diameter AVPs as described in RFC \
+    4005 [12] with the exception that the 'M' flag shall be set and the 'P' \
+    flag may be set.""",
+  """\
+    TS 29.215 5.5.2: <CC-Request> ::= ... [ 3GPP-User-Location-Info ] \
+    ...""",
+]
+pin = "TS29.215"
+
+[message]
+header = { code = 272, application = 16777267, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Auth-Application-Id", code = 258, u32 = 16777267 },
+  { name = "Origin-Host", code = 264, utf8 = "client.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "CC-Request-Type", code = 416, u32 = 1 },
+  { name = "CC-Request-Number", code = 415, u32 = 0 },
+  { name = "3GPP-User-Location-Info", code = 22, vendor = 10415, hex = """\
+    7365616e63686169""", flags = "V" },
+]
+
+[expect]
+print = { document = "TS29.215", section = "5.5.2" }
+findings = [
+  { severity = "error", rule = "flag-must", path = """\
+    3GPP-User-Location-Info""" },
+]

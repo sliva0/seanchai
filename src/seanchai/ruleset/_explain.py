@@ -12,6 +12,7 @@ from typing import Any
 from ._ir import (
     FlagFact,
     Identity,
+    Preferred,
     Print,
     Requirement,
     Rule,
@@ -31,9 +32,16 @@ def parse_identity(text: str) -> Identity:
     return (int(vendor), int(code))
 
 
-def _requirement(found: Requirement | Undecided | None) -> str:
+def _requirement(found: Requirement | Preferred | Undecided | None) -> str:
     if found is None:
         return "nothing"
+    if isinstance(found, Preferred):
+        held = "nothing" if found.cell is None else str(found.cell)
+        via = f" via {'; '.join(map(str, found.via))}" if found.via else ""
+        return (
+            f"preferred {held}{via}, over {'; '.join(map(str, found.over))}"
+            " (no text says which governs)"
+        )
     if isinstance(found, Undecided):
         if found.via:
             return f"undecided ({found.why}) of {'; '.join(map(str, found.via))}"
@@ -170,6 +178,9 @@ def totals(rules: RuleSet) -> dict[str, Any]:
                     found = fact.requirement
                     if isinstance(found, Undecided):
                         entries[f"{bit} undecided"] += 1
+                    elif isinstance(found, Preferred):
+                        held = "nothing" if found.cell is None else found.cell
+                        entries[f"{bit} preferred {held}"] += 1
                     elif found is not None:
                         entries[f"{bit} {found.cell}"] += 1
                 if isinstance(entry.p.permitted, Undecided):

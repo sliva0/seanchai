@@ -1,0 +1,52 @@
+# FLAGPREC tier 1, a precedence the text states: SCEF-Reference-ID inside a
+# Monitoring-Event-Config-Status, a group TS 29.336 defines, in TS 29.272's
+# NOR, with the M bit set. TS 29.272 re-uses SCEF-Reference-ID with the M
+# bit "Must not set"; TS 29.336, which defines both the AVP and the group,
+# asks it set. Read alone the two differed and the bit was undecided; TS
+# 29.272's NOTE 1 says which governs: its setting overrides the defining
+# specification's, so M set breaks it.
+[case]
+id = "precedence-scef-reference-id-inside-mecs-in-nor-m-set"
+quote = [
+  """\
+    TS 29.272 table 7.3.1/2 (S6a/S6d, S7a/S7d and S13/S13' re-used Diameter \
+    AVPs): SCEF-Reference-ID, TS 29.336 [54], M-bit: Must not set.""",
+  """\
+    TS 29.272 table 7.3.1/2, NOTE 1: The M-bit settings for re-used AVPs \
+    override those of the defining specifications that are referenced. \
+    Values include: "Must set", "Must not set". If the M-bit setting is \
+    blank, then the defining specification applies.""",
+  """\
+    TS 29.336 table 8.4.1-1: SCEF-Reference-ID, 3124, 8.4.4, Unsigned32, \
+    Must M,V.""",
+  """\
+    TS 29.336 8.4.24: Monitoring-Event-Config-Status ::= <AVP header: 3142 \
+    10415> *[ Service-Report ] { SCEF-Reference-ID } [ \
+    SCEF-Reference-ID-Ext ] [ SCEF-ID ] *[AVP]""",
+  """\
+    TS 29.272 7.2.17: < Notify-Request> ::= < Diameter Header: 323, REQ, \
+    PXY, 16777251 > ... *[ Monitoring-Event-Config-Status ] ...""",
+]
+pin = "TS29.272"
+
+[message]
+header = { code = 323, application = 16777251, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "mme.example.com;1;1" },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "mme.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "User-Name", code = 1, utf8 = "123456" },
+  { name = """\
+    Monitoring-Event-Config-Status""", code = 3142, flags = "V", avps = [
+    { name = "SCEF-Reference-ID", code = 3124, vendor = 10415, u32 = 1 },
+  ], vendor = 10415 },
+]
+
+[expect]
+print = { document = "TS29.272", section = "7.2.17" }
+findings = [
+  { severity = "error", rule = "flag-must-not", path = """\
+    Monitoring-Event-Config-Status > SCEF-Reference-ID""" },
+]

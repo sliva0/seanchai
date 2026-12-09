@@ -1861,3 +1861,46 @@ def test_tshark_shows_another_reading_apart_from_the_findings(plugin, tmp_path):
         text=True,
     ).stdout
     assert filtered.split() == ["2"]
+
+
+@pytest.mark.skipif(shutil.which("tshark") is None, reason="no tshark on PATH")
+def test_tshark_reports_a_preferred_flag_cell_as_a_note_of_its_own(plugin, tmp_path):
+    """FLAGPREC: a flag cell no text decides, held to the document defining
+    the interface, broken, is a note with expert info of its own
+    (`seanchai.flag_preferred`), counted among the notes and naming the
+    document it is preferred to: TS 29.273's STa DEA, its
+    APN-Configuration's Service-Selection with the P bit set, which TS
+    29.273 asks clear and TS 29.272 leaves free."""
+    import conformance_cases as conformance
+
+    case = conformance.load(
+        Path(__file__).parent
+        / "conformance"
+        / "flags"
+        / "preferred-service-selection-inside-apn-configuration-in-sta-dea-p-set.toml"
+    )
+    capture = tmp_path / "sta.pcap"
+    capture.write_bytes(_pcap([case.message]))
+    command = ["tshark", "-n", "-r", str(capture), "-X", f"lua_script:{plugin}"]
+    done = subprocess.run(
+        [*command, "-T", "json", "-e", "seanchai.notes", "-e", "seanchai.rule"],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert "Lua" not in done.stderr, done.stderr
+    (layers,) = (each["_source"]["layers"] for each in json.loads(done.stdout))
+    assert layers["seanchai.rule"] == ["flag-must-not-preferred"]
+    assert layers["seanchai.notes"] == ["1"]
+    told = subprocess.run(
+        [*command, "-q", "-z", "expert"], check=True, capture_output=True, text=True
+    ).stdout
+    assert "Notes (1)" in told
+    assert "TS 29.272 table 7.3.1/2 says otherwise" in told
+    filtered = subprocess.run(
+        [*command, "-Y", "seanchai.flag_preferred", *_FRAME_NUMBERS],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    assert filtered.split() == ["1"]

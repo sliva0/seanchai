@@ -9,6 +9,8 @@
 --   seanchai.errors > 0          messages breaking a rule of their document
 --   seanchai.warnings > 0, seanchai.notes > 0
 --   seanchai.interpreted         breaches of rules read in prose, notes
+--   seanchai.flag_preferred      flag bits breaking a cell held by
+--                                precedence alone, notes
 --   seanchai.rule == "avp-missing"
 --   seanchai.document == "TS29.272"
 --   seanchai.cited == "TS29.061"  findings citing a document
@@ -96,6 +98,12 @@ local experts = {
   -- specification words it, since the reading is ours.
   interpreted = ProtoExpert.new("seanchai.interpreted", "Breaks an interpreted rule",
     expert.group.PROTOCOL, expert.severity.NOTE),
+  -- A flag cell no text decides, held to the document defining the
+  -- interface over the one the AVP is taken from: a note, the text not
+  -- saying which governs.
+  preferred = ProtoExpert.new("seanchai.flag_preferred",
+    "Breaks a flag cell held by precedence",
+    expert.group.PROTOCOL, expert.severity.NOTE),
   -- An interpreted rule of another print of the command the message fits as
   -- well, which the choice of print would hide: the message may belong to
   -- either procedure, so it is told, as Chat, and not counted.
@@ -104,7 +112,8 @@ local experts = {
     expert.group.PROTOCOL, expert.severity.CHAT),
 }
 proto.experts = {
-  experts.error, experts.warn, experts.note, experts.interpreted, experts.other,
+  experts.error, experts.warn, experts.note, experts.interpreted,
+  experts.preferred, experts.other,
 }
 
 proto.prefs.pin = Pref.string("Pinned documents", "",
@@ -389,7 +398,9 @@ function proto.dissector(tvb, pinfo, tree)
     for _, each in ipairs(result.findings) do
       local item = show(subtree, range, each, request, CHOSEN)
       item:add_proto_expert_info(
-        each.interpreted and experts.interpreted or experts[each.severity], each.full)
+        each.interpreted and experts.interpreted
+          or each.preferred and experts.preferred
+          or experts[each.severity], each.full)
     end
     -- What another print of the command, which the message fits as well, reads
     -- in it besides: told, not counted.

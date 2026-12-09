@@ -115,6 +115,8 @@ def _cell(fact: FlagFact) -> str | None:
     found = fact.requirement
     if isinstance(found, ruleset.Requirement):
         return str(found.cell)
+    if isinstance(found, ruleset.Preferred):
+        return f"preferred {found.cell}"
     return None if found is None else "undecided"
 
 
@@ -227,6 +229,35 @@ def test_every_registry_entry_cites_the_edition_the_corpus_holds(built):
             'identities = { tabled_in = "Y" }\nsource = "s"\n',
             "states cells",
         ),
+        (
+            '[[prose]]\nname = "n"\nkind = "override"\ndocument = "X"\n'
+            'edition = "1"\ncites = "1"\nidentities = { tabled_in = "Y" }\n'
+            'cells = { M = "must" }\notherwise = ["Z"]\nsource = "s"\n',
+            "only a default yields to otherwise",
+        ),
+        (
+            '[[prose]]\nname = "n"\nkind = "default"\ndocument = "X"\n'
+            'edition = "1"\ncites = "1"\nidentities = { tabled_in = "Y" }\n'
+            'cells = { M = "must" }\notherwise = []\nsource = "s"\n',
+            "otherwise lists non-empty strings",
+        ),
+        (
+            '[[precedence]]\nname = "n"\ndocument = "X"\nedition = "1"\n'
+            'tables = ["7.3.1/2"]\nbits = ["M"]\nsource = "s"\n',
+            "cites",
+        ),
+        (
+            '[[precedence]]\nname = "n"\ndocument = "X"\nedition = "1"\n'
+            'tables = ["7.3.1/2"]\nbits = ["V"]\ncites = "7.3.1"\nsource = "s"\n',
+            "not a valid Bit",
+        ),
+        (
+            '[[precedence]]\nname = "n"\ndocument = "X"\nedition = "1"\n'
+            'tables = ["1"]\nbits = ["M"]\ncites = "1"\nsource = "s"\n'
+            '[[precedence]]\nname = "m"\ndocument = "X"\nedition = "1"\n'
+            'tables = ["1"]\nbits = ["M"]\ncites = "1"\nsource = "s"\n',
+            "twice",
+        ),
     ],
 )
 def test_the_registry_refuses_what_it_cannot_read(text, said):
@@ -302,6 +333,29 @@ def test_every_registry_tables_entry_names_tables_and_clauses_of_its_document(
         assert each.tables <= printed.get(each.document, set()), each.name
         if each.clauses is not None:
             assert each.clauses <= clauses.get(each.document, set()), each.name
+
+
+def test_every_registry_precedence_entry_names_re_used_tables_stating_its_bits(
+    rules,
+):
+    """A `[[precedence]]` entry names re-used AVP tables of its edition of its
+    document whose rows, as read, state each bit it names: a table it
+    misspells, or one stating none of them, would settle nothing."""
+    stated: dict[tuple[str, str | None, str | None], set[str]] = {}
+    for row in rules.rows:
+        if row.ref.kind != "reused":
+            continue
+        key = (row.ref.document, row.ref.version, row.ref.table)
+        stated.setdefault(key, set()).update(
+            str(bit) for bit, said in row.stance.items() if said is Stance.STATED
+        )
+    entries = dict.fromkeys(_sources.registry().precedence.values())
+    assert entries
+    for each in entries:
+        for table in each.tables:
+            found = stated.get((each.document, each.edition, table))
+            assert found is not None, (each.name, table)
+            assert {str(bit) for bit in each.bits} <= found, (each.name, table)
 
 
 # --- flags: the named cases --------------------------------------------------
@@ -577,16 +631,43 @@ def test_a_table_given_to_no_interface_of_the_print_leaves_it_undecided(rules):
     """No clause gives S6b the STa, SWd or SWx table, so the S6b AAA's
     AN-Trusted, listed and of no S6b table, is read by its definition, every
     table of TS 29.273 at once, which differ: undecided, as the text leaves
-    it; and so in the documents re-using it from TS 29.273 or TS 29.061
-    (TS 29.215's S9 CCA), whose own text names no table of the origin."""
+    it; and so in the documents re-using it from TS 29.273 (TS 29.215's S9
+    CCA), whose own text names no table of the origin."""
     aaa = _print(rules, "TS29.273", "9.2.2.2.2", False)
     m, _ = _facts(aaa, AN_TRUSTED, USES)
     assert isinstance(m.requirement, Undecided)
     assert m.requirement.why == "rows differ: must, must_not"
     s9 = _print(rules, "TS29.215", "5.5.3", False)
-    for identity in (AN_TRUSTED, (10415, 6), (10415, 22)):
-        m, _ = _facts(s9, identity, USES)
-        assert isinstance(m.requirement, Undecided), identity
+    m, _ = _facts(s9, AN_TRUSTED, USES)
+    assert isinstance(m.requirement, Undecided)
+
+
+def test_flagprec_a_re_using_documents_own_wording_decides_the_origins_tables(
+    rules,
+):
+    """FLAGPREC tier 1: the RADIUS VSAs TS 29.215's S9 commands name, TS
+    29.061's tables 9a and 10 differing on some, take the M bit TS 29.215
+    5.4.0 gives them through TS 29.212's ("the 'M' flag shall be set"),
+    also inside Gx's Event-Report-Indication, where TS 29.212's own 5.4.0
+    says the same; those TS 29.212's Gx table states otherwise of keep its
+    statement ("This AVP shall have the 'M' bit cleared"), S9 re-using them
+    as Gx does."""
+    s9 = _print(rules, "TS29.215", "5.5.3", False)
+    event = Position("inside", (10415, 1033))
+    for identity in ((10415, 6), (10415, 18), (10415, 22)):
+        for at in (USES, event):
+            m, _ = _facts(s9, identity, at)
+            assert isinstance(m.requirement, Requirement), (identity, at)
+            assert m.requirement.cell is Cell.MUST
+            assert m.requirement.via[0].cited == (
+                "TS29.215 5.4.0 S9 re-uses Gx's re-used 3GPP RADIUS VSAs"
+            )
+    # 3GPP-GGSN-Address: TS 29.212's Gx table clears its M bit.
+    m, _ = _facts(s9, (10415, 7), USES)
+    assert _cell(m) == "must_not"
+    np = _print(rules, "TS29.217", "5.6.1", True)
+    m, _ = _facts(np, (10415, 22), ANY)
+    assert _cell(m) == "must"
 
 
 def test_tables_apart_from_prints_holding_tables_cover_no_print(rules):
@@ -1377,8 +1458,10 @@ def test_build_d_r1_the_definition_tier_never_holds_at_a_wildcard(rules):
 def test_build_d_r6_a_nested_position_two_documents_rule_on_is_undecided(rules):
     """BUILD-D ruling 6: inside TS 29.272's Specific-APN-Info, which TS 29.273's
     STa DEA carries, TS 29.272 table 7.3.1/2 asks Visited-Network-Identifier
-    M set and TS 29.273 table 5.2.3.1/1 M clear: the cell is undecided, while
-    at the DEA's own uses TS 29.273's row holds."""
+    M clear and TS 29.273 table 5.2.3.1/1 M set: the cell is undecided, while
+    at the DEA's own uses TS 29.273's row holds. FLAGPREC leaves it so: held
+    to TS 29.273 (tier 2), every valid vector of the prints carrying the
+    group drew a note (`_flags._UNPREFERRED`)."""
     dea = _print(rules, "TS29.273", "5.2.2.1.2", False)
     inside = Position("inside", SPECIFIC_APN_INFO)
     m, _ = _facts(dea, VISITED_NETWORK_IDENTIFIER, inside)
@@ -1387,6 +1470,112 @@ def test_build_d_r6_a_nested_position_two_documents_rule_on_is_undecided(rules):
     m, _ = _facts(dea, VISITED_NETWORK_IDENTIFIER, ANY)
     assert isinstance(m.requirement, Requirement)
     assert m.requirement.via[-1].document == "TS29.273"
+
+
+def test_flagprec_a_precedence_note_settles_a_nested_position(rules):
+    """FLAGPREC tier 1: inside TS 29.336's Monitoring-Event-Config-Status,
+    which TS 29.272's NOR carries, TS 29.272 table 7.3.1/2 asks
+    SCEF-Reference-ID M "Must not set" and the group's TS 29.336 M set, as
+    its definition does; the table's NOTE 1 says its M-bit
+    settings "override those of the defining specifications that are
+    referenced": TS 29.272's row decides, citing the note. Likewise TS 29.338
+    6.3.3.1's External-Identifier inside TS 29.336's User-Identifier, and TS
+    29.212 5.4.0's "Unless otherwise stated", its table clearing
+    Trace-Reference's M bit inside TS 29.272's Trace-Data."""
+    cases = [
+        (
+            "TS29.272",
+            "7.2.17",
+            True,
+            (10415, 3124),
+            (10415, 3142),
+            "TS29.272 7.3.1 NOTE 1",
+        ),
+        (
+            "TS29.338",
+            "6.3.2.3",
+            True,
+            (10415, 3111),
+            (10415, 3102),
+            "TS29.338 5.3.3.1 and 6.3.3.1 NOTE 1",
+        ),
+        (
+            "TS29.212",
+            "5.6.2",
+            True,
+            (10415, 1459),
+            (10415, 1458),
+            "TS29.212 5.4.0 re-used AVPs unless otherwise stated",
+        ),
+    ]
+    for document, section, request, identity, group, name in cases:
+        place = _print(rules, document, section, request)
+        m, _ = _facts(place, identity, Position("inside", group))
+        assert isinstance(m.requirement, Requirement), (document, identity)
+        assert m.requirement.cell is Cell.MUST_NOT
+        assert m.requirement.via[0].cited == name
+        assert m.requirement.via[-1].kind == "reused"
+
+
+def test_flagprec_a_cell_no_text_decides_is_preferred_to_the_carrying_document(
+    rules,
+):
+    """FLAGPREC tier 2: inside TS 29.272's APN-Configuration, which TS
+    29.273's STa DEA carries, TS 29.273 table 5.2.3.1/2 asks Service-Selection
+    P "Must not" and TS 29.272 leaves it free; no text says which governs:
+    TS 29.273's, the document defining the interface, is preferred, the
+    other's rows kept beside it. Inside TS 29.229's Supported-Features, which
+    TS 32.299's ACR carries, its table 7.2.0.1 asks Feature-List M set where
+    TS 29.229 clears it; inside TS 29.212's Fixed-User-Location-Info TS 32.299
+    leaves Logical-Access-ID free where TS 29.212 clears it: preferred and
+    checking nothing."""
+    dea = _print(rules, "TS29.273", "5.2.2.1.2", False)
+    _, p = _facts(dea, (0, 493), Position("inside", (10415, 1430)))
+    assert isinstance(p.requirement, ruleset.Preferred)
+    assert p.requirement.held is Cell.MUST_NOT
+    assert {row.document for row in p.requirement.via} == {"TS29.273"}
+    assert p.requirement.over[0].document == "TS29.272"
+    acr = _print(rules, "TS32.299", "6.2.2", True)
+    m, _ = _facts(acr, (10415, 629), Position("inside", (10415, 628)))
+    assert isinstance(m.requirement, ruleset.Preferred)
+    assert m.requirement.held is Cell.MUST
+    assert m.requirement.via[-1].document == "TS32.299"
+    assert m.requirement.over[-1].document == "TS29.229"
+    m, _ = _facts(acr, (13019, 302), Position("inside", (10415, 2825)))
+    assert isinstance(m.requirement, ruleset.Preferred)
+    assert m.requirement.cell is Cell.MAY
+    assert m.requirement.held is None
+
+
+def test_flagprec_rows_that_agree_either_way_decide_an_unplaced_row(rules):
+    """A row the registry cannot place decides nothing unless what holds is
+    the same with it and without it: TS 32.299's CCA leaves Logical-Access-
+    ID's cell blank, and its table 7.1.0.1 row, holding or not, is what the
+    listed occurrence is read by (the definition's, the same row): M set."""
+    cca = _print(rules, "TS32.299", "6.4.3", False)
+    for identity in ((10415, 2711), (10415, 2712)):
+        m, _ = _facts(cca, identity, USES)
+        assert _cell(m) == "must", identity
+
+
+def test_flagprec_the_engine_marks_a_preferred_cell_and_cites_the_other():
+    """The core's fact for a preferred cell holds its cell, `pf` and where
+    the document it is preferred to writes its own (`ov`); one preferred
+    free checks nothing."""
+    from seanchai.wireshark import _engine
+
+    class Cites:
+        def row(self, ref):
+            return {"A": 1, "B": 2}[ref.document]
+
+    mine = RowRef("A", "1", "avp-table", "t", "1", 0)
+    other = RowRef("B", "1", "reused", "u", "2", 0)
+    fact = FlagFact(ruleset.Preferred(Cell.MUST, (mine,), (other,)))
+    found = _engine._fact(fact, cast(Any, Cites()))
+    assert (found.cell, found.at, found.preferred, found.over) == ("must", 1, True, 2)
+    fact = FlagFact(ruleset.Preferred(Cell.MAY, (mine,), (other,)))
+    found = _engine._fact(fact, cast(Any, Cites()))
+    assert (found.cell, found.preferred, found.over) == (None, False, None)
 
 
 def test_build_d_r4_termination_cause_takes_rfc_4005s_values_and_is_open(rules):

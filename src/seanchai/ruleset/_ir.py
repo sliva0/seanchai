@@ -159,11 +159,33 @@ class Undecided:
 
 
 @dataclass(frozen=True)
+class Preferred:
+    """A cell no text decides, held by precedence (FLAGPREC tier 2): inside
+    a grouped AVP another document defines, the print's document and the
+    group's state the bit differently and no text says which governs, so
+    the bit is held to the more directly applicable one, the print's (its
+    own row, else the document it names as the AVP's source), and a breach
+    is a note, not a finding of the text. `cell` is that document's (None:
+    it requires nothing, a permission or a silence), `via` its rows, `over`
+    the rows of the document it is preferred to."""
+
+    cell: Cell | None
+    via: tuple[RowRef, ...]
+    over: tuple[RowRef, ...]
+
+    @property
+    def held(self) -> Cell | None:
+        """The cell a breach of which is noted: must, must_not or
+        should_not; None where the preferred document requires nothing."""
+        return None if self.cell in (None, Cell.MAY) else self.cell
+
+
+@dataclass(frozen=True)
 class FlagFact:
     """What one bit of one occurrence is held to."""
 
     # None: nothing is required at this position.
-    requirement: Requirement | Undecided | None
+    requirement: Requirement | Preferred | Undecided | None
     # P only: a row covering the command at any position says P may.
     permitted: bool | Undecided = False
     # P only: RFC 6733 section 4.1's "SHOULD be set to 0" applies.

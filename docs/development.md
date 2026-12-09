@@ -111,14 +111,21 @@ runs on GitHub and on Forgejo, which reads `.github/workflows/` while
   do not state (`sources.toml`: mark columns, tables outside their commands'
   clause, tables a clause gives another interface's commands (TS 29.273 4.2.3
   gives SWa STa's), reference points, rows whose cells the corpus file keeps
-  in prose, prose overriding, defaulting or adopting flag cells, each cited
-  with the edition it was read in, which must be the corpus's newest, and the
-  clause a finding resting on it cites; an Enumerated AVP's values where another
-  document extends them or the text leaves them open), the flag evidence of
-  the cases the reviews named (a listed AVP the carrying document states
-  nothing of holding its definition's row, last; a position inside another
-  document's grouped AVP read from both documents, undecided where they
-  differ), how each rule's names are bound
+  in prose, prose overriding, defaulting or adopting flag cells, a default
+  yielding to what its document or those it names `otherwise` state, notes
+  saying a document's re-used rows override the specifications they
+  reference (`[[precedence]]`, each naming re-used tables stating its bits),
+  each cited with the edition it was read in, which must be the corpus's
+  newest, and the clause a finding resting on it cites; an Enumerated AVP's
+  values where another document extends them or the text leaves them open),
+  the flag evidence of the cases the reviews named (a listed AVP the
+  carrying document states nothing of holding its definition's row, last; a
+  position inside another document's grouped AVP read from both documents,
+  the carrying document's row deciding where a `[[precedence]]` note says it
+  overrides, preferred where no text says which governs (`Preferred`, which
+  `explain` shows as "preferred" and the totals count apart), undecided where
+  preferring drew notes on valid vectors (`_flags._UNPREFERRED`)), how each
+  rule's names are bound
   (per path, each step in the body of the grouped AVP before it), each
   rule's class (a block marked `; Holds: format` among them), the error
   forms, whose rules hold on an E-bit answer apart from every print's, and

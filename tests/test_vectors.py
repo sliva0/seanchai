@@ -560,9 +560,19 @@ class _Found:
         return words[0], words[-1].split("#")[0]
 
     def compared(self) -> bool:
-        """Whether it is compared exactly: every error and warning, and
-        every note of an interpreted rule."""
-        return self.severity != "note" or self.rule.startswith("constraint-")
+        """Whether it is compared exactly: every error and warning, every
+        note of an interpreted rule, and every note of a flag cell held by
+        precedence (`flag-*-preferred`), which no vector expects: a
+        preference no valid vector breaks (FLAGPREC)."""
+        return _compared(self.severity, self.rule)
+
+
+def _compared(severity: str, rule: str) -> bool:
+    return (
+        severity != "note"
+        or rule.startswith("constraint-")
+        or (rule.startswith("flag-") and rule.endswith("-preferred"))
+    )
 
 
 def _found(line: str) -> tuple[str, str, list[_Found]]:
@@ -581,14 +591,13 @@ def _found(line: str) -> tuple[str, str, list[_Found]]:
 def _wrong(vector: _Kept, found: list[_Found]) -> list[str]:
     """How what the plugin reports of a vector read against its own print
     differs from what it expects: every error, warning and note of an
-    interpreted rule exactly, other notes only where expected; each
+    interpreted rule or a preferred flag cell exactly, other notes only
+    where expected; each
     expected finding of a negative at the AVP it breaks, and of an
     interpreted rule from the clause it breaks (REVIEW-E S3)."""
     reported = sorted((each.severity, each.rule) for each in found if each.compared())
     expected = sorted(
-        (e.severity, e.rule)
-        for e in vector.expected
-        if e.severity != "note" or e.rule.startswith("constraint-")
+        (e.severity, e.rule) for e in vector.expected if _compared(e.severity, e.rule)
     )
     wrong = []
     if reported != expected:

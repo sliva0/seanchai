@@ -1,0 +1,49 @@
+# The control of agreement-related-icid-listed-in-ro-cca-m-clear: the Ro
+# CCA's Related-IMS-Charging-Identifier with the M bit set, as TS 32.299's
+# row asks whether or not it holds in a CCA: nothing to report, and the bit
+# no longer unchecked.
+[case]
+id = "agreement-related-icid-listed-in-ro-cca-m-set"
+quote = [
+  """\
+    TS 32.299 table 7.2.0.1: Related-IMS-Charging-Identifier, 2711, ACR X, \
+    ACA -, CCR X, CCA (blank), UTF8String, Must M,V.""",
+  """\
+    TS 32.299 7.2.171B: The Related-IMS-Charging-Identifier AVP (AVP code \
+    2711) is of type UTF8String ...""",
+  """\
+    TS 32.299 IMS-Information :: = < AVP Header: 876> ... { \
+    Node-Functionality } ... [ Related-IMS-Charging-Identifier ] ...""",
+  """\
+    RFC 6733 4.1: The 'M' Bit MUST be set according to the rules defined in \
+    the application specification that introduces or reuses this AVP.""",
+]
+pin = "TS32.299"
+
+[message]
+header = { code = 272, application = 4, flags = "P" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Result-Code", code = 268, u32 = 2001 },
+  { name = "Origin-Host", code = 264, utf8 = "ocs.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Auth-Application-Id", code = 258, u32 = 4 },
+  { name = "CC-Request-Type", code = 416, u32 = 1 },
+  { name = "CC-Request-Number", code = 415, u32 = 0 },
+  { name = "Service-Information", code = 873, vendor = 10415, avps = [
+    { name = "IMS-Information", code = 876, vendor = 10415, avps = [
+      { name = "Node-Functionality", code = 862, vendor = 10415, u32 = 0 },
+      { name = """\
+        Related-IMS-Charging-Identifier""", code = 2711, utf8 = """\
+        icid-1""", vendor = 10415 },
+    ] },
+  ] },
+]
+
+[expect]
+print = { document = "TS32.299", section = "6.4.3" }
+findings = []
+# Judged without its CCR: the rules of RFC 6733, RFC 8506 and TS 32.299 on
+# the request (Session-Id, CC-Request-Type and CC-Request-Number equal, and
+# others).
+unchecked = { request = 11 }

@@ -82,9 +82,13 @@ Wireshark's own dictionary and decoding play no part. Section numbers are RFC
   message ([Optional AVPs](#optional-avps)): a bit clear under Must or set
   under Must not is an error, and a bit set under Should not is a warning. A
   bit no row puts under a rule there is not checked, and one the rows leave
-  undecided is counted unchecked (`flag-scope`). A P bit set where no row
-  requires or permits it is a warning (RFC 6733 section 4.1). The V bit is
-  the AVP's definition's.
+  undecided is counted unchecked (`flag-scope`). A cell no text decides but
+  held to the document defining the interface over the one the AVP or its
+  grouped AVP is taken from ("preferred") is a note when broken,
+  `flag-must-preferred`, `flag-must-not-preferred` or
+  `flag-should-not-preferred`, naming the other document. A P bit set where
+  no row requires or permits it is a warning (RFC 6733 section 4.1). The V
+  bit is the AVP's definition's.
 - Data formats: octet counts of the integer, float and Time types; an
   Address's family and length for IPv4 and IPv6; UTF8String as valid UTF-8;
   DiameterIdentity as an ASCII host name; DiameterURI and IPFilterRule by
@@ -207,11 +211,27 @@ it reads (docs/development.md, the rule set):
   registry entry citing its prose (`src/seanchai/ruleset/sources.toml`: TS
   32.299 clause 7.2.0's M on re-used RADIUS attributes, TS 29.061 clause 17.7a's
   base AVPs for Gmb); where these say nothing of a bit and a body lists the AVP,
-  by the row of the document defining it. The place is the AVP listed in the
+  by the row of the document defining it. A re-using document's own wording
+  counts as its row: TS 29.215 5.4.0's and A.7.4.1's and TS 29.217 5.4.1's
+  M set on the RADIUS VSAs their commands name, unless TS 29.212's rows,
+  which S9 and S9a re-use, state otherwise. The place is the AVP listed in the
   command, listed below a given grouped AVP, inside a grouped AVP another
-  document defines (both documents' rows, undecided where they differ), or
-  admitted by `* [ AVP ]`, where the command's document's rows alone hold and
-  never the defining document's table. A row a table prints for some commands, a
+  document defines, or admitted by `* [ AVP ]`, where the command's document's
+  rows alone hold and never the defining document's table. Inside a grouped
+  AVP another document defines both documents' rows are read, the group's
+  document's with the prose default of the clause defining the group (TS
+  29.212 5.4.0's M set in Gx's Event-Report-Indication); where they differ,
+  the command's document's row decides if its document says its re-used
+  rows' cells override the specifications they reference (TS 29.272 and TS
+  29.338's NOTE 1 on their re-used tables, TS 29.212 5.4.0's "Unless
+  otherwise stated") and the other document states what that specification
+  does; otherwise no text says which governs, and the command's document,
+  the one defining the interface, is preferred: its cell is checked, a
+  breach a note naming the other document (`seanchai.flag_preferred`). One
+  cause is left undecided instead, preferring having drawn a note on every
+  valid vector of its prints: TS 29.273's Visited-Network-Identifier, M set,
+  inside TS 29.272's APN-Configuration and Specific-APN-Info, where TS 29.272
+  re-uses TS 29.229's, M clear. A row a table prints for some commands, a
   column of one interface or a reference point holds there alone; an interface
   table holds in its own interface's commands, and in another's only where a
   clause gives it them (TS 29.273 clause 4.2.3: SWa's information elements
@@ -379,12 +399,14 @@ share:
 | Warning | `seanchai.warning` | Protocol | a bit set under Should not, reserved flags or nonzero padding, a value or Result-Code no document defines, an unknown AVP with the M bit, the E bit against the Result-Code, a DiameterIdentity's or DiameterURI host's character no host name holds |
 | Note | `seanchai.note` | Protocol | an unknown command or AVP without the M bit, a bit, an Unsigned32 value of a `values` table or an Experimental-Result-Code no document names, a member the corpus cannot complete, an AVP only `* [ AVP ]` admits |
 | Note | `seanchai.interpreted` | Protocol | an interpreted constraint broken |
+| Note | `seanchai.flag_preferred` | Protocol | a flag cell no text decides, held to the document defining the interface over the one the AVP is taken from, broken ([Optional AVPs](#optional-avps)) |
 | Chat | `seanchai.other_interpreted` | Protocol | an interpreted constraint of another reading broken ([Other readings](#other-readings)), not counted |
 
 Each message's counts are `seanchai.errors`, `seanchai.warnings` and
-`seanchai.notes`, the notes counting interpreted ones: `seanchai.errors > 0`,
-`seanchai.warnings > 0`, `seanchai.notes > 0` filter for messages, and
-`seanchai.interpreted` for those breaking an interpreted rule.
+`seanchai.notes`, the notes counting interpreted and preferred ones:
+`seanchai.errors > 0`, `seanchai.warnings > 0`, `seanchai.notes > 0` filter
+for messages, `seanchai.interpreted` for those breaking an interpreted rule
+and `seanchai.flag_preferred` for those breaking a preferred flag cell.
 
 ## Which definition a message is held to
 
@@ -505,7 +527,7 @@ publisher's link does not depend on it.
 
 | Finding | Cites |
 |---|---|
-| a flag rule (`flag-must`, `flag-must-not`, `flag-should-not`) | for M and P, the row the cell asked at that place rests on ([Optional AVPs](#optional-avps)): the command's document's AVP table or re-used row, the clause a registry entry cites, the document deferred to, or the defining one; for V, a row whose cell states that rule for that bit, from the reading's document (its AVP table, then its re-used table's M-bit column), the document completing the flags, or the defining one: its table's clause, or the cited clause; the line ends in the document and table. RFC 6733 section 4.1.1 for V under Must not on an IETF AVP no row places, and the reading's clause for any other rule no row states; with none, the line ends in the reading's document |
+| a flag rule (`flag-must`, `flag-must-not`, `flag-should-not`, and each with `-preferred`) | for M and P, the row the cell asked at that place rests on ([Optional AVPs](#optional-avps)): the command's document's AVP table or re-used row, the clause a registry entry cites, the document deferred to, or the defining one; for V, a row whose cell states that rule for that bit, from the reading's document (its AVP table, then its re-used table's M-bit column), the document completing the flags, or the defining one: its table's clause, or the cited clause; the line ends in the document and table. RFC 6733 section 4.1.1 for V under Must not on an IETF AVP no row places, and the reading's clause for any other rule no row states; with none, the line ends in the reading's document |
 | an AVP missing, too often, out of place or not allowed; a note on `* [ AVP ]` or a name the corpus cannot complete | the command's ABNF, or the answer-message's; inside a Grouped AVP, its rule |
 | an Enumerated value undefined, reserved or void | the Enumerated AVP's clause |
 | a Result-Code or Experimental-Result-Code no document defines | that AVP's clause, RFC 6733 section 7.1 or 7.7 |

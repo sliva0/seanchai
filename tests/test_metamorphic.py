@@ -118,6 +118,15 @@ class _Unadopted:
 
     def __init__(self, books: Corpus) -> None:
         registry = (Path(ruleset.__file__).parent / "sources.toml").read_text()
+        # A `[[precedence]]` entry adopts nothing: it settles which of two
+        # rows a print lists holds (FLAGPREC), so the documents it names keep
+        # their probes.
+        registry = re.sub(
+            r"^\[\[precedence\]\]\n.*?(?=^\[\[|^# ---|\Z)",
+            "",
+            registry,
+            flags=re.S | re.M,
+        )
         types: dict[tuple[int, int], set[object]] = {}
         names: dict[tuple[int, int], set[str]] = {}
         # A table printing another document's AVP may print it under its
@@ -161,8 +170,8 @@ class _Unadopted:
         self._unnamed: dict[str, list[tuple[int, int, str]]] = {}
 
     def of(self, document: str) -> list[tuple[int, int, str]]:
-        """Those `document`'s file names nowhere, none where the registry
-        names the document."""
+        """Those `document`'s file names nowhere, none where a registry
+        entry but a `[[precedence]]` one names the document."""
         if f'"{document}"' in self.registry:
             return []
         if document not in self._unnamed:

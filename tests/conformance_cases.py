@@ -63,7 +63,8 @@ _KEYS = {
 }
 _COMMAND_FLAGS = {"R": 0x80, "P": 0x40, "E": 0x20, "T": 0x10}
 # Severities as the core writes them; notes other than those of interpreted
-# rules are compared only where a case lists them.
+# rules and of flag cells held by precedence are compared only where a case
+# lists them.
 _SEVERITIES = ("error", "warn", "note")
 
 
@@ -431,8 +432,13 @@ def run(
 
 def _compared(found: Found) -> bool:
     """Whether a finding is compared exactly: every error and warning, and
-    every note of an interpreted rule."""
-    return found.severity != "note" or found.rule.startswith("constraint-")
+    every note of an interpreted rule or of a flag cell held by precedence
+    (`flag-*-preferred`)."""
+    return (
+        found.severity != "note"
+        or found.rule.startswith("constraint-")
+        or (found.rule.startswith("flag-") and found.rule.endswith("-preferred"))
+    )
 
 
 def mismatches(case: Case, judged: Judged) -> list[str]:
