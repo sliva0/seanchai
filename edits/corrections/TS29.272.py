@@ -21,14 +21,16 @@ from seanchai.dad.corrections import (
 # the application id left empty. Clause 7.2.2 assigns these command codes to
 # table 7.2.2/3 and states that "the Application-ID field shall be set to
 # 16777308 (application identifier of the S7a/S7d interface application)", so
-# the value is not in doubt; the headers stay as printed.
+# the value is not in doubt; the headers stay as printed. One Insert per
+# release, each naming its copy's page: clause 7.2.2 is on page 73 of V18.7.0's
+# PDF and 74 of V19.6.0's.
 CORRECTIONS = [
     Insert(
-        id="application-id-vcsg",
+        id=identifier,
         into=header(),
         node=ast.ApplicationScope(
             name="S7a/S7d",
-            source=ast.SourceRef(section="7.2.2", page=73),
+            source=ast.SourceRef(section="7.2.2", page=page),
             application_id=16777308,
             applies_to=("7.2.21.*", "7.2.22.*", "7.2.23.*", "7.2.24.*"),
         ),
@@ -39,8 +41,12 @@ CORRECTIONS = [
             " identifier of the S7a/S7d interface application, allocated by"
             " IANA)'; their headers in clauses 7.2.21-7.2.24 print no id"
         ),
-        versions="18.7.0..19.6.0",
-    ),
+        versions=versions,
+    )
+    for identifier, page, versions in (
+        ("rel18-application-id-vcsg", 73, "18.7.0"),
+        ("application-id-vcsg", 74, "19.6.0"),
+    )
 ]
 
 CORRECTIONS += [

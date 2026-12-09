@@ -14,7 +14,7 @@
 ; Type: Application Scope
 ; Name: Rx
 ; Section: 5.1
-; Page: 18
+; Page: 26
 ; Application-ID: 16777236
 ; Applies-To: 5.3.*
 
@@ -22,7 +22,7 @@
 ; Type: Message
 ; Name: AA-Request, AAR
 ; Section: 5.3.1
-; Page: 19
+; Page: 27
 <AA-Request> ::= < Diameter Header: 265, REQ, PXY >
         < Session-Id >
         { Auth-Application-Id }
@@ -46,7 +46,7 @@
 ; Type: Message
 ; Name: AA-Answer, AAA
 ; Section: 5.3.2
-; Page: 19
+; Page: 27
 <AA-Answer> ::= < Diameter Header: 265, PXY >
         < Session-Id >
         { Auth-Application-Id }
@@ -72,7 +72,7 @@
 ; Type: Message
 ; Name: RA-Request, RAR
 ; Section: 5.3.3
-; Page: 20
+; Page: 28
 <RA-Request> ::= < Diameter Header: 258, REQ, PXY >
         < Session-Id >
         { Origin-Host }
@@ -96,7 +96,7 @@
 ; Type: Message
 ; Name: RA-Answer, RAA
 ; Section: 5.3.4
-; Page: 20
+; Page: 28
 <RA-Answer> ::= < Diameter Header: 258, PXY >
         < Session-Id >
         { Origin-Host }
@@ -119,7 +119,7 @@
 ; Type: Message
 ; Name: ST-Request, STR
 ; Section: 5.3.5
-; Page: 20
+; Page: 28
 <ST-Request> ::= < Diameter Header: 275, REQ, PXY >
         < Session-Id >
         { Origin-Host }
@@ -138,7 +138,7 @@
 ; Type: Message
 ; Name: ST-Answer, STA
 ; Section: 5.3.6
-; Page: 21
+; Page: 29
 <ST-Answer> ::= < Diameter Header: 275, PXY >
         < Session-Id >
         { Origin-Host }
@@ -160,7 +160,7 @@
 ; Type: Message
 ; Name: AS-Request, ASR
 ; Section: 5.3.7
-; Page: 21
+; Page: 29
 <AS-Request> ::= < Diameter Header: 274, REQ, PXY >
         < Session-Id >
         { Origin-Host }
@@ -178,7 +178,7 @@
 ; Type: Message
 ; Name: AS-Answer, ASA
 ; Section: 5.3.8
-; Page: 21
+; Page: 29
 <AS-Answer> ::= < Diameter Header: 274, PXY >
         < Session-Id >
         { Origin-Host }
@@ -199,7 +199,7 @@
 ; Type: Grouped AVP
 ; Name: Experimental-Result
 ; Section: 5.4.1
-; Page: 22
+; Page: 30
 <Experimental-Result> ::= < AVP header: 297 >
         { Vendor-ID }
         { Experimental-Result-Code }
@@ -212,7 +212,7 @@
 ; Type: AVP Table
 ; Section: 5.5
 ; Table: 5.1-1
-; Page: 24
+; Page: 32
 ; Columns: Name                     Code   Section   Type           Must   May   S.not   M.not   Encrypt
 Abort-Cause                         500    5.5.1     Enumerated     M,V    P     -       -       Y
 Access-Network-Charging-Address     501    5.5.2     Address        M,V    P     -       -       Y
@@ -243,7 +243,7 @@ SIP-Forking-Indication              523    5.5.24    Enumerated     M,V    P    
 ; Type: AVP Table
 ; Section: 5.5
 ; Table: 5.1-2
-; Page: 25
+; Page: 33
 ; Columns: Name                      Code   Section   Type          Must   May   S.not   M.not   Encrypt
 Access-Network-Physical-Access-ID    900    5.5.23    Grouped       V      P     -       M       Y
 Access-Network-Physical-Access-ID-Value 899 5.5.24    OctetString   V      P     -       M       Y
@@ -255,7 +255,7 @@ Access-Network-Physical-Access-ID-Realm 898 5.5.25    OctetString   V      P    
 ; Type: Enumerated AVP
 ; Name: Abort-Cause
 ; Section: 5.5.1
-; Page: 25
+; Page: 33
 Abort-Cause ::= < Enumerated AVP header: 500 10415 >
         FLOW_RELEASED                 = 0
         INSUFFICIENT_SERVER_RESOURCES = 1
@@ -265,7 +265,7 @@ Abort-Cause ::= < Enumerated AVP header: 500 10415 >
 ; Type: Grouped AVP
 ; Name: Access-Network-Charging-Identifier
 ; Section: 5.5.3
-; Page: 25
+; Page: 33
 Access-Network-Charging-Identifier ::= < AVP header: 502 >
         { Access-Network-Charging-Identifier-Value }
       * [ Flows ]
@@ -274,7 +274,7 @@ Access-Network-Charging-Identifier ::= < AVP header: 502 >
 ; Type: Grouped AVP
 ; Name: Flows
 ; Section: 5.5.10
-; Page: 27
+; Page: 35
 Flows ::= < AVP header: x >
         { Media-Component-Number }
       * [ Flow-Number ]
@@ -283,7 +283,7 @@ Flows ::= < AVP header: x >
 ; Type: Enumerated AVP
 ; Name: Flow-Status
 ; Section: 5.5.11
-; Page: 27
+; Page: 35
 Flow-Status ::= < Enumerated AVP header: 511 10415 >
         ENABLED-UPLINK   = 0
         ENABLED-DOWNLINK = 1
@@ -295,7 +295,7 @@ Flow-Status ::= < Enumerated AVP header: 511 10415 >
 ; Type: Enumerated AVP
 ; Name: Flow-Usage
 ; Section: 5.5.12
-; Page: 28
+; Page: 36
 Flow-Usage ::= < Enumerated AVP header: 512 10415 >
         NO_INFORMATION = 0
         RTCP           = 1
@@ -305,7 +305,7 @@ Flow-Usage ::= < Enumerated AVP header: 512 10415 >
 ; Type: Enumerated AVP
 ; Name: Specific-Action
 ; Section: 5.5.13
-; Page: 28
+; Page: 36
 Specific-Action ::= < Enumerated AVP header: 513 10415 >
         SERVICE_INFORMATION_REQUEST             = 0
         CHARGING_CORRELATION_EXCHANGE           = 1
@@ -318,7 +318,7 @@ Specific-Action ::= < Enumerated AVP header: 513 10415 >
 ; Type: Grouped AVP
 ; Name: Media-Component-Description
 ; Section: 5.5.16
-; Page: 30
+; Page: 38
 Media-Component-Description ::= < AVP header: 517 >
         { Media-Component-Number }       ;; Ordinal number of the media comp.
       * [ Media-Sub-Component ]          ;; Set of flows for one flow identifier
@@ -335,7 +335,7 @@ Media-Component-Description ::= < AVP header: 517 >
 ; Type: Grouped AVP
 ; Name: Media-Sub-Component
 ; Section: 5.5.18
-; Page: 30
+; Page: 38
 Media-Sub-Component ::= < AVP header: 519 >
         { Flow-Number }                  ;; Ordinal number of the IP flow
    0*2  [ Flow-Description ]             ;; UL and/or DL
@@ -348,7 +348,7 @@ Media-Sub-Component ::= < AVP header: 519 >
 ; Type: Enumerated AVP
 ; Name: Media-Type
 ; Section: 5.5.19
-; Page: 31
+; Page: 39
 Media-Type ::= < Enumerated AVP header: 520 10415 >
         AUDIO       = 0
         VIDEO       = 1
@@ -363,7 +363,7 @@ Media-Type ::= < Enumerated AVP header: 520 10415 >
 ; Type: Enumerated AVP
 ; Name: SIP_Forking
 ; Section: 5.5.22
-; Page: 31
+; Page: 39
 SIP_Forking ::= < Enumerated AVP header: 523 10415 >
         SINGLE_DIALOGUE   = 0
         SEVERAL_DIALOGUES = 1
@@ -372,7 +372,7 @@ SIP_Forking ::= < Enumerated AVP header: 523 10415 >
 ; Type: Grouped AVP
 ; Name: Access-Network-Physical-Access-ID
 ; Section: 5.5.23
-; Page: 31
+; Page: 39
 Access-Network-Physical-Access-ID ::= < AVP header: 900 >
         { Access-Network-Physical-Access-ID-Value }
         { Access-Network-Physical-Access-ID-Realm }
@@ -383,7 +383,7 @@ Access-Network-Physical-Access-ID ::= < AVP header: 900 >
 ; Type: Reused AVPs
 ; Section: 5.6
 ; Table: 5.6.1
-; Page: 32
+; Page: 40
 ; Columns: Name      From
 Subscription-Id      RFC4006
 Framed-IP-Address    RFC4005

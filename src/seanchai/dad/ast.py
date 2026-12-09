@@ -262,7 +262,7 @@ BASE_PROTOCOL = "RFC6733"
 Unsigned32 = Annotated[int, Field(ge=0, lt=2**32)]
 Unsigned24 = Annotated[int, Field(ge=0, lt=2**24)]
 
-# `; Page:` counts printed pages of the PDF rendering, from 1. Page 0 is not a
+# `; Page:` counts the pages of the PDF rendering, from 1. Page 0 is not a
 # small page number, it is an off-by-one in whatever produced it.
 PageNumber = Annotated[int, Field(ge=1, lt=2**32)]
 
@@ -284,9 +284,9 @@ type TreePath = tuple[str | int, ...]
 
 class SourceRef(Node):
     """`; Section:` / `; Page:` directives — where a block sits in the source
-    document. Pages are PDF page numbers of the ETSI rendering, or the
-    printed page numbers of a 3GPP2 one, whose front matter is numbered
-    apart."""
+    document. Pages are the PDF's page indexes, from 1: the ETSI rendering's,
+    a transcription's PDF's, a 3GPP2 one's too, not the number its footer
+    prints after front matter numbered apart."""
 
     section: SectionNumber
     page: PageNumber | None = None

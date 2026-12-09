@@ -541,10 +541,9 @@ publisher's link does not depend on it.
 An unknown command or AVP cites nothing: no document defines it.
 
 The publisher's link opens a PDF at the page (`#page=N`) and an RFC at its
-section in rfc-editor.org's HTML rendering (`#section-7.2`). A 3GPP2 document's
-pages are its printed page numbers, which no fragment reaches, so its link is
-the PDF alone and the reference says `printed page`; oneM2M's document is a
-member download, linked as it is. The explorer link is
+section in rfc-editor.org's HTML rendering (`#section-7.2`), a 3GPP2
+transcription's PDF too, whose pages are the PDF's page indexes; oneM2M's
+document is a member download, linked as it is. The explorer link is
 `#<file>/<clause>?name=<name>`, the `.dad` file's stem as the explorer names
 it.
 

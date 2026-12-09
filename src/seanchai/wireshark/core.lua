@@ -205,7 +205,7 @@ function M.reference(rules, cite, name, explorer)
     short = label .. " table " .. table_label
   end
   if page then
-    text = text .. (kind == "printed" and ", printed page " or ", page ") .. page
+    text = text .. ", page " .. page
   end
   local link = url ~= "" and url or nil
   if link and kind == "rfc" then

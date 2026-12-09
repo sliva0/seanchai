@@ -103,9 +103,11 @@ section-number = (1*ALPHA / 1*DIGIT *ALPHA) *("." 1*DIGIT *ALPHA)
 avp-name      = (ALPHA / DIGIT) *(ALPHA / DIGIT / "-" / "_")
 ```
 
-`; Page:` counts the ETSI PDF's pages from 1. For a 3GPP2 PDF it is the
-number the footer prints, after roman-numbered front matter (3GPP2 X.S0057's
-page 61 is the PDF's 71st). The underscore in `avp-name` extends RFC 6733's
+`; Page:` counts the PDF's pages from 1, the ETSI rendering's or the one a
+transcription was copied from. For a 3GPP2 PDF it is the page's index, not
+the number the footer prints after roman-numbered front matter (3GPP2
+X.S0057's clause 5.6.2.1.1 is on the PDF's 71st page, which prints 61). The
+underscore in `avp-name` extends RFC 6733's
 `name-fmt` for TS 29.109's `GBA_U-Awareness-Indicator`.
 
 ### Application Scope

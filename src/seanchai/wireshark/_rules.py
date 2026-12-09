@@ -103,17 +103,16 @@ def lua_bytes(data: bytes) -> str:
 
 def _link_kind(entry: corpus.Entry, link: str) -> str:
     """How a place in `entry`'s source is linked to: `rfc` by its section's
-    anchor in rfc-editor.org's HTML rendering, `pdf` by `#page=N`, `printed`
-    for a PDF whose pages the corpus counts as printed, which a fragment cannot
-    reach (a 3GPP2 document numbers its front matter apart: X.S0013-006's
-    printed page 8 is the PDF's 14th), and `other` by the document alone."""
+    anchor in rfc-editor.org's HTML rendering, `pdf` by `#page=N`, a 3GPP2
+    transcription's too, whose pages are its PDF's page indexes as an ETSI
+    PDF's are, and `other` by the document alone."""
     url = urlparse(link)
     path = url.path.lower()
     if entry.reference.startswith("RFC") and path.endswith(".txt"):
         return "rfc"
     if not path.endswith(".pdf"):
         return "other"
-    return "printed" if entry.spec.specification.startswith("3GPP2 ") else "pdf"
+    return "pdf"
 
 
 def _label(entry: corpus.Entry, newest: bool) -> str:

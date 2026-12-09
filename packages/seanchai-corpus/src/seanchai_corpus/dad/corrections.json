@@ -11676,10 +11676,6 @@
      "kind": "correction",
      "reason": "clause 7.3.206's heading and body, and the ABNF reference in clause 7.3.34, all spell it Additional-Context-Identifier; only the table row abbreviates it"
     },
-    "TS29.272.py#application-id-vcsg": {
-     "kind": "insert",
-     "reason": "clause 7.2.2: for the VCSG commands of table 7.2.2/3 'the Application-ID field shall be set to 16777308 (application identifier of the S7a/S7d interface application, allocated by IANA)'; their headers in clauses 7.2.21-7.2.24 print no id"
-    },
     "TS29.272.py#area-scope-code": {
      "kind": "correction",
      "reason": "clause 7.3.138's AVP header prints Job-Type's code; table 7.3.1/1 and the TS 29.230 registry both assign Area-Scope 1624"
@@ -11839,6 +11835,10 @@
     "TS29.272.py#re-synchronization-info-utran-geran-case": {
      "kind": "correction",
      "reason": "clause 7.3.15's heading and table 7.3.1/1 both spell it Re-Synchronization-Info; clause 7.3.12's ABNF lower-cases the S"
+    },
+    "TS29.272.py#rel18-application-id-vcsg": {
+     "kind": "insert",
+     "reason": "clause 7.2.2: for the VCSG commands of table 7.2.2/3 'the Application-ID field shall be set to 16777308 (application identifier of the S7a/S7d interface application, allocated by IANA)'; their headers in clauses 7.2.21-7.2.24 print no id"
     },
     "TS29.272.py#ue-reachability-configuration-s6a-body": {
      "expect": "UE-Reachability-Configuration's body, against TS29.336's definition: missing DL-Buffering-Suggested-Packet-Count, Maximum-Latency",
@@ -22746,17 +22746,17 @@
   },
   "29561-i50": {
    "edits": {
-    "TS29.561.py#application-id-eap": {
-     "kind": "insert",
-     "reason": "clause 12.1.1 advertises the NASREQ and EAP applications, 'the value (1 and 5) of the application identifier', and clauses 12.6.2 and 12.6.3 say DER and DEA are 'defined in IETF RFC 4072 [25]', whose section 2.1 gives five. The command headers print none"
-    },
-    "TS29.561.py#application-id-nasreq": {
-     "kind": "insert",
-     "reason": "clause 12.1.1 advertises the NASREQ and EAP applications, 'the value (1 and 5) of the application identifier', and clauses 12.6.4 and 12.6.5 say RAR and RAA are 'defined in IETF RFC 7155 [23]', whose section 1.5 gives one. The command headers print none"
-    },
     "TS29.561.py#bases-nasreq-eap": {
      "kind": "correction",
      "reason": "clause 12.6.1 names the bodies' other AVPs 'as defined in IETF RFC 4072 [25] and IETF RFC 7155 [23]', and table 12.4-1 lists none of them"
+    },
+    "TS29.561.py#rel18-application-id-eap": {
+     "kind": "insert",
+     "reason": "clause 12.1.1 advertises the NASREQ and EAP applications, 'the value (1 and 5) of the application identifier', and clauses 12.6.2 and 12.6.3 say DER and DEA are 'defined in IETF RFC 4072 [25]', whose section 2.1 gives five. The command headers print none"
+    },
+    "TS29.561.py#rel18-application-id-nasreq": {
+     "kind": "insert",
+     "reason": "clause 12.1.1 advertises the NASREQ and EAP applications, 'the value (1 and 5) of the application identifier', and clauses 12.6.4 and 12.6.5 say RAR and RAA are 'defined in IETF RFC 7155 [23]', whose section 1.5 gives one. The command headers print none"
     },
     "TS29.561.py#reused-delegated-ipv6-prefix": {
      "kind": "insert",

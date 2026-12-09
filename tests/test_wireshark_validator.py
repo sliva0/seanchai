@@ -752,6 +752,25 @@ def test_every_reference_has_a_document_url_and_a_real_page(whole):
             assert re.search(r"(^|,)at=\d+(,|$)", own), line[:120]
 
 
+def test_a_3gpp2_documents_pages_are_its_pdfs_and_linked_so(whole):
+    """A 3GPP2 transcription's pages are its PDF's page indexes, as an ETSI
+    PDF's are, not the numbers its footers print after front matter numbered
+    apart, so its references link `#page=N` as any PDF's do: X.S0013-013's
+    clause 5.4.1 prints page 22 and is the PDF's 30th."""
+    books, _, _ = whole
+    tgpp2 = [each for each in books if each.spec.specification.startswith("3GPP2 ")]
+    assert len(tgpp2) == 4
+    for entry in tgpp2:
+        assert generator._link_kind(entry, str(entry.spec.transcribed)) == "pdf"
+    (tx,) = [each for each in tgpp2 if each.spec.specification == "3GPP2 X.S0013-013"]
+    pages = {
+        section.source.section: section.source.page
+        for section in tx.spec.sections
+        if section.source is not None
+    }
+    assert pages["5.4.1"] == 30
+
+
 _LUA_STRING = r'"((?:[^"\\]|\\.)*)"'
 _READING = re.compile(
     r'^avps\["([^"]*)"\]=\{name="([^"]*)",.*?,flags=\{must="([MVP]*)",'

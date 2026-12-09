@@ -5,18 +5,18 @@
 ; Link: https://www.etsi.org/deliver/etsi_ts/129500_129599/129561/18.05.00_60/ts_129561v180500p.pdf
 
 
-; Type: Application Scope ;; inserted: (TS29.561.py#application-id-eap)
+; Type: Application Scope ;; inserted: (TS29.561.py#rel18-application-id-eap)
 ; Name: Diameter EAP
 ; Section: 12.1.1
-; Page: 58
+; Page: 56
 ; Application-ID: 5
 ; Applies-To: 12.6.2.*, 12.6.3.*
 
 
-; Type: Application Scope ;; inserted: (TS29.561.py#application-id-nasreq)
+; Type: Application Scope ;; inserted: (TS29.561.py#rel18-application-id-nasreq)
 ; Name: NASREQ
 ; Section: 12.1.1
-; Page: 58
+; Page: 56
 ; Application-ID: 1
 ; Applies-To: 12.6.4.*, 12.6.5.*
 
