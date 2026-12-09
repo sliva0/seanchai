@@ -28268,9 +28268,9 @@
      "kind": "interpret",
      "reason": "interpreted from clause 5.1: 'Each credit-control session MUST have a globally unique Session-Id as defined in [DIAMBASE], which MUST NOT be changed during the lifetime of a credit-control session.'"
     },
-    "RFC4006.dadx#ccr-tariff-change-usage": {
+    "RFC4006.dadx#ccr-tariff-change-usage-indeterminate": {
      "kind": "interpret",
-     "reason": "interpreted from clause 8.16: 'The Tariff-Change-Usage AVP MUST NOT be included in request commands to report used units before, and after tariff time change the Used-Service-Unit AVP MUST be used.'"
+     "reason": "interpreted from clause 8.27: 'This value is to be used only in the Used-Service-Unit AVP.'"
     },
     "RFC4006.dadx#ccr-termination-used-service-unit-each-type": {
      "kind": "interpret",

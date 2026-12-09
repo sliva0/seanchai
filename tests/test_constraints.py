@@ -127,6 +127,22 @@ VECTORS = [
     pytest.param(Codec.MAC_ADDRESS, b"00-10-a4-23-19-c0", False, id="mac-lower"),
     pytest.param(Codec.MAC_ADDRESS, b"00:10:A4:23:19:C0", False, id="mac-colons"),
     pytest.param(Codec.MAC_ADDRESS, b"00-10-A4-23-19", False, id="mac-short"),
+    pytest.param(Codec.MAC_ADDRESS_ANY_CASE, b"00-10-A4-23-19-C0", True, id="mac-any"),
+    pytest.param(
+        Codec.MAC_ADDRESS_ANY_CASE, b"00-10-a4-23-19-c0", True, id="mac-any-lower"
+    ),
+    pytest.param(
+        Codec.MAC_ADDRESS_ANY_CASE, b"00-10-a4-23-19-C0", True, id="mac-any-mixed"
+    ),
+    pytest.param(
+        Codec.MAC_ADDRESS_ANY_CASE, b"00:10:a4:23:19:c0", False, id="mac-any-colons"
+    ),
+    pytest.param(
+        Codec.MAC_ADDRESS_ANY_CASE, b"00-10-a4-23-19-g0", False, id="mac-any-digit"
+    ),
+    pytest.param(
+        Codec.MAC_ADDRESS_ANY_CASE, b"00-10-a4-23-19", False, id="mac-any-short"
+    ),
     pytest.param(
         Codec.SESSION_ID, b"accesspoint7.example.com;1876543210;523", True, id="session"
     ),

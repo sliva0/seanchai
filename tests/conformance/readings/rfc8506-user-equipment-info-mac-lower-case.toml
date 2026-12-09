@@ -1,0 +1,39 @@
+# RFC 8506 8.50: a MAC's User-Equipment-Info-Value is formatted as RFC 3580
+# section 3.21 describes, which verified erratum 1503 reads as IEEE Std
+# 802's canonical format, two hexadecimal digits an octet joined by "-",
+# in no letter case. Here the octets are written in lower case: nothing is
+# reported.
+[case]
+id = "rfc8506-user-equipment-info-mac-lower-case"
+quote = [
+  """\
+    RFC 8506 8.50: MAC 1 The 48-bit Media Access Control (MAC) address is \
+    formatted as described in Section 3.21 of [RFC3580].""",
+  """\
+    RFC 3580 3.21, as erratum 1503 corrects it: ... represented as an \
+    ASCII character string in Canonical format (see IEEE Std 802) ...""",
+]
+pin = "RFC8506"
+
+[message]
+header = { code = 272, application = 4, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Origin-Host", code = 264, utf8 = "client.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Auth-Application-Id", code = 258, u32 = 4 },
+  { name = "Service-Context-Id", code = 461, utf8 = "ctx@example.com" },
+  { name = "CC-Request-Type", code = 416, u32 = 1 },
+  { name = "CC-Request-Number", code = 415, u32 = 0 },
+  { name = "User-Equipment-Info", code = 458, flags = "", avps = [
+    { name = "User-Equipment-Info-Type", code = 459, flags = "", u32 = 1 },
+    { name = """\
+      User-Equipment-Info-Value""", code = 460, flags = "", utf8 = """\
+      00-10-a4-23-19-c0""" },
+  ] },
+]
+
+[expect]
+print = { document = "RFC8506", section = "3.1" }
+findings = []

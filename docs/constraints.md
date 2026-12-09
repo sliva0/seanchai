@@ -397,6 +397,7 @@ name. A layout no clause states is not here.
 | `ip-address` | an Address of family 1 (IPv4, 4 octets) or 2 (IPv6, 16) | RFC 6733 clause 4.3.1, as TS 29.272 clauses 7.3.98 and 7.3.109 restrict it |
 | `time-zone` | a sign and decimal digits, the offset from UTC in 15 minutes: `+8`, a zero offset `+0`, never `-0` | TS 29.272 clause 7.3.163 |
 | `mac-address` | a 6-octet MAC address as text, each octet two upper-case hexadecimal digits, joined by dashes: `00-10-A4-23-19-C0` | TS 29.273 clauses 5.2.3.23 and 5.2.3.30 |
+| `mac-address-any-case` | a `mac-address` whose hexadecimal digits are of either case: `00-10-a4-23-19-c0` | IEEE Std 802's canonical format, which RFC 3580 section 3.21 names as its verified erratum 1503 corrects it, as RFC 4006 and RFC 8506 section 8.50 name it |
 | `ip-filter` | an IPFilterRule as TS 29.212 restricts it: `permit`, `in` or `out`, a protocol number or `ip`, `from` a source and `to` a destination, each `any`, `assigned` or an IPv4 or IPv6 number with an optional mask width, then optional ports, a list of ports and port ranges; no options, no `!`. A clause restricting it further says so after the codec: the direction (`out`), and for the source (`from`) and the destination (`to`) the keywords the address may be, `any`, `assigned`, both or neither, and the ports `port` (one) or `port-or-range` (one port or one range), so that `encoding ip-filter out from any to assigned` admits `permit out 17 from 192.0.2.10/32 5060 to assigned` and refuses `permit out ip from any to any` | RFC 6733 clause 4.3.1, as TS 29.212 clause 5.3.34 restricts it; further, TS 29.212 clauses 5.3.13, 5.3.54 and 5.4.2, TS 29.214 clause 5.3.8, ETSI TS 183 017 clause 7.3.17 |
 | `session-id` | a Session-Id's text: the sender's DiameterIdentity (a host name in ASCII, its labels of letters, digits and inner hyphens, at most 63 octets each and 255 in all), then a `;` and the remainder, any text but none: `aaa.example.com;1876543210;523` | RFC 6733 clauses 8.8 and 9.8.5 |
 | `base64` | text in base64: characters of its alphabet, four to a group, the last group padded with `=`: `c2VhbmNoYWk=` | RFC 4648 clause 4, as TS 29.214 clause 5.3.77 names it |
@@ -1758,7 +1759,8 @@ one (5.3.75); GLI-Identifier is `base64`; the AF's Framed-IPv6-Prefix is the
 registry's TS 29.214 entry, the UE's full address with a prefix length of 128
 (table 5.4.0.1). Codec-Data's first line is "uplink" or "downlink" and a
 new-line, LF or CR LF (5.3.7), and a Media-Component-Description holds one
-Codec-Data at most whose second line is "description" (5.3.16);
+Codec-Data at most whose second line is "description" and its new-line
+(5.3.16);
 FLUS-Identifier starts "flus" (5.3.63), and Service-URN, the text after
 "urn:service:", does not start with it (5.3.23). The initial or restoration
 AAA's Supported-Features answering an AAR holding one has its M bit clear
@@ -1855,9 +1857,11 @@ Most checked rules are defaults ("If this AVP is not present, this means
 ...") and clause 7.2.175's Reporting-Reason: never at command level, sent
 only beside a usage report, a Used-Service-Unit always with its reason,
 RATING_CONDITION_CHANGE with a Trigger. PDP-Context-Type is absent from
-every Credit-Control message but the initial CCR (clause 7.2.138), the
-command and its R bit read from the header and the CC-Request-Type from the
-message; Quota-Holding-Time, which "may only occur in a CCA command"
+the CCA (clause 7.2.138), the command and its R bit read from the header:
+the clause has it "only" in the initial CCR, but TS 32.251, which profiles
+PS charging, lists it for the P-GW in the initial, update and termination
+requests alike (table 6.3.3.1), so another CCR's is not refused;
+Quota-Holding-Time, which "may only occur in a CCA command"
 (clause 7.2.160), is absent from the CCR's Multiple-Services-Credit-Control;
 a CCR reporting CHANGE_OF_UE_PRESENCE_IN_PRESENCE_REPORTING_AREA carries the
 area's identifier and status in one Presence-Reporting-Area-Information of
@@ -1943,9 +1947,9 @@ Trigger-Type's value 74, and clause 7.2.207 prints SM-Message-Type's value 2
 "2. SM Service Request", which an input patch reads as the others are read;
 clause 7.2.46B's heading and text name CSG-Membership-Indication
 CSG--Indication; clause 7.2.138's PDP-Context-Type "shall only be present
-in the CCR[Initial]", which the block reads in Credit-Control messages
-alone, where table 7.2.0.1 marks it for the ACR too, so no ACR's is read
-absent; table 6.4.2.1 puts
+in the CCR[Initial]", which the block reads in the CCA alone, where table
+7.2.0.1 marks it for the ACR too, so no ACR's is read absent; table 6.4.2.1
+puts
 Announcement-Information OC in the CCR beside "Not used in CCR.", which
 table 7.2.0.1, marking it for the CCA alone, agrees with, read `text-only`;
 clause 7.2.103's "application-sdp" is no media type, read as RFC 3261's
@@ -2772,7 +2776,7 @@ SWx's Confidentiality-Key, TS 29.234's Wx and Zh keep no length.
 | `length` | 4, in octets: SIP-Authenticate 32, Confidentiality-Key and Integrity-Key 16, the MAR's SIP-Authorization 30 |
 | `range` | 12: Auth-Session-State NO_STATE_MAINTAINED in each of the 12 commands |
 | `exclude` | 1: the SAR's Server-Assignment-Type, none of SWx's values 12 to 14 |
-| `values` | 1: Cx's SIP-Authentication-Scheme, one of clause 6.3.9's five schemes |
+| `values` | 1: Cx's SIP-Authentication-Scheme, one of clause 6.3.9's five schemes, the GPRS-IMS-Bundled one in either of its spellings |
 | `requires`, `present-if`, `absent-if`, `excludes` | 4, 6, 6, 7 |
 | `flag` | 6: `M clear`, the Supported-Features of each answer (7.2.1) |
 | `absent` | 24: Authorization-Lifetime and Session-Timeout in each of the 12 commands |
@@ -2805,35 +2809,36 @@ bit's row names (clause 6.3.63); the four flags AVPs' undefined bits are
 clear.
 
 Clause 7.2's "Features that are not indicated in the Supported-Features AVPs
-within a given application message shall not be used to construct that
-message" is read where a feature shows in an AVP of its own, by table 7.1.1's
+within a given application message shall not be used to construct that message"
+is read where a feature shows in an AVP of its own, by table 7.1.1's
 description: a SAR setting SAR-Flags' P-CSCF Restoration Indication indicates
 P-CSCF-Restoration-mechanism, and one carrying SCSCF-Restoration-Info
 IMSRestorationInd; an SAA carrying SCSCF-Restoration-Info indicates
-IMSRestorationInd itself. The bit is read in the Supported-Features holding
-the 3GPP Vendor-Id and Feature-List-ID 1, Cx's feature list 1, an instance
-selector (`Supported-Features[Vendor-Id = 10415 and Feature-List-ID =
-1]/Feature-List bit ...`). That the SAA answers a request indicating it, "the
-features commonly supported by the sender of the request and answer", is
-`text-only`: a host may use features another command pair discovered (clause
-7.2), and a request to a host whose features its sender knows need not hold
-Supported-Features (7.2.1). SiFC and AliasInd shape the user profile's XML,
-which no rule reads. Clause 7.2.1 is read in each answer: one with
-DIAMETER_ERROR_FEATURE_UNSUPPORTED carries Supported-Features, "lists of all
-features that it supports", and answers a request holding Supported-Features,
-the clause forbidding the code where the request holds none, and an answer's
-Supported-Features "shall never have the 'M' bit set", `flag M clear` in each
-answer. Cx's SIP-Authentication-Scheme is one of the five schemes clause 6.3.9
-defines, read within Cx's SIP-Auth-Data-Item (`; Application-ID: 16777216`),
-TS 29.273's SWx carrying "EAP-AKA" in it, and the MAR's SIP-Authorization, the
-RAND and AUTS, is 30 octets (6.3.11). Table 6.3.0.1's NOTE 7 has an
-Alternate-Digest-HA1's algorithm "determined by the Alternate-Digest-Algorithm
-AVP", read within SIP-Digest-Authenticate as `requires
-Alternate-Digest-Algorithm`, which the ABNF leaves optional; its Digest-HA1
-the ABNF requires already. User-Authorization-Type's default REGISTRATION is
-read in the UAR, the "User Authorization operation, i.e. UAR command" clause
-6.3.24 opens with: the LIR carries the AVP too, as TS 29.228 clause 6.1.4's
-query.
+IMSRestorationInd itself. The bit is read in the Supported-Features holding the
+3GPP Vendor-Id and Feature-List-ID 1, Cx's feature list 1, an instance selector
+(`Supported-Features[Vendor-Id = 10415 and Feature-List-ID = 1]/Feature-List bit
+...`). That the SAA answers a request indicating it, "the features commonly
+supported by the sender of the request and answer", is `text-only`: a host may
+use features another command pair discovered (clause 7.2), and a request to a
+host whose features its sender knows need not hold Supported-Features (7.2.1).
+SiFC and AliasInd shape the user profile's XML, which no rule reads. Clause
+7.2.1 is read in each answer: one with DIAMETER_ERROR_FEATURE_UNSUPPORTED
+carries Supported-Features, "lists of all features that it supports", and
+answers a request holding Supported-Features, the clause forbidding the code
+where the request holds none, and an answer's Supported-Features "shall never
+have the 'M' bit set", `flag M clear` in each answer. Cx's
+SIP-Authentication-Scheme is one of the five schemes clause 6.3.9 defines, read
+within Cx's SIP-Auth-Data-Item (`; Application-ID: 16777216`), TS 29.273's SWx
+carrying "EAP-AKA" in it; the GPRS-IMS-Bundled scheme is "Early-IMS-Security" as
+the clause prints it or "EarlyIMSSecurity" as TR 33.978 clause 6.2.5.3 has the
+MAR and MAA carry it. The MAR's SIP-Authorization, the RAND and AUTS, is 30
+octets (6.3.11). Table 6.3.0.1's NOTE 7 has an Alternate-Digest-HA1's algorithm
+"determined by the Alternate-Digest-Algorithm AVP", read within
+SIP-Digest-Authenticate as `requires Alternate-Digest-Algorithm`, which the ABNF
+leaves optional; its Digest-HA1 the ABNF requires already.
+User-Authorization-Type's default REGISTRATION is read in the UAR, the "User
+Authorization operation, i.e. UAR command" clause 6.3.24 opens with: the LIR
+carries the AVP too, as TS 29.228 clause 6.1.4's query.
 
 The text-only rules are mostly conditions on the node or an earlier message
 (whether an I-CSCF or S-CSCF knows the HSS, or an SLF redirected it, clause
@@ -3222,10 +3227,10 @@ CCR or CCA binds RFC 4006's print alone, and one in every answer
 
 | Rules | |
 |---|---|
-| `encoding`, a codec | 2: `digits` (an IMSI's Subscription-Id-Data), `mac-address` (a MAC's User-Equipment-Info-Value) |
+| `encoding`, a codec | 2: `digits` (an IMSI's Subscription-Id-Data), `mac-address-any-case` (a MAC's User-Equipment-Info-Value) |
 | `length` | 1: an IMSI's Subscription-Id-Data, 15 digits at most |
 | `range` | 1: the CCR's Auth-Application-Id 4 |
-| `exclude` | 2: Tariff-Change-Usage within Multiple-Services-Credit-Control and at the CCA's top level no UNIT_INDETERMINATE, a value "to be used only in the Used-Service-Unit AVP" (section 8.27) |
+| `exclude` | 3: Tariff-Change-Usage within Multiple-Services-Credit-Control and at the CCR's and the CCA's top level no UNIT_INDETERMINATE, a value "to be used only in the Used-Service-Unit AVP" (section 8.27) |
 | `present-if` | 10: Failed-AVP with DIAMETER_RATING_FAILED in every answer (sections 4.1.3, 8.43, 9.2), the CCR's Service-Identifier for a PRICE_ENQUIRY, its Subscription-Id for a CHECK_BALANCE and its Requested-Action for an EVENT_REQUEST, the CCA's Cost-Information and Check-Balance-Result in a successful answer to a PRICE_ENQUIRY and a CHECK_BALANCE (6.1, 6.2), Final-Unit-Indication's Redirect-Server for REDIRECT (8.34, 8.37) |
 | `requires` | 1: the CCA's Check-Balance-Result answering a CHECK_BALANCE, "applicable only" there (8.6) |
 | `absent-if` | 3: the CCR's Multiple-Services-Credit-Control without a Requested-Service-Unit in an INITIAL_REQUEST (5.2, 8.16), or holding a Tariff-Change-Usage |
@@ -3233,7 +3238,7 @@ CCR or CCA binds RFC 4006's print alone, and one in every answer
 | `members` | 1: `only` under a condition, Final-Unit-Indication's Final-Unit-Action with TERMINATE (8.34) |
 | `values` | 4: the CCR's CC-Request-Type EVENT_REQUEST for a PRICE_ENQUIRY, a CHECK_BALANCE, a DIRECT_DEBITING and a REFUND_ACCOUNT |
 | `default` | 4: CC-Session-Failover, Credit-Control-Failure-Handling, Direct-Debiting-Failure-Handling, Exponent within Unit-Value |
-| `absent` | 27: table 10.1's "0" cells, and the CCR's top-level Tariff-Change-Usage (section 8.16) |
+| `absent` | 26: table 10.1's "0" cells |
 | reading the request | 3 rules, in the CCA |
 | `text-only` | 29 |
 | `partial` | 11 |
@@ -3248,11 +3253,15 @@ The initial interrogation's Multiple-Services-Credit-
 Control carries a Requested-Service-Unit (sections 5.2, 8.16) and a CCR's
 holds no Tariff-Change-Usage of its own, the Used-Service-Unit's member
 reporting the tariff change (8.16): both are read on the CCR through a
-path into the AVP, whose own scope does not see the CC-Request-Type; one
-the CCR's `* [ AVP ]` admits at its top level is absent too, and the CCA's
-no UNIT_INDETERMINATE (8.27). An IMSI's Subscription-Id-Data is at most 15
-decimal digits and a MAC's User-Equipment-Info-Value RFC 3580's text,
-upper-case octets joined by dashes (8.47, 8.50). A
+path into the AVP, whose own scope does not see the CC-Request-Type. One
+the CCR's or the CCA's `* [ AVP ]` admits at its top level is no
+UNIT_INDETERMINATE (8.27); section 8.16's "MUST NOT be included in request
+commands to report used units" names a purpose the message does not show,
+so a top-level one in a request is not refused on its strength. An IMSI's
+Subscription-Id-Data is at most 15 decimal digits and a MAC's
+User-Equipment-Info-Value RFC 3580's text, octets joined by dashes in IEEE
+Std 802's canonical format, of either letter case: verified erratum 1503
+replaced section 3.21's upper-case wording with it (8.47, 8.50). A
 G-S-U-Pool-Reference names the unit type of a pool, and the
 Multiple-Services-Credit-Control's Granted-Service-Unit holds that type's
 units (8.16): TIME its CC-Time, MONEY its CC-Money, each octet type its
@@ -3332,7 +3341,7 @@ names `; Versions:`.
 
 | Rules | |
 |---|---|
-| `encoding`, a codec | 4: `ip-address` (Redirect-Address-IPAddress), `digits` (an IMSI's Subscription-Id-Data, Subscription-Id-IMSI), `mac-address` (a MAC's User-Equipment-Info-Value) |
+| `encoding`, a codec | 4: `ip-address` (Redirect-Address-IPAddress), `digits` (an IMSI's Subscription-Id-Data, Subscription-Id-IMSI), `mac-address-any-case` (a MAC's User-Equipment-Info-Value) |
 | `encoding element` | 4, naming 4 entries of the registry; 2 rules checked, 2 not ([above](#elements)) |
 | `length` | 3: User-Equipment-Info-EUI64, 8 octets; an IMSI's Subscription-Id-Data and Subscription-Id-IMSI, 15 digits at most |
 | `range` | 1: the CCR's Auth-Application-Id 4 |
@@ -3365,8 +3374,8 @@ after it too, `excludes` within it: TS 29.212 and TS 29.214 read the
 grouped AVP in blocks of their own, which set aside a rule of this
 document's on it, and keep its members'. An IMSI's Subscription-Id-Data
 and a Subscription-Id-IMSI are at most 15 decimal digits, and a MAC's
-User-Equipment-Info-Value RFC 3580's text, upper-case octets joined by
-dashes (8.47, 8.50, 8.60). A Final-Unit-Indication or
+User-Equipment-Info-Value RFC 3580's text, octets joined by dashes of
+either letter case, as RFC 4006's (8.47, 8.50, 8.60). A Final-Unit-Indication or
 QoS-Final-Unit-Indication with TERMINATE holds its Final-Unit-Action alone
 (sections 8.34, 8.68), a `members only` under a condition on a path from
 the AVP itself, which keeps out what the latter's `* [ AVP ]` admits too.

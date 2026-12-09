@@ -1475,6 +1475,10 @@ class Codec(enum.StrEnum):
     - `mac-address`: a 6-octet MAC address as text, each octet two
       upper-case hexadecimal digits, separated by dashes,
       `00-10-A4-23-19-C0` (TS 29.273 clauses 5.2.3.23 and 5.2.3.30).
+    - `mac-address-any-case`: a `mac-address` whose hexadecimal digits may be
+      of either case, `00-10-a4-23-19-c0`: IEEE Std 802's canonical format,
+      which RFC 3580 clause 3.21 names as its verified erratum 1503 corrects
+      it (RFC 4006 and RFC 8506 clause 8.50).
     - `ip-filter`: an IPFilterRule (RFC 6733 clause 4.3.1) as TS 29.212
       restricts it: the action `permit`, a direction `in` or `out`, a
       protocol number or `ip`, `from` a source and `to` a destination, each
@@ -1508,6 +1512,7 @@ class Codec(enum.StrEnum):
     IP_ADDRESS = "ip-address"
     TIME_ZONE = "time-zone"
     MAC_ADDRESS = "mac-address"
+    MAC_ADDRESS_ANY_CASE = "mac-address-any-case"
     IP_FILTER = "ip-filter"
     SESSION_ID = "session-id"
     BASE64 = "base64"

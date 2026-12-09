@@ -202,6 +202,7 @@ _CODEC = {
     ast.Codec.EPC_PLMN_DOMAIN: b"epc.mnc045.mcc123.3gppnetwork.org",
     ast.Codec.TIME_ZONE: b"+8",
     ast.Codec.MAC_ADDRESS: b"00-10-A4-23-19-C0",
+    ast.Codec.MAC_ADDRESS_ANY_CASE: b"00-10-a4-23-19-c0",
     ast.Codec.BASE64: b"c2VhbmNoYWk=",
     ast.Codec.SESSION_ID: b"aaa.example.com;1876543210;523",
     # Addresses and one port at each end: what every restriction admits.
@@ -221,6 +222,7 @@ _BROKEN_CODEC = {
     ast.Codec.EPC_PLMN_DOMAIN: lambda good: b"x" * len(good),
     ast.Codec.TIME_ZONE: lambda good: b"x" * len(good),
     ast.Codec.MAC_ADDRESS: lambda good: good.lower(),
+    ast.Codec.MAC_ADDRESS_ANY_CASE: lambda good: good.replace(b"-", b":"),
     ast.Codec.BASE64: lambda good: b"!" + good[1:],
     ast.Codec.SESSION_ID: lambda good: b"-" + good[1:],
     ast.Codec.IP_FILTER: lambda good: b"deny  " + good[6:],

@@ -770,7 +770,12 @@
 
 
 ;; Cx's schemes, read in Cx's messages alone: other applications carry the
-;; AVP with schemes of their own (TS 29.273's SWx, "EAP-AKA").
+;; AVP with schemes of their own (TS 29.273's SWx, "EAP-AKA"). The
+;; GPRS-IMS-Bundled scheme in either spelling: this clause prints
+;; "Early-IMS-Security" (in the Word source with non-breaking hyphens), TR
+;; 33.978 clause 6.2.5.3, which defines the scheme's use on Cx, writes "In
+;; the MAR and MAA commands, the Authentication Scheme ... shall contain
+;; "EarlyIMSSecurity"" and its table 2 "Early-IMS-Security".
 ; Type: Interpreted Constraints
 ; Id: sip-authentication-scheme-values
 ; AVP: SIP-Authentication-Scheme
@@ -792,7 +797,7 @@
 >
 > "Unknown": it indicates that the authentication scheme to be used is unknown
 > at this point.
-    values text "Digest-AKAv1-MD5", text "SIP Digest", text "NASS-Bundled", text "Early-IMS-Security", text "Unknown"
+    values text "Digest-AKAv1-MD5", text "SIP Digest", text "NASS-Bundled", text "Early-IMS-Security", text "EarlyIMSSecurity", text "Unknown"
 
 
 ;; RAND and AUTN, 16 octets each (TS 33.102 clause 6.3.7): the registry's

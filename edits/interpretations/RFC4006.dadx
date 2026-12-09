@@ -454,20 +454,6 @@
     partial
 
 
-;; A Tariff-Change-Usage at the request's top level, which its `* [ AVP ]`
-;; admits; the one a request reports units with is the Used-Service-Unit's.
-; Type: Interpreted Constraints
-; Id: ccr-tariff-change-usage
-; AVP: Tariff-Change-Usage
-; Command: Credit-Control-Request
-; Section: 8.16
-> The Tariff-Change-Usage AVP MUST NOT be included in request commands to report
-> used units before, and after tariff time change the Used-Service-Unit AVP MUST
-> be used.
-    absent
-    partial
-
-
 ;; Two Multiple-Services-Credit-Control AVPs, which no kind counts; and
 ;; an answer's Multiple-Services-Credit-Control against the request's of
 ;; the same service or rating group, which held no Requested-Service-Unit:
@@ -521,8 +507,23 @@
     partial
 
 
+;; A Tariff-Change-Usage at the request's top level, which its `* [ AVP ]`
+;; admits. Section 8.16's "MUST NOT be included in request commands to
+;; report used units" names a purpose, which the message does not show, so
+;; a top-level one is not refused on its strength (the request's
+;; Multiple-Services-Credit-Control reads the sentence of its own member).
+; Type: Interpreted Constraints
+; Id: ccr-tariff-change-usage-indeterminate
+; AVP: Tariff-Change-Usage
+; Command: Credit-Control-Request
+; Section: 8.27
+> This value is to be used only in the Used-Service-Unit AVP.
+    exclude 2
+    partial
+
+
 ;; A Tariff-Change-Usage at the answer's top level, which its `* [ AVP ]`
-;; admits; the request's is absent (section 8.16).
+;; admits.
 ; Type: Interpreted Constraints
 ; Id: cca-tariff-change-usage-indeterminate
 ; AVP: Tariff-Change-Usage
@@ -660,10 +661,13 @@
     partial
 
 
-;; [RAD802.1X] is RFC 3580, whose MAC address (sections 3.20 and 3.21) is
-;; upper-case text, its octets joined by dashes ("00-10-A4-23-19-C0"); how
-;; the IMEISV and the EUI-64 are written in the octets is left. MAC's number,
-;; 1: TS 32.299's Release 11 copy, whose commands carry the block, types
+;; [RAD802.1X] is RFC 3580, whose MAC address (section 3.21) is text in IEEE
+;; Std 802's canonical format, its octets joined by dashes, in either letter
+;; case: verified erratum 1503 replaced the section's upper-case wording
+;; with "represented as an ASCII character string in Canonical format (see
+;; IEEE Std 802)", whose hexadecimal representation names no case. How the
+;; IMEISV and the EUI-64 are written in the octets is left. MAC's number, 1:
+;; TS 32.299's Release 11 copy, whose commands carry the block, types
 ;; User-Equipment-Info-Type with no values.
 ; Type: Interpreted Constraints
 ; Id: user-equipment-info-value-by-type
@@ -678,7 +682,7 @@
 >
 > EUI64 2 The 64-bit identifier used to identify hardware instance of the
 > product, as defined in [EUI64].
-    encoding mac-address if User-Equipment-Info-Type = 1
+    encoding mac-address-any-case if User-Equipment-Info-Type = 1
     partial
 
 

@@ -296,6 +296,7 @@ CODECS = frozenset(
         "ip-address",
         "time-zone",
         "mac-address",
+        "mac-address-any-case",
         "ip-filter",
         "base64",
         "session-id",

@@ -739,6 +739,7 @@ encoding      = "encoding " codec [if-clause]
 codec         = "e164-tbcd" / "plmn-id" / "plmn-id-prefix" / "digits"
               / "labels" / "apn" / "apn-ni" / "plmn-domain" / "epc-plmn-domain"
               / "ip-address" / "time-zone" / "mac-address"
+              / "mac-address-any-case"
               / "ip-filter" / "session-id" / "base64"
 filter-end    = [" any"] [" assigned"]
                 [SP ("port-or-range" / "ports" / "port")]

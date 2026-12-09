@@ -684,11 +684,14 @@
     partial
 
 
-;; RFC 3580 section 3.21's MAC address is upper-case text, its octets
-;; joined by dashes ("00-10-A4-23-19-C0"); how the IMEISV and the EUI-64s
-;; are written in the octets is left. MAC's number, 1: TS 32.299's Release
-;; 11 copy, whose commands carry the block, types User-Equipment-Info-Type
-;; with no values.
+;; RFC 3580 section 3.21's MAC address is text in IEEE Std 802's canonical
+;; format, its octets joined by dashes, in either letter case: verified
+;; erratum 1503 replaced the section's upper-case wording with "represented
+;; as an ASCII character string in Canonical format (see IEEE Std 802)",
+;; whose hexadecimal representation names no case. How the IMEISV and the
+;; EUI-64s are written in the octets is left. MAC's number, 1: TS 32.299's
+;; Release 11 copy, whose commands carry the block, types
+;; User-Equipment-Info-Type with no values.
 ; Type: Interpreted Constraints
 ; Id: user-equipment-info-value-by-type
 ; AVP: User-Equipment-Info-Value
@@ -709,7 +712,7 @@
 >
 > The 64-bit identifier used to identify the hardware instance of the product,
 > as defined in [EUI64].
-    encoding mac-address if User-Equipment-Info-Type = 1
+    encoding mac-address-any-case if User-Equipment-Info-Type = 1
     partial
 
 

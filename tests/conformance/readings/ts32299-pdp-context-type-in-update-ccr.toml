@@ -1,0 +1,42 @@
+# TS 32.299 7.2.138 says PDP-Context-Type is present only in the
+# CCR[Initial]; TS 32.251, which profiles PS charging, lists the field for
+# the P-GW in the initial, update and termination requests alike (table
+# 6.3.3.1, "IUT-"), present when the Gn/Gp reference point is used (table
+# 6.3.1.2.1). Here a Gn/Gp CCR[Update] holds it in PS-Information: nothing
+# is reported.
+[case]
+id = "ts32299-pdp-context-type-in-update-ccr"
+quote = [
+  """\
+    TS 32.299 7.2.138: This AVP shall only be present in the \
+    CCR[Initial].""",
+  """\
+    TS 32.251 6.3.3, table 6.3.3.1: PDP Context Type IUT- -""",
+  """\
+    TS 32.251 6.3.1.2, table 6.3.1.2.1: PDP Context Type OC This field \
+    indicates the type of a PDP context (i.e. Primary or Secondary). This \
+    field is present when using the Gn/Gp reference point only.""",
+]
+pin = "TS32.299"
+
+[message]
+header = { code = 272, application = 4, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "pgw.example.com;1;1" },
+  { name = "Origin-Host", code = 264, utf8 = "pgw.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Auth-Application-Id", code = 258, u32 = 4 },
+  { name = "Service-Context-Id", code = 461, utf8 = "32251@3gpp.org" },
+  { name = "CC-Request-Type", code = 416, u32 = 2 },
+  { name = "CC-Request-Number", code = 415, u32 = 1 },
+  { name = "Service-Information", code = 873, vendor = 10415, avps = [
+    { name = "PS-Information", code = 874, vendor = 10415, avps = [
+      { name = "PDP-Context-Type", code = 1247, vendor = 10415, u32 = 0 },
+    ] },
+  ] },
+]
+
+[expect]
+print = { document = "TS32.299", section = "6.4.2" }
+findings = []

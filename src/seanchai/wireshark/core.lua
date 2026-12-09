@@ -804,6 +804,11 @@ local function codec_problem(codec, s, f)
     if not s:match("^" .. octet .. ("%-" .. octet):rep(5) .. "$") then
       return "not six upper-case hexadecimal octets joined by '-'"
     end
+  elseif codec == "mac-address-any-case" then
+    local octet = "%x%x"
+    if not s:match("^" .. octet .. ("%-" .. octet):rep(5) .. "$") then
+      return "not six hexadecimal octets joined by '-'"
+    end
   elseif codec == "session-id" then
     -- RFC 6733 clause 8.8: the sender's DiameterIdentity, then ";" and the
     -- remainder, any text but none.

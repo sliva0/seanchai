@@ -1214,7 +1214,7 @@ Server-Capabilities ::= < AVP header: 603 10415 >
 >
 > "Unknown": it indicates that the authentication scheme to be used is unknown
 > at this point.
-    values text "Digest-AKAv1-MD5", text "SIP Digest", text "NASS-Bundled", text "Early-IMS-Security", text "Unknown"
+    values text "Digest-AKAv1-MD5", text "SIP Digest", text "NASS-Bundled", text "Early-IMS-Security", text "EarlyIMSSecurity", text "Unknown"
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.229.dadx#sip-authenticate-rand-autn)

@@ -1054,7 +1054,7 @@ User-Equipment-Info-Type ::= < Enumerated AVP header: 459 >
 >
 > The 64-bit identifier used to identify the hardware instance of the product,
 > as defined in [EUI64].
-    encoding mac-address if User-Equipment-Info-Type = 1
+    encoding mac-address-any-case if User-Equipment-Info-Type = 1
     partial
 
 

@@ -1,0 +1,45 @@
+# TS 29.229 6.3.9 prints the GPRS-IMS-Bundled scheme "Early-IMS-Security",
+# with non-breaking hyphens; TR 33.978 6.2.5.3, which defines the scheme's
+# use on Cx, spells it "EarlyIMSSecurity" for the MAR and the MAA. Here a
+# GIBA MAR carries the unhyphenated spelling: nothing is reported.
+[case]
+id = "ts29229-mar-authentication-scheme-early-ims-security-unhyphenated"
+quote = [
+  """\
+    TS 29.229 6.3.9: "Early-IMS-Security": it indicates GPRS-IMS-Bundled \
+    authentication scheme.""",
+  """\
+    TR 33.978 6.2.5.3: In the MAR and MAA commands, the Authentication \
+    Scheme ... within the SIP-Auth-Data-Item grouped AVP shall contain \
+    "EarlyIMSSecurity".""",
+]
+pin = "TS29.229"
+
+[message]
+header = { code = 303, application = 16777216, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "cscf.example.com;1;1" },
+  { name = "Vendor-Specific-Application-Id", code = 260, avps = [
+    { name = "Vendor-Id", code = 266, u32 = 10415 },
+    { name = "Auth-Application-Id", code = 258, u32 = 16777216 },
+  ] },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "cscf.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "User-Name", code = 1, utf8 = "user@example.com" },
+  { name = "Public-Identity", code = 601, vendor = 10415, utf8 = """\
+    sip:user@example.com""" },
+  { name = "SIP-Auth-Data-Item", code = 612, vendor = 10415, avps = [
+    { name = """\
+      SIP-Authentication-Scheme""", code = 608, vendor = 10415, utf8 = """\
+      EarlyIMSSecurity""" },
+  ] },
+  { name = "SIP-Number-Auth-Items", code = 607, vendor = 10415, u32 = 1 },
+  { name = "Server-Name", code = 602, vendor = 10415, utf8 = """\
+    sip:scscf.example.com""" },
+]
+
+[expect]
+print = { document = "TS29.229", section = "6.1.7" }
+findings = []

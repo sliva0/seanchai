@@ -73,6 +73,7 @@ CODEC_TYPES: dict[ast.Codec, frozenset[ast.DataType]] = {
     ast.Codec.EPC_PLMN_DOMAIN: _TEXT,
     ast.Codec.TIME_ZONE: _TEXT,
     ast.Codec.MAC_ADDRESS: _TEXT,
+    ast.Codec.MAC_ADDRESS_ANY_CASE: _TEXT,
     ast.Codec.SESSION_ID: _TEXT,
     ast.Codec.BASE64: _TEXT,
     ast.Codec.IP_FILTER: _FILTER,
@@ -178,6 +179,7 @@ _TIME_ZONE = re.compile(r"\+[0-9]+|-0*[1-9][0-9]*")
 # RFC 4648 clause 4: groups of four, the last padded with "=".
 _BASE64 = re.compile(r"(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?")
 _MAC_ADDRESS = re.compile(r"[0-9A-F]{2}(?:-[0-9A-F]{2}){5}")
+_MAC_ADDRESS_ANY_CASE = re.compile(r"[0-9A-Fa-f]{2}(?:-[0-9A-Fa-f]{2}){5}")
 # A host name's characters, RFC 6733 clause 4.3.1's DiameterIdentity being an
 # FQDN in ASCII form, an IDN by its A-labels.
 _HOST_CHARACTERS = re.compile(r"[A-Za-z0-9.-]+")
@@ -363,6 +365,9 @@ def codec_problem(
         case ast.Codec.MAC_ADDRESS:
             ok = _MAC_ADDRESS.fullmatch(text)
             return None if ok else "not six upper-case hexadecimal octets joined by '-'"
+        case ast.Codec.MAC_ADDRESS_ANY_CASE:
+            ok = _MAC_ADDRESS_ANY_CASE.fullmatch(text)
+            return None if ok else "not six hexadecimal octets joined by '-'"
         case ast.Codec.SESSION_ID:
             sender, delimiter, remainder = text.partition(";")
             problem = _identity_problem(sender)

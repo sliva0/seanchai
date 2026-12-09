@@ -3641,7 +3641,7 @@ PDP-Context-Type ::= < Enumerated AVP header: 1247 10415 >
 ; Page: 159
 ; Versions: 18.0.0..19.0.0
 > This AVP shall only be present in the CCR[Initial].
-    absent-if @header/Command-Code = 272 and not @header/R or @header/Command-Code = 272 and not @message/CC-Request-Type = INITIAL_REQUEST
+    absent-if @header/Command-Code = 272 and not @header/R
     partial
 
 

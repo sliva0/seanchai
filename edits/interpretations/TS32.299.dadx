@@ -864,9 +864,12 @@
     text-only
 
 
-;; Absent from every Credit-Control message but the initial CCR, the
-;; command read from the header and the CC-Request-Type from the message;
-;; the ACR, which table 7.2.0.1 marks against the sentence, is left.
+;; Absent from the CCA, the command read from the header. The CCR's other
+;; types are left: TS 32.251, which profiles PS charging, lists the field
+;; for the P-GW in the initial, update and termination requests alike
+;; (table 6.3.3.1, "IUT-"), when the Gn/Gp reference point is used (table
+;; 6.3.1.2.1). The ACR, which table 7.2.0.1 marks against the sentence, is
+;; left.
 ; Type: Interpreted Constraints
 ; Id: ccr-pdp-context-type-initial
 ; AVP: PDP-Context-Type
@@ -874,7 +877,7 @@
 ; Section: 7.2.138
 ; Versions: 18.0.0..19.0.0
 > This AVP shall only be present in the CCR[Initial].
-    absent-if @header/Command-Code = 272 and not @header/R or @header/Command-Code = 272 and not @message/CC-Request-Type = INITIAL_REQUEST
+    absent-if @header/Command-Code = 272 and not @header/R
     partial
 
 

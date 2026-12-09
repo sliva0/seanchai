@@ -1328,10 +1328,14 @@ Media-Component-Description ::= < AVP header: 517 10415 > ;; corrected: (TS29.21
     text-only
 > If SDP is applied without using the offer-answer procedures, zero or one
 > Codec-Data AVP shall be provisioned.
-    occurs 0..1 if Codec-Data in starts hex "75706c696e6b0a6465736372697074696f6e",
-        starts hex "75706c696e6b0d0a6465736372697074696f6e",
-        starts hex "646f776e6c696e6b0a6465736372697074696f6e",
-        starts hex "646f776e6c696e6b0d0a6465736372697074696f6e"
+    occurs 0..1 if Codec-Data in starts hex "75706c696e6b0a6465736372697074696f6e0a",
+        starts hex "75706c696e6b0a6465736372697074696f6e0d0a",
+        starts hex "75706c696e6b0d0a6465736372697074696f6e0a",
+        starts hex "75706c696e6b0d0a6465736372697074696f6e0d0a",
+        starts hex "646f776e6c696e6b0a6465736372697074696f6e0a",
+        starts hex "646f776e6c696e6b0a6465736372697074696f6e0d0a",
+        starts hex "646f776e6c696e6b0d0a6465736372697074696f6e0a",
+        starts hex "646f776e6c696e6b0d0a6465736372697074696f6e0d0a"
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.214.dadx#acceptable-service-info-media-component)

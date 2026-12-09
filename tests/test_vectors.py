@@ -682,11 +682,11 @@ def test_the_plugin_reports_exactly_what_each_vector_expects(lua, checked):
 # the plugin holds to the newer document's prints (RFC 4005's to RFC 7155's,
 # RFC 4006's to RFC 8506's), their prints no candidates
 # (`_rules._candidates`); `seanchai vectors` writes them all the same.
-_LEFT_OUT = {"RFC4005": 238, "RFC4006": 79}
+_LEFT_OUT = {"RFC4005": 238, "RFC4006": 78}
 
 
 def test_an_obsoleted_documents_vectors_are_left_out_of_the_check(checked):
-    """317 vectors, every one of them of an obsoleted document."""
+    """316 vectors, every one of them of an obsoleted document."""
     assert dict(checked.left_out) == _LEFT_OUT
 
 
