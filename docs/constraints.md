@@ -1190,20 +1190,20 @@ is `text-only` there, on the AVP at its table's clause.
 | clause 6 | a C row's element absent where its conditions are not fulfilled |
 | procedure clauses (6.1.1.1, 6.1.2.1, 6.1.3.1, 6.1.4.1) | the keys a request carries for what it asks, and what an answer holds beside its result |
 | clause 7's elements (7.1, 7.1.1, 7.2B, 7.6, 7.6.2, 7.6.9, 7.6.27, 7.10, 7.19, 7.20) | table 7.1.1's identities, table 7.6.1's operations, access keys and notes, Identity-Set's absence, the location-only elements, UDR-Flags' bits, and the URIs and XML no rule reads |
-| blocks | 75: 52 on a TS 29.329 command, 23 with no scope |
-| readings | 93: 61 rules, 32 `text-only` (7 of them in a command's block) |
+| blocks | 75: 53 on a TS 29.329 command, 22 with no scope |
+| readings | 93: 62 rules, 31 `text-only` (7 of them in a command's block) |
 
 | Rules | |
 |---|---|
 | `exclude` | 5: the Data-References table 7.6.1 lets no Sh-Pull (UDR), Sh-Update (PUR) or Sh-Subs-Notif (SNR) use, Reserved (20) among them, a UDR's and an SNR's block per release |
 | `values` | 10: the UDR's, PUR's and SNR's Data-Reference one table 7.6.1's access key admits beside an MSISDN, beside an External Identifier, and beside a Wildcarded PSI, a Public Service Identity's; the UDR's Local-Time-Zone-Indication LOCAL_TIME_ZONE_WITH_LOCATION_INFO_REQUESTED with an active location retrieval (Note 10) |
-| `present-if` | 12: by the request's Data-Reference, the UDR's Current-Location and Requested-Domain for location and user state, the UDR's and SNR's Service-Indication for repository data, Server-Name for initial filter criteria and DSAI, DSAI-Tag for DSAI, the SNR's Identity-Set for IMS public identities and One-Time-Notification for UE reachability for IP |
+| `present-if` | 13: the PUA's Data-Reference where a PUR of several fails in step 6 between peers naming Update-Eff-Enhance; by the request's Data-Reference, the UDR's Current-Location and Requested-Domain for location and user state, the UDR's and SNR's Service-Indication for repository data, Server-Name for initial filter criteria and DSAI, DSAI-Tag for DSAI, the SNR's Identity-Set for IMS public identities and One-Time-Notification for UE reachability for IP |
 | `absent-if` | 14: clause 6's absence by the request's Data-References, the UDR's Current-Location, Requested-Domain, Service-Indication, Server-Name, DSAI-Tag and User-Name, the PUR's User-Name, the SNR's Service-Indication, Server-Name, DSAI-Tag and Identity-Set, each where no Data-Reference's access key names it; the UDA's User-Data a success's alone, Release 19's but beside an Experimental-Result, and the SNA's |
 | `requires` | 9: each answer's Experimental-Result the 3GPP Vendor-Id, the UDR's Serving-Node-Indication and Local-Time-Zone-Indication beside LocationInformation, Serving-Node-Indication beside no active location retrieval (Note 6), Requested-Nodes beside the PS domain (Note 7), the PUA's Data-Reference one of the PUR's |
 | `excludes` | 9: Wildcarded-Public-Identity and Wildcarded-IMPU not together in each request, UDR-Flags' two bits only where CS or PS location information is asked, a Wildcarded-IMPU beside no PSIActivation in the UDR, PUR and SNR |
 | `default` | 2: Identity-Set ALL_IDENTITIES in the UDR and SNR |
-| `text-only` | 32 |
-| `partial` | 12 |
+| `text-only` | 31 |
+| `partial` | 13 |
 
 On TS 29.329's commands:
 
@@ -1218,6 +1218,7 @@ On TS 29.329's commands:
 | UDR, SNR | Service-Indication, Server-Name, DSAI-Tag | 6.1.1.1, 6.1.3.1 | present with RepositoryData, InitialFilterCriteria, DSAI |
 | UDA | User-Data | 6.1.1.1 | Release 18 `absent-if not Result-Code = DIAMETER_SUCCESS`, Release 19 `absent-if Result-Code and not Result-Code = DIAMETER_SUCCESS` (Note 2); the data's availability `text-only` |
 | PUA | Data-Reference | 6.1.2.1 | `requires Data-Reference = request/Data-Reference` |
+| PUA | Data-Reference | 6.1.2 (table 6.1.2.2) | present where the PUR holds several, both name Update-Eff-Enhance (TS 29.329's bit 2 of list 1) and the 3GPP Experimental-Result-Code is 5008 or 5105, step 6's; `partial` |
 | SNA | User-Data | 6.1.3.1 | `absent-if not Result-Code = DIAMETER_SUCCESS` |
 | SNR | Identity-Set | 6.1.3 | present with IMSPublicIdentity and absent without it (clause 6) |
 | SNR | One-Time-Notification | 6.1.3 | present with UEReachabilityForIP |

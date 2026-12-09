@@ -380,9 +380,24 @@
     text-only
 
 
+;; Read where the exchange shows it all: the PUR holds two Data-References
+;; or more and names Update-Eff-Enhance among the features it is sent with
+;; (TS 29.229 clause 7.2.1, the request's features those "required to
+;; process the request"), the PUA names it among the HSS's (an answer's "the
+;; complete set of features that it supports"), and fails with 5008
+;; DIAMETER_ERROR_TOO_MUCH_DATA or 5105 DIAMETER_ERROR_TRANSPARENT_DATA
+;; OUT_OF_SYNC, which clause 6.1.2.1 sets in step 6 alone, where it asks the
+;; Data Reference too ("If an error occurs during the steps 5 or 6").
+;; Update-Eff-Enhance is bit 2 of TS 29.329's feature list 1 (table 7.1.1),
+;; in Release 18 and 19. Partial: the other errors of steps 5 and 6
+;; (PRIOR_UPDATE_IN_PROGRESS, which the paragraph after step 6 sets too, and
+;; OPERATION_NOT_ALLOWED, which steps 3, 4 and 4d set), one Data-Reference,
+;; which clause 6.1.2.1 covers and the table does not, and an AS that knows
+;; the HSS's features and sends none.
 ; Type: Interpreted Constraints
 ; Id: pua-data-reference
 ; AVP: Data-Reference
+; Command: Profile-Update-Answer
 ; Section: 6.1.2
 ; Table: 6.1.2.2
 ; Versions: 18.2.0..19.2.0
@@ -390,7 +405,9 @@
 > Sh-Update Request with multiple data references fails, this information
 > element shall include the Data reference for the data instance that has
 > generated the error.
-    text-only
+    present-if count(request/Data-Reference) in 2..* and request/Supported-Features[Vendor-Id = 10415 and Feature-List-ID = 1]/Feature-List bit Update-Eff-Enhance and Supported-Features[Vendor-Id = 10415 and Feature-List-ID = 1]/Feature-List bit Update-Eff-Enhance and Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code in 5008,
+        5105
+    partial
 
 
 ;; Clause 6.1.2.1: the keys and Sequence Numbers stand in the User-Data's

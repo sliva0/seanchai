@@ -366,6 +366,7 @@
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.328.dadx#pua-data-reference)
 ; AVP: Data-Reference
+; Command: Profile-Update-Answer
 ; Section: 6.1.2
 ; Table: 6.1.2.2
 ; Page: 20
@@ -374,7 +375,9 @@
 > Sh-Update Request with multiple data references fails, this information
 > element shall include the Data reference for the data instance that has
 > generated the error.
-    text-only
+    present-if count(request/Data-Reference) in 2..* and request/Supported-Features[Vendor-Id = 10415 and Feature-List-ID = 1]/Feature-List bit Update-Eff-Enhance and Supported-Features[Vendor-Id = 10415 and Feature-List-ID = 1]/Feature-List bit Update-Eff-Enhance and Experimental-Result/Vendor-Id = 10415 and Experimental-Result/Experimental-Result-Code in 5008,
+        5105
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.328.dadx#pur-user-data-sequence-number)

@@ -643,7 +643,13 @@ held to it, so that a checker reports one (TS 29.212's Gx CCR, its
 Packet-Filter-Information held to its identifier where the
 Packet-Filter-Operation is DELETION, clause 5.3.56; TS 29.061's SGmb RAR,
 whose maximal QoS-Information keeps every member beside an
-MBMS-StartStop-Indication other than START, clause 20.4.1). A second
+MBMS-StartStop-Indication other than START, clause 20.4.1). A condition
+made to hold through a grouped AVP keeps that AVP's other rules: an
+`excludes` or `absent-if` of its members it breaks is made to fail by
+another of its conditions, and a `requires` on the AVP a rule places is
+held to the request's value it names (TS 29.328's PUA, its Data-Reference
+one of the PUR's, beside feature lists naming Update-Eff-Enhance and so
+Update-Eff, table 6.1.2.2 and TS 29.329 clause 7.1). A second
 rule of a kind on one AVP in one clause has vectors of its own, numbered
 `/2`, `/3` after the clause in the order met
 (`negative/constraint-length/Variable-Part-Value/7.2.242aD/3`), where it

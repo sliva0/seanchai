@@ -6511,8 +6511,14 @@ class _Negatives:
         command's other `requires` rules on `name` that placing the AVP to
         keep or break `rule` breaks beside it: TS 29.229's SAA, its
         SCSCF-Restoration-Info requiring IMSRestorationInd in its own
-        Supported-Features and in the SAR's (clause 7.2)."""
+        Supported-Features and in the SAR's (clause 7.2); one taking another
+        AVP's value takes it from the message or its request (TS 29.328's
+        PUA, its Data-Reference one of the PUR's, clause 6.1.2.1)."""
         asked = message.asked
+
+        def reach(reference: dictionary.Reference) -> list[_Avp]:
+            return self.builder.reached(message.nodes, reference, asked)
+
         for other_name, kind, _, other in self.builder.broken_rules(
             self.scope, message.nodes, asked
         ):
@@ -6521,7 +6527,7 @@ class _Negatives:
             for condition in other.conditions[0]:
                 found = self.run_of(message, condition)
                 if found is not None:
-                    self.make_hold(found[0], condition, found[1])
+                    self.make_hold(found[0], condition, found[1], reach)
 
     def run_of(
         self, message: _Message, reference: dictionary.Reference
@@ -7046,6 +7052,7 @@ class _Negatives:
             inner = self.builder.scope_of(parent.avp, listed=parent.listed)
             if not self.make_hold(parent.children, _deeper(condition), inner, reach):
                 return False
+            self.unbreak(parent, condition, inner, reach)
             # The optional members the value refuses left out beside it:
             # TS 29.228's MAA, an item made NASS-Bundled's without IMS-AKA's
             # members (table 6.3.5).
@@ -7270,6 +7277,43 @@ class _Negatives:
             and not self.builder.selects(node, tests)
             for test in tests
         )
+
+    def unbreak(
+        self,
+        parent: _Avp,
+        condition: dictionary.Condition,
+        inner: _Scope,
+        reach: Callable[[dictionary.Reference], list[_Avp]] | None,
+    ) -> None:
+        """Make fail, in grouped `parent`, another condition of each
+        `excludes` or `absent-if` of its members that `condition`, made to
+        hold through it, breaks there, `condition` and the instance's
+        selection kept: TS 29.329's Update-Eff-Enhance set in a
+        Feature-List for a condition, and Update-Eff beside it, which the
+        feature requires (clause 7.1)."""
+        deeper = _deeper(condition)
+        tests = _tests_at(condition, 0)
+        for _, kind, _, other in self.builder.broken_rules(inner, parent.children):
+            if kind not in ("excludes", "absent-if") or not other.conditions:
+                continue
+            for each in other.conditions[0]:
+                if each == deeper:
+                    continue
+                saved = [n.copy() for n in parent.children]
+                if (
+                    self.make_fail(parent.children, each, inner, reach)
+                    and self.builder.condition(parent.children, deeper)
+                    != deeper.negated
+                    and self.builder.selects(parent, tests)
+                    and not any(
+                        rule is other
+                        for *_, rule in self.builder.broken_rules(
+                            inner, parent.children
+                        )
+                    )
+                ):
+                    break
+                parent.children[:] = saved
 
     def make_fail(
         self,

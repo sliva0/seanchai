@@ -2876,3 +2876,29 @@ def test_vectors_hold_a_members_rule_on_a_siblings_value_where_it_holds(tmp_path
     deleting = by_id["16777990/FLR/negative/constraint-members/Fl-Info/6.1.1"]
     (op,) = [node for node in deleting.tree if node.name == "Fl-Op"]
     assert op.data == "00000000"
+
+
+def test_a_rule_on_an_answer_with_feature_and_request_conditions_gets_its_negative(
+    built,
+):
+    """TS 29.328's PUA, its Data-Reference present where the PUR holds
+    several and fails in step 6 between peers naming Update-Eff-Enhance
+    (table 6.1.2.2): the answer's Data-Reference placed for the valid pair
+    is one of the PUR's, as its `requires` asks (clause 6.1.2.1), and each
+    feature list naming Update-Eff-Enhance for the conditions names
+    Update-Eff too, which the feature requires (TS 29.329 clause 7.1)."""
+    sh = {v.id: v for v in _vectors(built, 16777217).vectors}
+    negative = sh["16777217/PUA/negative/constraint-present-if/Data-Reference/6.1.2"]
+    assert not [node for node in negative.tree if node.name == "Data-Reference"]
+    assert negative.request is not None
+    references = _children(negative.request.tree, "Data-Reference")
+    assert len(references) >= 2
+    valid = sh["16777217/PUA/maximal/request/present-if/Data-Reference/6.1.2"]
+    assert _child(valid.tree, "Data-Reference").data in {r.data for r in references}
+    for tree in (negative.tree, negative.request.tree, valid.tree):
+        (features,) = [
+            node
+            for node in _children(tree, "Supported-Features")
+            if _number(_child(node.children, "Feature-List-ID")) == 1
+        ]
+        assert _number(_child(features.children, "Feature-List")) & 0b110 == 0b110
