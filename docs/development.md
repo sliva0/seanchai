@@ -102,8 +102,9 @@ runs on GitHub and on Forgejo, which reads `.github/workflows/` while
   ([Releases](#releases)). They need a Lua on PATH and skip without one;
   `SEANCHAI_REQUIRE_LUA`, naming the Luas that must be there
   (`lua5.1 lua5.4` in CI and the release workflow), makes a missing one a
-  usage error instead. With both Luas the conformance cases take about half a
-  minute, the properties two and a half minutes and the vectors eight.
+  usage error instead. With both Luas the conformance cases take about twenty
+  seconds, the properties a minute and a half and the vectors seven and a
+  half minutes.
 - `tests/test_ruleset.py` holds the resolved rule set
   (`src/seanchai/ruleset/`), which the plugin's rules and the vectors' flags
   are read from, and nothing else. It checks the registry of what tables
