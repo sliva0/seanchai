@@ -1,0 +1,44 @@
+# RFC 8506 8.52: exactly one AVP inside User-Equipment-Info-Extension. Here
+# an EUI-64 and an AVP the body's [ AVP ] admits: two, a note of the
+# grouped AVP's `members total` rule, no member's `excludes` naming the
+# second.
+[case]
+id = "rfc8506-user-equipment-info-extension-two-members"
+quote = [
+  """\
+    RFC 8506 8.52: Exactly one AVP MUST be included inside the \
+    User-Equipment-Info-Extension AVP.""",
+  """\
+    RFC 8506 8.52: User-Equipment-Info-Extension ::= < AVP Header: 653 > \
+    ... [ User-Equipment-Info-EUI64 ] ... [ AVP ]""",
+  """\
+    RFC 8506 8.55: The User-Equipment-Info-EUI64 AVP (AVP Code 656) is of \
+    type OctetString.""",
+]
+pin = "RFC8506"
+
+[message]
+header = { code = 272, application = 4, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Origin-Host", code = 264, utf8 = "client.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Auth-Application-Id", code = 258, u32 = 4 },
+  { name = "Service-Context-Id", code = 461, utf8 = "ctx@example.com" },
+  { name = "CC-Request-Type", code = 416, u32 = 1 },
+  { name = "CC-Request-Number", code = 415, u32 = 0 },
+  { name = """\
+    User-Equipment-Info-Extension""", code = 653, avps = [
+    { name = """\
+      User-Equipment-Info-EUI64""", code = 656, hex = "0011223344556677" },
+    { code = 64999, flags = "", hex = "00" },
+  ] },
+]
+
+[expect]
+print = { document = "RFC8506", section = "3.1" }
+findings = [
+  { severity = "note", rule = "constraint-members-total", path = """\
+    User-Equipment-Info-Extension""" },
+]

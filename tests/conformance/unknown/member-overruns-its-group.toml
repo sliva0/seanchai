@@ -1,5 +1,6 @@
 # A Gx CCR whose Subscription-Id holds a member longer than the group: the
-# group does not frame, so nothing is said of what it holds or lacks.
+# group does not frame, so nothing is said of what it holds or lacks: RFC
+# 8506 8.47's two rules on an IMSI's Subscription-Id-Data are unchecked.
 [case]
 id = "member-overruns-its-group"
 quote = [
@@ -37,3 +38,4 @@ findings = [
   { severity = "error", rule = "avp-length", path = """\
     Subscription-Id > Subscription-Id-Type""" },
 ]
+unchecked = { unframed = 2 }

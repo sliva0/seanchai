@@ -32066,6 +32066,10 @@
      "kind": "interpret",
      "reason": "interpreted from clause 8.16: 'When both the Tariff-Time-Change AVP and the Tariff-Change-Usage AVP are present, the server MUST include two separate instances of the Multiple-Services-Credit-Control AVP with the Granted-Service-Unit AVP associated to the same service-identifier and/or rating-group.'; 'If the credit-control client does not include the Requested-Service-Unit AVP in a request command -- because, for instance, it has determined that the end user terminated the service -- the server MUST debit the used amount from the user's account but MUST NOT return a new quota in the corresponding answer.'"
     },
+    "RFC8506.dadx#cca-tariff-change-usage-indeterminate": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 8.27: 'This value is to be used only in the Used-Service-Unit AVP and indicates the amount of resource units that straddle the tariff change (e.g., the metering process reports to the credit-control client in blocks of n octets, and one block straddled the tariff change).'"
+    },
     "RFC8506.dadx#cca-termination-cause-table-absent": {
      "kind": "interpret",
      "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Termination-Cause | 0-1 | 0 |'"
@@ -32189,6 +32193,10 @@
     "RFC8506.dadx#ccr-session-id-the-sessions": {
      "kind": "interpret",
      "reason": "interpreted from clause 5.1: 'Each credit-control session MUST have a globally unique Session-Id as defined in [RFC6733]; this Session-Id MUST NOT be changed during the lifetime of a credit-control session.'"
+    },
+    "RFC8506.dadx#ccr-tariff-change-usage-indeterminate": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 8.27: 'This value is to be used only in the Used-Service-Unit AVP and indicates the amount of resource units that straddle the tariff change (e.g., the metering process reports to the credit-control client in blocks of n octets, and one block straddled the tariff change).'"
     },
     "RFC8506.dadx#ccr-termination-used-service-unit-each-type": {
      "kind": "interpret",
@@ -32339,6 +32347,10 @@
      "reason": "interpreted from clause 8.55: 'The User-Equipment-Info-EUI64 AVP contains the 64-bit identifier used to identify the hardware instance of the product, as defined in [EUI64].'"
     },
     "RFC8506.dadx#user-equipment-info-extension-eui64-alone": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 8.52: 'Exactly one AVP MUST be included inside the User-Equipment-Info-Extension AVP.'"
+    },
+    "RFC8506.dadx#user-equipment-info-extension-exactly-one": {
      "kind": "interpret",
      "reason": "interpreted from clause 8.52: 'Exactly one AVP MUST be included inside the User-Equipment-Info-Extension AVP.'"
     },

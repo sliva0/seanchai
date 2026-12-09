@@ -511,6 +511,36 @@
     partial
 
 
+;; A Tariff-Change-Usage at the request's top level, which its `* [ AVP ]`
+;; admits.
+; Type: Interpreted Constraints
+; Id: ccr-tariff-change-usage-indeterminate
+; AVP: Tariff-Change-Usage
+; Command: Credit-Control-Request
+; Section: 8.27
+> This value is to be used only in the Used-Service-Unit AVP and indicates the
+> amount of resource units that straddle the tariff change (e.g., the metering
+> process reports to the credit-control client in blocks of n octets, and one
+> block straddled the tariff change).
+    exclude 2
+    partial
+
+
+;; A Tariff-Change-Usage at the answer's top level, which its `* [ AVP ]`
+;; admits.
+; Type: Interpreted Constraints
+; Id: cca-tariff-change-usage-indeterminate
+; AVP: Tariff-Change-Usage
+; Command: Credit-Control-Answer
+; Section: 8.27
+> This value is to be used only in the Used-Service-Unit AVP and indicates the
+> amount of resource units that straddle the tariff change (e.g., the metering
+> process reports to the credit-control client in blocks of n octets, and one
+> block straddled the tariff change).
+    exclude 2
+    partial
+
+
 ; Type: Interpreted Constraints
 ; Id: final-unit-indication-terminate
 ; AVP: Final-Unit-Indication
@@ -624,7 +654,9 @@
     partial
 
 
-;; A text's form chosen by a sibling's value, which no kind reads.
+;; An IMSI is E.212's, at most 15 decimal digits; whether an E.164 number
+;; may be written with E.123's leading "+", and the forms of a SIP URI and an
+;; NAI, which no codec reads, are left.
 ; Type: Interpreted Constraints
 ; Id: subscription-id-data-by-type
 ; AVP: Subscription-Id-Data
@@ -647,10 +679,16 @@
 >
 > The identifier is in the form of a Network Access Identifier, as defined in
 > [RFC7542].
-    text-only
+    encoding digits if Subscription-Id-Type = END_USER_IMSI
+    length *..15 digits if Subscription-Id-Type = END_USER_IMSI
+    partial
 
 
-;; Octets chosen by a sibling's value, which no kind reads.
+;; RFC 3580 section 3.21's MAC address is upper-case text, its octets
+;; joined by dashes ("00-10-A4-23-19-C0"); how the IMEISV and the EUI-64s
+;; are written in the octets is left. MAC's number, 1: TS 32.299's Release
+;; 11 copy, whose commands carry the block, types User-Equipment-Info-Type
+;; with no values.
 ; Type: Interpreted Constraints
 ; Id: user-equipment-info-value-by-type
 ; AVP: User-Equipment-Info-Value
@@ -671,17 +709,26 @@
 >
 > The 64-bit identifier used to identify the hardware instance of the product,
 > as defined in [EUI64].
-    text-only
+    encoding mac-address if User-Equipment-Info-Type = 1
+    partial
 
 
-;; Section 8.52's "Exactly one": no two of its members, read member by
-;; member, each against those after it. That one of them is present is not
-;; read, since the body's [ AVP ] may carry the one AVP of a type defined
-;; after the document, and a named member beside the one the [ AVP ]
-;; carries no rule counts. Not one `members at-most-one` rule on the
-;; grouped AVP: TS 29.212 and TS 29.214 read User-Equipment-Info-Extension
-;; in blocks of their own, which set aside this document's on the AVP, and
-;; leave its members' blocks standing (constraints.md, Precedence).
+;; Section 8.52's "Exactly one", every member counted, one the body's
+;; [ AVP ] admits among them.
+; Type: Interpreted Constraints
+; Id: user-equipment-info-extension-exactly-one
+; AVP: User-Equipment-Info-Extension
+; Holds: format
+; Section: 8.52
+> Exactly one AVP MUST be included inside the User-Equipment-Info-Extension AVP.
+    members total 1
+
+
+;; Section 8.52's "Exactly one" again, member by member, each against those
+;; after it: TS 29.212 and TS 29.214 read User-Equipment-Info-Extension in
+;; blocks of their own, which set aside this document's on the AVP, the
+;; block above among them, and leave its members' blocks standing
+;; (constraints.md, Precedence).
 ; Type: Interpreted Constraints
 ; Id: user-equipment-info-extension-imeisv-alone
 ; AVP: User-Equipment-Info-IMEISV
@@ -780,11 +827,9 @@
     partial
 
 
-;; That an identifier is present the body's [ AVP ] may meet with a type
-;; defined after the document, and which identifier types the subscriber
-;; needs carried as RFC 4006's is the node's; "Exactly one" is one of the
-;; named members at most, every instance counted, the [ AVP ] holding the
-;; one where none is named.
+;; Every member counted, one the body's [ AVP ] admits, of a type defined
+;; after the document, among them; which identifier types the subscriber
+;; needs carried as RFC 4006's is the node's.
 ; Type: Interpreted Constraints
 ; Id: subscription-id-extension-one-identifier
 ; AVP: Subscription-Id-Extension
@@ -792,15 +837,14 @@
 ; Section: 8.58
 > The Subscription-Id-Extension group AVP MUST include an AVP holding the
 > subscription identifier.
-    text-only
+    members total 1..*
 > If full backward compatibility with [RFC4006] is required, then the
 > Subscription-Id AVP MUST be used to indicate identifier types enumerated in
 > the Subscription-Id-Type AVP, whereas the Subscription-Id-Extension AVP MUST
 > be used only for newly defined identifier types.
     text-only
 > Exactly one sub-AVP MUST be included inside the Subscription-Id-Extension AVP.
-    members at-most-one Subscription-Id-E164 Subscription-Id-IMSI Subscription-Id-SIP-URI Subscription-Id-NAI Subscription-Id-Private
-    partial
+    members total 1
 
 
 ;; Texts other documents define, which no codec or element reads.
@@ -820,7 +864,9 @@
 ; Section: 8.60
 > The Subscription-Id-IMSI AVP contains the IMSI format, according to the ITU-T
 > E.212 identification plan as defined in [E212] and [CE212].
-    text-only
+    encoding digits
+    length *..15 digits
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -851,15 +897,15 @@
     present-if Final-Unit-Action = REDIRECT
 
 
-;; "Exactly one": one of the named members at most, as section 8.58's.
+;; "Exactly one", every member counted, one the body's [ AVP ] admits among
+;; them, as section 8.58's.
 ; Type: Interpreted Constraints
 ; Id: redirect-server-extension-exactly-one
 ; AVP: Redirect-Server-Extension
 ; Holds: format
 ; Section: 8.64
 > Exactly one AVP MUST be included inside the Redirect-Server-Extension AVP.
-    members at-most-one Redirect-Address-IPAddress Redirect-Address-URL Redirect-Address-SIP-URI
-    partial
+    members total 1
 
 
 ; Type: Interpreted Constraints

@@ -35,6 +35,6 @@ avps = [
 [expect]
 print = { document = "TS29.338", section = "5.3.2.3" }
 findings = [
-  { severity = "note", rule = "constraint-members", path = """\
+  { severity = "note", rule = "constraint-members-total", path = """\
     Subscription-Id-Extension""" },
 ]

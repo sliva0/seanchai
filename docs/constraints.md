@@ -3292,43 +3292,48 @@ names `; Versions:`.
 
 | | |
 |---|---|
-| sections 3 to 9.2 (the commands, the procedures, the AVPs, the result codes) | 75 blocks |
+| sections 3 to 9.2 (the commands, the procedures, the AVPs, the result codes) | 78 blocks |
 | section 10.1's table, each "0" cell of an AVP the command's body admits only through `* [ AVP ]` | 29 blocks |
-| blocks | 99: 53 within a command, 3 in every answer, 17 within a grouped AVP, 26 on an AVP wherever read |
-| readings | 110 |
+| blocks | 102: 55 within a command, 3 in every answer, 17 within a grouped AVP, 27 on an AVP wherever read |
+| readings | 113 |
 
 | Rules | |
 |---|---|
-| `encoding`, a codec | 1: `ip-address` (Redirect-Address-IPAddress) |
+| `encoding`, a codec | 4: `ip-address` (Redirect-Address-IPAddress), `digits` (an IMSI's Subscription-Id-Data, Subscription-Id-IMSI), `mac-address` (a MAC's User-Equipment-Info-Value) |
 | `encoding element` | 4, naming 4 entries of the registry; 2 rules checked, 2 not ([above](#elements)) |
-| `length` | 1: User-Equipment-Info-EUI64, 8 octets |
+| `length` | 3: User-Equipment-Info-EUI64, 8 octets; an IMSI's Subscription-Id-Data and Subscription-Id-IMSI, 15 digits at most |
 | `range` | 1: the CCR's Auth-Application-Id 4 |
-| `exclude` | 1: as RFC 4006's, Tariff-Change-Usage's UNIT_INDETERMINATE (section 8.27) |
+| `exclude` | 3: Tariff-Change-Usage's UNIT_INDETERMINATE (section 8.27) within Multiple-Services-Credit-Control, as RFC 4006's, and at the CCR's and the CCA's top level |
 | `present-if` | 12: RFC 4006's ten, the CCR's Subscription-Id for a CHECK_BALANCE only where it holds no Subscription-Id-Extension, and QoS-Final-Unit-Indication's Redirect-Server-Extension for REDIRECT (8.64, 8.68) |
 | `requires` | 1: as RFC 4006's, the CCA's Check-Balance-Result (8.6) |
 | `absent-if` | 2: the CCR's Multiple-Services-Credit-Control without a Requested-Service-Unit in an INITIAL_REQUEST (5.2, 8.16) |
 | `excludes` | 5: a G-S-U-Pool-Reference's unit type absent from its Granted-Service-Unit, and the members of User-Equipment-Info-Extension two at a time (4) |
-| `members` | 4: `at-most-one`, Subscription-Id-Extension's and Redirect-Server-Extension's members (8.58, 8.64), and `only` under a condition, Final-Unit-Indication's and QoS-Final-Unit-Indication's Final-Unit-Action with TERMINATE (8.34, 8.68), the latter's `* [ AVP ]` members too |
+| `members` | 2: `only` under a condition, Final-Unit-Indication's and QoS-Final-Unit-Indication's Final-Unit-Action with TERMINATE (8.34, 8.68), the latter's `* [ AVP ]` members too |
+| `members total` | 4: `1`, User-Equipment-Info-Extension's, Subscription-Id-Extension's and Redirect-Server-Extension's "exactly one" (8.52, 8.58, 8.64), and `1..*`, Subscription-Id-Extension's identifier (8.58) |
 | `values` | 4: as RFC 4006's |
 | `default` | 4: as RFC 4006's |
 | `absent` | 29: table 10.1's "0" cells |
 | reading the request | 3 rules, in the CCA |
-| `text-only` | 41 |
-| `partial` | 14 |
+| `text-only` | 37 |
+| `partial` | 17 |
 
 The rules RFC 4006 states the document states again, but for the CCR's
 Tariff-Change-Usage: where RFC 4006 keeps it out of a request's
 Multiple-Services-Credit-Control, section 8.16 has a client reporting units
 either side of a tariff change use the Used-Service-Unit's, which turns on
-an earlier answer, and is `text-only`. Its extension AVPs hold "exactly
-one" member (sections 8.52, 8.58, 8.64): one instance of the members its
-body names at most, `members at-most-one`; that one is present is not
-read, since each body's `[ AVP ]` may carry the one AVP of an identifier type
-defined later, nor that no named member stands beside the one the `[ AVP ]`
-carries, which no rule counts. User-Equipment-Info-Extension's is read member by
-member against those after it, `excludes` within it: TS 29.212 and TS 29.214
-read the grouped AVP in blocks of their own, which set aside a rule of this
-document's on it, and keep its members'. A Final-Unit-Indication or
+an earlier answer, and is `text-only`; one at the CCR's or the CCA's top
+level, which their `* [ AVP ]` admits, is not UNIT_INDETERMINATE (8.27).
+Its extension AVPs hold "exactly one" member (sections 8.52, 8.58, 8.64):
+`members total 1`, every member counted, one the body's `[ AVP ]` admits,
+of an identifier type defined later, among them, and Subscription-Id-Extension's
+`members total 1..*` again, its one subscription identifier.
+User-Equipment-Info-Extension's is read member by member against those
+after it too, `excludes` within it: TS 29.212 and TS 29.214 read the
+grouped AVP in blocks of their own, which set aside a rule of this
+document's on it, and keep its members'. An IMSI's Subscription-Id-Data
+and a Subscription-Id-IMSI are at most 15 decimal digits, and a MAC's
+User-Equipment-Info-Value RFC 3580's text, upper-case octets joined by
+dashes (8.47, 8.50, 8.60). A Final-Unit-Indication or
 QoS-Final-Unit-Indication with TERMINATE holds its Final-Unit-Action alone
 (sections 8.34, 8.68), a `members only` under a condition on a path from
 the AVP itself, which keeps out what the latter's `* [ AVP ]` admits too.
@@ -3340,9 +3345,9 @@ whose digits neither document says how an OctetString carries.
 The text-only rules are RFC 4006's, QoS-Final-Unit-Indication's
 RESTRICT_ACCESS filters as Final-Unit-Indication's (sections 5.6.3, 8.68),
 and the extensions' identifiers and
-addresses as texts other documents define (E.164, E.212, SIP URI, NAI,
-URL), which no codec or element reads, Subscription-Id-Extension's one
-identifier, which its `[ AVP ]` may carry, and its use beside
+addresses as texts other documents define (E.164, its leading "+" E.123's,
+which the text neither allows nor refuses, SIP URI, NAI, URL), which no
+codec or element reads, and Subscription-Id-Extension's use beside
 Subscription-Id where "full backward compatibility with [RFC4006] is
 required", the node's.
 

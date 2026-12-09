@@ -1,0 +1,40 @@
+# RFC 8506 8.58: a Subscription-Id-Extension holds an AVP holding the
+# identifier, exactly one. Here it holds none: a note of each sentence's
+# `members total` rule.
+[case]
+id = "rfc8506-subscription-id-extension-empty"
+quote = [
+  """\
+    RFC 8506 8.58: The Subscription-Id-Extension group AVP MUST include an \
+    AVP holding the subscription identifier.""",
+  """\
+    RFC 8506 8.58: Exactly one sub-AVP MUST be included inside the \
+    Subscription-Id-Extension AVP.""",
+  """\
+    RFC 8506 3.1: <Credit-Control-Request> ::= ... *[ \
+    Subscription-Id-Extension ]""",
+]
+pin = "RFC8506"
+
+[message]
+header = { code = 272, application = 4, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Origin-Host", code = 264, utf8 = "client.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Auth-Application-Id", code = 258, u32 = 4 },
+  { name = "Service-Context-Id", code = 461, utf8 = "ctx@example.com" },
+  { name = "CC-Request-Type", code = 416, u32 = 1 },
+  { name = "CC-Request-Number", code = 415, u32 = 0 },
+  { name = "Subscription-Id-Extension", code = 659, avps = [] },
+]
+
+[expect]
+print = { document = "RFC8506", section = "3.1" }
+findings = [
+  { severity = "note", rule = "constraint-members-total", path = """\
+    Subscription-Id-Extension""" },
+  { severity = "note", rule = "constraint-members-total", path = """\
+    Subscription-Id-Extension""" },
+]

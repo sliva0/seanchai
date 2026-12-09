@@ -578,6 +578,7 @@ def test_the_marked_blocks_are_format(built):
         ("RFC8506", "8.52#1"),
         ("RFC8506", "8.52#2"),
         ("RFC8506", "8.52#3"),
+        ("RFC8506", "8.52#4"),
         ("RFC8506", "8.58#0"),
         ("RFC8506", "8.64#1"),
         ("TS29.336", "6.4.2#0"),
@@ -612,7 +613,7 @@ def test_the_marked_blocks_are_format(built):
         # SourceID AVP included in the Load AVP".
         ("RFC8583", "6.1.1#0"),
     }
-    (rule,) = _rules_of(rules, "RFC8506", (0, 659), "members")
+    (rule,) = _rules_of(rules, "RFC8506", (0, 665), "members-total")
     assert rule.where.authority is ruleset.Authority.FORMAT
     assert rule.where.application is None
     assert ruleset.applies(rule.where, Occurrence(0, 16777238, False))
@@ -1042,22 +1043,22 @@ def test_review_b_b2_an_error_form_adds_no_print_to_a_rule(rules):
 
 
 def test_review_b_s1_a_members_rules_names_are_bound(rules):
-    """RFC 8506 8.58: Subscription-Id-Extension holds exactly one of five
+    """TS 29.336 6.4.2: User-Identifier holds at least one of four
     members; each is bound in its body."""
     (rule,) = [
         each
         for each in rules.rules
-        if each.locator.document == "RFC8506"
-        and each.locator.block == "8.58#0"
-        and each.locator.rule == 2
+        if each.locator.document == "TS29.336"
+        and each.locator.block == "6.4.2#0"
+        and each.locator.rule == 0
     ]
-    assert rule.paths["Subscription-Id-Extension/Subscription-Id-E164"] == (
-        (0, 659),
-        (0, 660),
+    assert rule.paths["User-Identifier/User-Name"] == (
+        (10415, 3102),
+        (0, 1),
     )
-    assert rule.paths["Subscription-Id-Extension/Subscription-Id-Private"] == (
-        (0, 659),
-        (0, 664),
+    assert rule.paths["User-Identifier/LMSI"] == (
+        (10415, 3102),
+        (10415, 2400),
     )
 
 

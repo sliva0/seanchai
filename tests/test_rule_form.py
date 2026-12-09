@@ -223,13 +223,12 @@ def _rule(rules, document, block, index):
 
 def test_a_members_rule_lowers_to_the_identities_it_names(lowered):
     _, rules = lowered
-    rule = _rule(rules, "RFC8506", "8.58#0", 2)
+    rule = _rule(rules, "TS29.336", "6.4.2#0", 0)
     assert rule.check == _lower.Members(
-        "at-most-one",
-        tuple(Wire(0, code) for code in (660, 661, 662, 663, 664)),
-        "Subscription-Id-E164, Subscription-Id-IMSI and 3 more",
-        "Subscription-Id-E164, Subscription-Id-IMSI, Subscription-Id-SIP-URI, "
-        "Subscription-Id-NAI, Subscription-Id-Private",
+        "at-least-one",
+        (Wire(0, 1), Wire(10415, 701), Wire(10415, 3111), Wire(10415, 2400)),
+        "User-Name, MSISDN and 2 more",
+        "User-Name, MSISDN, External-Identifier, LMSI",
     )
 
 
