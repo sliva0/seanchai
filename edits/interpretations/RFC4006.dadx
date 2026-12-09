@@ -454,6 +454,20 @@
     partial
 
 
+;; A Tariff-Change-Usage at the request's top level, which its `* [ AVP ]`
+;; admits; the one a request reports units with is the Used-Service-Unit's.
+; Type: Interpreted Constraints
+; Id: ccr-tariff-change-usage
+; AVP: Tariff-Change-Usage
+; Command: Credit-Control-Request
+; Section: 8.16
+> The Tariff-Change-Usage AVP MUST NOT be included in request commands to report
+> used units before, and after tariff time change the Used-Service-Unit AVP MUST
+> be used.
+    absent
+    partial
+
+
 ;; Two Multiple-Services-Credit-Control AVPs, which no kind counts; and
 ;; an answer's Multiple-Services-Credit-Control against the request's of
 ;; the same service or rating group, which held no Requested-Service-Unit:
@@ -501,6 +515,18 @@
 ; Id: tariff-change-usage-indeterminate-used-units
 ; AVP: Tariff-Change-Usage
 ; Within: Multiple-Services-Credit-Control
+; Section: 8.27
+> This value is to be used only in the Used-Service-Unit AVP.
+    exclude 2
+    partial
+
+
+;; A Tariff-Change-Usage at the answer's top level, which its `* [ AVP ]`
+;; admits; the request's is absent (section 8.16).
+; Type: Interpreted Constraints
+; Id: cca-tariff-change-usage-indeterminate
+; AVP: Tariff-Change-Usage
+; Command: Credit-Control-Answer
 ; Section: 8.27
 > This value is to be used only in the Used-Service-Unit AVP.
     exclude 2
@@ -609,7 +635,9 @@
     partial
 
 
-;; A text's form chosen by a sibling's value, which no kind reads.
+;; An IMSI is E.212's, at most 15 decimal digits; whether an E.164 number
+;; may be written with E.123's leading "+", and the forms of a SIP URI and an
+;; NAI, which no codec reads, are left.
 ; Type: Interpreted Constraints
 ; Id: subscription-id-data-by-type
 ; AVP: Subscription-Id-Data
@@ -627,10 +655,16 @@
 >
 > END_USER_NAI 3 The identifier is in the form of a Network Access Identifier,
 > as defined in [NAI].
-    text-only
+    encoding digits if Subscription-Id-Type = END_USER_IMSI
+    length *..15 digits if Subscription-Id-Type = END_USER_IMSI
+    partial
 
 
-;; Octets chosen by a sibling's value, which no kind reads.
+;; [RAD802.1X] is RFC 3580, whose MAC address (sections 3.20 and 3.21) is
+;; upper-case text, its octets joined by dashes ("00-10-A4-23-19-C0"); how
+;; the IMEISV and the EUI-64 are written in the octets is left. MAC's number,
+;; 1: TS 32.299's Release 11 copy, whose commands carry the block, types
+;; User-Equipment-Info-Type with no values.
 ; Type: Interpreted Constraints
 ; Id: user-equipment-info-value-by-type
 ; AVP: User-Equipment-Info-Value
@@ -644,7 +678,8 @@
 >
 > EUI64 2 The 64-bit identifier used to identify hardware instance of the
 > product, as defined in [EUI64].
-    text-only
+    encoding mac-address if User-Equipment-Info-Type = 1
+    partial
 
 
 ;; As section 4.1.3's, in every answer; what the Failed-AVP holds, a copy

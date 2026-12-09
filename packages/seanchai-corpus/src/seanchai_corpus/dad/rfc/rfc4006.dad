@@ -616,6 +616,18 @@ Multiple-Services-Credit-Control ::= < AVP header: 456 >
     partial
 
 
+; Type: Interpreted Constraints ;; interpreted: (RFC4006.dadx#ccr-tariff-change-usage)
+; AVP: Tariff-Change-Usage
+; Command: Credit-Control-Request
+; Section: 8.16
+; Page: 64
+> The Tariff-Change-Usage AVP MUST NOT be included in request commands to report
+> used units before, and after tariff time change the Used-Service-Unit AVP MUST
+> be used.
+    absent
+    partial
+
+
 ; Type: Interpreted Constraints ;; interpreted: (RFC4006.dadx#cca-tariff-change-two-quotas)
 ; AVP: Multiple-Services-Credit-Control
 ; Command: Credit-Control-Answer
@@ -716,6 +728,16 @@ Tariff-Change-Usage ::= < Enumerated AVP header: 452 >
 ; Type: Interpreted Constraints ;; interpreted: (RFC4006.dadx#tariff-change-usage-indeterminate-used-units)
 ; AVP: Tariff-Change-Usage
 ; Within: Multiple-Services-Credit-Control
+; Section: 8.27
+; Page: 68
+> This value is to be used only in the Used-Service-Unit AVP.
+    exclude 2
+    partial
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4006.dadx#cca-tariff-change-usage-indeterminate)
+; AVP: Tariff-Change-Usage
+; Command: Credit-Control-Answer
 ; Section: 8.27
 ; Page: 68
 > This value is to be used only in the Used-Service-Unit AVP.
@@ -942,7 +964,9 @@ Subscription-Id-Type ::= < Enumerated AVP header: 450 >
 >
 > END_USER_NAI 3 The identifier is in the form of a Network Access Identifier,
 > as defined in [NAI].
-    text-only
+    encoding digits if Subscription-Id-Type = END_USER_IMSI
+    length *..15 digits if Subscription-Id-Type = END_USER_IMSI
+    partial
 
 
 ; Type: Grouped AVP
@@ -978,7 +1002,8 @@ User-Equipment-Info-Type ::= < Enumerated AVP header: 459 >
 >
 > EUI64 2 The 64-bit identifier used to identify hardware instance of the
 > product, as defined in [EUI64].
-    text-only
+    encoding mac-address if User-Equipment-Info-Type = 1
+    partial
 
 
 ; Type: Value Table

@@ -28148,6 +28148,10 @@
      "kind": "interpret",
      "reason": "interpreted from clause 8.16: 'When both the Tariff-Time-Change and Tariff-Change-Usage AVPs are present, the server MUST include two separate instances of the Multiple-Services-Credit-Control AVP with the Granted-Service-Unit AVP associated to the same service-identifier and/or rating-group.'; 'If the credit-control client does not include the Requested-Service-Unit AVP in a request command, because for instance, it has determined that the end-user terminated the service, the server MUST debit the used amount from the user's account but MUST NOT return a new quota in the corresponding answer.'"
     },
+    "RFC4006.dadx#cca-tariff-change-usage-indeterminate": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 8.27: 'This value is to be used only in the Used-Service-Unit AVP.'"
+    },
     "RFC4006.dadx#cca-termination-cause-table-absent": {
      "kind": "interpret",
      "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Termination-Cause | 0-1 | 0 |'"
@@ -28263,6 +28267,10 @@
     "RFC4006.dadx#ccr-session-id-the-sessions": {
      "kind": "interpret",
      "reason": "interpreted from clause 5.1: 'Each credit-control session MUST have a globally unique Session-Id as defined in [DIAMBASE], which MUST NOT be changed during the lifetime of a credit-control session.'"
+    },
+    "RFC4006.dadx#ccr-tariff-change-usage": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 8.16: 'The Tariff-Change-Usage AVP MUST NOT be included in request commands to report used units before, and after tariff time change the Used-Service-Unit AVP MUST be used.'"
     },
     "RFC4006.dadx#ccr-termination-used-service-unit-each-type": {
      "kind": "interpret",

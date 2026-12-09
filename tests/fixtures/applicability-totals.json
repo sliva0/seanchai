@@ -48,15 +48,15 @@
   },
   "omitted": {
     "default": 85,
-    "text-only": 987,
+    "text-only": 985,
     "unresolved-name": 1
   },
   "prints": 500,
   "prints with flag entries": 500,
   "readings": 3136,
   "rules": {
-    "attached": 2736,
-    "carried": 288,
+    "attached": 2738,
+    "carried": 291,
     "format": 403
   },
   "rules reading the request": 834,

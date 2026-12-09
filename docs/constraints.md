@@ -3182,15 +3182,17 @@ CCR or CCA binds RFC 4006's print alone, and one in every answer
 
 | | |
 |---|---|
-| sections 3 to 9.2 (the commands, the procedures, the AVPs, the result codes) | 48 blocks |
+| sections 3 to 9.2 (the commands, the procedures, the AVPs, the result codes) | 50 blocks |
 | section 10.1's table, each "0" cell of an AVP the command's body admits only through `* [ AVP ]` | 26 blocks |
-| blocks | 74: 50 within a command, 3 in every answer, 10 within a grouped AVP, 11 on an AVP wherever read |
-| readings | 83 |
+| blocks | 76: 52 within a command, 3 in every answer, 10 within a grouped AVP, 11 on an AVP wherever read |
+| readings | 85 |
 
 | Rules | |
 |---|---|
+| `encoding`, a codec | 2: `digits` (an IMSI's Subscription-Id-Data), `mac-address` (a MAC's User-Equipment-Info-Value) |
+| `length` | 1: an IMSI's Subscription-Id-Data, 15 digits at most |
 | `range` | 1: the CCR's Auth-Application-Id 4 |
-| `exclude` | 1: Tariff-Change-Usage within Multiple-Services-Credit-Control no UNIT_INDETERMINATE, a value "to be used only in the Used-Service-Unit AVP" (section 8.27) |
+| `exclude` | 2: Tariff-Change-Usage within Multiple-Services-Credit-Control and at the CCA's top level no UNIT_INDETERMINATE, a value "to be used only in the Used-Service-Unit AVP" (section 8.27) |
 | `present-if` | 10: Failed-AVP with DIAMETER_RATING_FAILED in every answer (sections 4.1.3, 8.43, 9.2), the CCR's Service-Identifier for a PRICE_ENQUIRY, its Subscription-Id for a CHECK_BALANCE and its Requested-Action for an EVENT_REQUEST, the CCA's Cost-Information and Check-Balance-Result in a successful answer to a PRICE_ENQUIRY and a CHECK_BALANCE (6.1, 6.2), Final-Unit-Indication's Redirect-Server for REDIRECT (8.34, 8.37) |
 | `requires` | 1: the CCA's Check-Balance-Result answering a CHECK_BALANCE, "applicable only" there (8.6) |
 | `absent-if` | 3: the CCR's Multiple-Services-Credit-Control without a Requested-Service-Unit in an INITIAL_REQUEST (5.2, 8.16), or holding a Tariff-Change-Usage |
@@ -3198,10 +3200,10 @@ CCR or CCA binds RFC 4006's print alone, and one in every answer
 | `members` | 1: `only` under a condition, Final-Unit-Indication's Final-Unit-Action with TERMINATE (8.34) |
 | `values` | 4: the CCR's CC-Request-Type EVENT_REQUEST for a PRICE_ENQUIRY, a CHECK_BALANCE, a DIRECT_DEBITING and a REFUND_ACCOUNT |
 | `default` | 4: CC-Session-Failover, Credit-Control-Failure-Handling, Direct-Debiting-Failure-Handling, Exponent within Unit-Value |
-| `absent` | 26: table 10.1's "0" cells |
+| `absent` | 27: table 10.1's "0" cells, and the CCR's top-level Tariff-Change-Usage (section 8.16) |
 | reading the request | 3 rules, in the CCA |
-| `text-only` | 31 |
-| `partial` | 7 |
+| `text-only` | 29 |
+| `partial` | 11 |
 
 Section 6's one-time events are told apart by their Requested-Action: a
 PRICE_ENQUIRY, CHECK_BALANCE, DIRECT_DEBITING or REFUND_ACCOUNT CCR is an
@@ -3213,7 +3215,11 @@ The initial interrogation's Multiple-Services-Credit-
 Control carries a Requested-Service-Unit (sections 5.2, 8.16) and a CCR's
 holds no Tariff-Change-Usage of its own, the Used-Service-Unit's member
 reporting the tariff change (8.16): both are read on the CCR through a
-path into the AVP, whose own scope does not see the CC-Request-Type. A
+path into the AVP, whose own scope does not see the CC-Request-Type; one
+the CCR's `* [ AVP ]` admits at its top level is absent too, and the CCA's
+no UNIT_INDETERMINATE (8.27). An IMSI's Subscription-Id-Data is at most 15
+decimal digits and a MAC's User-Equipment-Info-Value RFC 3580's text,
+upper-case octets joined by dashes (8.47, 8.50). A
 G-S-U-Pool-Reference names the unit type of a pool, and the
 Multiple-Services-Credit-Control's Granted-Service-Unit holds that type's
 units (8.16): TIME its CC-Time, MONEY its CC-Money, each octet type its
@@ -3247,9 +3253,11 @@ Requested-Service-Unit, section 8.16, no rule pairing an instance of the
 answer with one of the request), what an absent AVP means where that is no
 value (CC-Sub-Session-Id, Tariff-Time-Change, Tariff-Change-Usage), and
 texts no kind reads: Currency-Code's ISO 4217
-codes, Service-Context-Id's `"service-context" "@" "domain"`, and the
-address or identifier Redirect-Server-Address, Subscription-Id-Data and
-User-Equipment-Info-Value carry by their sibling's type.
+codes, Service-Context-Id's `"service-context" "@" "domain"`, the
+address Redirect-Server-Address carries by its Redirect-Address-Type, and
+Subscription-Id-Data's and User-Equipment-Info-Value's forms but an IMSI's
+and a MAC's (an E.164 number's leading "+", a SIP URI, an NAI, an IMEISV,
+an EUI-64).
 
 Left unread: section 8.2's CC-Request-Number 0 for an INITIAL_REQUEST or
 EVENT_REQUEST, "an easy way to produce unique numbers", no requirement;

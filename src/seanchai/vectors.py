@@ -6194,7 +6194,13 @@ class _Negatives:
             # A number the AVP's type cannot hold (the linter refuses it):
             # no value meets the condition.
             return False
-        node.payload = _integer(node.avp.data_type, number)
+        payload = _integer(node.avp.data_type, number)
+        if not self.keeps_rules(node, scope or self.scope, payload):
+            # A number the AVP's own rules refuse where it is: TS 29.273's
+            # SWx Subscription-Id-Type, no END_USER_IMSI (clause 8.2.3.2),
+            # where RFC 4006's Subscription-Id-Data reads an IMSI's digits.
+            return False
+        node.payload = payload
         return True
 
     def recount_to(
