@@ -448,32 +448,96 @@ editorial
 ```
 
 Commands match by application id, command code and direction, AVPs by
-`(vendor-id, code)` and the reading (the document reading them, the one
-defining them and the citation reaching them, as the dictionary's `id`
-names it), members by the AVP they name, values and table rows by number,
-information elements by the AVPs they map to. A changed name is a rename.
-An interpreted constraint matches by its document, AVP and scope, and then
-by its clause and readings, so that two blocks on one AVP from two clauses
-are two constraints; a command's own blocks are compared with its body. Each
-rule, a reading's quotes and its `partial` is a change of its own: a rule
-turned into another within its reading is `constraint-changed` with the
-`rule` field. A hole is matched by the copy of the document leaving it.
-Each change has an impact:
+`(vendor-id, code)` and their reading: the dictionary's `id` with the
+document defining it, and also any reading of the other side read through
+the same copies, as Release 18 spells `TS29.061 V19.1.0` the copy Release
+19 spells `TS29.061`. A reading on one side alone is removed or added, one
+whose defining document changed too. Members match by the AVP they name; one
+naming another reading of it, not one copy spelled two ways, is a
+`member-removed` and a `member-added` with the `reading` field, each naming
+its reading's `id`. Values and table rows match by number, information
+elements by the AVPs they map to. A changed name is a rename.
+
+A statement of a document, an interpreted constraint or a hole, matches
+first by the copy stating it: a copy both sides read is compared with
+itself, each side's newest copy with the other's where the document moved
+version, and any other copy, as one a pinned citation stops reading, with
+nothing. Within that an interpreted constraint matches by its AVP and scope,
+then by its clause and readings, the readings in any order, then so that
+the blocks paired share the most quotes and rules, so that two blocks on
+one AVP from two clauses are two constraints. A command's own blocks are
+compared with its body, whatever its name or clause, and an
+`<answer-message>`'s body and the rules of every answer it alone carries
+with its own. A command or application removed or added reports its own
+rules too. Each rule, a reading's quotes and its `partial` is a change of
+its own: a rule turned into another within its reading is
+`constraint-changed` with the `rule` field, a rule moved to another reading
+of its block one `constraint-changed` with the `reading` field, `before` and
+`after` each `{"quotes": [...], "rule": {...}}`, and a reading added or
+removed its rules, its quotes and its `partial`. A hole matches by document,
+name and copy; one changing in place is a change per field it no longer or
+newly misses (`hole-removed` or `hole-added` with the `requirement` field)
+and per type or flag rule it states (`avp-type`, `avp-flags`), one naming
+another code or vendor removed and added. Each change has an impact:
 
 | Impact | Changes |
 |---|---|
-| `breaking` | a command, required member, AVP, value or row removed; a required member added; presence, occurrence or the order of fixed members changed; the M or V bit's rule, the basic type, the command flags changed; a value voided; an information element's category to or from M; an interpreted rule replaced by another; a hole reached |
-| `compatible` | a command, optional member, AVP, value or row added; a derived type over the same basic type; another flag's rule; a category changed between any two but M; an interpreted rule read or dropped; a hole closed |
-| `editorial` | a rename; the Encrypt cell; an element added or removed beside the ABNF; a result code a table lists added or removed; a text-only rule, a quote or a reading's `partial`; a rule moved from one reading of a block to another |
+| `breaking` | a command, required member, AVP, value or row removed; a required member added; a member naming another reading; presence, occurrence or the order of fixed members changed; the M or V bit's rule, the basic type, the command flags changed; a value voided; a result code's number or vendor changed; an information element's category to or from M; an interpreted rule turned into another; a hole reached, or a field a hole newly misses |
+| `compatible` | a command, optional member, AVP, value or row added; a derived type over the same basic type; another flag's rule; a category changed between any two but M; an interpreted rule read or dropped, or turned into a `text-only` one; a hole closed, or a field a hole no longer misses |
+| `editorial` | a rename; a value's description, the reference its values are defined by; the Encrypt cell; an element added or removed beside the ABNF; a result code a table lists added or removed; a `text-only` rule, a quote or a reading's `partial`; a rule moved from one reading of a block to another |
 
 Every change names the command paths it affects, down from the command
-(`S6a/ULR > Subscription-Data > AMBR`), and where each side states it. Where
+(`S6a/ULR > Subscription-Data > AMBR`), through an answer's
+`<answer-message>` after them (`S6a/ULA error answer > Failed-AVP`), a
+command's rule those of its command, and where each side states it: the
+document, the copy's version and the clause. Where
 both files have their raw mirror beside them, a `raw/` tree as
 `corpus regenerate -o` writes, or both corpora theirs, each change says
 where it comes from: `document` where the raw files differ the same way and
 the version moved, `extraction` where they differ and it did not,
-`corrections` where they agree. A name one side leaves a hole is reported
-once, as the hole.
+`corrections` where they agree. A hole closed and the reading closing it
+are reported each.
+
+An AVP change's `subject` is the AVP's name and its reading's dictionary
+`id`, and its `old` and `new` locate the document defining that reading at
+its copy; a field another document states, as the flags and Encrypt cell
+of a row a citing table completes (`Avp.completed_by`), is located in that
+document, its clause null. `format_version` stays 1 across this: the fields
+and their types are unchanged, but a subject that named the identity alone
+(`Experimental-Result (0:297)`) for a reading another document defines now
+names the reading, and its location, which named the document reading it,
+names the one stating the field. 3GPP2 X.S0013-013's reading of RFC 6733's
+Experimental-Result, its Encrypt cell changed:
+
+```json
+{
+ "kind": "avp-encrypt",
+ "subject": "Experimental-Result (0:297@RFC6733 in 3GPP2-X.S0013-013)",
+ "old": {"reference": "RFC6733", "section": null, "version": null},
+ "paths": ["Rx/AAA > Experimental-Result", "..."],
+ "...": "..."
+}
+```
+
+#### What the diff does not see
+
+- An interpreted rule's impact follows its form, not its meaning: a rule
+  read is compatible though it tightens the check, and one turned into
+  another breaking though it relaxes it (`exclude 1, 2` to `exclude 1`).
+- A range of values changing is compatible whichever way it moves, a
+  vendor-specific range narrowed included.
+- Two spellings of one condition compare as two rules, but for the
+  alternatives testing one AVP for a value and the order of the tests
+  `and` joins.
+- An AVP, command or value table whose code, application or AVP changes is
+  removed and added, not renamed, and so is a reading whose defining
+  document changes.
+- An unchanged block whose clause is renumbered shows no change, and one
+  whose clause and readings both change is paired with the block it shares
+  most with, which may not be the one its author moved.
+- A member naming another reading is breaking without the two readings
+  being compared; their own changes are the AVPs'.
+- A hole's recorded reason, its clause and its origin are not compared.
 
 `--json` prints a `diff.Diff`, keys sorted, and `--schema FILE` writes its
 JSON Schema. From Python, `seanchai.diff.diff(old_model, new_model,
