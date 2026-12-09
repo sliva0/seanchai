@@ -5,7 +5,7 @@ bits its conditions name, and rules that cannot all hold."""
 from __future__ import annotations
 
 import itertools
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -179,6 +179,31 @@ def _feature_lists(
         (table.feature_list_id, {row.name: row.value for row in table.rows})
         for table in tables
     ]
+
+
+def _value_names(
+    block: ast.InterpretedConstraints,
+    rules: Iterable[ast.ConstraintRule],
+    conditions: Iterable[ast.Condition],
+) -> list[tuple[str, str]]:
+    """Each value `block` names by name, with the AVP it names it of: a
+    condition's, and a values, exclude or default rule's of the block's
+    AVP, once each."""
+    found: list[tuple[str, str]] = []
+    for condition in conditions:
+        if condition.count:
+            continue
+        for each in (condition.value, *condition.values):
+            if isinstance(each, str):
+                found.append((condition.avp, each))
+    for rule in rules:
+        if isinstance(rule, ast.ValuesRule | ast.ExcludeRule):
+            found += [
+                (block.avp, each) for each in rule.values if isinstance(each, str)
+            ]
+        elif isinstance(rule, ast.DefaultRule) and isinstance(rule.value, str):
+            found.append((block.avp, rule.value))
+    return list(dict.fromkeys(found))
 
 
 def _features_read(
@@ -921,10 +946,15 @@ def _excludes(item: ast.Item, literal: ast.OctetLiteral) -> bool:
 
 
 def _constraints(
-    spec: ast.Specification, index: _Index, cited: _Cited | None
+    spec: ast.Specification,
+    index: _Index,
+    cited: _Cited | None,
+    codes: Mapping[str, frozenset[str]] | None = None,
 ) -> list[Finding]:
     """Check each Interpreted Constraints block of `spec`; `cited` resolves a
-    document the file cites, None for a single file.
+    document the file cites, None for a single file; `codes` names, per
+    AVP, the result codes and values the corpus's tables give it, None for a
+    single file.
 
     `constraint-avp-unknown` (error): a name the block constrains, scopes or
     conditions on that the file does not hold. `constraint-command-unknown`
@@ -941,7 +971,11 @@ def _constraints(
     AVPs a rule compares of two types.
     `constraint-value-unknown` (error): a condition naming a value or bit
     the AVP's values, result codes or bit table do not name, and a default
-    or bits rule naming a value or bit the AVP's own do not. A members rule
+    or bits rule naming a value or bit the AVP's own do not; where the
+    documents read do not settle the AVP's values (a base unread, a member
+    of another document's grouped AVP), a name no table of `codes` gives an
+    AVP the corpus's result-code tables number, which stands for no number
+    a checker reads (`seanchai.wireshark._rules._Names.value`). A members rule
     naming a member the grouped AVP's body does not hold is
     `constraint-not-member`.
     `constraint-contradiction` (error): rules on one AVP in one place that
@@ -1375,6 +1409,20 @@ def _constraints(
                             block,
                             f"{block.avp}'s bit table names no bit {each}",
                         )
+        # A result code's name the documents read leave unjudged: one no
+        # table of the corpus gives its AVP stands for no number.
+        for avp, name in _value_names(block, rules, conditions) if codes else ():
+            listed = codes.get(avp) if codes else None
+            if (
+                listed is not None
+                and name not in listed
+                and (fact(avp) if avp in held else _Facts()).values is None
+            ):
+                found(
+                    "constraint-value-unknown",
+                    block,
+                    f"{avp} names no value {name!r}: no table of the corpus gives it",
+                )
         for condition in conditions:
             # A count is a number of AVPs, not their values.
             if condition.avp not in held or condition.count:

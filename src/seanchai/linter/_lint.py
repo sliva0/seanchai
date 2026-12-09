@@ -143,7 +143,12 @@ def lint_with_corpus(
             lambda reference: _cited(books, spec, reference),
             _result_code_names(books),
         ),
-        *_constraints(spec, index, lambda reference: _cited(books, spec, reference)),
+        *_constraints(
+            spec,
+            index,
+            lambda reference: _cited(books, spec, reference),
+            _value_names_by_avp(books),
+        ),
     ]
     return accept(spec, _ordered(findings), acceptances)
 
@@ -158,6 +163,29 @@ def _result_code_names(books: corpus.Corpus) -> frozenset[str]:
         and section.kind is ast.ValueKind.RESULT_CODES
         for row in section.rows
     )
+
+
+def _value_names_by_avp(books: corpus.Corpus) -> dict[str, frozenset[str]]:
+    """Per AVP the corpus's newest copies number result codes of, every name
+    their result-code and values tables give it, as a checker reads a
+    rule's names (`seanchai.wireshark._rules._Names.value`)."""
+    coded = {
+        section.avp
+        for entry in books.newest()
+        for section in entry.spec.sections
+        if isinstance(section, ast.ValueTable)
+        and section.kind is ast.ValueKind.RESULT_CODES
+    }
+    names: dict[str, set[str]] = {avp: set() for avp in coded}
+    for entry in books.newest():
+        for section in entry.spec.sections:
+            if (
+                isinstance(section, ast.ValueTable)
+                and section.avp in names
+                and section.kind in (ast.ValueKind.RESULT_CODES, ast.ValueKind.VALUES)
+            ):
+                names[section.avp].update(row.name for row in section.rows)
+    return {avp: frozenset(each) for avp, each in names.items()}
 
 
 def lint_interpretations(
@@ -178,6 +206,7 @@ def lint_interpretations(
     if books is None or not declared:
         return []
     reference = ast.spec_ref(specification)
+    codes = _value_names_by_avp(books)
     checked = []
     for entry in books:
         if entry.path.name.endswith(".raw.dad"):
@@ -203,7 +232,10 @@ def lint_interpretations(
         index = _index(merged)
 
         findings = _constraints(
-            merged, index, lambda name, spec=merged: _cited(books, spec, name)
+            merged,
+            index,
+            lambda name, spec=merged: _cited(books, spec, name),
+            codes,
         )
         checked.append(
             (entry, _ordered([_at_line(each, held, len(kept)) for each in findings]))

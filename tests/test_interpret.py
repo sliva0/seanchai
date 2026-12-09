@@ -2680,6 +2680,46 @@ def test_a_feature_name_no_document_numbers_is_refused():
     )
 
 
+@pytest.mark.parametrize(
+    ("code", "refused"),
+    [
+        ("DIAMETER_ERROR_TOO_MUCH_DATA", False),
+        ("DIAMETER_ERROR_TOO_MUCH_DATAX", True),
+    ],
+)
+def test_a_result_code_name_no_table_gives_is_refused(code, refused):
+    """A result code's name on a member of another document's grouped AVP,
+    which the documents read leave unjudged (Experimental-Result-Code in
+    RFC 6733's Experimental-Result, in TS 29.328's block on TS 29.329's
+    UDA), is refused where no result-code table of the corpus gives it,
+    standing for no number a checker reads, where it lint clean."""
+    from seanchai import linter
+    from seanchai.corpus import Corpus
+
+    books = Corpus.installed()
+    entry = next(each for each in books.newest() if each.reference == "TS29.328")
+    text = entry.path.read_text("utf-8")
+    rule = "    absent-if Result-Code and not Result-Code = DIAMETER_SUCCESS\n"
+    assert text.count(rule) == 1
+    text = text.replace(
+        rule,
+        f"    absent-if Experimental-Result/Experimental-Result-Code = {code}\n",
+    )
+    found = [
+        finding.message
+        for finding in linter.lint_with_corpus(parser.parse(text), books)
+        if finding.rule == "constraint-value-unknown"
+    ]
+    assert found == (
+        [
+            "User-Data in User-Data-Answer: Experimental-Result-Code names no"
+            f" value {code!r}: no table of the corpus gives it"
+        ]
+        if refused
+        else []
+    )
+
+
 def test_a_command_path_through_a_scalar_is_refused():
     """A step the file types otherwise than Grouped is no grouped AVP the
     path passes through, whatever body the file prints for it."""
