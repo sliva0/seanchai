@@ -182,3 +182,44 @@ def test_a_note_listed_twice_must_be_reported_twice(tmp_path):
     once = conformance.Found("note", "unknown-avp", "X", False, "")
     assert conformance.mismatches(case, _judged(findings=(once,)))
     assert conformance.mismatches(case, _judged(findings=(once, once))) == []
+
+
+def _avps_named(avps, name):
+    for each in avps:
+        if each.get("name", "").replace("\n", "") == name:
+            yield each
+        yield from _avps_named(each.get("avps", ()), name)
+
+
+def _sent(path: Path, name: str) -> list[bytes]:
+    import tomllib
+
+    data = tomllib.loads(path.read_text("utf-8"))
+    found = []
+    for part in ("message", "request"):
+        for each in _avps_named(data.get(part, {}).get("avps", ()), name):
+            if "hex" in each:
+                found.append(bytes.fromhex(each["hex"]))
+    return found
+
+
+# TS 29.061 16.4.7.2: a P-GW's Geographic Location Types; 3-127 and 140-255
+# are spare.
+_LOCATION_TYPES = {0, 1, 2, *range(128, 140)}
+
+
+@pytest.mark.parametrize("case", ALL, ids=[case.id for case in ALL])
+def test_a_case_sends_well_formed_eap_packets_and_location_types(case):
+    """REVIEW-J: a case's message is valid but for what it is about. Its
+    EAP-Payload is an EAP packet (RFC 3748 4.1, 4.2): its Length is its
+    size, a Request or Response holds a Type, a Success or Failure nothing
+    more; its 3GPP-User-Location-Info starts with a Geographic Location
+    Type TS 29.061 16.4.7.2 defines for a P-GW."""
+    for packet in _sent(case.path, "EAP-Payload"):
+        assert len(packet) >= 4, case.id
+        code, length = packet[0], int.from_bytes(packet[2:4], "big")
+        assert code in (1, 2, 3, 4), case.id
+        assert length == len(packet), case.id
+        assert length >= 5 if code in (1, 2) else length == 4, case.id
+    for value in _sent(case.path, "3GPP-User-Location-Info"):
+        assert value and value[0] in _LOCATION_TYPES, (case.id, value.hex())

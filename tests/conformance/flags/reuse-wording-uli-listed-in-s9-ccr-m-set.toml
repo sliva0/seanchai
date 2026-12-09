@@ -2,6 +2,8 @@
 # 3GPP-User-Location-Info's M bit set, as TS 29.215 5.4.0 re-uses it by TS
 # 29.212 5.4.0's wording ("the 'M' flag shall be set"): nothing to report,
 # and the bit no longer unchecked.
+# The location is an ECGI (TS 29.061 16.4.7.2 type 129, TS 29.274 8.21.5:
+# MCC 001, MNC 01, ECI 1).
 [case]
 id = "reuse-wording-uli-listed-in-s9-ccr-m-set"
 quote = [
@@ -32,7 +34,7 @@ avps = [
   { name = "CC-Request-Type", code = 416, u32 = 1 },
   { name = "CC-Request-Number", code = 415, u32 = 0 },
   { name = "3GPP-User-Location-Info", code = 22, vendor = 10415, hex = """\
-    7365616e63686169""", flags = "VM" },
+    8100f11000000001""", flags = "VM" },
 ]
 
 [expect]

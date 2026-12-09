@@ -232,7 +232,7 @@ def test_every_registry_entry_cites_the_edition_the_corpus_holds(built):
         (
             '[[prose]]\nname = "n"\nkind = "override"\ndocument = "X"\n'
             'edition = "1"\ncites = "1"\nidentities = { tabled_in = "Y" }\n'
-            'cells = { M = "must" }\notherwise = ["Z"]\nsource = "s"\n',
+            'cells = { M = "must" }\notherwise = ["Z 1"]\nsource = "s"\n',
             "only a default yields to otherwise",
         ),
         (
@@ -240,6 +240,24 @@ def test_every_registry_entry_cites_the_edition_the_corpus_holds(built):
             'edition = "1"\ncites = "1"\nidentities = { tabled_in = "Y" }\n'
             'cells = { M = "must" }\notherwise = []\nsource = "s"\n',
             "otherwise lists non-empty strings",
+        ),
+        (
+            '[[prose]]\nname = "n"\nkind = "default"\ndocument = "X"\n'
+            'edition = "1"\ncites = "1"\nidentities = { tabled_in = "Y" }\n'
+            'cells = { M = "must" }\notherwise = ["Z"]\nsource = "s"\n',
+            "otherwise names tables",
+        ),
+        (
+            '[[prose]]\nname = "n"\nkind = "default"\ndocument = "X"\n'
+            'edition = "1"\ncites = "1"\nidentities = { tabled_in = "Y" }\n'
+            'cells = { M = "must" }\nmembers = { G = [] }\nsource = "s"\n',
+            "members names, per grouped AVP, the members applicable",
+        ),
+        (
+            '[[prose]]\nname = "n"\nkind = "default"\ndocument = "X"\n'
+            'edition = "1"\ncites = "1"\nidentities = { tabled_in = "Y" }\n'
+            'cells = { M = "must" }\nmembers = { G = ["A"] }\nsource = "s"\n',
+            "members are an interface's",
         ),
         (
             '[[precedence]]\nname = "n"\ndocument = "X"\nedition = "1"\n'
@@ -356,6 +374,22 @@ def test_every_registry_precedence_entry_names_re_used_tables_stating_its_bits(
             found = stated.get((each.document, each.edition, table))
             assert found is not None, (each.name, table)
             assert {str(bit) for bit in each.bits} <= found, (each.name, table)
+
+
+def test_every_registry_default_names_tables_of_the_documents_it_yields_to(built):
+    """A default's `otherwise` names tables of the newest copies of their
+    documents whose rows, as read, the rule set holds: a table it misspells
+    would be no statement it yields to (REVIEW-J)."""
+    resolved, rules = built
+    held = {(row.ref.document, row.ref.version, row.ref.table) for row in rules.rows}
+    named = [
+        (entry.name, document, table)
+        for entry in _sources.registry().prose
+        for document, table in sorted(entry.otherwise)
+    ]
+    assert named
+    for name, document, table in named:
+        assert (document, resolved.version(document), table) in held, (name, table)
 
 
 # --- flags: the named cases --------------------------------------------------
@@ -668,6 +702,74 @@ def test_flagprec_a_re_using_documents_own_wording_decides_the_origins_tables(
     np = _print(rules, "TS29.217", "5.6.1", True)
     m, _ = _facts(np, (10415, 22), ANY)
     assert _cell(m) == "must"
+
+
+def test_review_j_s9a_re_uses_no_member_its_table_leaves_out(rules):
+    """REVIEW-J blocker 1: TS 29.215 table A.7.4.1.1 names three members of
+    Event-Report-Indication applicable at S9a (UE-Local-IP-Address,
+    HeNB-Local-IP-Address, UDP-Source-Port) and seven of QoS-Rule-Install,
+    so A.7.4.1's M set of re-used RADIUS VSAs reaches none of the five the
+    group's body lists besides (SGSN addresses, SGSN-MCC-MNC, User-Location-
+    Info, MS-TimeZone), nor does TS 29.212 5.4.0's default, which speaks of
+    Gx: the bits are undecided there, in the S9a CCA and RAR. A member the
+    table names keeps its cells (UE-Local-IP-Address, TS 29.212's M clear;
+    3GPP-GGSN-Address inside QoS-Rule-Install, TS 29.212's Gx table's), as
+    does a member TS 29.212 states a cell of (RAT-Type), and S9, whose 5.4.0
+    re-uses all of Gx's AVPs, keeps M set."""
+    event = Position("inside", (10415, 1033))
+    install = Position("inside", (10415, 1051))
+    left = ((10415, 6), (10415, 15), (10415, 18), (10415, 22), (10415, 23))
+    for section, request in (("A.7.6.3", False), ("A.7.6.4", True)):
+        s9a = _print(rules, "TS29.215", section, request)
+        for identity in left:
+            m, p = _facts(s9a, identity, event)
+            assert isinstance(m.requirement, Undecided), (section, identity)
+            assert "A.7.4.1" in m.requirement.why
+            assert isinstance(p.requirement, Undecided), (section, identity)
+            assert isinstance(p.permitted, Undecided), (section, identity)
+            assert USES not in {each.position for each in s9a.flags[identity]}
+        m, _ = _facts(s9a, (10415, 2805), event)
+        assert _cell(m) == "must_not"
+        m, _ = _facts(s9a, (10415, 1032), event)
+        assert _cell(m) == "must_not"
+    cca = _print(rules, "TS29.215", "A.7.6.3", False)
+    m, _ = _facts(cca, (10415, 7), install)
+    assert _cell(m) == "must_not"
+    s9 = _print(rules, "TS29.215", "5.5.4", True)
+    for identity in left:
+        m, _ = _facts(s9, identity, event)
+        assert _cell(m) == "must", identity
+
+
+def test_review_j_a_default_yields_to_its_interfaces_tables_bit_by_bit(rules):
+    """REVIEW-J: a default's "unless otherwise stated" is read per bit and
+    of the tables it names. TS 29.215's S9 re-uses Gx's AVPs "as specified
+    in clauses 5.4.0 and 5a.4.0 of 3GPP TS 29.212": table 5.4.0.1 clearing
+    3GPP-GGSN-Address's M bit stops the S9 default's M there and nothing
+    else, its P "may" holding (where TS 29.061's table 9a permitted P). TS
+    29.212's Gxx default names no table besides its own clause's, which
+    lists no 3GPP-GGSN-Address: the Gx table states the bit for another
+    interface, so the M bit is undecided in a Gxx CCA (where TS 29.061's
+    Gi/SGi table cleared it), its P bit the Gxx default's."""
+    ggsn = (10415, 7)
+    s9 = _print(rules, "TS29.215", "5.5.3", False)
+    m, p = _facts(s9, ggsn, USES)
+    assert _cell(m) == "must_not"
+    assert p.permitted is True
+    assert [row.cited for row in p.permitted_via] == [
+        "TS29.215 5.4.0 S9 re-uses Gx's re-used 3GPP RADIUS VSAs"
+    ]
+    gxx = _print(rules, "TS29.212", "5a.6.3", False)
+    m, p = _facts(gxx, ggsn, USES)
+    assert isinstance(m.requirement, Undecided)
+    assert "table 5.4.0.1" in m.requirement.why
+    assert p.permitted is True
+    assert [row.cited for row in p.permitted_via] == [
+        "TS29.212 5a.4.0 Gxx re-used RADIUS VSAs"
+    ]
+    gx = _print(rules, "TS29.212", "5.6.3", False)
+    m, _ = _facts(gx, ggsn, USES)
+    assert _cell(m) == "must_not"
 
 
 def test_tables_apart_from_prints_holding_tables_cover_no_print(rules):
@@ -1096,6 +1198,17 @@ def test_the_totals_are_pinned(rules):
     assert ruleset.totals(rules) == json.loads(TOTALS.read_text("utf-8"))
 
 
+def test_the_totals_count_p_requirements_and_permissions_undecided_apart(rules):
+    """REVIEW-J: P permissions are undecided beyond the P requirements (TS
+    29.061 16a's reference points of several, where the core leaves a P bit
+    set unchecked; the requirements only S9a's members table A.7.4.1.1 leaves
+    out): the totals say both, a zero kept, so that no count reads as every P
+    cell decided."""
+    entries = ruleset.totals(rules)["flag entries"]
+    assert {"M undecided", "P undecided", "P permitted undecided"} <= set(entries)
+    assert entries["P permitted undecided"] > entries["P undecided"]
+
+
 def test_the_plugin_and_the_vectors_alone_read_the_rule_set():
     """The plugin's chunk (`wireshark._engine`, `wireshark._lua`, which
     `seanchai wireshark-plugin` writes) and the vectors' flags (`seanchai
@@ -1517,12 +1630,132 @@ def test_flagprec_a_precedence_note_settles_a_nested_position(rules):
         assert m.requirement.via[-1].kind == "reused"
 
 
+_PRECEDENCE_REFERENCED = """\
+; Specification: 3GPP TS 29.992
+; Version: 19.0.0
+; Vendor-ID: 10415
+; Bases: RFC6733
+
+
+; Type: AVP Table
+; Section: 6.2
+; Columns: Name   Code   Section   Type          Must   May   M.not
+Pr-X              30     6.2.1     Unsigned32    M,V    P     -
+"""
+
+# TS 29.991 defines Pr-G holding TS 29.992's Pr-X, its table of re-used AVPs
+# setting Pr-X's M bit (`MUST`) or leaving it to TS 29.992 (`-`).
+_PRECEDENCE_GROUP = """\
+; Specification: 3GPP TS 29.991
+; Version: 19.0.0
+; Vendor-ID: 10415
+; Bases: TS29.992, RFC6733
+
+
+; Type: Grouped AVP
+; Name: Pr-G
+; Section: 6.2.2
+Pr-G ::= < AVP header: 20 10415 >
+        [ Pr-X ]
+
+
+; Type: AVP Table
+; Section: 6.2
+; Columns: Name   Code   Section   Type          Must   May   M.not
+Pr-G              20     6.2.2     Grouped       M,V    P     -
+
+
+; Type: Reused AVPs
+; Section: 6.3
+; Table: 6.3/1
+; Columns: Name   From       M-bit
+Pr-X              TS29.992   {m}
+"""
+
+# TS 29.990's command carries Pr-G; its table of re-used AVPs clears Pr-X's M
+# bit, and a `[[precedence]]` entry says its settings override those of the
+# specifications its rows reference.
+_PRECEDENCE_PRINT = """\
+; Specification: 3GPP TS 29.990
+; Version: 19.0.0
+; Vendor-ID: 10415
+; Bases: TS29.991, TS29.992, RFC6733
+
+
+; Type: Message
+; Name: Home-Request, HR
+; Section: 6.1.1
+<Home-Request> ::= < Diameter Header: 9, REQ, PXY, 16777990 >
+        < Session-Id >
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        { Destination-Realm }
+        [ Pr-G ]
+        *[ AVP ]
+
+
+; Type: Reused AVPs
+; Section: 6.3
+; Table: 6.3/1
+; Columns: Name   From       M-bit
+Pr-X              TS29.992   MUST-NOT
+"""
+
+_PRECEDENCE_ENTRY = """\
+[[precedence]]
+name = "TS29.990 6.3 NOTE 1"
+document = "TS29.990"
+edition = "19.0.0"
+tables = ["6.3/1"]
+bits = ["M"]
+cites = "6.3"
+source = "The M-bit settings for re-used AVPs override those of the defining\
+ specifications that are referenced."
+"""
+
+
+@pytest.mark.parametrize(("m", "settled"), [("-", True), ("MUST", False)])
+def test_review_j_precedence_overrides_the_referenced_specifications_statement(
+    tmp_path, m, settled
+):
+    """REVIEW-J: a `[[precedence]]` entry says a document's re-used rows
+    override "the defining specifications that are referenced". Inside a
+    group of another document, the row settles the bit over the group's
+    document only where what the group's document says is the referenced
+    specification's statement, its rows: TS 29.991 leaving Pr-X's M bit to
+    TS 29.992 (`-`), TS 29.990's M clear decides. Where TS 29.991 sets it of
+    its own (`MUST`), coming to what TS 29.992 says but not resting on it,
+    the note does not reach it: the cell is held by preference alone."""
+    shutil.copy(CORPUS_DIR / "rfc" / "rfc6733.dad", tmp_path / "rfc6733.dad")
+    for name, text in (
+        ("29990-j00.dad", _PRECEDENCE_PRINT),
+        ("29991-j00.dad", _PRECEDENCE_GROUP.format(m=m)),
+        ("29992-j00.dad", _PRECEDENCE_REFERENCED),
+    ):
+        (tmp_path / name).write_text(text, "utf-8")
+    books = Corpus.load([tmp_path])
+    built = ruleset.build(books, Model.build(books), _sources.parse(_PRECEDENCE_ENTRY))
+    place = _print(built, "TS29.990", "6.1.1", True)
+    m_fact, _ = _facts(place, (10415, 30), Position("inside", (10415, 20)))
+    found = m_fact.requirement
+    if settled:
+        assert isinstance(found, Requirement)
+        assert found.cell is Cell.MUST_NOT
+        assert found.via[0].cited == "TS29.990 6.3 NOTE 1"
+    else:
+        assert isinstance(found, ruleset.Preferred)
+        assert found.held is Cell.MUST_NOT
+        assert found.over[0].document == "TS29.991"
+
+
 def test_flagprec_a_cell_no_text_decides_is_preferred_to_the_carrying_document(
     rules,
 ):
     """FLAGPREC tier 2: inside TS 29.272's APN-Configuration, which TS
-    29.273's STa DEA carries, TS 29.273 table 5.2.3.1/2 asks Service-Selection
-    P "Must not" and TS 29.272 leaves it free; no text says which governs:
+    29.273's STa DEA carries, TS 29.273 table 5.2.3.1/1 asks Service-Selection
+    P "Must not" and TS 29.272 takes it from RFC 5778, whose section 6 puts
+    P in its May column; no text says which governs:
     TS 29.273's, the document defining the interface, is preferred, the
     other's rows kept beside it. Inside TS 29.229's Supported-Features, which
     TS 32.299's ACR carries, its table 7.2.0.1 asks Feature-List M set where
@@ -1535,6 +1768,8 @@ def test_flagprec_a_cell_no_text_decides_is_preferred_to_the_carrying_document(
     assert p.requirement.held is Cell.MUST_NOT
     assert {row.document for row in p.requirement.via} == {"TS29.273"}
     assert p.requirement.over[0].document == "TS29.272"
+    assert p.requirement.over[-1].document == "RFC5778"
+    assert p.requirement.via[-1].table == "5.2.3.1/1"
     acr = _print(rules, "TS32.299", "6.2.2", True)
     m, _ = _facts(acr, (10415, 629), Position("inside", (10415, 628)))
     assert isinstance(m.requirement, ruleset.Preferred)
@@ -1560,22 +1795,32 @@ def test_flagprec_rows_that_agree_either_way_decide_an_unplaced_row(rules):
 
 def test_flagprec_the_engine_marks_a_preferred_cell_and_cites_the_other():
     """The core's fact for a preferred cell holds its cell, `pf` and where
-    the document it is preferred to writes its own (`ov`); one preferred
-    free checks nothing."""
+    the document it is preferred to writes its own (`ov`), and where that
+    row takes the AVP from another document, where that one states the bit
+    (`os`, REVIEW-J: TS 29.272 table 7.3.1/2's Service-Selection, from RFC
+    5778 section 6); one preferred free or silent checks nothing, and keeps
+    `pf` so that the core does not hold it to RFC 6733 4.1's P default,
+    one of its two readings only (REVIEW-J)."""
     from seanchai.wireshark import _engine
 
     class Cites:
         def row(self, ref):
-            return {"A": 1, "B": 2}[ref.document]
+            return {"A": 1, "B": 2, "C": 3}[ref.document]
 
     mine = RowRef("A", "1", "avp-table", "t", "1", 0)
     other = RowRef("B", "1", "reused", "u", "2", 0)
+    source = RowRef("C", None, "avp-table", None, "6", 0)
     fact = FlagFact(ruleset.Preferred(Cell.MUST, (mine,), (other,)))
     found = _engine._fact(fact, cast(Any, Cites()))
     assert (found.cell, found.at, found.preferred, found.over) == ("must", 1, True, 2)
-    fact = FlagFact(ruleset.Preferred(Cell.MAY, (mine,), (other,)))
+    assert found.source is None
+    fact = FlagFact(ruleset.Preferred(Cell.MUST_NOT, (mine,), (other, source)))
     found = _engine._fact(fact, cast(Any, Cites()))
-    assert (found.cell, found.preferred, found.over) == (None, False, None)
+    assert (found.cell, found.over, found.source) == ("must_not", 2, 3)
+    for held in (Cell.MAY, None):
+        fact = FlagFact(ruleset.Preferred(held, (mine,), (other,)))
+        found = _engine._fact(fact, cast(Any, Cites()))
+        assert (found.cell, found.preferred, found.over) == (None, True, None)
 
 
 def test_build_d_r4_termination_cause_takes_rfc_4005s_values_and_is_open(rules):

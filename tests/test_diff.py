@@ -1563,7 +1563,25 @@ def test_a_command_removed_or_added_reports_its_own_rules(tmp_path):
     removed = _text_diff(tmp_path / "r", with_rule, without)
     added = _text_diff(tmp_path / "a", without, with_rule)
     apr = "Private-ACME-HSS 4242/APR"
-    assert [(c.kind, c.subject, c.field, c.paths) for c in removed.changes] == [
+    # APR is the document's only request: RFC 6733's rules holding in every
+    # request (sections 6.8 and 6.9), which the dictionary lists once through
+    # the requests carrying them, go and come with it.
+    every = {
+        (kind, f"{name}-Application-Id in every request", field)
+        for name in ("Acct", "Auth")
+        for field in (None, "partial", "quotes")
+        for kind in ("constraint-removed", "constraint-added")
+    }
+    assert {
+        (c.kind, c.subject, c.field)
+        for c in (*removed.changes, *added.changes)
+        if c.subject.endswith("in every request")
+    } == every
+    gone, came = (
+        [c for c in found.changes if not c.subject.endswith("in every request")]
+        for found in (removed, added)
+    )
+    assert [(c.kind, c.subject, c.field, c.paths) for c in gone] == [
         ("command-removed", apr, None, ()),
         ("constraint-removed", f"ACME-Mode in {apr}", None, (f"{apr} > ACME-Mode",)),
         (
@@ -1573,7 +1591,7 @@ def test_a_command_removed_or_added_reports_its_own_rules(tmp_path):
             (f"{apr} > ACME-Mode",),
         ),
     ]
-    assert [c.kind for c in added.changes] == [
+    assert [c.kind for c in came] == [
         "command-added",
         "constraint-added",
         "constraint-added",

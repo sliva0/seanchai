@@ -1,0 +1,50 @@
+# REVIEW-J blocker 1: TS 29.215's S9a re-uses Event-Report-Indication from
+# TS 29.212, but table A.7.4.1.1 names only three of its members applicable
+# at S9a, and 3GPP-SGSN-MCC-MNC is not one. A.7.4.1's "the 'M' flag shall
+# be set" of re-used RADIUS VSAs speaks of the VSAs S9a re-uses, so it does
+# not decide this member. TS 29.212 5.4.0's M set is Gx's wording, and TS
+# 29.061 table 9a's M clear is for Gi/SGi. No text decides the bit here: an
+# S9a RAR whose Event-Report-Indication carries the member with M clear is
+# no finding, and the core leaves the bit unchecked (flag-scope).
+[case]
+id = "review-j-sgsn-mcc-mnc-inside-eri-in-s9a-rar-m-clear"
+quote = [
+  """\
+    TS 29.215 table A.7.4.1.1: Event-Report-Indication, TS 29.212 [3] ... \
+    The following AVPs which are included in Event-Report-Indication are \
+    applicable to S9a interface: UE-Local-IP-Address, HeNB-Local-IP-Address \
+    and UDP-Source-Port.""",
+  """\
+    TS 29.215 A.7.4.1: Where RADIUS VSAs are re-used, unless otherwise \
+    stated, they shall be translated to Diameter AVPs as described in IETF \
+    RFC 4005 [25] with the exception that the 'M' flag shall be set and the \
+    'P' flag may be set.""",
+  """\
+    TS 29.215 A.7.6.4: <RA-Request> ::= ... [ Event-Report-Indication ] \
+    ...""",
+]
+pin = "TS29.215"
+
+[message]
+header = { code = 258, application = 16777319, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "pcrf.example.com;1;1" },
+  { name = "Auth-Application-Id", code = 258, u32 = 16777319 },
+  { name = "Origin-Host", code = 264, utf8 = "pcrf.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Destination-Host", code = 293, utf8 = "bpcf.example.com" },
+  { name = "Re-Auth-Request-Type", code = 285, u32 = 0 },
+  { name = """\
+    Event-Report-\
+    Indication""", code = 1033, vendor = 10415, flags = "V", avps = [
+    { name = """\
+      3GPP-SGSN-MCC-MNC""", code = 18, vendor = 10415, flags = "V", utf8 = """\
+      23415""" },
+  ] },
+]
+
+[expect]
+print = { document = "TS29.215", section = "A.7.6.4" }
+findings = []
+unchecked = { flag-scope = 2 }

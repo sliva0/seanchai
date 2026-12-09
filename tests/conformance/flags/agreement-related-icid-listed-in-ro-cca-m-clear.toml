@@ -5,12 +5,21 @@
 # row holds it asks M set, and where it does not the AVP's definition, TS
 # 32.299's own row, holds of the listed AVP and asks the same: M set either
 # way, and M clear breaks it.
+# The message is no conformant Ro CCA (REVIEW-J): table 7.2.0.1 marks the
+# enclosing IMS-Information "-" in its CCA column, not used there, and no
+# text of the corpus says a CCA carries it. The grammar admits the path (6.4.3
+# lists Service-Information, 7.2.77 IMS-Information's members), and the case
+# holds the flag decision alone: the core reports no use-column marking.
 [case]
 id = "agreement-related-icid-listed-in-ro-cca-m-clear"
 quote = [
   """\
     TS 32.299 table 7.2.0.1: Related-IMS-Charging-Identifier, 2711, ACR X, \
     ACA -, CCR X, CCA (blank), UTF8String, Must M,V.""",
+  """\
+    TS 32.299 table 7.2.0.1: IMS-Information, 876, ACR X, ACA -, CCR X, CCA \
+    -, Grouped, Must M,V. 7.1.0: Those Diameter AVPs that are not used are \
+    marked "-".""",
   """\
     TS 32.299 7.2.171B: The Related-IMS-Charging-Identifier AVP (AVP code \
     2711) is of type UTF8String ...""",

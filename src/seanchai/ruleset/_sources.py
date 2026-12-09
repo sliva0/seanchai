@@ -122,11 +122,20 @@ class Prose:
     cells: tuple[tuple[Bit, Cell], ...]
     origin: str | None
     source: str
-    # A default's: the documents besides its own whose statements are the
-    # "otherwise stated" it yields to where it reaches a print the
-    # document's tables do not cover (TS 29.215's S9 re-uses Gx's AVPs "as
-    # specified in clauses 5.4.0 and 5a.4.0 of 3GPP TS 29.212").
-    otherwise: frozenset[str] = frozenset()
+    # A default's: the tables of other documents, (document, table), whose
+    # statements are the "otherwise stated" it yields to where it reaches a
+    # print the document's tables do not cover, besides those of its own
+    # clause (TS 29.215's S9 re-uses Gx's AVPs "as specified in clauses 5.4.0
+    # and 5a.4.0 of 3GPP TS 29.212": tables 5.4.0.1 and 5a.4.0.1).
+    otherwise: frozenset[tuple[str, str]] = frozenset()
+    # Per grouped AVP the clause's interface re-uses, by name, the members
+    # the text names applicable there (TS 29.215 table A.7.4.1.1's "Only
+    # QoS-Rule-Definition, ... are applicable"). The interface re-uses no
+    # other member: no entry reaches one by naming, and where a cell of one
+    # would rest on the group's document's default, which speaks of that
+    # document's interface, or on the AVP's definition alone, it is
+    # undecided.
+    members: tuple[tuple[str, frozenset[str]], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -296,6 +305,7 @@ _PROSE = frozenset(
         "cells",
         "origin",
         "otherwise",
+        "members",
         "source",
     }
 )
@@ -451,13 +461,31 @@ def parse(text: str) -> Registry:
             raise RegistryError(
                 f"{entry!r}: an override or default states cells, an adoption an origin"
             )
-        otherwise = (
-            frozenset(_texts(entry, "otherwise"))
-            if "otherwise" in entry
-            else frozenset()
+        named = _texts(entry, "otherwise") if "otherwise" in entry else ()
+        if any(len(each.split()) != 2 for each in named):
+            raise RegistryError(
+                f"{entry!r}: otherwise names tables, each its document and label"
+                ' ("TS29.212 5.4.0.1")'
+            )
+        otherwise = frozenset(
+            (document, table) for document, table in (each.split() for each in named)
         )
         if otherwise and kind != "default":
             raise RegistryError(f"{entry!r}: only a default yields to otherwise")
+        members = entry.get("members", {})
+        if not isinstance(members, dict) or any(
+            not isinstance(each, list)
+            or not each
+            or not all(isinstance(name, str) and name for name in each)
+            for each in members.values()
+        ):
+            raise RegistryError(
+                f"{entry!r}: members names, per grouped AVP, the members applicable"
+            )
+        if members and clause is None:
+            raise RegistryError(
+                f"{entry!r}: members are an interface's, and name its clause"
+            )
         prose.append(
             Prose(
                 _text(entry, "name"),
@@ -472,6 +500,10 @@ def parse(text: str) -> Registry:
                 origin,
                 _cited(entry),
                 otherwise,
+                tuple(
+                    (group, frozenset(names))
+                    for group, names in sorted(members.items())
+                ),
             )
         )
     values = []

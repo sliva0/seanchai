@@ -84,6 +84,10 @@ class PrintPlace:
     # clauses defining it (`5` of TS 29.212's 5.3.30): where a prose default
     # of its document holds of its members.
     clauses: Mapping[Identity, frozenset[str]] = field(default_factory=dict)
+    # The positions an identity is listed at only through a member the
+    # print's interface does not re-use (`Prose.members`), each with the
+    # registry entry naming the members it does.
+    unadopted: Mapping[Identity, Mapping[Position, str]] = field(default_factory=dict)
 
 
 # The causes FLAGPREC leaves undecided for the notes a preference would draw
@@ -607,27 +611,50 @@ class _Reader:
         except model.ModelError:
             return None
 
-    def stated_otherwise(self, entry: _sources.Prose, identity: Identity) -> bool:
-        """Whether a default's "unless otherwise stated" holds of `identity`
-        where the default reaches a print by naming alone: a row of the
-        newest copy of its document, or of a document it names `otherwise`,
-        states one of its bits (TS 29.212's Gx table clears the M bit of
-        3GPP-GGSN-Address, which Gxx and S9 re-use from it). An override
-        yields to no statement."""
+    def stated_otherwise(
+        self, entry: _sources.Prose, identity: Identity
+    ) -> tuple[frozenset[Bit], dict[Bit, str]]:
+        """Of a default's bits, where it reaches a print by naming alone,
+        those its "unless otherwise stated" holds of for `identity`: a row of
+        the newest copy of its document in a table of its clause, or of a
+        table it names `otherwise`, states the bit (TS 29.212's Gx table
+        clears the M bit of 3GPP-GGSN-Address, which S9 re-uses from it);
+        and those a row of another table of those documents states, for
+        another interface, which leave the bit undecided there, each with
+        why (REVIEW-J: TS 29.212's Gxx default and its Gx and Sd tables). An
+        override yields to no statement."""
         if entry.kind != "default":
-            return False
+            return frozenset(), {}
         bits = {bit for bit, _ in entry.cells}
-        for document in {entry.document, *entry.otherwise}:
+        matching: set[Bit] = set()
+        other: dict[Bit, str] = {}
+        for document in sorted({entry.document, *(d for d, _ in entry.otherwise)}):
             version = self.version(document)
             for each in self.rows.by.get((document, identity), []):
                 if (
-                    each.ref.kind != "prose"
-                    and each.origin_kind != "editorial"
-                    and each.ref.version == version
-                    and any(each.stance.get(bit) is Stance.STATED for bit in bits)
+                    each.ref.kind == "prose"
+                    or each.origin_kind == "editorial"
+                    or each.ref.version != version
                 ):
-                    return True
-        return False
+                    continue
+                stated = {bit for bit in bits if each.stance.get(bit) is Stance.STATED}
+                if (document, each.ref.table) in entry.otherwise or (
+                    document == entry.document
+                    and (
+                        entry.clause is None
+                        or ast.interface_clause(each.ref.section) == entry.clause
+                    )
+                ):
+                    matching |= stated
+                else:
+                    for bit in sorted(stated - set(other)):
+                        other[bit] = (
+                            f"{document} table {each.ref.table} states the {bit}"
+                            f" bit for another interface [{entry.name}]"
+                        )
+        return frozenset(matching), {
+            bit: why for bit, why in other.items() if bit not in matching
+        }
 
     def prose(self) -> None:
         for index, entry in enumerate(self.registry.prose):
@@ -686,47 +713,68 @@ class _Reader:
                     # the print out keeps the entry from it (TS 32.299's CCA,
                     # REVIEW-A S1).
                     tabled = self.rows.tabled.get((entry.document, identity), set())
-                    listed = (
-                        set()
-                        if self.stated_otherwise(entry, identity)
-                        else {
-                            (place.id, USES)
-                            for place in self.prints.get(entry.document, [])
-                            if place.id in prints
-                            and place.id not in tabled
-                            and identity in place.listed
-                        }
+                    listed = frozenset(
+                        (place.id, USES)
+                        for place in self.prints.get(entry.document, [])
+                        if place.id in prints
+                        and place.id not in tabled
+                        and identity in place.listed
+                        and USES not in place.unadopted.get(identity, {})
                     )
-                    scope = Scope(
-                        frozenset(
-                            case
-                            for each in local
-                            for case in each.scope.cases
-                            if case[0] in prints
-                        )
-                        | listed,
-                        frozenset(
-                            case
-                            for each in local
-                            for case in each.scope.undecided
-                            if case[0] in prints
-                        ),
+                    held = frozenset(
+                        case
+                        for each in local
+                        for case in each.scope.cases
+                        if case[0] in prints
                     )
-                    if not scope.cases and not scope.undecided:
-                        continue
+                    open_ = frozenset(
+                        case
+                        for each in local
+                        for case in each.scope.undecided
+                        if case[0] in prints
+                    )
+                    matching, other = self.stated_otherwise(entry, identity)
                     cells = dict(entry.cells)
-                    row = FlagRow(
-                        ref,
-                        identity,
-                        {
-                            bit: Stance.STATED if bit in cells else Stance.NONE
-                            for bit in Bit
-                        },
-                        cells,
-                        None,
-                        entry.kind,
-                        scope,
-                    )
+                    reach = set(cells) - matching - set(other)
+                    # Where its rows hold, every bit; where it reaches a print
+                    # by naming alone, the bits nothing states otherwise, and
+                    # those another interface's table states open.
+                    parts = [(set(cells), Scope(held, open_))]
+                    if listed:
+                        parts.append((reach, Scope(listed)))
+                        for bit, why in sorted(other.items()):
+                            parts.append(
+                                (
+                                    {bit},
+                                    Scope(
+                                        frozenset(),
+                                        frozenset(
+                                            (place, at, why) for place, at in listed
+                                        ),
+                                    ),
+                                )
+                            )
+                    found = [
+                        FlagRow(
+                            ref,
+                            identity,
+                            {
+                                bit: Stance.STATED if bit in kept else Stance.NONE
+                                for bit in Bit
+                            },
+                            {bit: cells[bit] for bit in kept},
+                            None,
+                            entry.kind,
+                            scope,
+                        )
+                        for kept, scope in parts
+                        if kept and (scope.cases or scope.undecided)
+                    ]
+                    if not found:
+                        continue
+                    self.rows.used.add(entry.name)
+                    self.rows.by[entry.document, identity].extend(found)
+                    continue
                 self.rows.used.add(entry.name)
                 self.rows.by[entry.document, identity].append(row)
 
@@ -1021,15 +1069,32 @@ class Resolver:
         ]
         return _combined([self.follow(each, identity, bit, ()) for each in copies])
 
+    def left_out(self, name: str) -> Undecided:
+        """A cell of a member the print's interface does not re-use, which
+        nothing it states decides (`Prose.members`)."""
+        entry = next(each for each in self.registry.prose if each.name == name)
+        self.rows.used.add(name)
+        return Undecided(
+            f"not a member {entry.document} {entry.cites} names applicable"
+            f" at its interface [{name}]"
+        )
+
     def home(
-        self, place: PrintPlace, below: Identity, identity: Identity, bit: Bit
+        self,
+        place: PrintPlace,
+        below: Identity,
+        identity: Identity,
+        bit: Bit,
+        apart: str | None = None,
     ) -> _Said:
         """What the documents defining the grouped AVP `below`'s body say of
         `bit` (`stated_by`); where a copy's rows neither state a cell nor are
         silent, its default ("unless otherwise stated") of the interface
         clause defining the group, standing in for their delegations as in
         the document's own prints: TS 29.212 5.4.0's M set of the RADIUS
-        VSAs in Gx's Event-Report-Indication."""
+        VSAs in Gx's Event-Report-Indication. Of a member the print's
+        interface does not re-use (`apart`, the entry saying so), the
+        default speaks of another interface and decides nothing."""
         documents = place.bodies.get(below, ())
         theirs = self.stated_by(documents, place, identity, bit)
         clauses = place.clauses.get(below, frozenset())
@@ -1056,6 +1121,8 @@ class Resolver:
             ]
             if own or not defaults:
                 return theirs
+            if apart is not None:
+                return self.left_out(apart)
             found.append(_combined([self.said(row, bit, ()) for row in defaults]))
         return _combined(found)
 
@@ -1092,9 +1159,10 @@ class Resolver:
             ):
                 return Undecided(found.why, (ref,))
             return held
+        apart = place.unadopted.get(identity, {}).get(at)
         if at.kind == "inside":
             assert at.below is not None
-            theirs = self.home(place, at.below, identity, bit)
+            theirs = self.home(place, at.below, identity, bit, apart)
             if not spoke:
                 found, spoke = theirs, theirs is not None
             elif theirs is not None and not isinstance(found, Undecided):
@@ -1120,6 +1188,13 @@ class Resolver:
                         return Preferred(None, (), theirs[1])
                     return Preferred(found[0], found[1], theirs[1])
         if not spoke and at.kind != "any":
+            if apart is not None and at.kind != "inside":
+                # A member its interface does not re-use, listed apart from a
+                # group another document defines: its definition alone may
+                # state the bit for another interface (TS 29.061 table 9a's
+                # 3GPP-SGSN-MCC-MNC for Gi/SGi). Inside such a group the
+                # group's documents were read first (`home`).
+                return self.left_out(apart)
             found = self.stated_by(
                 place.defining.get(identity, ()), place, identity, bit
             )
@@ -1137,8 +1212,8 @@ class Resolver:
         `theirs`: every row of the print's document it rests on is a re-used
         row stating the bit in a table whose document says such cells
         override the specifications the rows reference (`[[precedence]]`),
-        and `theirs` comes to what each referenced specification states. The
-        statement's rows end with the entry's clause."""
+        and `theirs` is what each referenced specification states, resting
+        on its rows. The statement's rows end with the entry's clause."""
         refs = set(found[1])
         rows = [
             each for each in self.local(place.document, identity) if each.ref in refs
@@ -1164,8 +1239,15 @@ class Resolver:
             if not isinstance(origin, tuple):
                 return None
             referenced = self.follow(origin, identity, bit, ())
-            if isinstance(referenced, Undecided) or _outcome(referenced) != _outcome(
-                theirs
+            # `theirs` overridden only where it is the referenced
+            # specification's statement: it rests on that copy's rows (TS
+            # 29.336's, which TS 29.272's row names), not one the group's
+            # document makes of its own that comes to the same (REVIEW-J).
+            if (
+                referenced is None
+                or isinstance(referenced, Undecided)
+                or _outcome(referenced) != _outcome(theirs)
+                or not set(referenced[1]) <= set(theirs[1])
             ):
                 return None
             entries.append(entry)
@@ -1314,12 +1396,15 @@ def entries(
             kept.append(FlagEntry(ANY, m, p))
             fallback = (m, p)
         positions = place.listed.get(identity, frozenset())
-        if positions:
+        inside = any(each.kind == "inside" for each in positions)
+        # Listed only inside a grouped AVP, at a member its interface does
+        # not re-use: the core reaches each occurrence by its `inside` entry.
+        if positions and not (inside and USES in place.unadopted.get(identity, {})):
             m, p = resolver.facts(place.id, place.document, identity, USES, place)
             if (m, p) != fallback:
                 kept.append(FlagEntry(USES, m, p))
                 fallback = (m, p)
-            inside = any(each.kind == "inside" for each in positions)
+        if positions:
             for at in sorted(each for each in positions if each.kind != "uses"):
                 m, p = resolver.facts(place.id, place.document, identity, at, place)
                 if (m, p) != fallback or (inside and at.kind == "below"):
@@ -1342,55 +1427,121 @@ def anchors(
     return frozenset(found)
 
 
+def selections(
+    resolved: model.Model, registry: _sources.Registry, document: str, section: str
+) -> dict[Identity, tuple[frozenset[Identity], str]]:
+    """Per grouped AVP, the members the interface of `document`'s clause
+    `section` re-uses, where an entry of the registry names them
+    (`Prose.members`), with the entry's name."""
+    found: dict[Identity, tuple[frozenset[Identity], str]] = {}
+    try:
+        version = resolved.version(document)
+    except model.ModelError:
+        return found
+    clause = ast.interface_clause(section) if section else None
+    for entry in registry.prose:
+        if (
+            not entry.members
+            or entry.document != document
+            or entry.edition != version
+            or entry.clause != clause
+        ):
+            continue
+        for name, names in entry.members:
+            group = resolved.resolve(document, name)
+            if not isinstance(group, model.Grouped):
+                raise model.ModelError(
+                    f"{entry.name}: {document} reads no grouped {name}"
+                )
+            held = {each.avp.identity for each in group.members if each.avp is not None}
+            chosen = set()
+            for each in sorted(names):
+                avp = resolved.resolve(document, each)
+                if avp is None or avp.identity not in held:
+                    raise model.ModelError(
+                        f"{entry.name}: {document}'s {name} holds no {each}"
+                    )
+                chosen.add(avp.identity)
+            found[group.identity] = (frozenset(chosen), entry.name)
+    return found
+
+
 def listed(
-    members: Iterable[model.Member], below: frozenset[Identity], document: str
+    members: Iterable[model.Member],
+    below: frozenset[Identity],
+    document: str,
+    chosen: Mapping[Identity, tuple[frozenset[Identity], str]] | None = None,
 ) -> tuple[
     dict[Identity, frozenset[Position]],
     dict[Identity, frozenset[str]],
     dict[Identity, frozenset[str]],
     dict[Identity, frozenset[str]],
+    dict[Identity, dict[Position, str]],
 ]:
     """Every identity a body of `document` lists at any depth, with the
     positions its listed paths give it; the documents defining the readings
-    listed for each; and for each grouped AVP another document's body of
-    which lists something, the documents of those bodies and the interface
-    clauses of the clauses defining it."""
+    listed for each; for each grouped AVP another document's body of which
+    lists something, the documents of those bodies and the interface
+    clauses of the clauses defining it; and the positions an identity is
+    listed at only through a member of a grouped AVP that `chosen` (its
+    interface's `selections`) leaves out, with the entry leaving it out."""
+    chosen = chosen or {}
     found: dict[Identity, set[Position]] = defaultdict(set)
+    apart: dict[Identity, dict[Position, str]] = defaultdict(dict)
     defining: dict[Identity, set[str]] = defaultdict(set)
     bodies: dict[Identity, set[str]] = defaultdict(set)
     clauses: dict[Identity, set[str]] = defaultdict(set)
-    seen: set[tuple[int, frozenset[Identity]]] = set()
+    seen: set[tuple[int, frozenset[Identity], str | None]] = set()
 
     def walk(
         body: Iterable[model.Member],
         above: frozenset[Identity],
         holder: model.Avp | None,
+        left: str | None,
     ) -> None:
         for member in body:
             avp = member.avp
             if avp is None:
                 continue
-            if above:
-                found[avp.identity].update(Position("below", each) for each in above)
-            else:
-                found[avp.identity].add(USES)
+            out = left
+            if out is None and holder is not None and holder.identity in chosen:
+                kept, name = chosen[holder.identity]
+                if avp.identity not in kept:
+                    out = name
+            here = {Position("below", each) for each in above} if above else {USES}
             if holder is not None and holder.defined_in != document:
-                found[avp.identity].add(Position("inside", holder.identity))
+                here.add(Position("inside", holder.identity))
                 bodies[holder.identity].add(holder.defined_in)
                 if holder.section is not None:
                     clauses[holder.identity].add(ast.interface_clause(holder.section))
+            if out is None:
+                found[avp.identity].update(here)
+            else:
+                for each in here:
+                    apart[avp.identity].setdefault(each, out)
             defining[avp.identity].add(avp.defined_in)
             if isinstance(avp, model.Grouped):
                 inner = above | ({avp.identity} & below)
-                key = (id(avp), inner)
+                key = (id(avp), inner, out)
                 if key not in seen:
                     seen.add(key)
-                    walk(avp.members, inner, avp)
+                    walk(avp.members, inner, avp, out)
 
-    walk(members, frozenset(), None)
+    walk(members, frozenset(), None, None)
+    unadopted = {
+        identity: {
+            at: name for at, name in each.items() if at not in found.get(identity, ())
+        }
+        for identity, each in apart.items()
+    }
+    positions = {
+        identity: frozenset(found.get(identity, set()) | set(apart.get(identity, {})))
+        for identity in {*found, *apart}
+    }
     return (
-        {identity: frozenset(each) for identity, each in found.items()},
+        positions,
         {identity: frozenset(each) for identity, each in defining.items()},
         {identity: frozenset(each) for identity, each in bodies.items()},
         {identity: frozenset(each) for identity, each in clauses.items()},
+        {identity: each for identity, each in unadopted.items() if each},
     )

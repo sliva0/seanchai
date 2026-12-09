@@ -86,9 +86,13 @@ Wireshark's own dictionary and decoding play no part. Section numbers are RFC
   held to the document defining the interface over the one the AVP or its
   grouped AVP is taken from ("preferred") is a note when broken,
   `flag-must-preferred`, `flag-must-not-preferred` or
-  `flag-should-not-preferred`, naming the other document. A P bit set where
-  no row requires or permits it is a warning (RFC 6733 section 4.1). The V
-  bit is the AVP's definition's.
+  `flag-should-not-preferred`, naming the other document's row and, where that
+  row takes the AVP from another document, the one stating the bit there; one
+  requiring nothing checks nothing. A P bit set where no row requires or
+  permits it is a warning (RFC 6733 section 4.1); where whether a row permits
+  it is undecided, a P bit set is unchecked (`flag-scope`), as where TS 29.061
+  clause 16a's reference points of several leave it. The V bit is the AVP's
+  definition's.
 - Data formats: octet counts of the integer, float and Time types; an
   Address's family and length for IPv4 and IPv6; UTF8String as valid UTF-8;
   DiameterIdentity as an ASCII host name; DiameterURI and IPFilterRule by
@@ -209,41 +213,48 @@ it reads (docs/development.md, the rule set):
   of one it defers to, that applies to that command and that place: its AVP
   table, a re-used row (whose empty cell reaches the row it re-uses), or a
   registry entry citing its prose (`src/seanchai/ruleset/sources.toml`: TS
-  32.299 clause 7.2.0's M on re-used RADIUS attributes, TS 29.061 clause 17.7a's
-  base AVPs for Gmb); where these say nothing of a bit and a body lists the AVP,
-  by the row of the document defining it. A re-using document's own wording
-  counts as its row: TS 29.215 5.4.0's and A.7.4.1's and TS 29.217 5.4.1's
-  M set on the RADIUS VSAs their commands name, unless TS 29.212's rows,
-  which S9 and S9a re-use, state otherwise. The place is the AVP listed in the
-  command, listed below a given grouped AVP, inside a grouped AVP another
-  document defines, or admitted by `* [ AVP ]`, where the command's document's
-  rows alone hold and never the defining document's table. Inside a grouped
-  AVP another document defines both documents' rows are read, the group's
+  32.299 clause 7.2.0's M on re-used RADIUS attributes, TS 29.061 clause
+  17.7a's base AVPs for Gmb); where these say nothing of a bit and a body
+  lists the AVP, by the row of the document defining it. A re-using document's
+  own wording counts as its row: TS 29.215 5.4.0's and A.7.4.1's and TS 29.217
+  5.4.1's M set and P may on the RADIUS VSAs their commands name, each bit
+  unless a table of the wording's own clause, or TS 29.212's Gx and Gxx
+  tables, which S9 and S9a re-use, state it otherwise; a bit only another
+  interface's table states is undecided (TS 29.212's Gx table's M clear of
+  3GPP-GGSN-Address, for Gxx). A.7.4.1's reaches only the members of
+  Event-Report-Indication and QoS-Rule-Install its table A.7.4.1.1 names
+  applicable at S9a: S9a re-uses no other member, and such a member's cell
+  that would rest on TS 29.212's own default, which speaks of Gx, or on its
+  definition alone, is undecided. The place is the AVP listed in the command,
+  listed below a given grouped AVP, inside a grouped AVP another document
+  defines, or admitted by `* [ AVP ]`, where the command's document's rows
+  alone hold and never the defining document's table. Inside a grouped AVP
+  another document defines both documents' rows are read, the group's
   document's with the prose default of the clause defining the group (TS
   29.212 5.4.0's M set in Gx's Event-Report-Indication); where they differ,
-  the command's document's row decides if its document says its re-used
-  rows' cells override the specifications they reference (TS 29.272 and TS
-  29.338's NOTE 1 on their re-used tables, TS 29.212 5.4.0's "Unless
-  otherwise stated") and the other document states what that specification
-  does; otherwise no text says which governs, and the command's document,
-  the one defining the interface, is preferred: its cell is checked, a
-  breach a note naming the other document (`seanchai.flag_preferred`). One
-  cause is left undecided instead, preferring having drawn a note on every
-  valid vector of its prints: TS 29.273's Visited-Network-Identifier, M set,
-  inside TS 29.272's APN-Configuration and Specific-APN-Info, where TS 29.272
-  re-uses TS 29.229's, M clear. A row a table prints for some commands, a
-  column of one interface or a reference point holds there alone; an interface
-  table holds in its own interface's commands, and in another's only where a
-  clause gives it them (TS 29.273 clause 4.2.3: SWa's information elements
-  are STa's); one whose scope the registry cannot settle, or a document
-  deferred to whose interfaces' tables differ (TS 29.061's Gi/SGi and Gmb
-  tables, for an AVP TS 29.215 re-uses), leaves the bit undecided. A P bit set
-  where no row requires it is RFC 6733 section 4.1's warning, unless a row of
-  the command's document permits it for the command. An answer with the E bit
-  set is placed by the `<answer-message>` it takes: an AVP its body lists is a
-  listed one (RFC 6733 section 7.2's Origin-Host and Failed-AVP, M by section
-  4.5's table), read by the command's document's rows, or by the form's own
-  document's where no print of the command is known.
+  the command's document's row decides if its document says its re-used rows'
+  cells override the specifications they reference (TS 29.272 and TS 29.338's
+  NOTE 1 on their re-used tables, TS 29.212 5.4.0's "Unless otherwise stated")
+  and the other document states what that specification does; otherwise no
+  text says which governs, and the command's document, the one defining the
+  interface, is preferred: its cell is checked, a breach a note naming the
+  other document (`seanchai.flag_preferred`). One cause is left undecided
+  instead, preferring having drawn a note on every valid vector of its prints:
+  TS 29.273's Visited-Network-Identifier, M set, inside TS 29.272's
+  APN-Configuration and Specific-APN-Info, where TS 29.272 re-uses TS
+  29.229's, M clear. A row a table prints for some commands, a column of one
+  interface or a reference point holds there alone; an interface table holds
+  in its own interface's commands, and in another's only where a clause gives
+  it them (TS 29.273 clause 4.2.3: SWa's information elements are STa's); one
+  whose scope the registry cannot settle, or a document deferred to whose
+  interfaces' tables differ (TS 29.061's Gi/SGi and Gmb tables, for an AVP TS
+  29.215 re-uses), leaves the bit undecided. A P bit set where no row requires
+  it is RFC 6733 section 4.1's warning, unless a row of the command's document
+  permits it for the command. An answer with the E bit set is placed by the
+  `<answer-message>` it takes: an AVP its body lists is a listed one (RFC 6733
+  section 7.2's Origin-Host and Failed-AVP, M by section 4.5's table), read by
+  the command's document's rows, or by the form's own document's where no
+  print of the command is known.
 
 ### What is not read
 

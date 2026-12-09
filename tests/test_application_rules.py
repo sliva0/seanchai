@@ -1070,3 +1070,43 @@ Ow-A              TS29.990   {}
         [*each, *([] if sent & _M else [note])]
         for each, sent in zip(asked("-"), flags, strict=True)
     ]
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+def test_a_preferred_cell_requiring_nothing_checks_nothing(lua, tmp_path):
+    # REVIEW-J: inside TS 29.990's Ow-G, which TS 29.991's command carries,
+    # TS 29.990 asks Ow-A's P bit set and TS 29.991's own row of it is silent
+    # on P. No text says which governs: TS 29.991's, the document defining
+    # the interface, is preferred, and requires nothing, so a P bit set
+    # there is no RFC 6733 4.1 warning, that default being one of the two
+    # readings only. Listed at the top level, where nothing is preferred, a
+    # P bit set is still the warning.
+    home = _HOME.replace("Unsigned32    M,V    -     P", "Unsigned32    V,P    -     M")
+    away = (
+        _AWAY.replace("; Bases: RFC6733", "; Bases: TS29.990, RFC6733").replace(
+            "        *[ AVP ]", "        [ Ow-G ]\n        [ Ow-A ]\n        *[ AVP ]"
+        )
+        + """
+
+; Type: AVP Table
+; Section: 6.2
+; Columns: Name   Code   Section   Type          Must   May   M.not
+Ow-A              2      6.2.1     Unsigned32    V      -     M
+"""
+    )
+    rules = _away_rules(tmp_path, home, away)
+    p = 0x20
+    inside, top, clear = plugin_rules.judge(
+        lua,
+        rules,
+        tmp_path,
+        [
+            _request(11, _THERE, plugin_rules.avp(1, _u32(2, 1, p))),
+            _request(11, _THERE, _u32(2, 1, p)),
+            _request(11, _THERE, plugin_rules.avp(1, _u32(2, 1))),
+        ],
+    )
+    assert [(rule, path) for _, rule, path, _ in inside.findings] == []
+    assert [(rule, path) for _, rule, path, _ in top.findings] == [("flag-p", "Ow-A")]
+    assert clear.findings == []

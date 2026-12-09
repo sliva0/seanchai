@@ -30,7 +30,7 @@ avps = [
   { name = "Origin-Host", code = 264, utf8 = "aaa.example.com" },
   { name = "Origin-Realm", code = 296, utf8 = "example.com" },
   { name = "Auth-Request-Type", code = 274, u32 = 3 },
-  { name = "EAP-Payload", code = 462, hex = "01010004" },
+  { name = "EAP-Payload", code = 462, hex = "03010004" },
   { name = "EAP-Master-Session-Key", code = 464, hex = """\
     00112233445566778899aabbccddeeff""" },
   { name = "APN-Configuration", code = 1430, vendor = 10415, avps = [

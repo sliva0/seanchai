@@ -25,7 +25,7 @@ avps = [
   { name = "Origin-Host", code = 264, utf8 = "aaa.example.com" },
   { name = "Origin-Realm", code = 296, utf8 = "example.com" },
   { name = "Auth-Request-Type", code = 274, u32 = 3 },
-  { name = "EAP-Payload", code = 462, hex = "01010004" },
+  { name = "EAP-Payload", code = 462, hex = "03010004" },
   { name = "User-Name", code = 1, utf8 = "0234150999999999@example.com" },
   { name = "EAP-Master-Session-Key", code = 464, hex = """\
     00112233445566778899aabbccddeeff""" },

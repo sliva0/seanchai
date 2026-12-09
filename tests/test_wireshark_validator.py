@@ -1889,7 +1889,9 @@ def test_tshark_reports_a_preferred_flag_cell_as_a_note_of_its_own(plugin, tmp_p
     (`seanchai.flag_preferred`), counted among the notes and naming the
     document it is preferred to: TS 29.273's STa DEA, its
     APN-Configuration's Service-Selection with the P bit set, which TS
-    29.273 asks clear and TS 29.272 leaves free."""
+    29.273 asks clear and TS 29.272 takes from RFC 5778, which leaves it
+    free; the note names both TS 29.272's table and RFC 5778's section
+    (REVIEW-J)."""
     import conformance_cases as conformance
 
     case = conformance.load(
@@ -1915,7 +1917,10 @@ def test_tshark_reports_a_preferred_flag_cell_as_a_note_of_its_own(plugin, tmp_p
         [*command, "-q", "-z", "expert"], check=True, capture_output=True, text=True
     ).stdout
     assert "Notes (1)" in told
-    assert "TS 29.272 table 7.3.1/2 says otherwise" in told
+    assert (
+        "TS 29.272 table 7.3.1/2 takes the AVP from RFC 5778 section 6, which says"
+        " otherwise and the text does not say which governs"
+    ) in told
     filtered = subprocess.run(
         [*command, "-Y", "seanchai.flag_preferred", *_FRAME_NUMBERS],
         check=True,

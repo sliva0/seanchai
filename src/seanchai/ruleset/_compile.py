@@ -567,8 +567,11 @@ def build(
             )
             paired = found[0] if len(found) == 1 else None
         top, pathed = _attached(compiler, message, index, requests, paired)
-        positions, defining, bodies, clauses = _flags.listed(
-            message.avps, anchors[message.defined_in], message.defined_in
+        positions, defining, bodies, clauses, unadopted = _flags.listed(
+            message.avps,
+            anchors[message.defined_in],
+            message.defined_in,
+            _flags.selections(resolved, registry, message.defined_in, message.section),
         )
         places.append(
             _flags.PrintPlace(
@@ -581,6 +584,7 @@ def build(
                 defining,
                 bodies,
                 clauses,
+                unadopted,
             )
         )
         drafts.append((application, message, top, pathed))
@@ -733,7 +737,7 @@ def _form_place(
     """An error form's body as flag resolution reads it: in the print
     `print_id` of `document` (-1: in none), its listed positions the
     form's."""
-    positions, defining, bodies, clauses = _flags.listed(
+    positions, defining, bodies, clauses, _ = _flags.listed(
         avps, anchors.get(document, frozenset()), document
     )
     return _flags.PrintPlace(

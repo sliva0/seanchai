@@ -26,11 +26,11 @@ from seanchai.dad.corrections import (
 # PDF and 74 of V19.6.0's.
 CORRECTIONS = [
     Insert(
-        id=identifier,
+        id="rel18-application-id-vcsg",
         into=header(),
         node=ast.ApplicationScope(
             name="S7a/S7d",
-            source=ast.SourceRef(section="7.2.2", page=page),
+            source=ast.SourceRef(section="7.2.2", page=73),
             application_id=16777308,
             applies_to=("7.2.21.*", "7.2.22.*", "7.2.23.*", "7.2.24.*"),
         ),
@@ -41,12 +41,26 @@ CORRECTIONS = [
             " identifier of the S7a/S7d interface application, allocated by"
             " IANA)'; their headers in clauses 7.2.21-7.2.24 print no id"
         ),
-        versions=versions,
-    )
-    for identifier, page, versions in (
-        ("rel18-application-id-vcsg", 73, "18.7.0"),
-        ("application-id-vcsg", 74, "19.6.0"),
-    )
+        versions="18.7.0",
+    ),
+    Insert(
+        id="application-id-vcsg",
+        into=header(),
+        node=ast.ApplicationScope(
+            name="S7a/S7d",
+            source=ast.SourceRef(section="7.2.2", page=74),
+            application_id=16777308,
+            applies_to=("7.2.21.*", "7.2.22.*", "7.2.23.*", "7.2.24.*"),
+        ),
+        after=None,
+        reason=(
+            "clause 7.2.2: for the VCSG commands of table 7.2.2/3 'the"
+            " Application-ID field shall be set to 16777308 (application"
+            " identifier of the S7a/S7d interface application, allocated by"
+            " IANA)'; their headers in clauses 7.2.21-7.2.24 print no id"
+        ),
+        versions="19.6.0",
+    ),
 ]
 
 CORRECTIONS += [

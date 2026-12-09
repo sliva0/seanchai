@@ -53,9 +53,16 @@
 #   An override or a default also holds at an occurrence its prints list where
 #   the document has no row of the identity in a table covering the print (it
 #   re-uses the AVP by naming it in a command alone): the document's own
-#   statement, read before the AVP's definition. A default does not where a
-#   row of its document, or of a document `otherwise` lists, states one of
-#   its bits for the identity: the "otherwise stated" it yields to.
+#   statement, read before the AVP's definition. A default does not reach a
+#   bit there that a row of a table of its own clause, or of one `otherwise`
+#   names ("document table"), states for the identity: the "otherwise stated"
+#   it yields to. A bit a row of its document's or of those documents' other
+#   tables states, for another interface, is undecided there.
+#   `members` (with a clause): per grouped AVP the interface re-uses, the
+#   members the text names applicable there. The interface re-uses no other
+#   member: no entry reaches one by naming, and a cell of one that would rest
+#   on the group's document's default (of its own interface) or on the AVP's
+#   definition alone is undecided.
 # `[[precedence]]`: a document's statement that the cells its re-used rows of
 #   `tables` state for `bits` govern those of the specifications the rows
 #   reference. Inside a grouped AVP another document defines, where such a row
@@ -982,7 +989,7 @@ clause = "5"
 cites = "5.4.0"
 identities = { defined_in = "TS29.061", section = "16.4.7" }
 cells = { M = "must", P = "may" }
-otherwise = ["TS29.212"]
+otherwise = ["TS29.212 5.4.0.1", "TS29.212 5a.4.0.1"]
 source = """\
   TS 29.215 5.4.0: The S9 reference point re-uses all of the Gx and Gxx AVPs \
   specified in 3GPP TS 29.212 [3], including the AVPs re-used by Gx and Gxx \
@@ -1001,7 +1008,21 @@ clause = "A.7"
 cites = "A.7.4.1"
 identities = { defined_in = "TS29.061", section = "16.4.7" }
 cells = { M = "must", P = "may" }
-otherwise = ["TS29.212"]
+otherwise = ["TS29.212 5.4.0.1", "TS29.212 5a.4.0.1"]
+members.Event-Report-Indication = [
+  "UE-Local-IP-Address",
+  "HeNB-Local-IP-Address",
+  "UDP-Source-Port",
+]
+members.QoS-Rule-Install = [
+  "QoS-Rule-Definition",
+  "QoS-Rule-Name",
+  "QoS-Rule-Base-Name",
+  "3GPP-GGSN-Address",
+  "3GPP-GGSN-IPv6-Address",
+  "AN-GW-Address",
+  "UDP-Source-Port",
+]
 source = """\
   TS 29.215 A.7.4.1: Table A.7.4.1.1 lists the Diameter AVPs re-used by the \
   S9a reference point from other reference points (e.g. Gx, Gxx, S9 \
@@ -1010,7 +1031,13 @@ source = """\
   settings. Where RADIUS VSAs are re-used, unless otherwise stated, they \
   shall be translated to Diameter AVPs as described in IETF RFC 4005 [25] \
   with the exception that the 'M' flag shall be set and the 'P' flag may be \
-  set."""
+  set. Table A.7.4.1.1: Event-Report-Indication ... The following AVPs \
+  which are included in Event-Report-Indication are applicable to S9a \
+  interface: UE-Local-IP-Address, HeNB-Local-IP-Address and \
+  UDP-Source-Port. QoS-Rule-Install ... Only QoS-Rule-Definition, \
+  QoS-Rule-Name, QoS-Rule-Base-Name, 3GPP-GGSN-Address, \
+  3GPP-GGSN-IPv6-Address, AN-GW-Address and UDP-Source-Port are \
+  applicable."""
 
 [[prose]]
 name = "TS29.217 5.4.1 Np re-used RADIUS VSAs"

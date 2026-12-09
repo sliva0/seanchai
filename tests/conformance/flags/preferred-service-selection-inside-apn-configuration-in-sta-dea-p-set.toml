@@ -1,10 +1,13 @@
 # FLAGPREC tier 2, the more directly applicable document: Service-Selection
 # inside an APN-Configuration, a group TS 29.272 defines, in TS 29.273's STa
 # DEA, with the P bit set. TS 29.273's STa table asks it clear ("Must not");
-# TS 29.272, whose group holds it, re-uses it with no setting of its own,
-# RFC 5778's definition leaving P free. No text says which of the two
-# governs here: the DEA is held to TS 29.273, the document defining the STa
-# interface, as a note naming TS 29.272, not an error.
+# TS 29.272, whose group holds it, takes it from RFC 5778 in its table of
+# re-used AVPs with no setting of its own, and RFC 5778 section 6's table
+# puts P in its May column. No text says which of the two governs here: the
+# DEA is held to TS 29.273, the document defining the STa interface, as a
+# note naming TS 29.272's table and the RFC 5778 section it takes the AVP
+# from (REVIEW-J), not an error. The EAP-Payload is an EAP Success (RFC 3748
+# 4.2: Code 3, no data).
 [case]
 id = "preferred-service-selection-inside-apn-configuration-in-sta-dea-p-set"
 quote = [
@@ -15,6 +18,9 @@ quote = [
     TS 29.272 table 7.3.1/2 (S6a/S6d, S7a/S7d and S13/S13' re-used Diameter \
     AVPs): Service-Selection, IETF RFC 5778 [20], See clause 7.3.36, M-bit \
     blank.""",
+  """\
+    RFC 5778 6: Service-Selection 493 6.2 UTF8String, Must M, May P, Should \
+    not -, Must not V.""",
   """\
     TS 29.272 7.3.35: APN-Configuration ::= <AVP header: 1430 10415> { \
     Context-Identifier } ... { PDN-Type } { Service-Selection } ...""",
@@ -33,7 +39,7 @@ avps = [
   { name = "Origin-Host", code = 264, utf8 = "aaa.example.com" },
   { name = "Origin-Realm", code = 296, utf8 = "example.com" },
   { name = "Auth-Request-Type", code = 274, u32 = 3 },
-  { name = "EAP-Payload", code = 462, hex = "01010004" },
+  { name = "EAP-Payload", code = 462, hex = "03010004" },
   { name = "EAP-Master-Session-Key", code = 464, hex = """\
     00112233445566778899aabbccddeeff""" },
   { name = "APN-Configuration", code = 1430, vendor = 10415, avps = [
@@ -49,7 +55,8 @@ print = { document = "TS29.273", section = "5.2.2.1.2" }
 findings = [
   { severity = "note", rule = "flag-must-not-preferred", path = """\
     APN-Configuration > Service-Selection""", says = """\
-    TS 29.272 table 7.3.1/2 says otherwise""" },
+    TS 29.272 table 7.3.1/2 takes the AVP from RFC 5778 section 6, which says \
+    otherwise""" },
 ]
 # Judged without its DER: RFC 6733 6.2's rules on the request (Session-Id
 # present and equal, Proxy-Info), TS 29.273's read by the request's

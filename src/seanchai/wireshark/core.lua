@@ -2731,9 +2731,10 @@ local PREFERRED_FINDINGS = {
 
 -- A finding where the flag `letter` of `node` breaks `cell`, cited at
 -- `cite`, else where `old` is read through. Where the cell is preferred,
--- `over` is where the document it is preferred to writes its own.
+-- `over` is where the document it is preferred to writes its own, and
+-- `source` where that one takes the AVP from, stating the bit.
 local function flag_report(ctx, node, place, reading, old, letter, cell, cite,
-                           preferred, over)
+                           preferred, over, source)
   local said = CELL_FINDINGS[cell]
   local set = has(node.flags, BIT_OF[letter])
   if said and set == said[4] then
@@ -2741,10 +2742,14 @@ local function flag_report(ctx, node, place, reading, old, letter, cell, cite,
     if preferred then
       local text = PREFERRED_FINDINGS[cell]
       local other = M.reference(ctx.rules, over)
+      local from = M.reference(ctx.rules, source)
+      local says = (other and other.short or "the specification it re-uses")
+      if from then
+        says = says .. " takes the AVP from " .. from.short .. ", which"
+      end
       found = finding(ctx.findings, NOTE, text[1],
         string.format(text[2], letter) .. " by the interface's specification; "
-          .. (other and other.short or "the specification it re-uses")
-          .. " says otherwise and the text does not say which governs",
+          .. says .. " says otherwise and the text does not say which governs",
         node.offset, node.span, place, cite, reading.n)
       found.preferred = true
     else
@@ -2784,13 +2789,15 @@ local function check_flags(ctx, node, info, place)
       unchecked(ctx, "flags " .. letter, "flag-scope", node.offset)
     elseif fact and fact.c then
       flag_report(ctx, node, place, reading, old, letter, fact.c, fact.at,
-        fact.pf, fact.ov)
+        fact.pf, fact.ov, fact.os)
     elseif letter == "P" then
       if fact and fact.pu then
         if has(node.flags, AVP_P) then
           unchecked(ctx, "flags P", "flag-scope", node.offset)
         end
-      elseif not (fact and fact.pm) and has(node.flags, AVP_P) then
+      -- A cell held by precedence alone that requires nothing checks
+      -- nothing: RFC 6733 4.1's default is one of its two readings only.
+      elseif not (fact and (fact.pm or fact.pf)) and has(node.flags, AVP_P) then
         about(finding(ctx.findings, WARN, "flag-p", "P bit set, should be 0",
           node.offset, node.span, place), old)
       end

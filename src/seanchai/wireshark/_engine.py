@@ -78,10 +78,11 @@ class LReading:
 @dataclass(frozen=True)
 class LFact:
     """One bit's fact: the cell required here, where it is written, why it
-    is undecided; where the cell is held by precedence alone (`Preferred`),
-    where the document it is preferred to writes its own; for P whether a
-    row permits it (or that is undecided) and whether RFC 6733 4.1's
-    default applies."""
+    is undecided; whether the cell is held by precedence alone
+    (`Preferred`), and then where the document it is preferred to writes
+    its own and, where that row takes the AVP from another document, where
+    that one states the bit; for P whether a row permits it (or that is
+    undecided) and whether RFC 6733 4.1's default applies."""
 
     cell: str | None = lua("c", None)
     at: int | None = lua("at", None)
@@ -91,6 +92,7 @@ class LFact:
     default: bool = lua("d", False)
     preferred: bool = lua("pf", False)
     over: int | None = lua("ov", None)
+    source: int | None = lua("os", None)
 
 
 @dataclass(frozen=True)
@@ -201,17 +203,28 @@ class _Cites:
 
 def _fact(fact: FlagFact, cites: _Cites) -> LFact:
     requirement = fact.requirement
-    cell = at = undecided = over = None
+    cell = at = undecided = over = source = None
     preferred = False
     if isinstance(requirement, Requirement):
         cell = requirement.cell.value
         at = cites.row(requirement.via[-1]) if requirement.via else None
     elif isinstance(requirement, Preferred):
+        # Held by precedence alone, whatever it holds: one requiring nothing
+        # checks nothing, RFC 6733 4.1's P default being one of the two
+        # readings only.
+        preferred = True
         held = requirement.held
         if held is not None:
-            cell, preferred = held.value, True
+            cell = held.value
             at = cites.row(requirement.via[-1]) if requirement.via else None
-            over = cites.row(requirement.over[0]) if requirement.over else None
+            if requirement.over:
+                # The other document's row, and where it takes the AVP from
+                # another, the row stating the bit there (TS 29.272 table
+                # 7.3.1/2's Service-Selection, from RFC 5778 section 6).
+                first, last = requirement.over[0], requirement.over[-1]
+                over = cites.row(first)
+                if last.document != first.document:
+                    source = cites.row(last)
     elif isinstance(requirement, Undecided):
         undecided = requirement.why or "undecided"
     return LFact(
@@ -223,6 +236,7 @@ def _fact(fact: FlagFact, cites: _Cites) -> LFact:
         fact.default,
         preferred,
         over,
+        source,
     )
 
 
