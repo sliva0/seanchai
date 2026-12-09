@@ -1411,7 +1411,7 @@ def _constraints(
                         )
         # A result code's name the documents read leave unjudged: one no
         # table of the corpus gives its AVP stands for no number.
-        for avp, name in _value_names(block, rules, conditions) if codes else ():
+        for avp, name in _value_names(block, block.rules, conditions) if codes else ():
             listed = codes.get(avp) if codes else None
             if (
                 listed is not None
