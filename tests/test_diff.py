@@ -5,6 +5,7 @@ import json
 
 import pytest
 from click.testing import CliRunner
+from conftest import _CORPUS_DIR
 
 from seanchai import diff
 from seanchai.cli import main
@@ -200,7 +201,10 @@ def test_two_releases_of_the_corpus_compare_as_one_stack_sees_them():
     """oneM2M TS-0004 reaches TS 32.299 V11.20.0, whose citations Release 19's
     copies answer in either release, spelled `TS29.229 V19.1.0` in Release
     18's reading and `TS29.229` in Release 19's: one copy, so no change. TS
-    29.329 gains a Data-Reference value in Release 19."""
+    29.329 gains a Data-Reference value in Release 19, and TS 29.328's
+    readings of its commands, V18.2.0 against V19.2.0, change with it: the
+    excluded Data-Reference values of the SNR and UDR (clause 7.6) gain it,
+    and the UDA's User-Data rule of clause 6.1.1.1 is read anew."""
     books = Corpus.installed()
     older, newer = (
         Model.build(books, release=release, holes=HolePolicy.ANY)
@@ -212,7 +216,13 @@ def test_two_releases_of_the_corpus_compare_as_one_stack_sees_them():
 
     assert (unchanged.old.release, unchanged.new.release) == (18, 19)
     assert unchanged.changes == ()
-    assert gained.counts == {"breaking": 0, "compatible": 1, "editorial": 0}
+    assert gained.counts == {"breaking": 3, "compatible": 1, "editorial": 4}
+    assert [(c.kind, c.subject, c.field) for c in gained.changes][:4] == [
+        ("constraint-changed", "Data-Reference in TS29.329 16777217/SNR", "rule"),
+        ("constraint-changed", "Data-Reference in TS29.329 16777217/UDR", "rule"),
+        ("constraint-changed", "User-Data in TS29.329 16777217/UDA", "rule"),
+        ("value-added", "Data-Reference (10415:703)", "value 36"),
+    ]
 
 
 def _side(release, version, *documents):
@@ -307,3 +317,253 @@ def test_a_reading_marked_partial_is_an_editorial_change(tmp_path):
     assert [(c.kind, c.field, c.impact) for c in changes.changes] == [
         ("constraint-changed", "partial", "editorial")
     ]
+
+
+# Interpreted constraints: each block, each of its readings and each rule a
+# consumer sees is a change of its own, however many blocks share the AVP,
+# its scope or its document.
+
+
+def _block(section, *lines, scope=(), quote="It says so."):
+    head = "; Type: Interpreted Constraints\n; AVP: ACME-Mode\n"
+    head += "".join(f"{line}\n" for line in scope)
+    head += f"; Section: {section}\n; Versions: 4.2\n"
+    return "\n\n" + head + f"> {quote}\n" + "".join(f"    {each}\n" for each in lines)
+
+
+def _diff_blocks(tmp_path, old_blocks, new_blocks):
+    base = Corpus.installed()
+    old = _write(tmp_path, _OLD + "".join(old_blocks), "old/acme.dad")
+    new = _write(tmp_path, _OLD + "".join(new_blocks), "new/acme.dad")
+    return diff.diff(
+        _built(base, old), _built(base, new), documents=["Private-ACME-HSS"]
+    )
+
+
+def _section(change):
+    where = change.new or change.old
+    assert where is not None
+    return where.section
+
+
+def _rule_kinds(found):
+    return [
+        (
+            c.kind,
+            c.subject,
+            c.field,
+            None if c.before is None else json.loads(c.before)["kind"],
+            None if c.after is None else json.loads(c.after)["kind"],
+            c.impact,
+            _section(c),
+        )
+        for c in found.changes
+    ]
+
+
+_COMMAND = ("; Command: ACME-Probe-Request",)
+_FORMAT = ("; Holds: format",)
+
+
+def test_a_commands_block_removed_beside_one_of_another_clause_is_one_change(tmp_path):
+    """RFC 4004's Home-Agent-MIP-Answer reads MIP-Home-Agent-Address in
+    clauses 3.2 and 7.4: removing either block is that block's change, which
+    neither the command's constraints nor the clause told apart."""
+    blocks = [
+        _block("1", "text-only", scope=_COMMAND),
+        _block("2.2", "exclude 2", scope=_COMMAND),
+    ]
+    for gone, rule, impact, section in [
+        (0, "text-only", "editorial", "1"),
+        (1, "exclude", "compatible", "2.2"),
+    ]:
+        kept = [b for i, b in enumerate(blocks) if i != gone]
+        found = _diff_blocks(tmp_path / str(gone), blocks, kept)
+        assert _rule_kinds(found) == [
+            (
+                "constraint-removed",
+                "ACME-Mode in Private-ACME-HSS 4242/APR",
+                None,
+                rule,
+                None,
+                impact,
+                section,
+            )
+        ]
+
+
+def test_two_format_blocks_of_one_avp_are_two_constraints(tmp_path):
+    blocks = [
+        _block("2", "text-only", scope=_FORMAT),
+        _block("2.2", "exclude 2", scope=_FORMAT),
+    ]
+    removed = _diff_blocks(tmp_path / "removed", blocks, blocks[1:])
+    changed = _diff_blocks(
+        tmp_path / "changed",
+        blocks,
+        [blocks[0], _block("2.2", "exclude 1", scope=_FORMAT)],
+    )
+    assert _rule_kinds(removed) == [
+        ("constraint-removed", "ACME-Mode", None, "text-only", None, "editorial", "2")
+    ]
+    assert _rule_kinds(changed) == [
+        (
+            "constraint-changed",
+            "ACME-Mode",
+            "rule",
+            "exclude",
+            "exclude",
+            "breaking",
+            "2.2",
+        )
+    ]
+
+
+def test_each_reading_of_a_block_is_its_own(tmp_path):
+    """Two readings of one block, each `text-only`: one turned into a rule is
+    that rule replacing it, one removed is its rule removed, and one requoted
+    its quotes, each one change."""
+    two = "> Another sentence.\n    text-only\n"
+    block = _block("2.2", "text-only") + two
+    turned = _block("2.2", "text-only") + "> Another sentence.\n    exclude 2\n"
+    requoted = _block("2.2", "text-only") + "> Another word.\n    text-only\n"
+    assert _rule_kinds(_diff_blocks(tmp_path / "t", [block], [turned])) == [
+        (
+            "constraint-changed",
+            "ACME-Mode",
+            "rule",
+            "text-only",
+            "exclude",
+            "breaking",
+            "2.2",
+        )
+    ]
+    assert _rule_kinds(
+        _diff_blocks(tmp_path / "r", [block], [_block("2.2", "text-only")])
+    ) == [
+        ("constraint-removed", "ACME-Mode", None, "text-only", None, "editorial", "2.2")
+    ]
+    (quotes,) = _diff_blocks(tmp_path / "q", [block], [requoted]).changes
+    assert (quotes.kind, quotes.field, quotes.before, quotes.after) == (
+        "constraint-changed",
+        "quotes",
+        "Another sentence.",
+        "Another word.",
+    )
+
+
+def test_one_rule_read_in_two_scopes_changes_in_the_one(tmp_path):
+    within = ("; Within: ACME-Group",)
+    blocks = [
+        _block("2.2", "exclude 2", scope=_COMMAND),
+        _block("2.2", "exclude 2", scope=within),
+    ]
+    command = _diff_blocks(
+        tmp_path / "c", blocks, [_block("2.2", "exclude 1", scope=_COMMAND), blocks[1]]
+    )
+    member = _diff_blocks(
+        tmp_path / "m", blocks, [blocks[0], _block("2.2", "exclude 1", scope=within)]
+    )
+    assert [c.subject for c in command.changes] == [
+        "ACME-Mode in Private-ACME-HSS 4242/APR"
+    ]
+    assert [c.subject for c in member.changes] == ["ACME-Mode in ACME-Group"]
+
+
+def test_the_rfc_4004_block_of_clause_3_2_removed_is_one_change(tmp_path):
+    text = (_CORPUS_DIR / "rfc" / "rfc4004.dad").read_text(encoding="utf-8")
+    blocks = text.split("\n\n")
+    kept = [
+        block
+        for block in blocks
+        if "; AVP: MIP-Home-Agent-Address\n; Command: Home-Agent-MIP-Answer\n"
+        "; Section: 3.2\n" not in block
+    ]
+    assert len(kept) == len(blocks) - 1
+    base = Corpus.installed()
+    old = _write(tmp_path, text, "old/rfc4004.dad")
+    new = _write(tmp_path, "\n\n".join(kept), "new/rfc4004.dad")
+
+    found = diff.diff(_built(base, old), _built(base, new), documents=["RFC4004"])
+
+    assert [(c.kind, c.subject, c.impact, _section(c)) for c in found.changes] == [
+        (
+            "constraint-removed",
+            "MIP-Home-Agent-Address in Diameter Mobile IPv4/HAA",
+            "editorial",
+            "3.2",
+        )
+    ]
+
+
+# Readings and holes: an identity read twice through one document, as
+# RFC 6733's Experimental-Result and its copy in 3GPP2 X.S0013-013, is two
+# readings, and a name left a hole in two copies of a document two holes.
+
+
+@pytest.fixture(scope="module")
+def whole():
+    from seanchai import dictionary
+
+    return dictionary.build(Model.build(Corpus.installed(), holes=HolePolicy.ANY))
+
+
+def test_each_reading_through_one_document_is_compared_with_its_own(whole):
+    readings = [
+        avp
+        for avp in whole.avps
+        if (avp.vendor_id, avp.code) == (0, 297) and avp.read_through == "RFC6733"
+    ]
+    assert len(readings) >= 2
+    for avp in readings:
+        changed = avp.model_copy(update={"may_encrypt": not avp.may_encrypt})
+        new = whole.model_copy(
+            update={"avps": tuple(changed if a.id == avp.id else a for a in whole.avps)}
+        )
+        assert [(c.kind, c.subject) for c in diff.compare(whole, new)] == [
+            ("avp-encrypt", f"Experimental-Result ({avp.id})")
+        ]
+
+
+def test_a_name_left_a_hole_in_another_copy_too_is_another_hole(whole):
+    hole = whole.holes[0]
+    other = hole.model_copy(
+        update={"version": "0.0.1", "id": f"{hole.reference} V0.0.1/{hole.name}"}
+    )
+    new = whole.model_copy(update={"holes": (*whole.holes, other)})
+    assert [(c.kind, c.subject) for c in diff.compare(whole, new)] == [
+        ("hole-added", f"{hole.name} in {hole.reference}")
+    ]
+
+
+def test_a_reading_removed_beside_another_through_its_document_is_removed(whole):
+    """RFC 8581's OC-OLR, read through RFC 7683 beside RFC 7683's own: each
+    reading no body names removed is that reading removed, not another
+    through the same document compared with it."""
+    named = {
+        member.avp
+        for holder in (
+            *(c for a in whole.applications for c in a.commands),
+            *whole.avps,
+            *whole.answer_messages,
+        )
+        for member in (*holder.members, *holder.dropped)
+    }
+    through: dict[tuple[int, int, str], int] = {}
+    for avp in whole.avps:
+        key = (avp.vendor_id, avp.code, avp.read_through)
+        through[key] = through.get(key, 0) + 1
+    removable = [
+        avp
+        for avp in whole.avps
+        if avp.id not in named
+        and through[avp.vendor_id, avp.code, avp.read_through] > 1
+    ]
+    assert "0:623@RFC7683 in RFC8581" in [avp.id for avp in removable]
+    for avp in removable:
+        new = whole.model_copy(
+            update={"avps": tuple(a for a in whole.avps if a.id != avp.id)}
+        )
+        assert [(c.kind, c.subject) for c in diff.compare(whole, new)] == [
+            ("avp-removed", f"{avp.name} ({avp.id})")
+        ]

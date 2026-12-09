@@ -4,9 +4,12 @@ and values a codec or a validator holds.
 
 `compare` takes two dictionaries (`seanchai.dictionary.build`) and lists their
 differences as `Change`s. Commands match by application id, command code and
-direction, AVPs by `(vendor-id, code)` and the document they are read through,
-members by the AVP they name, values by number, so a rename is a rename and
-not a removal and an addition. Each change says whether it breaks the wire
+direction, AVPs by `(vendor-id, code)` and the reading (the document it is
+read through, the one defining it and the citation reaching it), members by
+the AVP they name, values by number, so a rename is a rename and not a
+removal and an addition. An interpreted constraint matches by its AVP, its
+scope and its clause, and each of its readings and rules is a change of its
+own. Each change says whether it breaks the wire
 (`breaking`), keeps old peers working (`compatible`) or changes only words
 (`editorial`), and the command paths it affects.
 
@@ -23,7 +26,8 @@ from __future__ import annotations
 
 import dataclasses
 import json
-from collections.abc import Iterable, Mapping, Sequence
+from collections import Counter
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
@@ -110,8 +114,12 @@ class Where(_Model):
 
 class Change(_Model):
     """One difference. `subject` names what changed, as `S6a/ULR` for a
-    command, `ULR-Flags (10415:1405)` for an AVP, or the member path from the
-    command down; `field` the part of it, where there is one; `before` and
+    command, `ULR-Flags (10415:1405)` for an AVP (the reading's dictionary
+    `id`, `Experimental-Result (0:297@RFC6733 in 3GPP2-X.S0013-013)` for
+    another than the defining one), the member path from the command down,
+    or a constraint's AVP and scope (`MIP-Home-Agent-Address in Diameter
+    Mobile IPv4/HAA` for a command's); `field` the part of it, where there
+    is one; `before` and
     `after` each side's value as text, null where a side has none. `impact`
     is `breaking` where a peer built on one side rejects or misreads what the
     other sends, `compatible` where old peers keep working (an optional
@@ -191,6 +199,27 @@ def _ordered(found: Iterable[_Found]) -> list[_Found]:
 
 
 type _Identity = tuple[int, int]
+# A reading of an identity: the document it is read through, the one defining
+# it, and the citing document whose citation reached it across releases.
+# `dictionary.avp_id` tells readings apart by these.
+type _Reading = tuple[str, str, str | None]
+
+
+def _order(reading: _Reading) -> tuple[str, str, str]:
+    through, defined_in, citing = reading
+    return (through, defined_in, citing or "")
+
+
+def _by_reading(item: tuple[_Reading, Any]) -> tuple[str, str, str]:
+    return _order(item[0])
+
+
+def _reading(avp: dictionary.Avp) -> _Reading:
+    return (
+        avp.read_through,
+        avp.defined_in,
+        None if avp.across_releases is None else avp.across_releases.citing,
+    )
 
 
 class _Side:
@@ -200,12 +229,11 @@ class _Side:
         self.built = built
         self.avps = {avp.id: avp for avp in built.avps}
         self.holes = {hole.id: hole for hole in built.holes}
-        # Readings by identity, each by the document it is read through.
-        self.readings: dict[_Identity, dict[str, dictionary.Avp]] = {}
+        # Readings by identity, each by the documents it is read through and
+        # defined in and the citation reaching it (`_reading`).
+        self.readings: dict[_Identity, dict[_Reading, dictionary.Avp]] = {}
         for avp in built.avps:
-            self.readings.setdefault((avp.vendor_id, avp.code), {})[
-                avp.read_through
-            ] = avp
+            self.readings.setdefault((avp.vendor_id, avp.code), {})[_reading(avp)] = avp
         self.applications: dict[tuple[str, int | None], list[dictionary.Application]]
         self.applications = {}
         for application in built.applications:
@@ -218,6 +246,7 @@ class _Side:
         copies: dict[str, set[str | None]] = {}
         for document in built.resolved:
             copies.setdefault(document.reference, set()).add(document.version)
+        self.copies = copies
         self.versions = {
             reference: next(iter(versions))
             for reference, versions in copies.items()
@@ -236,9 +265,7 @@ class _Side:
         return (member.kind, member.name)
 
     def where_avp(self, avp: dictionary.Avp) -> Where:
-        return Where(
-            reference=avp.read_through, version=avp.version, section=avp.section
-        )
+        return Where(reference=avp.defined_in, version=avp.version, section=avp.section)
 
 
 def _application_name(application: dictionary.Application) -> str:
@@ -256,58 +283,59 @@ def _command_name(
 
 
 def _by_document(
-    olds: dict[str, dictionary.Avp],
-    news: dict[str, dictionary.Avp],
+    olds: dict[_Reading, dictionary.Avp],
+    news: dict[_Reading, dictionary.Avp],
     pairs: list[tuple[dictionary.Avp, dictionary.Avp]],
 ) -> list[tuple[dictionary.Avp, dictionary.Avp]]:
     """The readings `pairs` leaves unpaired, each paired with the other side's
-    reading through a copy of the same document. Two readings of a corpus at
-    different releases read one copy under two spellings: Release 18's reads
-    TS 29.061 V19.1.0, which a citation reaches outside it, as
-    `TS29.061 V19.1.0` and Release 19's as `TS29.061`, beside Release 18's own
-    copy, `TS29.061`, which also stands against it."""
+    reading through another copy of the same document, spelled with another
+    version, defined in the same one where there is such. Two readings of a
+    corpus at different releases read one copy under two spellings: Release
+    18's reads TS 29.061 V19.1.0, which a citation reaches outside it, as
+    `TS29.061 V19.1.0` and Release 19's as `TS29.061`, beside Release 18's
+    own copy, `TS29.061`, which also stands against it."""
 
-    def document(through: str) -> str:
-        return through.partition(" V")[0]
+    def documents(reading: _Reading) -> tuple[tuple[Any, ...], tuple[Any, ...]]:
+        through, defined_in, citing = reading
+        through = through.partition(" V")[0]
+        return (through, defined_in, citing), (through, citing)
+
+    def match(
+        reading: _Reading, others: dict[_Reading, dictionary.Avp]
+    ) -> dictionary.Avp | None:
+        # Only a reading spelled for another copy: one through the same
+        # spelling is another reading, which `_paired` had its chance at.
+        for depth in (0, 1):
+            wanted = documents(reading)[depth]
+            for key, avp in sorted(others.items(), key=_by_reading):
+                if key[0] != reading[0] and documents(key)[depth] == wanted:
+                    return avp
+        return None
 
     paired_old = {old.id for old, _ in pairs}
     paired_new = {new.id for _, new in pairs}
     found = []
-    for through, old in sorted(olds.items()):
+    for reading, old in sorted(olds.items(), key=_by_reading):
         if old.id in paired_old:
             continue
-        match = news.get(document(through)) or next(
-            (
-                new
-                for key, new in sorted(news.items())
-                if document(key) == document(through)
-            ),
-            None,
-        )
-        if match is not None:
-            found.append((old, match))
+        match_new = match(reading, news)
+        if match_new is not None:
+            found.append((old, match_new))
     matched = {new.id for _, new in found}
-    for through, new in sorted(news.items()):
+    for reading, new in sorted(news.items(), key=_by_reading):
         if new.id in paired_new or new.id in matched:
             continue
-        match = olds.get(document(through)) or next(
-            (
-                old
-                for key, old in sorted(olds.items())
-                if document(key) == document(through)
-            ),
-            None,
-        )
-        if match is not None:
-            found.append((match, new))
+        match_old = match(reading, olds)
+        if match_old is not None:
+            found.append((match_old, new))
     return found
 
 
-def _paths(built: dictionary.Dictionary) -> dict[_Identity, list[str]]:
-    """Every command path reaching each identity, as `S6a/ULR >
+def _paths(built: dictionary.Dictionary) -> dict[str, list[str]]:
+    """Every command path reaching each reading, by its `id`, as `S6a/ULR >
     Subscription-Data > AMBR`, breadth first, at most `_PATHS` each."""
     avps = {avp.id: avp for avp in built.avps}
-    found: dict[_Identity, list[str]] = {}
+    found: dict[str, list[str]] = {}
     for application in built.applications:
         for command in application.commands:
             queue: list[tuple[str, tuple[dictionary.Member, ...], frozenset[str]]] = [
@@ -320,7 +348,7 @@ def _paths(built: dictionary.Dictionary) -> dict[_Identity, list[str]]:
                         continue
                     avp = avps[member.avp]
                     path = f"{prefix} > {avp.name}"
-                    listed = found.setdefault((avp.vendor_id, avp.code), [])
+                    listed = found.setdefault(avp.id, [])
                     if len(listed) < _PATHS and path not in listed:
                         listed.append(path)
                     if avp.members and avp.id not in seen:
@@ -544,6 +572,14 @@ class _Comparison:
             self.members(old.members, new.members, subject, identity, where, [subject])
             self.elements(old, new, subject, identity, where)
             self.result_codes(old, new, subject, identity)
+            # Its own blocks; those holding in every answer or request the
+            # dictionary lists once.
+            self.constraint_sets(
+                [c for c in old.constraints if c.messages is None],
+                [c for c in new.constraints if c.messages is None],
+                subject,
+                identity,
+            )
 
     def result_codes(
         self,
@@ -774,7 +810,16 @@ class _Comparison:
                 for through, avp in self.new.readings.get(identity, {}).items()
                 if identity in self.old.readings or avp.name not in holes[0]
             }
-            pairs = [(olds[k], news[k]) for k in sorted(olds.keys() & news.keys())]
+            # The same reading, else one through the same document and
+            # citation, as one a document reads in place of another's.
+            pairs, _, _ = _paired(
+                [olds[k] for k in sorted(olds, key=_order)],
+                [news[k] for k in sorted(news, key=_order)],
+                [
+                    _reading,
+                    lambda avp: (avp.read_through, _reading(avp)[2]),
+                ],
+            )
             if not pairs and len(olds) == 1 and len(news) == 1:
                 pairs = [(next(iter(olds.values())), next(iter(news.values())))]
             pairs += _by_document(olds, news, pairs)
@@ -786,9 +831,9 @@ class _Comparison:
                         "avp-removed",
                         "breaking",
                         _avp_subject(old),
-                        ("avp", *identity, old.read_through),
+                        ("avp", *identity, *_reading(old)),
                         old=self.old.where_avp(old),
-                        paths=self.old.paths.get(identity, ()),
+                        paths=self.old.paths.get(old.id, ()),
                     )
             for new in news.values():
                 if new.id not in paired_new:
@@ -796,9 +841,9 @@ class _Comparison:
                         "avp-added",
                         "compatible",
                         _avp_subject(new),
-                        ("avp", *identity, new.read_through),
+                        ("avp", *identity, *_reading(new)),
                         new=self.new.where_avp(new),
-                        paths=self.new.paths.get(identity, ()),
+                        paths=self.new.paths.get(new.id, ()),
                     )
             for old, new in pairs:
                 self.avp(old, new, identity)
@@ -807,9 +852,9 @@ class _Comparison:
         self, old: dictionary.Avp, new: dictionary.Avp, identity: _Identity
     ) -> None:
         subject = _avp_subject(new)
-        key = ("avp", *identity, new.read_through)
+        key = ("avp", *identity, *_reading(new))
         where = {"old": self.old.where_avp(old), "new": self.new.where_avp(new)}
-        paths = self.new.paths.get(identity, ())
+        paths = self.new.paths.get(new.id, ())
 
         def add(kind: Kind, impact: Impact, **fields: Any) -> None:
             self.add(kind, impact, subject, key, paths=paths, where=where, **fields)
@@ -1010,108 +1055,217 @@ class _Comparison:
                     )
 
     def constraints(self) -> None:
-        def keyed(
-            built: dictionary.Dictionary,
-        ) -> dict[tuple[Any, ...], dictionary.Constraint]:
-            return {
-                (
-                    c.reference,
-                    c.avp,
-                    c.command,
-                    c.application_id,
-                    c.command_section,
-                    c.request_section,
-                    c.within,
-                    c.messages,
-                    *((c.within_path,) if c.within_path else ()),
-                ): c
-                for c in built.constraints
-            }
+        """The constraints the dictionary lists, those no command carries as
+        its own."""
+        self.constraint_sets(self.old.built.constraints, self.new.built.constraints)
 
-        before, after = keyed(self.old.built), keyed(self.new.built)
+    def constraint_sets(
+        self,
+        olds: Sequence[dictionary.Constraint],
+        news: Sequence[dictionary.Constraint],
+        command: str | None = None,
+        identity: tuple[Any, ...] = (),
+    ) -> None:
+        """Interpreted constraints, matched by document, AVP and scope, then
+        within those by clause and readings (`_paired`): two blocks on one AVP
+        in one scope from two clauses are two constraints. `command` names
+        the command carrying them, with its `identity`."""
+
+        def scoped(
+            constraints: Sequence[dictionary.Constraint],
+        ) -> dict[tuple[Any, ...], list[dictionary.Constraint]]:
+            found: dict[tuple[Any, ...], list[dictionary.Constraint]] = {}
+            for c in constraints:
+                found.setdefault(
+                    (
+                        c.reference,
+                        c.avp,
+                        c.command,
+                        c.application_id,
+                        c.command_section,
+                        c.request_section,
+                        c.within,
+                        c.messages,
+                        *((c.within_path,) if c.within_path else ()),
+                    ),
+                    [],
+                ).append(c)
+            return found
+
+        before, after = scoped(olds), scoped(news)
         for key in sorted(before.keys() | after.keys(), key=repr):
-            was, now = before.get(key), after.get(key)
-            constraint = now or was
-            assert constraint is not None
-            scope = constraint.command or constraint.within
-            if constraint.within_path:
-                scope = f"{constraint.command} > {'/'.join(constraint.within_path)}"
-            if constraint.messages is not None:
-                scope = f"every {constraint.messages[:-1]}"
-            subject = constraint.avp + (f" in {scope}" if scope else "")
-            where = {
-                "old": None if was is None else _constraint_where(was),
-                "new": None if now is None else _constraint_where(now),
-            }
-            rules_before = _constraint_rules(was)
-            rules_after = _constraint_rules(now)
-            # A constraint is a reading of prose, not a structure the wire
-            # carries: one read where none was is compatible, one rule turning
-            # into another, in a constraint both sides read, breaks a checker.
-            changed = was is not None and now is not None
-            for rule in sorted(rules_after - rules_before):
-                self.add(
-                    "constraint-added",
-                    "editorial"
-                    if '"text-only"' in rule
-                    else "breaking"
-                    if changed and rules_before - rules_after
-                    else "compatible",
-                    subject,
-                    ("constraint", *key),
-                    after=rule,
-                    where=where,
-                )
-            for rule in sorted(rules_before - rules_after):
-                self.add(
-                    "constraint-removed",
-                    "editorial" if '"text-only"' in rule else "compatible",
-                    subject,
-                    ("constraint", *key),
+            were, are = before.get(key, []), after.get(key, [])
+            pairs, gone, came = _paired(
+                were,
+                are,
+                [
+                    lambda c: (c.section, _constraint_content(c)),
+                    _constraint_content,
+                    lambda c: c.section,
+                ],
+                similar=_constraint_shared,
+            )
+            if self.moved(key[0]):
+                # The same statement in another copy of a document the two
+                # sides read at other versions, as Release 18's TS 29.061
+                # V18.1.0 and V19.1.0 against Release 19's V19.1.0.
+                held = [{_constraint_content(c) for c in side} for side in (were, are)]
+                gone = [c for c in gone if _constraint_content(c) not in held[1]]
+                came = [c for c in came if _constraint_content(c) not in held[0]]
+            for was, now in [
+                *pairs,
+                *((c, None) for c in gone),
+                *((None, c) for c in came),
+            ]:
+                self.constraint(was, now, (*identity, "constraint", *key), command)
+
+    def moved(self, reference: str) -> bool:
+        """Whether the two sides read `reference` at other copies."""
+        return self.old.copies.get(reference) != self.new.copies.get(reference)
+
+    def constraint(
+        self,
+        was: dictionary.Constraint | None,
+        now: dictionary.Constraint | None,
+        key: tuple[Any, ...],
+        command: str | None = None,
+    ) -> None:
+        """One constraint's readings, matched by their quotes and rules, and
+        each reading's rules: a rule added, removed or turned into another,
+        a reading's quotes or its `partial` changed is a change each."""
+        constraint = now or was
+        assert constraint is not None
+        scope = command or constraint.command or constraint.within
+        if constraint.within_path:
+            scope = f"{scope} > {'/'.join(constraint.within_path)}"
+        if constraint.messages is not None:
+            scope = f"every {constraint.messages[:-1]}"
+        subject = constraint.avp + (f" in {scope}" if scope else "")
+        where = {
+            "old": None if was is None else _constraint_where(was),
+            "new": None if now is None else _constraint_where(now),
+        }
+        identity = (*key, constraint.section)
+
+        def add(kind: Kind, impact: Impact, **fields: Any) -> None:
+            self.add(kind, impact, subject, identity, where=where, **fields)
+
+        # A constraint is a reading of prose, not a structure the wire
+        # carries: one read where none was is compatible, one rule turning
+        # into another, in a constraint both sides read, breaks a checker. A
+        # rule moved from one reading of the clause to another checks the same.
+        gained = _constraint_rules(now) - _constraint_rules(was)
+        lost = _constraint_rules(was) - _constraint_rules(now)
+        replaced = was is not None and now is not None and bool(lost)
+
+        def text_only(rule: str) -> bool:
+            return '"text-only"' in rule
+
+        def added(rule: str) -> Impact:
+            if text_only(rule) or not gained[rule]:
+                return "editorial"
+            gained[rule] -= 1
+            return "breaking" if replaced else "compatible"
+
+        def removed(rule: str) -> Impact:
+            if text_only(rule) or not lost[rule]:
+                return "editorial"
+            lost[rule] -= 1
+            return "compatible"
+
+        pairs, gone, came = _paired(
+            () if was is None else was.readings,
+            () if now is None else now.readings,
+            [_reading_content, lambda r: r.quotes, _reading_rules],
+            similar=_reading_shared,
+            rest=True,
+        )
+        readings = [
+            *pairs,
+            *((reading, None) for reading in gone),
+            *((None, reading) for reading in came),
+        ]
+        for old, new in readings:
+            rules_before = Counter(_reading_rules(old))
+            rules_after = Counter(_reading_rules(new))
+            dropped = sorted((rules_before - rules_after).elements())
+            put = sorted((rules_after - rules_before).elements())
+            # One rule of a reading turned into another, of the same kind
+            # first, is one change.
+            turned: list[tuple[str, str]] = []
+            if old is not None and new is not None:
+                for same_kind in (True, False):
+                    for rule in list(dropped):
+                        other = next(
+                            (
+                                each
+                                for each in put
+                                if not same_kind or _rule_kind(each) == _rule_kind(rule)
+                            ),
+                            None,
+                        )
+                        if other is not None:
+                            turned.append((rule, other))
+                            dropped.remove(rule)
+                            put.remove(other)
+            for rule, other in turned:
+                impacts = (removed(rule), added(other))
+                add(
+                    "constraint-changed",
+                    "breaking"
+                    if impacts[1] == "breaking"
+                    else "compatible"
+                    if "compatible" in impacts
+                    else "editorial",
+                    field="rule",
                     before=rule,
-                    where=where,
+                    after=other,
                 )
-            if (
-                was is not None
-                and now is not None
-                and rules_before == rules_after
-                and [r.quotes for r in was.readings] != [r.quotes for r in now.readings]
-            ):
-                self.add(
+            for rule in put:
+                add("constraint-added", added(rule), after=rule)
+            for rule in dropped:
+                add("constraint-removed", removed(rule), before=rule)
+            if old is None or new is None:
+                continue
+            if old.quotes != new.quotes:
+                add(
                     "constraint-changed",
                     "editorial",
-                    subject,
-                    ("constraint", *key),
                     field="quotes",
-                    where=where,
+                    before=" / ".join(old.quotes),
+                    after=" / ".join(new.quotes),
                 )
-            if (
-                was is not None
-                and now is not None
-                and rules_before == rules_after
-                and [r.partial for r in was.readings]
-                != [r.partial for r in now.readings]
-            ):
-                self.add(
+            if old.partial != new.partial:
+                add(
                     "constraint-changed",
                     "editorial",
-                    subject,
-                    ("constraint", *key),
                     field="partial",
-                    where=where,
+                    before=str(old.partial).lower(),
+                    after=str(new.partial).lower(),
                 )
 
     def holes(self) -> None:
-        def keyed(
-            built: dictionary.Dictionary,
-        ) -> dict[tuple[str, str], dictionary.Hole]:
-            return {(hole.reference, hole.name): hole for hole in built.holes}
+        """Holes by `id`, the copy of the document and the name: a name
+        left a hole in two copies is two holes. Else one pairs with one of the
+        same name in the same document, spelled for another copy, as Release
+        18's `TS29.061 V19.1.0` and Release 19's `TS29.061`; and one the other
+        side leaves in another copy of a document the sides read at other
+        versions is the same hole."""
 
-        before, after = keyed(self.old.built), keyed(self.new.built)
-        for key in sorted(before.keys() | after.keys()):
-            was, now = before.get(key), after.get(key)
+        def name(hole: dictionary.Hole) -> tuple[str, str]:
+            return (hole.reference, hole.name)
+
+        _, gone, came = _paired(
+            self.old.built.holes, self.new.built.holes, [lambda h: h.id, name]
+        )
+        named = [{name(h) for h in side.built.holes} for side in (self.old, self.new)]
+        for was, now in [*((h, None) for h in gone), *((None, h) for h in came)]:
             hole = now or was
-            if (was is None) == (now is None) or hole is None:
+            assert hole is not None
+            if (
+                self.moved(hole.reference)
+                and name(hole) in named[0 if was is None else 1]
+            ):
                 continue
             where = Where(
                 reference=hole.reference, version=hole.version, section=hole.section
@@ -1120,7 +1274,7 @@ class _Comparison:
                 "hole-added" if was is None else "hole-removed",
                 "breaking" if was is None else "compatible",
                 f"{hole.name} in {hole.reference}",
-                ("hole", *key),
+                ("hole", *name(hole), hole.id),
                 field="missing",
                 before=None if was is None else ", ".join(was.missing),
                 after=None if now is None else ", ".join(now.missing),
@@ -1130,7 +1284,9 @@ class _Comparison:
 
 
 def _avp_subject(avp: dictionary.Avp) -> str:
-    return f"{avp.name} ({avp.vendor_id}:{avp.code})"
+    """The AVP by name and `id`: `vendor:code` for the defining reading, the
+    reading's document and citation after it for another."""
+    return f"{avp.name} ({avp.id})"
 
 
 def _member_text(member: dictionary.Member) -> str:
@@ -1181,12 +1337,98 @@ def _constraint_where(constraint: dictionary.Constraint) -> Where:
     )
 
 
-def _constraint_rules(constraint: dictionary.Constraint | None) -> set[str]:
+def _constraint_rules(constraint: dictionary.Constraint | None) -> Counter[str]:
+    """Each rule of `constraint`, as `_rule_text`, as often as its readings
+    hold it."""
     if constraint is None:
-        return set()
-    return {
+        return Counter()
+    return Counter(
         _rule_text(rule) for reading in constraint.readings for rule in reading.rules
-    }
+    )
+
+
+def _reading_rules(reading: dictionary.Reading | None) -> tuple[str, ...]:
+    if reading is None:
+        return ()
+    return tuple(sorted(_rule_text(rule) for rule in reading.rules))
+
+
+def _reading_content(reading: dictionary.Reading) -> tuple[Any, ...]:
+    return (reading.quotes, _reading_rules(reading), reading.partial)
+
+
+def _reading_shared(old: dictionary.Reading, new: dictionary.Reading) -> int:
+    """How many quotes and rules two readings share."""
+    return len(set(old.quotes) & set(new.quotes)) + sum(
+        (Counter(_reading_rules(old)) & Counter(_reading_rules(new))).values()
+    )
+
+
+def _constraint_content(constraint: dictionary.Constraint) -> tuple[Any, ...]:
+    return tuple(_reading_content(reading) for reading in constraint.readings)
+
+
+def _constraint_shared(old: dictionary.Constraint, new: dictionary.Constraint) -> int:
+    """How many quotes and rules two constraints share."""
+    return sum(
+        len(set(a.quotes) & set(b.quotes)) for a in old.readings for b in new.readings
+    ) + sum((_constraint_rules(old) & _constraint_rules(new)).values())
+
+
+def _rule_kind(rule: str) -> str:
+    return json.loads(rule)["kind"]
+
+
+def _paired[T](
+    olds: Sequence[T],
+    news: Sequence[T],
+    keys: Sequence[Callable[[T], Any]],
+    *,
+    similar: Callable[[T, T], int] | None = None,
+    rest: bool = False,
+) -> tuple[list[tuple[T, T]], list[T], list[T]]:
+    """`olds` and `news` paired, and those of each side left unpaired. By each
+    of `keys` in turn, each unpaired old pairs with the first unpaired new the
+    key finds equal; then, with `similar`, with the unpaired new it shares
+    most with, where it shares anything; then, with `rest`, with the next
+    unpaired new, in order."""
+    left_old, left_new = list(olds), list(news)
+    pairs: list[tuple[T, T]] = []
+
+    def pair(choose: Callable[[T], int | None]) -> None:
+        nonlocal left_old
+        kept = []
+        for old in left_old:
+            index = choose(old)
+            if index is None:
+                kept.append(old)
+            else:
+                pairs.append((old, left_new.pop(index)))
+        left_old = kept
+
+    def matching(key: Callable[[T], Any]) -> Callable[[T], int | None]:
+        def choose(old: T) -> int | None:
+            found = key(old)
+            return next(
+                (i for i, new in enumerate(left_new) if key(new) == found), None
+            )
+
+        return choose
+
+    for key in keys:
+        pair(matching(key))
+    if similar is not None:
+        score = similar
+
+        def closest(old: T) -> int | None:
+            scores = [score(old, new) for new in left_new]
+            best = max(range(len(scores)), key=scores.__getitem__, default=None)
+            return None if best is None or scores[best] <= 0 else best
+
+        pair(closest)
+    if rest:
+        pair(lambda old: 0 if left_new else None)
+    return pairs, left_old, left_new
 
 
 # --- two models -----------------------------------------------------------

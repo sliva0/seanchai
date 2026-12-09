@@ -448,15 +448,23 @@ editorial
 ```
 
 Commands match by application id, command code and direction, AVPs by
-`(vendor-id, code)` and the document reading them, members by the AVP they
-name, values and table rows by number, information elements by the AVPs
-they map to. A changed name is a rename. Each change has an impact:
+`(vendor-id, code)` and the reading (the document reading them, the one
+defining them and the citation reaching them, as the dictionary's `id`
+names it), members by the AVP they name, values and table rows by number,
+information elements by the AVPs they map to. A changed name is a rename.
+An interpreted constraint matches by its document, AVP and scope, and then
+by its clause and readings, so that two blocks on one AVP from two clauses
+are two constraints; a command's own blocks are compared with its body. Each
+rule, a reading's quotes and its `partial` is a change of its own: a rule
+turned into another within its reading is `constraint-changed` with the
+`rule` field. A hole is matched by the copy of the document leaving it.
+Each change has an impact:
 
 | Impact | Changes |
 |---|---|
 | `breaking` | a command, required member, AVP, value or row removed; a required member added; presence, occurrence or the order of fixed members changed; the M or V bit's rule, the basic type, the command flags changed; a value voided; an information element's category to or from M; an interpreted rule replaced by another; a hole reached |
 | `compatible` | a command, optional member, AVP, value or row added; a derived type over the same basic type; another flag's rule; a category changed between any two but M; an interpreted rule read or dropped; a hole closed |
-| `editorial` | a rename; the Encrypt cell; an element added or removed beside the ABNF; a result code a table lists added or removed; a text-only rule, a quote or a reading's `partial` |
+| `editorial` | a rename; the Encrypt cell; an element added or removed beside the ABNF; a result code a table lists added or removed; a text-only rule, a quote or a reading's `partial`; a rule moved from one reading of a block to another |
 
 Every change names the command paths it affects, down from the command
 (`S6a/ULR > Subscription-Data > AMBR`), and where each side states it. Where
