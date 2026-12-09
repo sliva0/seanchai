@@ -397,6 +397,9 @@ class _Checked:
     left_out: collections.Counter[str] = dataclasses.field(
         default_factory=collections.Counter
     )
+    # Each valid vector's value of a form its clause gives in text that it
+    # is not of (`_forms`).
+    forms: list[str] = dataclasses.field(default_factory=list)
 
 
 @pytest.fixture(scope="module")
@@ -454,6 +457,7 @@ def _checking(built, work: Path) -> _Checked:
                 label = (v.document, v.section, v.abbreviation)
                 if v.kind != "negative":
                     valid.setdefault(label, []).append(v)
+                    checked.forms.extend(_forms(v))
                 if v.document in obsolete:
                     checked.left_out[v.document] += 1
                     continue
@@ -462,6 +466,69 @@ def _checking(built, work: Path) -> _Checked:
         del part, valid
         gc.collect()
     return checked
+
+
+# The forms clauses give in text of AVPs whose rules read part of them or
+# none (REVIEW-G S1), by vendor and code: TS 29.214's Codec-Data (clause
+# 5.3.7: a direction, a second line, then SDP whose first line is an "m"
+# line), TS 29.212's Routing-Rule-Identifier (5.3.71: the node type and
+# ";"), RFC 8506's Subscription-Id-E164 and Subscription-Id-SIP-URI
+# (sections 8.59, 8.61).
+_TEXT_FORMS = {
+    (10415, 524): rb"(uplink|downlink)\r?\n(offer|answer|description)\r?\nm=.*",
+    (10415, 1077): rb"(PCEF|PCRF);.*",
+    (0, 660): rb"[0-9]{1,15}",
+    (0, 662): rb"sips?:.+",
+}
+# A Subscription-Id's data by its type (RFC 4006 and RFC 8506 section 8.47):
+# an E.164 number and an IMSI are digits, 15 at most, a SIP URI a URI; an
+# NAI and a private identifier are left. A User-Equipment-Info's value by its
+# type (section 8.50): a MAC's RFC 3580 text; an IMEISV's and an EUI-64's
+# octets, whose writing neither RFC settles, no vector may hold.
+_SUBSCRIPTION_DATA = {0: rb"[0-9]{1,15}", 1: rb"[0-9]{1,15}", 2: rb"sips?:.+"}
+_EQUIPMENT_VALUE = {1: rb"[0-9A-Fa-f]{2}(-[0-9A-Fa-f]{2}){5}"}
+
+
+def _forms(v: vectors.Vector) -> list[str]:
+    """Where a valid vector's values, and its request's, are not of the
+    forms `_TEXT_FORMS`, `_SUBSCRIPTION_DATA` and `_EQUIPMENT_VALUE` give."""
+    found = []
+
+    def walk(nodes: Sequence[vectors.Node], where: str) -> None:
+        for node in nodes:
+            key = (node.vendor_id or 0, node.code)
+            data = bytes.fromhex(node.data) if node.data is not None else None
+            form = _TEXT_FORMS.get(key)
+            if form and data is not None and not re.fullmatch(form, data, re.S):
+                found.append(f"{v.id}{where}: {node.name} {data!r}")
+            pair = {(c.vendor_id or 0, c.code): c.data for c in node.children}
+            for group, type_code, value_code, forms in (
+                (443, 450, 444, _SUBSCRIPTION_DATA),
+                (458, 459, 460, _EQUIPMENT_VALUE),
+            ):
+                kind = pair.get((0, type_code))
+                held_value = pair.get((0, value_code))
+                if key != (0, group) or kind is None or held_value is None:
+                    continue
+                number = int(kind, 16)
+                value = bytes.fromhex(held_value)
+                held = forms.get(number)
+                if (held is None and group == 458) or (
+                    held is not None and not re.fullmatch(held, value, re.S)
+                ):
+                    found.append(f"{v.id}{where}: {node.name} {number} {value!r}")
+            walk(node.children, where)
+
+    walk(v.tree, "")
+    if v.request:
+        walk(v.request.tree, " request")
+    return found
+
+
+def test_a_valid_vectors_text_values_are_of_their_clauses_forms(checked):
+    """REVIEW-G S1: no valid vector holds a prefix where its clause asks for
+    a whole value, nor a value its type's clause gives another form."""
+    assert checked.forms == []
 
 
 # What each Lua reported of the vectors, by the Lua, the rules and the
@@ -2235,12 +2302,16 @@ def test_two_rules_on_one_avp_are_each_broken_beside_the_other_kept(built):
     s6b = _vectors(built, 16777272)
     what = "constraint-requires/QoS-Resources/9.1.2.1.1"
     built_ids = [v.id for v in s6b.vectors if v.id.startswith("16777272/DEA/")]
-    assert built_ids.count(f"16777272/DEA/negative/{what}") == 2
-    assert "16777272/DEA/maximal/request/requires/QoS-Resources/9.1.2.1.1" in (
+    # The second rule's vectors numbered apart from the first's.
+    assert built_ids.count(f"16777272/DEA/negative/{what}") == 1
+    assert built_ids.count(f"16777272/DEA/negative/{what}/2") == 1
+    assert "16777272/DEA/maximal/request/requires/QoS-Resources/9.1.2.1.1/2" in (
         built_ids
     )
     assert not [
-        s for s in s6b.skipped if s.command == "16777272/DEA" and s.what == what
+        s
+        for s in s6b.skipped
+        if s.command == "16777272/DEA" and s.what.startswith(what)
     ]
 
 
@@ -2361,14 +2432,18 @@ def test_a_request_pair_settles_what_its_conditions_keep_out_or_ask_for(cx):
     the Charging-Information requiring the User-Data, each negative
     breaking its own rule alone."""
     found = {v.id: v for v in cx.vectors}
+    # Each rule numbered among those of its kind on the AVP in the clause,
+    # the rules not reading the request met first.
     for command, what in (
-        ("UAA", "present-if/Server-Name/6.1.1.1"),
-        ("UAA", "absent-if/Server-Capabilities/6.1.1.1"),
-        ("SAA", "absent-if/User-Data/6.1.2.1"),
+        ("UAA", "present-if/Server-Name/6.1.1.1/2"),
+        ("UAA", "absent-if/Server-Capabilities/6.1.1.1/4"),
+        ("SAA", "absent-if/User-Data/6.1.2.1/2"),
     ):
         valid = found[f"16777216/{command}/maximal/request/{what}"]
         assert valid.expected == ()
-    negative = found["16777216/UAA/negative/constraint-present-if/Server-Name/6.1.1.1"]
+    negative = found[
+        "16777216/UAA/negative/constraint-present-if/Server-Name/6.1.1.1/2"
+    ]
     assert negative.expected == (
         vectors.Expected(rule="constraint-present-if", severity="note"),
     )
@@ -2571,3 +2646,134 @@ def test_an_answer_to_a_request_lacking_what_its_rules_ask_for_is_paired(built):
         assert "Experimental-Result" not in {node.name for node in valid.tree}
         assert "Experimental-Result" in {node.name for node in negative.tree}
         assert [e.rule for e in negative.expected] == ["constraint-absent-if"]
+
+
+@pytest.fixture(scope="module")
+def credit(built):
+    """RFC 4006's, RFC 8506's and TS 32.299's commands, application 4."""
+    return {v.id: v for v in _vectors(built, 4).vectors}
+
+
+def _children(nodes: Sequence[vectors.Node], name: str) -> list[vectors.Node]:
+    found = [node for node in nodes if node.name == name]
+    assert found
+    return found
+
+
+def _child(nodes: Sequence[vectors.Node], name: str) -> vectors.Node:
+    return _children(nodes, name)[0]
+
+
+def _number(node: vectors.Node) -> int:
+    assert node.data is not None
+    return int(node.data, 16)
+
+
+def test_a_partial_readings_guarded_rules_hold_in_the_maximal_message(credit):
+    """REVIEW-G S1: RFC 8506's CCR holds a User-Equipment-Info whose value
+    a MAC address's type reads (section 8.50), not a MAC beside an IMEISV's
+    type, whose writing the reading leaves to the text; the guard-off
+    control of its `encoding` is not built, no type the reading leaves out
+    admitting the MAC; and a Subscription-Id's guard-off controls set the
+    private identifier's type, whose data no form binds (8.47)."""
+    maximal = credit["Diameter Credit Control/CCR/maximal"]
+    equipment = _child(maximal.tree, "User-Equipment-Info")
+    assert _number(_child(equipment.children, "User-Equipment-Info-Type")) == 1
+    assert not [i for i in credit if "conditional/encoding/User-Equipment-Info" in i]
+    for what in ("encoding", "length"):
+        control = credit[
+            "Diameter Credit Control/CCR/maximal/conditional/"
+            f"{what}/Subscription-Id-Data"
+        ]
+        subscription = _child(control.tree, "Subscription-Id")
+        kind = _child(subscription.children, "Subscription-Id-Type")
+        assert _number(kind) == 4  # END_USER_PRIVATE
+
+
+def test_a_nested_value_is_broken_beside_the_siblings_it_may_leave(cx):
+    """REVIEW-G S2: Cx's SIP-Authentication-Scheme, one of TS 29.229 clause
+    6.3.9's schemes, is broken in the MAR's and the MAA's
+    SIP-Auth-Data-Item, the members another scheme would break
+    (SIP-Authorization, the IMS-AKA keys) left out."""
+    found = {v.id: v for v in cx.vectors}
+    for command in ("MAR", "MAA"):
+        negative = found[
+            f"16777216/{command}/negative/constraint-values/SIP-Authentication-Scheme/6.3.9"
+        ]
+        assert [e.rule for e in negative.expected] == ["constraint-values"]
+
+
+def test_an_avp_the_maximal_message_leaves_out_is_placed_to_break_its_rule(
+    credit,
+):
+    """REVIEW-G S3: RFC 8506's Subscription-Id-IMSI, which the maximal
+    Subscription-Id-Extension leaves out for its Subscription-Id-E164,
+    exactly one member allowed (section 8.58), is placed in its stead and
+    its value broken (8.60); TS 32.299's Quota-Holding-Time, absent from
+    the CCR's Multiple-Services-Credit-Control (clause 7.2.160), is placed
+    there."""
+    for what in ("encoding", "length"):
+        negative = credit[
+            "Diameter Credit Control/CCR/negative/"
+            f"constraint-{what}/Subscription-Id-IMSI/8.60"
+        ]
+        assert ["Subscription-Id-IMSI"] in [
+            [c.name for c in extension.children]
+            for extension in _children(negative.tree, "Subscription-Id-Extension")
+        ]
+    negative = credit["Ro/CCR/negative/constraint-absent/Quota-Holding-Time/7.2.160"]
+    assert [e.rule for e in negative.expected] == ["constraint-absent"]
+
+
+def test_an_emptied_group_breaking_two_counts_expects_both(credit):
+    """REVIEW-G S3: RFC 8506's Subscription-Id-Extension holds a member,
+    and exactly one (section 8.58): the first rule is broken by emptying it,
+    which breaks the second too, both notes expected; the second alone by a
+    second member."""
+    base = (
+        "Diameter Credit Control/CCR/negative/"
+        "constraint-members-total/Subscription-Id-Extension/8.58"
+    )
+    emptied, added = credit[base], credit[f"{base}/2"]
+    counts = {
+        vector.id: [
+            len(extension.children)
+            for extension in _children(vector.tree, "Subscription-Id-Extension")
+        ]
+        for vector in (emptied, added)
+    }
+    assert 0 in counts[emptied.id]
+    assert [e.rule for e in emptied.expected] == ["constraint-members-total"] * 2
+    assert 2 in counts[added.id]
+    assert [e.rule for e in added.expected] == ["constraint-members-total"]
+
+
+def test_a_members_rule_is_broken_by_a_member_its_siblings_rules_allow(built):
+    """REVIEW-G S3: TS 29.212's Flow-Information without a Flow-Direction
+    holds a Packet-Filter-Identifier alone (clause 5.3.53): the negative
+    keeps one other member, which no other rule wants the direction
+    beside, where the maximal one's would."""
+    found = {v.id: v for v in _vectors(built, 16777238).vectors}
+    negative = found["Gx/CCA/negative/constraint-members/Flow-Information/5.3.53"]
+    assert [e.rule for e in negative.expected] == ["constraint-members"]
+
+
+def test_an_answers_flag_rule_on_the_request_gets_a_pair(built):
+    """REVIEW-G S3: TS 29.212's initial CCA answering a CCR holding
+    Supported-Features holds its own with the M bit clear (clause 5.4.1),
+    and likewise TS 29.214's AAA: each gets a valid pair and a negative
+    setting the bit."""
+    for application, command in ((16777238, "Gx/CCA"), (16777236, "Rx/AAA")):
+        found = {v.id: v for v in _vectors(built, application).vectors}
+        what = "flag/Supported-Features/5.4.1"
+        valid = found[f"{command}/maximal/request/{what}"]
+        negative = found[f"{command}/negative/constraint-{what}"]
+        assert valid.request is not None and negative.request is not None
+        assert valid.expected == ()
+        assert [e.rule for e in negative.expected] == ["constraint-flag"]
+        assert any(
+            "M" in node.flags for node in _children(negative.tree, "Supported-Features")
+        )
+        assert not any(
+            "M" in node.flags for node in _children(valid.tree, "Supported-Features")
+        )

@@ -209,6 +209,27 @@ _CODEC = {
     ast.Codec.IP_FILTER: b"permit in 17 from 192.0.2.10 5060 to 198.51.100.7 5060",
     ast.Codec.IP_ADDRESS: b"\x00\x01\xc0\x00\x02\x01",
 }
+# A whole value of the form an AVP's clause gives in text, where the rules
+# read only part of it (a `values starts` prefix, a reading `text-only`):
+# what a valid vector holds of it, tried before any other, so that it
+# carries a value the text calls conformant, not the prefix alone. By
+# vendor and code.
+_SAMPLES = {
+    # TS 29.214 clause 5.3.7: the direction, then "offer", "answer" or
+    # "description", each a line, then SDP lines, the first an "m" line.
+    (10415, 524): b"uplink\noffer\nm=audio 49152 RTP/AVP 0\n",
+    # TS 29.212 clause 5.3.71: the node type, ";" and any sequence.
+    (10415, 1077): b"PCEF;1",
+    # RFC 8506 sections 8.59 and 8.61: an E.164 number, a SIP URI.
+    (0, 660): b"15551234567",
+    (0, 662): b"sip:user@example.com",
+}
+# The values of an AVP whose definition gives the AVP a condition names no
+# form, so that a value no rule after `if` admits still conforms beside
+# them: a guard-off control (`_Negatives.unguarded`) is built with one.
+# RFC 4006 and RFC 8506 section 8.47, "a credit-control server private
+# identifier".
+_UNFORMATTED = {"Subscription-Id-Type": ("END_USER_PRIVATE",)}
 # What breaks a codec's layout without changing its length.
 _BROKEN_CODEC = {
     ast.Codec.E164_TBCD: lambda good: bytes([good[0] | 0x0A]) + good[1:],
@@ -364,6 +385,9 @@ def _flag_broken(node: _Avp, rule: dictionary.Rule) -> bool:
     return rule.deep and any(_flag_broken(child, rule) for child in node.children)
 
 
+# Why a value rule's negative is not built.
+_NO_BREAKING_VALUE = "no value of the AVP breaks it and keeps its other rules"
+_BREAKS_PREDICATE = "the value breaking it breaks a predicate on it too"
 # Why a flag rule's negative is not built: the message as sent holds the
 # flag as another rule on the AVP wants it.
 _FLAG_SET_BACK = "a flag rule with no scope after if sets the M bit back"
@@ -612,6 +636,10 @@ def _payload(
     for rule in rules:
         if _always(rule):
             candidates[:0] = _item_payloads(rule.values, avp, values)
+    if (sample := _SAMPLES.get((avp.vendor_id, avp.code))) is not None and (
+        data_type not in _FIXED
+    ):
+        candidates.insert(0, sample)
     for payload in candidates:
         if all(_holds(rule, payload, data_type, codec) for rule in rules):
             return payload
@@ -1896,6 +1924,7 @@ class _Builder:
             self.add_pathed(scope, nodes, path, maximal)
         self.satisfy(scope, nodes, maximal, request)
         self.vary(nodes, path)
+        self.guide(scope, nodes, request)
         self.settle(scope, nodes, request)
         if not path:
             # The message whole: its blocks with no scope's flag rules after
@@ -1903,6 +1932,137 @@ class _Builder:
             self.top = nodes
             self.guarded_flags(nodes)
         return nodes
+
+    def guide(
+        self,
+        scope: _Scope,
+        nodes: list[_Avp],
+        request: Sequence[_Avp] | None = None,
+    ) -> None:
+        """Make hold, for each AVP of `nodes` that a reading stating more
+        than it checks (`partial`) reads by value rules after `if`, the
+        conditions of one of them, where none holds: the value the AVP is
+        given meets those rules, and beside a sibling the reading gives
+        another form it would be of a form the reader left to the text (an
+        IMEISV's User-Equipment-Info-Type beside a MAC address, RFC 4006
+        section 8.50). A sibling is given the number a condition names
+        where its own rules keep it and no predicate breaks; else the AVP
+        is left as it was."""
+        for node in nodes:
+            if node.payload is None or node.avp.kind == "grouped":
+                continue
+            name = node.member.name if node.member else node.avp.name
+            listed = scope.listed and any(
+                m.name == name and m.avp is not None for m in scope.members
+            )
+            bound = [n for n in nodes if n.avp.name != node.avp.name or n is node]
+            for each in (
+                *self.held_own(node.avp.id, listed),
+                *scope.rules.get(name, ()),
+            ):
+                for reading in each.readings:
+                    guarded = [r for r in _value_rules(reading.rules) if _guarded(r)]
+                    if not reading.partial or not guarded:
+                        continue
+                    if any(
+                        not _reads_request(r)
+                        and self.alternatives(bound, r.conditions, request)
+                        for r in guarded
+                    ):
+                        continue
+                    for rule in guarded:
+                        if self.steer(scope, nodes, node, rule, request):
+                            break
+
+    def steer(
+        self,
+        scope: _Scope,
+        nodes: list[_Avp],
+        node: _Avp,
+        rule: dictionary.Rule,
+        request: Sequence[_Avp] | None,
+    ) -> bool:
+        """`guide`'s work for one rule: give the siblings its conditions
+        name, in one alternative, the numbers it asks; whether it holds now."""
+        if _reads_request(rule):
+            return False
+        before = {(n, k) for n, k, _ in self.broken(scope, nodes, request)}
+        bound = [n for n in nodes if n.avp.name != node.avp.name or n is node]
+        for conjunction in rule.conditions:
+            changed: list[tuple[_Avp, bytes | None]] = []
+            for condition in conjunction:
+                sibling = self.steered(scope, nodes, node, condition)
+                if sibling is None:
+                    break
+                changed.append(sibling)
+            else:
+                now = {(n, k) for n, k, _ in self.broken(scope, nodes, request)}
+                if now <= before and self.alternatives(bound, rule.conditions, request):
+                    return True
+            for sibling, payload in changed:
+                sibling.payload = payload
+        return False
+
+    def steered(
+        self,
+        scope: _Scope,
+        nodes: Sequence[_Avp],
+        node: _Avp,
+        condition: dictionary.Condition,
+    ) -> tuple[_Avp, bytes | None] | None:
+        """Give the sibling a plain condition names (`Type = 1`, `Type in
+        0..4`) a number it asks that its own rules keep: the sibling and the
+        payload it held, or None where none could be given."""
+        if (
+            condition.root is not None
+            or condition.negated
+            or condition.count
+            or condition.bit is not None
+            or len(condition.path) != 1
+            or condition.avp == node.avp.name
+            or isinstance(
+                condition.value, dictionary.Reference | dictionary.OctetLiteral
+            )
+            or (condition.value is None and not condition.values)
+        ):
+            return None
+        sibling = next(
+            (n for n in nodes if n.avp.name == condition.avp and n.payload is not None),
+            None,
+        )
+        if sibling is None or sibling.avp.data_type not in _FIXED:
+            return None
+        items = condition.values or (condition.value,)
+        numbers = [
+            item.low
+            if isinstance(item, dictionary.ValueRange)
+            else self.values.number(sibling.avp, item)
+            for item in items
+            if not isinstance(item, dictionary.OctetLiteral)
+        ]
+        name = sibling.member.name if sibling.member else sibling.avp.name
+        own = _value_rules(self.rules_for(sibling.avp, scope, name))
+        codec = _codec_of(own)
+        bounds = constraints.integer_bounds(sibling.avp.data_type)
+        named = {v.value for v in sibling.avp.values if v.kind == "value"}
+        for number in numbers:
+            if number is None or bounds is None:
+                continue
+            if not bounds[0] <= number <= bounds[1]:
+                continue
+            if sibling.avp.data_type is ast.DataType.ENUMERATED and number not in named:
+                continue
+            payload = _integer(sibling.avp.data_type, number)
+            if not all(
+                _holds(r, payload, sibling.avp.data_type, codec)
+                for r in own
+                if not _guarded(r)
+            ):
+                continue
+            held = sibling.payload
+            sibling.payload = payload
+            return sibling, held
+        return None
 
     def guarded_flags(self, nodes: Sequence[_Avp]) -> None:
         """Give each AVP of `nodes`, at any depth, the M flag its blocks
@@ -3421,10 +3581,25 @@ class _Negatives:
     # The names of the grouped AVPs from the top level down to each grouped
     # node the walks met, by the node's id (`inner`).
     chains: dict[int, tuple[str, ...]] = dataclasses.field(default_factory=dict)
+    # The rules each vector's `what` names, in the order met: a block's
+    # second rule of a kind on an AVP is told from its first by `/2`
+    # (REVIEW-G S3, TS 32.299's Variable-Part-Value lengths by type).
+    whats: dict[str, list[str]] = dataclasses.field(default_factory=dict)
 
     @property
     def builder(self) -> _Builder:
         return self.generator.builder
+
+    def what(self, kind: str, name: str, section: str, rule: dictionary.Rule) -> str:
+        """`constraint-<kind>/<AVP>/<clause>`, numbered by `rule` among the
+        rules of that kind on the AVP in the clause."""
+        base = f"constraint-{kind}/{name}/{section}"
+        seen = self.whats.setdefault(base, [])
+        text = _rule_text(rule)
+        if text not in seen:
+            seen.append(text)
+        number = seen.index(text) + 1
+        return base if number == 1 else f"{base}/{number}"
 
     def base(self) -> _Message:
         message = (self.built.get(False) or self.built[True]).copy()
@@ -3728,12 +3903,25 @@ class _Negatives:
         scope: _Scope,
         payload: bytes,
         ignoring: Sequence[dictionary.Rule] = (),
+        run: Sequence[_Avp] | None = None,
     ) -> bool:
+        """Whether `payload` keeps `node`'s value rules: with `run`, the
+        node's siblings, those holding there, a rule after `if` whose
+        conditions fail there left out (REVIEW-G S4); else every one."""
         rules = _value_rules(
             self.builder.rules_for(
                 node.avp, scope, node.member.name if node.member else node.avp.name
             )
         )
+        if run is not None:
+            held = node.payload
+            node.payload = payload
+            try:
+                active = self.builder.applicable(node, scope, [*run, node])
+            finally:
+                node.payload = held
+            if active is not None:
+                rules = active
         codec = _codec_of(rules)
         return all(
             _holds(rule, payload, node.avp.data_type, codec)
@@ -3980,10 +4168,11 @@ class _Negatives:
         )
 
     def constraints(self) -> None:
-        done: set[tuple[str, str, str]] = set()
+        done: set[tuple[str, str, str, str]] = set()
         # A value rule of an AVP the full message holds that no payload
-        # breaks alone: listed in `skipped` once every holder is tried.
-        missed: dict[tuple[str, str, str], str] = {}
+        # breaks alone, or none without breaking a predicate: listed in
+        # `skipped` once every holder is tried.
+        missed: dict[tuple[str, str, str, str], tuple[str, str]] = {}
         message = self.full()
         for index, (node, scope, run) in enumerate(list(self.each_leaf(message))):
             self.builder.top = message.nodes
@@ -4006,22 +4195,21 @@ class _Negatives:
             for each in held:
                 for reading in each.readings:
                     for rule in _value_rules(reading.rules):
-                        key = (each.section, name, rule.kind)
+                        key = (each.section, name, rule.kind, _rule_text(rule))
                         if key in done or _guarded(rule):
                             # One after `if` is `guarded_vectors`'.
                             continue
+                        kind = "element" if _element_of(rule) else rule.kind
+                        what = self.what(kind, name, each.section, rule)
                         payload = self.breaking(node, scope, rule, applicable)
                         if payload is None:
-                            kind = "element" if _element_of(rule) else rule.kind
-                            missed[key] = f"constraint-{kind}/{name}/{each.section}"
+                            missed.setdefault(key, (what, _NO_BREAKING_VALUE))
                             continue
-                        done.add(key)
                         # Another block's rule word for word, which no payload
                         # breaks apart, is broken with it, a note of each
                         # expected: TS 29.229's Confidentiality-Key, 16 octets
                         # wherever read, and TS 29.272's within UTRAN-Vector.
                         twins = self.value_twins(held, each, rule)
-                        done.update((other, name, rule.kind) for other in twins)
                         trial = message.copy()
                         self.builder.top = trial.nodes
                         # The copy at the node's own place: another of its
@@ -4038,26 +4226,30 @@ class _Negatives:
                             self.drop_kept_out(
                                 trial.nodes, self.scope, name, rule, trial
                             )
-                        if self.builder.broken(
-                            self.scope, trial.nodes, trial.asked
-                        ) or (
-                            siblings is not trial.nodes
-                            and self.builder.broken(inner, siblings)
-                        ):
-                            # Every value breaking it breaks a predicate on a
-                            # path to it too, or on a sibling: TS 29.228's
+                        else:
+                            # A sibling's predicate the value breaks, where the
+                            # sibling may be left out: TS 29.228's
                             # SIP-Authorization, in the MAR's
                             # SIP-Auth-Data-Item, requires the IMS-AKA scheme
-                            # another scheme breaks.
-                            self.skip(
-                                f"constraint-{rule.kind}/{name}/{each.section}",
-                                "the value breaking it breaks a predicate on it too",
+                            # another scheme breaks (REVIEW-G S2).
+                            self.shed(siblings, inner, name)
+                        if (
+                            self.builder.broken(self.scope, trial.nodes, trial.asked)
+                            or (
+                                siblings is not trial.nodes
+                                and self.builder.broken(inner, siblings)
                             )
+                            or not self.all_members_hold(trial)
+                        ):
+                            # Every value breaking it breaks a predicate on a
+                            # path to it too, or on a sibling it cannot leave.
+                            missed[key] = (what, _BREAKS_PREDICATE)
                             continue
-                        kind = "element" if _element_of(rule) else rule.kind
+                        done.add(key)
+                        done.update((other, name, rule.kind, key[3]) for other in twins)
                         self.emit(
                             trial,
-                            f"constraint-{kind}/{name}/{each.section}",
+                            what,
                             self.at_constraint(each, f"{name}: {_rule_text(rule)}"),
                             f"constraint-{kind}",
                             "note",
@@ -4067,16 +4259,149 @@ class _Negatives:
                                 * len(twins),
                             ],
                         )
-        for key, what in missed.items():
+        self.placed_holders(done, missed)
+        for key, (what, why) in missed.items():
             if key not in done:
-                self.skip(
-                    what, "no value of the AVP breaks it and keeps its other rules"
-                )
+                self.skip(what, why)
         self.guarded_vectors()
         self.flag_vectors()
         self.predicate_vectors()
         self.request_vectors()
         self.grouped_vectors()
+
+    def placed_holders(
+        self,
+        done: set[tuple[str, str, str, str]],
+        missed: dict[tuple[str, str, str, str], tuple[str, str]],
+    ) -> None:
+        """`constraints`' value rules on an AVP the full message leaves out
+        where they hold: one the command's `* [ AVP ]` alone admits at its
+        top level (RFC 4006's Tariff-Change-Usage, section 8.27), or a
+        member a grouped AVP's `members` rule kept out of the maximal one
+        (RFC 8506's Subscription-Id-IMSI, Subscription-Id-Extension holding
+        exactly one member, sections 8.58 and 8.60). The AVP is placed in
+        one instance of the scope, the scope's other optional members left
+        out one at a time where its rules ask, and its value broken
+        (REVIEW-G S3)."""
+        full = self.full()
+        holders: list[tuple[int | None, _Scope, list[_Avp]]] = [
+            (None, self.scope, full.nodes)
+        ]
+        holders += [
+            (index, self.inner(node), node.children)
+            for index, (node, _, _) in enumerate(self.each_grouped(full))
+        ]
+        tried: set[tuple[str, str, str, str]] = set()
+        for index, scope, nodes in holders:
+            present = {n.avp.name for n in nodes}
+            names = [
+                m.name
+                for m in scope.members
+                if m.kind == "avp" and m.avp is not None and m.name not in present
+            ]
+            names += [n for n in scope.rules if n not in present and n not in names]
+            for name in names:
+                member = next((m for m in scope.members if m.name == name), None)
+                held = list(scope.rules.get(name, ()))
+                if member is not None and member.avp is not None:
+                    held = [*self.builder.held_own(member.avp, scope.listed), *held]
+                for each in held:
+                    for reading in each.readings:
+                        for rule in _value_rules(reading.rules):
+                            key = (each.section, name, rule.kind, _rule_text(rule))
+                            if key in done or key in tried or _guarded(rule):
+                                continue
+                            tried.add(key)
+                            kind = "element" if _element_of(rule) else rule.kind
+                            what = self.what(kind, name, each.section, rule)
+                            why = self.placed_vector(index, name, member, each, rule)
+                            if why is None:
+                                done.add(key)
+                            else:
+                                missed.setdefault(key, (what, why))
+
+    def placed_vector(
+        self,
+        index: int | None,
+        name: str,
+        member: dictionary.Member | None,
+        each: dictionary.Constraint,
+        rule: dictionary.Rule,
+    ) -> str | None:
+        """`placed_holders`' work for one rule: why no vector, or None once
+        emitted."""
+        trial = self.full()
+        self.builder.top = trial.nodes
+        self.builder.block = each
+        if index is None:
+            scope, nodes, top = self.scope, trial.nodes, True
+        else:
+            node = list(self.each_grouped(trial))[index][0]
+            scope, nodes, top = self.inner(node), node.children, False
+        identifier = self.builder.admitted(scope, member, each)
+        if identifier is None or identifier not in self.builder.avps:
+            return "the body admits the AVP only through * [ AVP ]"
+        try:
+            target = self.builder.avp(
+                self.builder.avps[identifier], scope, member, False, ()
+            )
+        except _Unbuildable:
+            return "the corpus cannot complete the AVP"
+        nodes.append(target)
+        asked = trial.asked if top else None
+
+        def valid() -> bool:
+            return (
+                not self.builder.broken(scope, nodes, asked)
+                and not self.builder.broken(self.scope, trial.nodes, trial.asked)
+                and (top or self.inner_holds(scope, nodes))
+                and (not top or self.counts_hold(trial.nodes))
+                and self.all_members_hold(trial)
+            )
+
+        if not valid():
+            # Another optional member at a time left out, the AVP kept:
+            # Subscription-Id-Extension's other identifier.
+            optional = [
+                n
+                for n in nodes
+                if n is not target
+                and n.member is not None
+                and n.member.min_occurs == 0
+                and n.avp.name != name
+            ]
+            for other in optional:
+                nodes.remove(other)
+                if valid():
+                    break
+                nodes.append(other)
+            else:
+                return "placing the AVP breaks the message's other rules"
+        applicable = self.builder.applicable(target, scope, nodes, asked)
+        if applicable is None or not any(r is rule for r in applicable):
+            return "its conditions cannot be made to hold"
+        payload = self.breaking(target, scope, rule, applicable)
+        if payload is None:
+            return _NO_BREAKING_VALUE
+        target.payload = payload
+        if not top:
+            self.shed(nodes, scope, name)
+        if (
+            self.builder.broken(scope, nodes, asked)
+            or self.builder.broken(self.scope, trial.nodes, trial.asked)
+            or not self.all_members_hold(trial)
+        ):
+            return _BREAKS_PREDICATE
+        kind = "element" if _element_of(rule) else rule.kind
+        self.emit(
+            trial,
+            self.what(kind, name, each.section, rule),
+            self.at_constraint(each, f"{name}: {_rule_text(rule)}"),
+            f"constraint-{kind}",
+            "note",
+            self.unnamed_code(target),
+        )
+        return None
 
     def each_leaf(self, message: _Message) -> Iterator[tuple[_Avp, _Scope, list[_Avp]]]:
         """`each_node`, each with the run holding it."""
@@ -4107,9 +4432,9 @@ class _Negatives:
         `maximal/conditional/<kind>/<AVP>`, its conditions made to fail and
         the same value, which draws no note, showing the guard. One no
         instance breaks is listed in `skipped`, with why."""
-        done: set[tuple[str, str, str]] = set()
+        done: set[tuple[str, str, str, str]] = set()
         shown: set[tuple[str, str]] = set()
-        missed: dict[tuple[str, str, str], tuple[str, str]] = {}
+        missed: dict[tuple[str, str, str, str], tuple[str, str]] = {}
         full = self.full()
         for index, (node, scope, _run) in enumerate(list(self.each_leaf(full))):
             name = node.member.name if node.member else node.avp.name
@@ -4120,11 +4445,11 @@ class _Negatives:
             for each in held:
                 for reading in each.readings:
                     for rule in _value_rules(reading.rules):
-                        key = (each.section, name, rule.kind)
+                        key = (each.section, name, rule.kind, _rule_text(rule))
                         if not _guarded(rule) or key in done:
                             continue
                         kind = "element" if _element_of(rule) else rule.kind
-                        what = f"constraint-{kind}/{name}/{each.section}"
+                        what = self.what(kind, name, each.section, rule)
                         why = self.guarded_vector(
                             index, each, rule, what, (kind, name) not in shown
                         )
@@ -4176,6 +4501,11 @@ class _Negatives:
         rules = self.builder.applicable(target, scope, run, asked)
         if rules is None or not any(each is rule for each in rules):
             return _GUARD_LOST
+        if not top:
+            self.shed(run, scope, name)
+            rules = self.builder.applicable(target, scope, run, asked)
+            if rules is None or not any(each is rule for each in rules):
+                return _GUARD_LOST
         if self.builder.broken(scope, run, asked) or (
             not top and self.builder.broken(self.scope, trial.nodes, trial.asked)
         ):
@@ -4188,15 +4518,27 @@ class _Negatives:
             "note",
         )
         if shown:
-            self.unguarded(index, rule, payload, f"conditional/{kind}/{name}")
+            self.unguarded(index, each, rule, payload, f"conditional/{kind}/{name}")
         return None
 
     def unguarded(
-        self, index: int, rule: dictionary.Rule, payload: bytes, what: str
+        self,
+        index: int,
+        each: dictionary.Constraint,
+        rule: dictionary.Rule,
+        payload: bytes,
+        what: str,
     ) -> None:
         """A valid vector of the `index`th AVP of the full message holding
         `payload`, which breaks `rule`, where the rule's conditions are made
-        to fail and every rule holding there keeps the value."""
+        to fail and every rule holding there keeps the value. Where `rule`'s
+        reading states more than it checks (`partial`), the value the
+        conditions are made to fail with must be one the reader read too, a
+        rule of the reading after `if` holding there (TS 32.299's
+        Variable-Part-Type Number, up to 24 digits), or one whose definition
+        names no form (`_UNFORMATTED`): beside another the payload may be
+        of no form the text allows (an IMSI's digits beside END_USER_E164),
+        and no vector is built."""
         trial = self.full()
         target, scope, run = list(self.each_leaf(trial))[index]
         top = run is trial.nodes
@@ -4211,8 +4553,17 @@ class _Negatives:
         except _Unbuildable:
             return
         rules = self.builder.applicable(target, scope, run, asked)
-        if rules is None or any(each is rule for each in rules):
+        if rules is None or any(r is rule for r in rules):
             return
+        reading = next(r for r in each.readings if any(x is rule for x in r.rules))
+        if reading.partial and not any(
+            _guarded(r) and any(r is x for x in reading.rules) for r in rules
+        ):
+            if not self.unformatted(run, scope, rule, asked):
+                return
+            rules = self.builder.applicable(target, scope, run, asked)
+            if rules is None or any(r is rule for r in rules):
+                return
         codec = _codec_of(rules)
         data_type = target.avp.data_type
         if not all(_holds(each, payload, data_type, codec) for each in rules):
@@ -4223,6 +4574,40 @@ class _Negatives:
         ):
             return
         self.generator.emit(trial, "maximal", what)
+
+    def unformatted(
+        self,
+        run: list[_Avp],
+        scope: _Scope,
+        rule: dictionary.Rule,
+        asked: Sequence[_Avp] | None,
+    ) -> bool:
+        """Give a sibling `rule`'s conditions name a value of `_UNFORMATTED`
+        that fails them, where its own rules keep it and no predicate breaks;
+        whether one was given."""
+        before = {(n, k) for n, k, _ in self.builder.broken(scope, run, asked)}
+        for condition in _terms(rule):
+            if condition.root is not None or len(condition.path) != 1:
+                continue
+            for sibling in run:
+                if sibling.avp.name != condition.avp or sibling.payload is None:
+                    continue
+                for name in _UNFORMATTED.get(sibling.avp.name, ()):
+                    number = self.builder.values.number(sibling.avp, name)
+                    if number is None or sibling.avp.data_type not in _FIXED:
+                        continue
+                    payload = _integer(sibling.avp.data_type, number)
+                    if not self.keeps_rules(sibling, scope, payload):
+                        continue
+                    held = sibling.payload
+                    sibling.payload = payload
+                    now = {(n, k) for n, k, _ in self.builder.broken(scope, run, asked)}
+                    if now <= before and not self.builder.alternatives(
+                        run, rule.conditions, asked
+                    ):
+                        return True
+                    sibling.payload = held
+        return False
 
     def flag_vectors(self) -> None:
         """One vector per flag rule of a block with no scope with no
@@ -4326,9 +4711,11 @@ class _Negatives:
         """One vector per members, unique and nested values rule the plugin
         checks: a grouped AVP's members, two grouped AVPs beside each other, or
         a member against its siblings, broken."""
-        done: set[tuple[str, str, str]] = set()
+        done: set[tuple[str, str, str, str]] = set()
         # A members total rule no instance could be broken in.
-        unbroken: dict[tuple[str, str, str], str] = {}
+        unbroken: dict[tuple[str, str, str, str], str] = {}
+        # A members rule no instance could be broken in, with why.
+        missed: dict[tuple[str, str, str, str], tuple[str, str]] = {}
         message = self.full()
         for index, (node, scope, _run) in enumerate(self.each_grouped(message)):
             name = node.member.name if node.member else node.avp.name
@@ -4341,9 +4728,9 @@ class _Negatives:
                 self.builder.block = each
                 for reading in each.readings:
                     for rule in reading.rules:
-                        key = (each.section, name, rule.kind)
+                        key = (each.section, name, rule.kind, _rule_text(rule))
                         if rule.kind == "members-total" and key not in done:
-                            what = f"constraint-members-total/{name}/{each.section}"
+                            what = self.what(rule.kind, name, each.section, rule)
                             if self.total_vector(index, each, rule, what):
                                 done.add(key)
                                 unbroken.pop(key, None)
@@ -4373,6 +4760,13 @@ class _Negatives:
                             )
                             and self.builder.members_apply(rule, target, run)
                         ):
+                            missed.setdefault(
+                                key,
+                                (
+                                    self.what(rule.kind, name, each.section, rule),
+                                    "its conditions cannot be made to hold",
+                                ),
+                            )
                             continue
                         # Breaking the rule must keep the predicates of the
                         # run holding the AVP whose paths reach into it: TS
@@ -4398,17 +4792,27 @@ class _Negatives:
                             done.add(key)
                             self.emit(
                                 trial,
-                                f"constraint-members/{name}/{each.section}",
+                                self.what(rule.kind, name, each.section, rule),
                                 self.at_constraint(each, f"{name}: {_rule_text(rule)}"),
                                 "constraint-members",
                                 "note",
+                            )
+                        else:
+                            missed[key] = (
+                                self.what(rule.kind, name, each.section, rule),
+                                "breaking it breaks another rule too",
                             )
             for member, rules in inner.rules.items():
                 for each in rules:
                     self.builder.block = each
                     for reading in each.readings:
                         for rule in reading.rules:
-                            key = (each.section, member, rule.kind)
+                            key = (
+                                each.section,
+                                member,
+                                rule.kind,
+                                _rule_text(rule),
+                            )
                             if (
                                 rule.kind not in ("unique", "values")
                                 or _always(rule)
@@ -4433,7 +4837,7 @@ class _Negatives:
                                 done.add(key)
                                 self.emit(
                                     trial,
-                                    f"constraint-{rule.kind}/{member}/{each.section}",
+                                    self.what(rule.kind, member, each.section, rule),
                                     self.at_constraint(
                                         each, f"{member}: {_rule_text(rule)}"
                                     ),
@@ -4443,6 +4847,9 @@ class _Negatives:
 
         for what in unbroken.values():
             self.skip(what, "no member can be added")
+        for key, (what, why) in missed.items():
+            if key not in done:
+                self.skip(what, why)
 
     def total_vector(
         self,
@@ -4456,7 +4863,9 @@ class _Negatives:
         other rule: the AVP emptied where the rule wants a member and its
         body requires none, else a member its body admits added past the
         rule's bound. Whether one was emitted."""
-        for empty in (True, False):
+        # The shapes breaking it alone first; then emptied beside the AVP's
+        # other `members total` rules it breaks too.
+        for empty, beside in ((True, False), (False, False), (True, True)):
             trial = self.full()
             target, outer, run = list(self.each_grouped(trial))[index]
             name = target.member.name if target.member else target.avp.name
@@ -4478,14 +4887,22 @@ class _Negatives:
                     *outer.rules.get(name, ()),
                 )
             ]
-            if self.builder.broken(outer, run) or not all(
-                self.members_kept(target, kept)
+            broken = [
+                kept
                 for other in others
                 for reading in other.readings
                 for kept in reading.rules
                 if kept is not rule
                 and kept.kind in ("members", "members-total")
                 and self.builder.members_apply(kept, target, run)
+                and not self.members_kept(target, kept)
+            ]
+            # Emptied, it may break the AVP's other `members total` rules
+            # too, a note of each expected: RFC 8506's
+            # Subscription-Id-Extension, one member at least and exactly one
+            # (section 8.58; REVIEW-G S3).
+            if self.builder.broken(outer, run) or any(
+                kept.kind != "members-total" or not beside for kept in broken
             ):
                 continue
             self.emit(
@@ -4494,6 +4911,8 @@ class _Negatives:
                 self.at_constraint(each, f"{name}: {_rule_text(rule)}"),
                 "constraint-members-total",
                 "note",
+                [Expected(rule="constraint-members-total", severity="note")]
+                * len(broken),
             )
             return True
         return False
@@ -4612,7 +5031,23 @@ class _Negatives:
         conditions made to hold may have broken it already."""
         children = node.children
         if not self.members_kept(node, rule):
-            return self.inner_holds(inner, children)
+            if self.inner_holds(inner, children):
+                return True
+            if rule.relation is not ast.BitsRelation.ONLY:
+                return False
+            # Broken already, but beside members the rule's conditions made
+            # hold leave a sibling's predicate broken: the named members and
+            # one other alone, each tried (TS 29.212's Flow-Information with
+            # no Flow-Direction, clause 5.3.53, holding a
+            # Packet-Filter-Usage, where a Flow-Description would want the
+            # direction; REVIEW-G S3).
+            named = [c for c in children if c.member and c.member.name in rule.members]
+            for other in [c for c in children if c not in named]:
+                kept = [c for c in children if c in named or c is other]
+                if self.inner_holds(inner, kept):
+                    children[:] = kept
+                    return True
+            return False
         if rule.relation in (
             ast.BitsRelation.AT_MOST_ONE,
             ast.BitsRelation.EXACTLY_ONE,
@@ -4922,11 +5357,11 @@ class _Negatives:
         scope and of each grouped AVP's the full message holds: the subject
         placed, or not, against its conditions. One no vector breaks is
         listed in `skipped`, with why."""
-        done: set[tuple[str, str, str]] = set()
+        done: set[tuple[str, str, str, str]] = set()
         for name, each, rule in self.builder.predicates(self.scope):
             if _reads_request(rule):
                 continue  # `request_vectors`
-            what = f"constraint-{rule.kind}/{name}/{each.section}"
+            what = self.what(rule.kind, name, each.section, rule)
             sample = None
             if self.elsewhere(each) and (sample := self.sample(each, rule)) is None:
                 continue
@@ -4941,11 +5376,11 @@ class _Negatives:
                 self.skip(what, why)
         full = self.full()
         # Of a grouped AVP's, why the last occurrence tried could not.
-        missed: dict[tuple[str, str, str], str] = {}
+        missed: dict[tuple[str, str, str, str], tuple[str, str]] = {}
         for index, (node, _scope, _run) in enumerate(self.each_grouped(full)):
             inner = self.inner(node)
             for name, each, rule in self.builder.predicates(inner):
-                key = (each.section, name, rule.kind)
+                key = (each.section, name, rule.kind, _rule_text(rule))
                 # A grouped AVP's values rules are `grouped_vectors`'.
                 if key in done or rule.kind == "values" or _reads_request(rule):
                     continue
@@ -4957,10 +5392,10 @@ class _Negatives:
                 if why is None:
                     done.add(key)
                 else:
-                    missed[key] = why
-        for (section, name, kind), why in missed.items():
-            if (section, name, kind) not in done:
-                self.skip(f"constraint-{kind}/{name}/{section}", why)
+                    missed[key] = (self.what(rule.kind, name, each.section, rule), why)
+        for key, (what, why) in missed.items():
+            if key not in done:
+                self.skip(what, why)
 
     def predicate_vector(
         self,
@@ -5007,9 +5442,9 @@ class _Negatives:
         top = nodes is message.nodes
         twins = 0
         if rule.kind == "absent":
-            if not top:
-                return "an absent rule within a grouped AVP is broken by no vector"
-            if not self.add_absent(message, name, each):
+            # Within a grouped AVP too: TS 32.299's Quota-Holding-Time in a
+            # CCR's Multiple-Services-Credit-Control (REVIEW-G S3).
+            if not self.add_absent(message, name, each, nodes, scope):
                 return "the AVP it keeps out cannot be added breaking nothing else"
         elif rule.kind == "occurs":
             why = self.miscount(message, nodes, scope, name, each, rule)
@@ -5204,7 +5639,7 @@ class _Negatives:
             return "placing the AVP breaks a members rule on the AVP holding it"
         self.emit(
             message,
-            f"constraint-{rule.kind}/{name}/{each.section}",
+            self.what(rule.kind, name, each.section, rule),
             self.at_constraint(each, f"{name}: {_rule_text(rule)}"),
             f"constraint-{rule.kind}",
             "note",
@@ -5406,6 +5841,21 @@ class _Negatives:
             }
             nodes[:] = [n for n in nodes if n.avp.name not in named]
 
+    def shed(self, nodes: list[_Avp], scope: _Scope, name: str) -> None:
+        """Drop from `nodes`, a grouped AVP's members, each optional one but
+        `name` whose own `requires`, `excludes` or `absent-if` now breaks,
+        so that a value broken in `name` breaks its rule alone."""
+        optional = {m.name for m in scope.members if m.min_occurs == 0} - {name}
+        for _ in range(len(nodes)):
+            others = {
+                other
+                for other, kind, _ in self.builder.broken(scope, nodes)
+                if other in optional and kind in ("requires", "excludes", "absent-if")
+            }
+            if not others:
+                return
+            nodes[:] = [n for n in nodes if n.avp.name not in others]
+
     def drop_kept_out(
         self,
         nodes: list[_Avp],
@@ -5511,26 +5961,43 @@ class _Negatives:
         return False
 
     def add_absent(
-        self, message: _Message, name: str, each: dictionary.Constraint
+        self,
+        message: _Message,
+        name: str,
+        each: dictionary.Constraint,
+        nodes: list[_Avp] | None = None,
+        scope: _Scope | None = None,
     ) -> bool:
-        """Add to `message` the AVP `name`, which an `absent` rule keeps out,
-        a member of the body or one its `* [ AVP ]` admits, and break nothing
+        """Add to `nodes`, `message`'s top level or a grouped AVP's members
+        `scope` reads, the AVP `name`, which an `absent` rule keeps out, a
+        member of the body or one its `* [ AVP ]` admits, and break nothing
         else."""
-        member = next((m for m in self.scope.members if m.name == name), None)
-        identifier = self.builder.admitted(self.scope, member, each)
+        top = nodes is None or nodes is message.nodes
+        nodes = message.nodes if nodes is None else nodes
+        scope = scope or self.scope
+        member = next((m for m in scope.members if m.name == name), None)
+        identifier = self.builder.admitted(scope, member, each)
         if identifier is None or identifier not in self.builder.avps:
             return False
+        if member is not None and member.max_occurs is not None:
+            held = sum(1 for n in nodes if n.member and n.member.name == name)
+            if held >= member.max_occurs:
+                return False
         try:
             node = self.builder.avp(
-                self.builder.avps[identifier], self.scope, member, False, ()
+                self.builder.avps[identifier], scope, member, False, ()
             )
         except _Unbuildable:
             return False
-        message.nodes.append(node)
-        broken = self.builder.broken(self.scope, message.nodes, message.asked)
-        return [(n, k) for n, k, _ in broken] == [(name, "absent")] and (
-            self.counts_hold(message.nodes)
-        )
+        nodes.append(node)
+        broken = self.builder.broken(scope, nodes, message.asked if top else None)
+        if [(n, k) for n, k, _ in broken] != [(name, "absent")]:
+            return False
+        if top:
+            return self.counts_hold(message.nodes)
+        return not self.builder.broken(
+            self.scope, message.nodes, message.asked
+        ) and self.all_members_hold(message)
 
     def request_vectors(self) -> None:
         """For each rule of the command's own scope reading the request: a
@@ -5545,7 +6012,9 @@ class _Negatives:
             sample = None
             if self.elsewhere(each) and (sample := self.sample(each, rule)) is None:
                 continue
-            what = f"{rule.kind}/{name}/{each.section}"
+            what = self.what(rule.kind, name, each.section, rule).removeprefix(
+                "constraint-"
+            )
             member = next((m for m in self.scope.members if m.name == name), None)
             made = why = None
             if each.request_section is None:
@@ -5768,7 +6237,24 @@ class _Negatives:
             # with a success answering DE_REGISTRATION, which keeps its
             # Server-Capabilities out (clause 6.1.1.1).
             self.drop_kept_out(valid.nodes, self.scope, name, rule, valid)
-            if rule.kind == "values":
+            if rule.kind == "flag":
+                # The answer's AVP holding the M flag the rule wants, and
+                # the other way in the negative: TS 29.212's initial CCA
+                # answering a CCR holding Supported-Features (clause 5.4.1,
+                # REVIEW-G S3).
+                subject = present(valid)
+                if subject is None:
+                    return unmet
+                if not _m_free(subject) or not _set_flag(subject, rule):
+                    return "M bit fixed by the AVP table"
+                negative = valid.copy()
+                target = next(n for n in negative.nodes if n.avp.name == name)
+                target.flags ^= _M
+                if not self.keeps_flag(valid, subject) or not self.keeps_flag(
+                    negative, target
+                ):
+                    return _FLAG_SET_BACK
+            elif rule.kind == "values":
                 # The value the rule names, and another in the negative (TS
                 # 32.299's ACA, its Accounting-Record-Type the ACR's).
                 made = self.pair_values(valid, name, rule)
@@ -6137,25 +6623,40 @@ class _Negatives:
             # The literal's octets, which a prefix's meet too.
             if condition.values:
                 self._turn += 1
-            if (
-                node.avp.data_type not in constraints.OCTET_TYPES
-                or not self.keeps_rules(node, scope or self.scope, literal.octets)
-            ):
+            if node.avp.data_type not in constraints.OCTET_TYPES:
                 return False
-            node.payload = literal.octets
-            return True
+            # That literal, else another of the list's.
+            literals = [literal] + [
+                each
+                for each in condition.values
+                if isinstance(each, dictionary.OctetLiteral) and each is not literal
+            ]
+            for each in literals:
+                if self.keeps_rules(node, scope or self.scope, each.octets, run=nodes):
+                    node.payload = each.octets
+                    return True
+            return False
+        numbers: list[int | None]
         if condition.values:
             # One of the list's values, a later one each time a list is met,
-            # so that the vectors cover more than its first.
-            listed = condition.values[self._turn % len(condition.values)]
+            # so that the vectors cover more than its first; the others, and
+            # a range's other numbers, after it where its own rules refuse it
+            # (REVIEW-G S4).
+            turn = self._turn % len(condition.values)
             self._turn += 1
-            number = (
-                listed.low
-                if isinstance(listed, dictionary.ValueRange)
-                else self.builder.values.number(node.avp, listed)
-            )
+            numbers = []
+            for listed in (*condition.values[turn:], *condition.values[:turn]):
+                if isinstance(listed, dictionary.ValueRange):
+                    top = listed.low + 15 if listed.high is None else listed.high
+                    numbers += range(listed.low, min(top, listed.low + 15) + 1)
+                    if listed.high is not None:
+                        numbers.append(listed.high)
+                else:
+                    numbers.append(self.builder.values.number(node.avp, listed))
+            number = numbers[0]
         elif condition.value is not None:
             number = self.builder.values.number(node.avp, condition.value)
+            numbers = [number]
         else:
             bit = self.builder.values.bit(node.avp, condition.bit)
             # The bit set beside those another condition of the conjunction
@@ -6176,34 +6677,42 @@ class _Negatives:
                     node,
                     scope or self.scope,
                     _integer(node.avp.data_type, number),
+                    run=nodes,
                 )
             ):
                 # The bits it held beside break its own rules (TS 29.273's
                 # TWAN-Connection-Mode, SC-MODE and MC-MODE at most one of
                 # them): the bit alone.
                 number = 1 << bit
-        if number is None or node.avp.data_type not in _FIXED:
+            numbers = [number]
+        if node.avp.data_type not in _FIXED:
             return False
-        if (
-            (condition.value is not None or condition.values)
-            and node.avp.data_type is ast.DataType.ENUMERATED
-            and number not in {v.value for v in node.avp.values if v.kind == "value"}
-        ):
-            # A number the AVP's values do not name, which a checker reports.
-            return False
+        named = {v.value for v in node.avp.values if v.kind == "value"}
         bounds = constraints.integer_bounds(node.avp.data_type)
-        if bounds is not None and not bounds[0] <= number <= bounds[1]:
-            # A number the AVP's type cannot hold (the linter refuses it):
-            # no value meets the condition.
-            return False
-        payload = _integer(node.avp.data_type, number)
-        if not self.keeps_rules(node, scope or self.scope, payload):
-            # A number the AVP's own rules refuse where it is: TS 29.273's
-            # SWx Subscription-Id-Type, no END_USER_IMSI (clause 8.2.3.2),
-            # where RFC 4006's Subscription-Id-Data reads an IMSI's digits.
-            return False
-        node.payload = payload
-        return True
+        for number in numbers:
+            if number is None:
+                continue
+            if (
+                (condition.value is not None or condition.values)
+                and node.avp.data_type is ast.DataType.ENUMERATED
+                and number not in named
+            ):
+                # A number the AVP's values do not name, which a checker
+                # reports.
+                continue
+            if bounds is not None and not bounds[0] <= number <= bounds[1]:
+                # A number the AVP's type cannot hold (the linter refuses
+                # it): no value meets the condition.
+                continue
+            payload = _integer(node.avp.data_type, number)
+            if not self.keeps_rules(node, scope or self.scope, payload, run=nodes):
+                # A number the AVP's own rules refuse where it is: TS 29.273's
+                # SWx Subscription-Id-Type, no END_USER_IMSI (clause 8.2.3.2),
+                # where RFC 4006's Subscription-Id-Data reads an IMSI's digits.
+                continue
+            node.payload = payload
+            return True
+        return False
 
     def recount_to(
         self,
@@ -6371,7 +6880,7 @@ class _Negatives:
                         is False
                         for target in held
                     )
-                    and self.keeps_rules(node, scope, each)
+                    and self.keeps_rules(node, scope, each, run=nodes)
                 ),
                 None,
             )
@@ -6428,7 +6937,7 @@ class _Negatives:
             ]
             for payload in (*listed, *_other_octets(literals[0], node.avp)):
                 if not _items_hold(literals, node.avp, payload) and self.keeps_rules(
-                    node, scope, payload
+                    node, scope, payload, run=nodes
                 ):
                     node.payload = payload
                     return True
@@ -6469,7 +6978,9 @@ class _Negatives:
                 value
                 for value in candidates
                 if not _listed_holds(value, node.avp, named, self.builder.values)
-                and self.keeps_rules(node, scope, _integer(node.avp.data_type, value))
+                and self.keeps_rules(
+                    node, scope, _integer(node.avp.data_type, value), run=nodes
+                )
             ]
             if not others:
                 return False

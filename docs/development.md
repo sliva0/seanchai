@@ -96,7 +96,9 @@ runs on GitHub and on Forgejo, which reads `.github/workflows/` while
   None of these says whether a finding is right; the conformance cases do.
 - These two and `tests/test_vectors.py`, which reads every vector of every
   application against its own print, but an obsoleted document's, which the
-  plugin holds to the newer document, are the plugin's release gates
+  plugin holds to the newer document, and holds each valid one's text values
+  to the forms their clauses give where the rules read part of them, are the
+  plugin's release gates
   ([Releases](#releases)). They need a Lua on PATH and skip without one;
   `SEANCHAI_REQUIRE_LUA`, naming the Luas that must be there
   (`lua5.1 lua5.4` in CI and the release workflow), makes a missing one a

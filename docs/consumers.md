@@ -530,7 +530,29 @@ copy of the instance, unless the copy would hold a member a `unique` rule
 keeps apart from it (TS 29.272's Context-Identifier in each APN-Configuration).
 A grouped AVP's `members` rule is broken only where emptying
 it keeps its command's predicates on paths into it, which TS 29.336's SIR,
-CIR, CIA, RIR and NIR do not. Nothing inside a `Failed-AVP` is broken, since
+CIR, CIA, RIR and NIR do not. A `members only` its conditions break
+already, beside a member a sibling's predicate wants something with, is
+broken by the members it names and one other alone: TS 29.212's
+Flow-Information with no Flow-Direction, holding a Packet-Filter-Usage
+where a Flow-Description would want the direction (clause 5.3.53). A
+`members total` emptied breaks it alone where it can, else beside the
+AVP's other `members total` rules, a note of each expected: RFC 8506's
+Subscription-Id-Extension, one member at least and exactly one (section
+8.58). A value rule of a member is broken with the member's optional
+siblings whose `requires`, `excludes` or `absent-if` the value breaks left
+out: Cx's SIP-Authentication-Scheme in the MAR's SIP-Auth-Data-Item,
+without the SIP-Authorization only IMS-AKA's scheme carries. An AVP the
+full message leaves out, one the command's `* [ AVP ]` alone admits at its
+top level or a member a `members` rule kept out, is placed in one instance
+to break its value rules, the scope's other optional members left out one
+at a time where its rules ask (RFC 8506's Subscription-Id-IMSI in the
+Subscription-Id-Extension holding exactly one member, section 8.60), and an
+`absent` rule within a grouped AVP is broken there (TS 32.299's
+Quota-Holding-Time in a CCR's Multiple-Services-Credit-Control, clause
+7.2.160). A second rule of a kind on one AVP in one clause has vectors of
+its own, numbered `/2`, `/3` after the clause in the order met
+(`negative/constraint-length/Variable-Part-Value/7.2.242aD/3`), where it
+shared the first's. Nothing inside a `Failed-AVP` is broken, since
 RFC 6733 section 7.5 lets it hold the failed AVP as received and a checker
 holds it to its `1* { AVP }` alone. Any other interpreted rule no negative
 breaks alone is listed in `skipped` with why: no value of the AVP breaks it
@@ -540,7 +562,11 @@ cannot hold among them), the value breaking it fails its conditions (`range
 2 if X = 2` on X), and the like. A negative is kept only where the rule it
 breaks still applies once broken: a `members total` rule after `if` is
 broken by emptying its grouped AVP only where its conditions still hold of
-it emptied, else by adding members. A block with no scope's `flag` rule
+it emptied, else by adding members. An answer's `flag` rule on the request
+gets its pair, the answer's AVP holding the M bit the rule wants and the
+negative the other: TS 29.212's initial CCA and TS 29.214's AAA, their
+Supported-Features with M clear after a request holding Supported-Features
+(clause 5.4.1). A block with no scope's `flag` rule
 after `if` is held in every vector where its conditions hold, reading the
 vector's own header and top level; an answer's request is built as the
 request's own message, under its header and its rules. An `equals` of two
@@ -673,6 +699,24 @@ corpus's does since S6b names RFC 5778's codes, its DEA's MIP6-Agent-Info
 with DIAMETER_SUCCESS_RELOCATE_HA, 2009, broken (TS 29.273 clause
 9.1.2.1.3).
 
+A value a condition asks is, of a list or a range, its first item or
+number the AVP's own rules keep where it is, those whose conditions fail
+there set aside, and else the next: an item refused does not end the
+search. Where a reading stating more than it checks (`partial`) reads an
+AVP by value rules after `if`, the conditions of one are made to hold by
+its siblings' values where none does, so that the value is of a form the
+reader read: RFC 4006's and RFC 8506's User-Equipment-Info holds a MAC
+address and its type MAC (section 8.50), not an IMEISV's type, whose
+writing the reading leaves to the text. Its guard-off control,
+`maximal/conditional/<kind>/<AVP>`, the conditions made to fail and the
+value kept, is built only beside a value the reading reads too, or one
+whose definition names no form (a Subscription-Id's
+END_USER_PRIVATE, section 8.47), and else left out. A text value whose
+clause gives a whole form the rules read only part of holds a whole one:
+TS 29.214's Codec-Data `uplink`, `offer` and an `m=` line (clause 5.3.7),
+TS 29.212's Routing-Rule-Identifier `PCEF;1` (5.3.71), RFC 8506's
+Subscription-Id-E164 digits and Subscription-Id-SIP-URI a SIP URI.
+
 Values are valid for their type and for every constraint read of the AVP: a
 codec's layout (a PLMN identity is MCC 123, MNC 45), an element's, a length, a
 range, bits, a predicate's siblings, the members a grouped AVP must or may not
@@ -733,11 +777,14 @@ plugin. `--schema FILE` writes the JSON
 Schema. From Python, `seanchai.vectors.build(dictionary)` returns the same.
 
 The vectors are the plugin's end-to-end test (`tests/test_vectors.py`): of
-every application the corpus holds, each built as `--application` builds
-it, each valid one draws no error, warning or note of an interpreted rule,
-each negative one exactly the finding it expects, from the plugin under
-every Lua, and S6a's under tshark; but an obsoleted document's (RFC 4005's
-and RFC 4006's), which the plugin holds to the newer document.
+every application the corpus holds, each built as `--application` builds it,
+each valid one draws no error, warning or note of an interpreted rule, none
+of them holds a text value of another form than its clause gives where its
+rules read part of it (the forms above, a Subscription-Id's data by its
+type, a User-Equipment-Info's value of a type whose writing the RFCs leave
+open), each negative one exactly the finding it expects, from the plugin
+under every Lua, and S6a's under tshark; but an obsoleted document's (RFC
+4005's and RFC 4006's), which the plugin holds to the newer document.
 Read through python-diameter's codec, which checks types and no rule, the
 library refuses exactly the vectors breaking a data format.
 
