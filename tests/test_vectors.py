@@ -2,8 +2,9 @@
 core as their end-to-end test. Every valid vector draws no error, warning
 or note of an interpreted rule from `core.lua`, and every negative one
 exactly the finding it expects, each read against its own print (its
-document and clause pinned), under each Lua on PATH; the generated plugin
-under tshark reads the capture alike.
+document and clause pinned), under each Lua on PATH, but an obsoleted
+document's, which the plugin holds to the newer one (`_LEFT_OUT`); the
+generated plugin under tshark reads the capture alike.
 """
 
 import collections
@@ -278,9 +279,8 @@ end
 """
 
 
-# An application id, None for the commands printing none, or an obsoleted
-# document's reference.
-type _Key = int | str | None
+# An application id, None for the commands printing none.
+type _Key = int | None
 
 # The application a vector of a print with no id is read under, so that its
 # print is the one the plugin falls back to (`by_key`'s "*"): sent with 0,
@@ -387,24 +387,24 @@ def _lines(v: vectors.Vector) -> str:
 @dataclasses.dataclass(frozen=True)
 class _Checked:
     """Every application's vectors, as lines the runner reads, and the
-    plugin's rules: the whole corpus's, and each application's own; and
-    beside the applications each obsoleted document's, by its reference."""
+    plugin's rules; and how many vectors of each obsoleted document are left
+    out (`_LEFT_OUT`)."""
 
     kept: dict[_Key, list[_Kept]]
     rules: Path
-    own_rules: dict[_Key, Path]
     lines: dict[_Key, Path]
     runner: Path
+    left_out: collections.Counter[str] = dataclasses.field(
+        default_factory=collections.Counter
+    )
 
 
 @pytest.fixture(scope="module")
 def checked(built, tmp_path_factory) -> _Checked:
     """The vectors of every application the corpus holds, so of every
-    document with interpreted rules, and the plugin's rules for them, the
-    whole corpus's and each application's; an obsoleted document's, which
-    that plugin holds to the newer one (RFC 4005's to RFC 7155), with the
-    rules of a plugin of that document (`--document`); of each vector only
-    what the test reads is kept."""
+    document with interpreted rules, and the plugin's rules for them; of
+    each vector only what the test reads is kept, and an obsoleted
+    document's are counted alone (`_LEFT_OUT`)."""
     return _checking(built, tmp_path_factory.mktemp("vectors"))
 
 
@@ -429,7 +429,7 @@ def _checking(built, work: Path) -> _Checked:
     for each in whole.applications:
         groups.setdefault(each.application_id, []).append(each)
     pages = vectors.pages_of(books)
-    checked = _Checked({}, rules, {}, {}, work / "runner.lua")
+    checked = _Checked({}, rules, {}, work / "runner.lua")
     checked.runner.write_text(_JUDGE, "utf-8")
     # One application id at a time, as `seanchai vectors --application`
     # builds them: from the dictionary of that application alone, whose
@@ -446,10 +446,6 @@ def _checking(built, work: Path) -> _Checked:
                 model, application_ids=(key,), corpus_version=books.version
             )
         )
-        own = work / f"rules-{key}.lua"
-        selected = () if key is None else (key,)
-        own.write_text(engine.text(selected), "utf-8")
-        checked.own_rules[key] = own
         kept = checked.kept[key] = []
         lines = checked.lines[key] = work / f"vectors-{key}.txt"
         valid: dict[tuple[str, str, str], list[vectors.Vector]] = {}
@@ -458,21 +454,13 @@ def _checking(built, work: Path) -> _Checked:
                 label = (v.document, v.section, v.abbreviation)
                 if v.kind != "negative":
                     valid.setdefault(label, []).append(v)
-                each = _kept(v, valid.get(label, ()))
                 if v.document in obsolete:
-                    checked.kept.setdefault(v.document, []).append(each)
-                    theirs = work / f"vectors-{v.document}.txt"
-                    checked.lines[v.document] = theirs
-                    with theirs.open("a") as beside:
-                        beside.write(_lines(v))
+                    checked.left_out[v.document] += 1
                     continue
                 out.write(_lines(v))
-                kept.append(each)
+                kept.append(_kept(v, valid.get(label, ())))
         del part, valid
         gc.collect()
-    for reference in sorted(obsolete & {str(key) for key in checked.kept}):
-        own = checked.own_rules[reference] = work / f"rules-{reference}.lua"
-        own.write_text(engine.text(documents=(reference,)), "utf-8")
     return checked
 
 
@@ -677,7 +665,7 @@ def test_the_plugin_reports_exactly_what_each_vector_expects(lua, checked):
     """Each vector read against its own print, by document and clause:
     every one is (a print with no application id under a header whose id no
     print holds, its key's fallback), and reports what it expects."""
-    applications = [key for key in checked.kept if not isinstance(key, str)]
+    applications = list(checked.kept)
     judged = _judged(lua, checked, checked.rules, applications)
     assert not judged.wrong, judged.wrong[:5]
     assert not judged.unmatched, judged.unmatched[:5]
@@ -689,33 +677,17 @@ def test_the_plugin_reports_exactly_what_each_vector_expects(lua, checked):
     assert len(outputs) == 1
 
 
-@pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
-@pytest.mark.parametrize("lua", LUAS)
-def test_an_obsoleted_documents_vectors_are_held_to_its_own_rules(lua, checked):
-    """RFC 4005's and 4006's, of which the whole corpus's plugin holds the
-    commands to RFC 7155 and 8506, their own profile another."""
-    documents = [key for key in checked.kept if isinstance(key, str)]
-    assert {"RFC4005", "RFC4006"} <= set(documents)
-    for document in documents:
-        judged = _judged(lua, checked, checked.own_rules[document], [document])
-        assert not judged.wrong, judged.wrong[:5]
-        assert judged.count > 50
-        assert not judged.unmatched, judged.unmatched[:5]
+# The vectors the plugin's check leaves out, by document: those of a document
+# a newer one in the corpus obsoletes (`Model.obsoleted_by`), whose commands
+# the plugin holds to the newer document's prints (RFC 4005's to RFC 7155's,
+# RFC 4006's to RFC 8506's), their prints no candidates
+# (`_rules._candidates`); `seanchai vectors` writes them all the same.
+_LEFT_OUT = {"RFC4005": 238, "RFC4006": 79}
 
 
-@pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
-def test_the_plugin_of_one_application_reports_what_its_vectors_expect(checked):
-    """`seanchai wireshark-plugin --application`'s rules hold only what the
-    application reaches: its vectors draw from them what they expect, as
-    from the whole corpus's (Gx's Result-Code reads RFC 6733's codes, which
-    TS 29.212's own table adds to), each read against its own print."""
-    wrong, unmatched = [], []
-    for key, rules in checked.own_rules.items():
-        judged = _judged(LUAS[-1], checked, rules, [key])
-        wrong += judged.wrong
-        unmatched += judged.unmatched
-    assert not wrong, wrong[:5]
-    assert not unmatched, unmatched[:5]
+def test_an_obsoleted_documents_vectors_are_left_out_of_the_check(checked):
+    """317 vectors, every one of them of an obsoleted document."""
+    assert dict(checked.left_out) == _LEFT_OUT
 
 
 _HOME_HEAD = """\
@@ -866,7 +838,7 @@ def test_each_vector_and_the_request_it_bundles_reports_what_it_expects(
     else:
         assert any(v.request for v in built if v.kind == "minimal")
         assert "16777990/HOA/negative/constraint-equals/Ow-A/6.11" in ids
-    checked = _Checked({}, tmp_path / "rules.lua", {}, {}, tmp_path / "runner.lua")
+    checked = _Checked({}, tmp_path / "rules.lua", {}, tmp_path / "runner.lua")
     checked.rules.write_text(engine.text(), "utf-8")
     checked.runner.write_text(_JUDGE, "utf-8")
     kept = checked.kept[None] = []
@@ -902,9 +874,7 @@ def test_tshark_reads_the_capture_as_the_core_does(s6a, tmp_path):
         ],
     )
     assert result.exit_code == 0, result.output
-    done = CliRunner().invoke(
-        main, ["wireshark-plugin", "--application", str(S6A), "-o", str(plugin)]
-    )
+    done = CliRunner().invoke(main, ["wireshark-plugin", "-o", str(plugin)])
     assert done.exit_code == 0, done.output
     shown = subprocess.run(
         [
@@ -1213,8 +1183,15 @@ def asked(tmp_path_factory):
             "--pcap",
             str(work / "v.pcap"),
         ],
-        ["wireshark-plugin", *options, "--rules-only", "-o", str(work / "rules.lua")],
-        ["wireshark-plugin", *options, "-o", str(work / "plugin.lua")],
+        [
+            "wireshark-plugin",
+            "--corpus",
+            str(work),
+            "--rules-only",
+            "-o",
+            str(work / "rules.lua"),
+        ],
+        ["wireshark-plugin", "--corpus", str(work), "-o", str(work / "plugin.lua")],
     ):
         done = CliRunner().invoke(main, command)
         assert done.exit_code == 0, done.output
@@ -1929,7 +1906,14 @@ def test_a_path_of_any_depth_is_mended_and_broken(tmp_path):
     options = ["--corpus", str(tmp_path), "--application", "16777996"]
     for command in (
         ["vectors", *options, "-o", str(tmp_path / "v.json")],
-        ["wireshark-plugin", *options, "--rules-only", "-o", str(tmp_path / "r.lua")],
+        [
+            "wireshark-plugin",
+            "--corpus",
+            str(tmp_path),
+            "--rules-only",
+            "-o",
+            str(tmp_path / "r.lua"),
+        ],
     ):
         done = CliRunner().invoke(main, command)
         assert done.exit_code == 0, done.output
@@ -2060,7 +2044,14 @@ def test_an_answer_echoing_its_requests_value_or_key_is_paired(tmp_path):
     options = ["--corpus", str(tmp_path), "--application", "16777995"]
     for command in (
         ["vectors", *options, "-o", str(tmp_path / "v.json")],
-        ["wireshark-plugin", *options, "--rules-only", "-o", str(tmp_path / "r.lua")],
+        [
+            "wireshark-plugin",
+            "--corpus",
+            str(tmp_path),
+            "--rules-only",
+            "-o",
+            str(tmp_path / "r.lua"),
+        ],
     ):
         done = CliRunner().invoke(main, command)
         assert done.exit_code == 0, done.output
@@ -2423,8 +2414,8 @@ def test_a_result_code_of_a_document_its_application_is_built_on_is_named(
     """S6b's DEA carries MIP6-Agent-Info with DIAMETER_SUCCESS_RELOCATE_HA
     (TS 29.273 clause 9.1.2.1.3), RFC 5778's 2009, which TS 29.273, built on
     RFC 5778 (`; Bases:`), names through it: the negative is built, and the
-    plugin of S6b alone draws from it the rule it breaks and no warning of
-    an unnamed code."""
+    plugin draws from it the rule it breaks and no warning of an unnamed
+    code."""
     books, model, engine = built
     part = dictionary.build(
         model, application_ids=(16777272,), corpus_version=books.version
@@ -2443,7 +2434,7 @@ def test_a_result_code_of_a_document_its_application_is_built_on_is_named(
     if lua is None:
         return
     rules = tmp_path / "r.lua"
-    rules.write_text(engine.text(part.application_ids), "utf-8")
+    rules.write_text(engine.text(), "utf-8")
     lines = tmp_path / "lines.txt"
     lines.write_text(f"{negative.document}\t{negative.section}\t{negative.octets}\t\n")
     runner = tmp_path / "runner.lua"

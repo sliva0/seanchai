@@ -84,33 +84,24 @@ runs on GitHub and on Forgejo, which reads `.github/workflows/` while
 - `tests/test_conformance.py` holds the core to the cases of
   `tests/conformance/` ([its README](../tests/conformance/README.md)): one
   message each and the findings a person read from the quoted clauses, under
-  every Lua with the whole build and the case's application's. Every case
-  must pass: a case is never weakened to fit the core.
+  every Lua. Every case must pass: a case is never weakened to fit the core.
 - `tests/test_metamorphic.py` holds the core to properties
   over the vectors of a seeded sample of applications (`SEANCHAI_SEED` draws
   another): a cut
   or unframed message adds no finding but of framing, a neutral extension
   of a well-formed vector adds only its note, an AVP the corpus defines that
   nothing adopts in the message's print adds nothing (chosen from the corpus
-  files, not the rule set), an answer without its request adds nothing, an
-  application's build says what the whole does, and every Lua says the same.
+  files, not the rule set), an answer without its request adds nothing, and
+  every Lua says the same.
   None of these says whether a finding is right; the conformance cases do.
 - These two and `tests/test_vectors.py`, which reads every vector of every
-  application against its own print, are the plugin's release gates
+  application against its own print, but an obsoleted document's, which the
+  plugin holds to the newer document, are the plugin's release gates
   ([Releases](#releases)). They need a Lua on PATH and skip without one;
   `SEANCHAI_REQUIRE_LUA`, naming the Luas that must be there
   (`lua5.1 lua5.4` in CI and the release workflow), makes a missing one a
   usage error instead. With both Luas the conformance cases take about half a
   minute, the properties two and a half minutes and the vectors eight.
-- `tests/test_application_builds.py` holds each application's build to the
-  whole build's rule set cut to what the application's prints reach
-  (`_engine.closure`), read in Lua table by table with no id named and not
-  held, and to say of every vector of the application, and of messages
-  holding every AVP the corpus defines, all the whole build says; RFC
-  4006's and TS 29.272's document builds likewise to say of the document's
-  vectors and such messages what the whole rule set says under the
-  document's candidates (the whole build's for TS 29.272; RFC 4006's, which
-  the whole build holds to RFC 8506, its own).
 - `tests/test_ruleset.py` holds the resolved rule set
   (`src/seanchai/ruleset/`), which the plugin's rules and the vectors' flags
   are read from, and nothing else. It checks the registry of what tables

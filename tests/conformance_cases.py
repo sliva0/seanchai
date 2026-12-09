@@ -13,7 +13,6 @@ expects. Every case must pass.
 from __future__ import annotations
 
 import dataclasses
-import functools
 import ipaddress
 import shutil
 import struct
@@ -54,7 +53,7 @@ _AVP_KEYS = frozenset({"name", "code", "vendor", "flags", "length", "raw", *_PAY
 # What each table of a case file may hold; any other key is a mistake.
 _KEYS = {
     "": frozenset({"case", "message", "request", "expect", "document"}),
-    "case": frozenset({"id", "quote", "corpus", "application", "pin"}),
+    "case": frozenset({"id", "quote", "corpus", "pin"}),
     "message": frozenset({"header", "avps", "hex", "cut"}),
     "request": frozenset({"header", "avps", "hex", "cut"}),
     "header": frozenset({"code", "application", "flags", "hop", "end"}),
@@ -188,7 +187,6 @@ class Case:
     quote: tuple[str, ...]
     corpus: str
     documents: tuple[tuple[str, str], ...]
-    application: int | None
     pin: str | None
     message: bytes
     request: bytes | None
@@ -262,10 +260,6 @@ def load(path: Path) -> Case:
     names = tuple(_named(message.get("avps", ())))
     if request is not None:
         names += tuple(_named(request.get("avps", ())))
-    octets = encode_message(message)
-    application = case.get("application")
-    if application is None and len(octets) >= 12:
-        application = int.from_bytes(octets[8:12], "big")
     return Case(
         id=path.stem,
         family=path.parent.name,
@@ -273,9 +267,8 @@ def load(path: Path) -> Case:
         quote=quote,
         corpus=corpus,
         documents=documents,
-        application=application,
         pin=case.get("pin"),
-        message=octets,
+        message=encode_message(message),
         request=None if request is None else encode_message(request),
         findings=_expected(expect.get("findings", ()), path),
         notes=_expected(expect.get("notes", ()), path),
@@ -511,40 +504,28 @@ def mismatches(case: Case, judged: Judged) -> list[str]:
     return wrong
 
 
-@functools.cache
-def _installed_engine() -> _engine.Engine:
-    """The installed corpus's rule set, built once for every build."""
-    return _engine.Engine()
-
-
-def installed_rules(work: Path, application: int | None = None) -> Path:
-    """The installed corpus's rules, the whole build's or one
-    application's."""
-    suffix = "whole" if application is None else str(application)
-    out = work / f"rules-{suffix}.lua"
+def installed_rules(work: Path) -> Path:
+    """The installed corpus's rules."""
+    out = work / "rules-installed.lua"
     if not out.exists():
-        ids = () if application is None else (application,)
-        out.write_text(_installed_engine().text(ids), "utf-8")
+        out.write_text(_engine.Engine().text(), "utf-8")
     return out
 
 
-def documents_rules(work: Path, case: Case, application: int | None = None) -> Path:
+def documents_rules(work: Path, case: Case) -> Path:
     """The rules `seanchai wireshark-plugin --rules-only` writes of a case's
-    own documents beside RFC 6733, the whole build's or its
-    application's."""
+    own documents beside RFC 6733."""
     corpus = work / f"corpus-{case.id}"
     corpus.mkdir(exist_ok=True)
     shutil.copy(CORPUS_DIR / "rfc" / "rfc6733.dad", corpus / "rfc6733.dad")
     for file, text in case.documents:
         (corpus / file).write_text(text, "utf-8")
-    suffix = "whole" if application is None else str(application)
-    out = work / f"rules-{case.id}-{suffix}.lua"
-    options = () if application is None else ("--application", str(application))
+    out = work / f"rules-{case.id}.lua"
     done = CliRunner().invoke(
         main,
         [
             *("wireshark-plugin", "--corpus", str(corpus), "--rules-only"),
-            *("-o", str(out), *options),
+            *("-o", str(out)),
         ],
     )
     if done.exit_code != 0:

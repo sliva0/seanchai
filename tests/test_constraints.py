@@ -852,7 +852,7 @@ _NUMBERED = [
 @pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", LUAS)
 def test_64_bit_rules_are_exact_in_the_plugin(lua, tmp_path):
-    rules = plugin_rules.write_rules(tmp_path, _NUMBERS, 16777990)
+    rules = plugin_rules.write_rules(tmp_path, _NUMBERS)
     messages = [_nur(plugin_rules.avp(code, payload)) for code, payload, _ in _NUMBERED]
     # 2^53 against `values 9007199254740993 if Nu-Flag`, the flag present.
     flag = plugin_rules.avp(5, _u32(1))

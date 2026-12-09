@@ -735,10 +735,9 @@ Schema. From Python, `seanchai.vectors.build(dictionary)` returns the same.
 The vectors are the plugin's end-to-end test (`tests/test_vectors.py`): of
 every application the corpus holds, each built as `--application` builds
 it, each valid one draws no error, warning or note of an interpreted rule,
-each negative one exactly the finding it expects, from the whole corpus's
-plugin under every Lua and from the application's own under one, which says
-of every vector all the whole corpus's says, under every Lua, and S6a's
-under tshark.
+each negative one exactly the finding it expects, from the plugin under
+every Lua, and S6a's under tshark; but an obsoleted document's (RFC 4005's
+and RFC 4006's), which the plugin holds to the newer document.
 Read through python-diameter's codec, which checks types and no rule, the
 library refuses exactly the vectors breaking a data format.
 

@@ -2,7 +2,7 @@
 not frame, or held by more grouped AVPs than `constraints.MAX_DEPTH`; a group as
 its own duplicate; and a value with another reading's type. Each is held over
 every kind of rule and every place a rule reads, by the Wireshark plugin's core
-in both builds under every Lua."""
+under every Lua."""
 
 import plugin_rules
 import pytest
@@ -24,14 +24,6 @@ pytestmark = pytest.mark.skipif(
 
 def _group(code: int, *members: bytes, flags: int = 0) -> bytes:
     return plugin_rules.avp(code, b"".join(members), flags=flags)
-
-
-def _builds(tmp_path, home, away, application=_HERE):
-    """The rules of the whole and of the application's own build."""
-    return [
-        applications._away_rules(tmp_path, home, away, *options)
-        for options in ((), ("--application", str(application)))
-    ]
 
 
 def _clean(*documents: str) -> None:
@@ -201,31 +193,31 @@ def test_nothing_below_a_group_that_does_not_frame_is_read(lua, tmp_path, bad):
         top = held(6, held(1, held(4, leaf) * 2))
         return _request(9, _HERE, top, _u32(5, 1), _group(9, _u32(10, 1)))
 
-    for rules in _builds(tmp_path, home, applications._AWAY):
-        cases = [sent(where) for where in ("", "top", "group", "inner")]
-        control, *judged = plugin_rules.judge(lua, rules, tmp_path, cases)
-        # Every one of the rules is broken where everything frames.
-        said = {rule for rule, *_ in control.notes()}
-        assert said == {f"constraint-{_kind(line)}" for _, line, _ in _ALL}
-        assert {rule for _, rule, *_ in control.findings} - said == {
-            "avp-missing",
-            "data-length",
-            "flag-must",
-        }
-        for found, paths in zip(
-            judged,
-            (["Ow-Top"], ["Ow-Top > Ow-G"], ["Ow-Top > Ow-G > Ow-Inner"] * 2),
-            strict=True,
-        ):
-            assert {severity for severity, *_ in found.findings} == {"error"}
-            assert {rule for _, rule, *_ in found.findings} <= {
-                "avp-truncated",
-                "avp-length",
-                "avp-padding",
-            }, found.findings
-            assert len(found.findings) == len(paths)
-            for (_, _, path, _), start in zip(found.findings, paths, strict=True):
-                assert path.replace("[1]", "").replace("[2]", "").startswith(start)
+    rules = applications._away_rules(tmp_path, home, applications._AWAY)
+    cases = [sent(where) for where in ("", "top", "group", "inner")]
+    control, *judged = plugin_rules.judge(lua, rules, tmp_path, cases)
+    # Every one of the rules is broken where everything frames.
+    said = {rule for rule, *_ in control.notes()}
+    assert said == {f"constraint-{_kind(line)}" for _, line, _ in _ALL}
+    assert {rule for _, rule, *_ in control.findings} - said == {
+        "avp-missing",
+        "data-length",
+        "flag-must",
+    }
+    for found, paths in zip(
+        judged,
+        (["Ow-Top"], ["Ow-Top > Ow-G"], ["Ow-Top > Ow-G > Ow-Inner"] * 2),
+        strict=True,
+    ):
+        assert {severity for severity, *_ in found.findings} == {"error"}
+        assert {rule for _, rule, *_ in found.findings} <= {
+            "avp-truncated",
+            "avp-length",
+            "avp-padding",
+        }, found.findings
+        assert len(found.findings) == len(paths)
+        for (_, _, path, _), start in zip(found.findings, paths, strict=True):
+            assert path.replace("[1]", "").replace("[2]", "").startswith(start)
 
 
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
@@ -243,13 +235,13 @@ def test_nothing_a_broken_ancestor_holds_is_read(lua, tmp_path, avp, line):
             data += b"" if where != code else b"bad!"
             data = plugin_rules.avp(code, data, flags=0) * times
         cases.append(_request(9, _HERE, data, _u32(5, 1), _group(9, _u32(10, 1))))
-    for rules in _builds(tmp_path, home, applications._AWAY):
-        judged = plugin_rules.judge(lua, rules, tmp_path, cases)
-        kinds = [
-            [r for r, *_ in found.notes() if r == f"constraint-{_kind(line)}"]
-            for found in judged
-        ]
-        assert kinds == [[f"constraint-{_kind(line)}"], [], [], []]
+    rules = applications._away_rules(tmp_path, home, applications._AWAY)
+    judged = plugin_rules.judge(lua, rules, tmp_path, cases)
+    kinds = [
+        [r for r, *_ in found.notes() if r == f"constraint-{_kind(line)}"]
+        for found in judged
+    ]
+    assert kinds == [[f"constraint-{_kind(line)}"], [], [], []]
 
 
 # Ow-A within Ow-G in two blocks, of which either alone is the rule; Ow-G
@@ -299,16 +291,16 @@ def test_a_group_is_never_its_own_duplicate(tmp_path, scopes):
             ((one,), (two,), (one,)),
         )
     ]
-    for rules in _builds(tmp_path, home, applications._AWAY):
-        for lua in plugin_rules.LUAS:
-            judged = plugin_rules.judge(lua, rules, tmp_path, cases)
-            assert [found.findings for found in judged[:4]] == [[]] * 4
-            for found, path in zip(
-                judged[4:], ("Ow-G[2] > Ow-A", "Ow-G[3] > Ow-A"), strict=True
-            ):
-                assert [(r, p) for r, p, _ in found.notes()] == [
-                    ("constraint-unique", path)
-                ] * len(scopes)
+    rules = applications._away_rules(tmp_path, home, applications._AWAY)
+    for lua in plugin_rules.LUAS:
+        judged = plugin_rules.judge(lua, rules, tmp_path, cases)
+        assert [found.findings for found in judged[:4]] == [[]] * 4
+        for found, path in zip(
+            judged[4:], ("Ow-G[2] > Ow-A", "Ow-G[3] > Ow-A"), strict=True
+        ):
+            assert [(r, p) for r, p, _ in found.notes()] == [
+                ("constraint-unique", path)
+            ] * len(scopes)
 
 
 def test_a_block_says_unique_once():
@@ -339,11 +331,11 @@ Ow-Top ::= < AVP header: 6 10415 >
         _request(9, _HERE, _group(1, held), _group(6, held)),
         _request(9, _HERE, _group(1, held), _group(6, held), _group(6, held)),
     ]
-    for rules in _builds(tmp_path, home, applications._AWAY):
-        for lua in plugin_rules.LUAS:
-            apart, beside = plugin_rules.judge(lua, rules, tmp_path, cases)
-            assert apart.findings == []
-            assert [path for _, path, _ in beside.notes()] == ["Ow-Top[2] > Ow-A"]
+    rules = applications._away_rules(tmp_path, home, applications._AWAY)
+    for lua in plugin_rules.LUAS:
+        apart, beside = plugin_rules.judge(lua, rules, tmp_path, cases)
+        assert apart.findings == []
+        assert [path for _, path, _ in beside.notes()] == ["Ow-Top[2] > Ow-A"]
 
 
 _NEST = applications._FREE.replace("[ Ow-G ]", "*[ Ow-G ]").replace(
@@ -415,17 +407,17 @@ def test_the_plugin_reads_to_one_depth(tmp_path, avp, line, scope, reads):
         "requires Ow-G[not Ow-A]",
     )
     told_at = [True, True, False, False, False] if by_leaf or asked else [True] * 5
-    for rules in _builds(tmp_path, home, applications._AWAY):
-        outputs = []
-        for lua in plugin_rules.LUAS:
-            judged = plugin_rules.judge(lua, rules, tmp_path, cases)
-            told = [any(r == kind for r, *_ in found.notes()) for found in judged]
-            assert told == told_at, (lua, rules.name)
-            for found in judged:
-                for _, _, path, _ in found.findings:
-                    assert path.count(" > ") <= reads
-            outputs.append([found.findings for found in judged])
-        assert all(each == outputs[0] for each in outputs)
+    rules = applications._away_rules(tmp_path, home, applications._AWAY)
+    outputs = []
+    for lua in plugin_rules.LUAS:
+        judged = plugin_rules.judge(lua, rules, tmp_path, cases)
+        told = [any(r == kind for r, *_ in found.notes()) for found in judged]
+        assert told == told_at, lua
+        for found in judged:
+            for _, _, path, _ in found.findings:
+                assert path.count(" > ") <= reads
+        outputs.append([found.findings for found in judged])
+    assert all(each == outputs[0] for each in outputs)
 
 
 # Ow-A, 10415:2, is an Unsigned32 to TS 29.990, which lists it in its command and
@@ -514,12 +506,12 @@ def test_a_value_is_read_as_the_selected_readings_type(
         _request(9, _HERE, *b, *(wire[what](n) for what, n in sent))
         for sent in (broken, kept)
     ]
-    for rules in _builds(tmp_path, home, _OTHER_TYPE):
-        for lua in plugin_rules.LUAS:
-            bad, good = plugin_rules.judge(lua, rules, tmp_path, cases)
-            assert [r for r, *_ in bad.notes()] == [f"constraint-{_kind(line)}"], lua
-            assert good.findings == []
-            assert (bad.untyped, good.untyped) == (0, 0)
+    rules = applications._away_rules(tmp_path, home, _OTHER_TYPE)
+    for lua in plugin_rules.LUAS:
+        bad, good = plugin_rules.judge(lua, rules, tmp_path, cases)
+        assert [r for r, *_ in bad.notes()] == [f"constraint-{_kind(line)}"], lua
+        assert good.findings == []
+        assert (bad.untyped, good.untyped) == (0, 0)
 
 
 @pytest.mark.parametrize(
@@ -574,13 +566,13 @@ def test_a_value_whose_type_is_not_known_leaves_its_rule_counted(
         cases = [_request(9, _HERE, *avps)]
     home += _block(avp, line, scope)
     for away, untyped in ((_OTHER_TYPE, True), (applications._AWAY, False)):
-        for rules in _builds(tmp_path, home, away):
-            for lua in plugin_rules.LUAS:
-                (found,) = plugin_rules.judge(lua, rules, tmp_path, cases)
-                kinds = [r for r, *_ in found.notes()]
-                # With one type alone it is read, and broken.
-                assert kinds == ([] if untyped else [f"constraint-{_kind(line)}"]), lua
-                assert found.untyped == (1 if untyped else 0), (lua, line)
+        rules = applications._away_rules(tmp_path, home, away)
+        for lua in plugin_rules.LUAS:
+            (found,) = plugin_rules.judge(lua, rules, tmp_path, cases)
+            kinds = [r for r, *_ in found.notes()]
+            # With one type alone it is read, and broken.
+            assert kinds == ([] if untyped else [f"constraint-{_kind(line)}"]), lua
+            assert found.untyped == (1 if untyped else 0), (lua, line)
 
 
 @pytest.mark.parametrize(
@@ -617,15 +609,15 @@ Ow-G ::= < AVP header: 1 10415 >
 """
     )
     group = _group(1, plugin_rules.avp(2, b"\0\0\0\1", flags=0))
-    for rules in _builds(tmp_path, home, away, _THERE):
-        carried = "st=" in rules.read_text("utf-8").split('avps["10415:1"]=')[1][:2000]
-        for lua in plugin_rules.LUAS:
-            (found,) = plugin_rules.judge(
-                lua, rules, tmp_path, [_request(11, _THERE, group)]
-            )
-            assert len(found.notes()) == 1 - unchecked
-            assert found.untyped == (unchecked if carried else 0)
-            assert carried
+    rules = applications._away_rules(tmp_path, home, away)
+    carried = "st=" in rules.read_text("utf-8").split('avps["10415:1"]=')[1][:2000]
+    for lua in plugin_rules.LUAS:
+        (found,) = plugin_rules.judge(
+            lua, rules, tmp_path, [_request(11, _THERE, group)]
+        )
+        assert len(found.notes()) == 1 - unchecked
+        assert found.untyped == (unchecked if carried else 0)
+        assert carried
 
 
 @pytest.mark.parametrize("data_type", ["UTF8String ", "Grouped    "])
@@ -645,13 +637,13 @@ def test_a_compared_group_frames_whatever_type_its_member_is_of(tmp_path, data_t
     )
     away = _OTHER_TYPE.replace("UTF8String", data_type)
     known = data_type.strip() != "Grouped"
-    for rules in _builds(tmp_path, home, away):
-        for lua in plugin_rules.LUAS:
-            (found,) = plugin_rules.judge(
-                lua, rules, tmp_path, [(answer, _request(9, _HERE, group))]
-            )
-            assert [r for r, *_ in found.notes()] == ["constraint-excludes"] * known
-            assert found.untyped == (0 if known else 1)
+    rules = applications._away_rules(tmp_path, home, away)
+    for lua in plugin_rules.LUAS:
+        (found,) = plugin_rules.judge(
+            lua, rules, tmp_path, [(answer, _request(9, _HERE, group))]
+        )
+        assert [r for r, *_ in found.notes()] == ["constraint-excludes"] * known
+        assert found.untyped == (0 if known else 1)
 
 
 def test_the_limit_is_one_number():

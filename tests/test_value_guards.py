@@ -391,7 +391,7 @@ _UNCHECKED = {
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
 def test_the_plugin_holds_a_value_rule_where_its_conditions_do(lua, tmp_path):
-    rules = plugin_rules.write_rules(tmp_path, _DOCUMENT, 16777990)
+    rules = plugin_rules.write_rules(tmp_path, _DOCUMENT)
     judged = plugin_rules.judge(lua, rules, tmp_path, [case[0] for case in _CASES])
     for (message, notes), found in zip(_CASES, judged, strict=True):
         assert found.notes() == notes, (message.hex(), found.findings)
@@ -453,7 +453,14 @@ def test_vectors_hold_and_break_a_value_rule_where_its_conditions_do(tmp_path):
     options = ["--corpus", str(corpus), "--application", "16777990"]
     for command in (
         ["vectors", *options, "-o", str(tmp_path / "v.json")],
-        ["wireshark-plugin", *options, "--rules-only", "-o", str(tmp_path / "r.lua")],
+        [
+            "wireshark-plugin",
+            "--corpus",
+            str(corpus),
+            "--rules-only",
+            "-o",
+            str(tmp_path / "r.lua"),
+        ],
     ):
         done = CliRunner().invoke(main, command)
         assert done.exit_code == 0, done.output
@@ -547,7 +554,7 @@ Gv-Enum ::= < Enumerated AVP header: 11 10415 >
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
 def test_the_plugin_reads_a_guarded_exclusions_names(lua, tmp_path):
-    rules = plugin_rules.write_rules(tmp_path, _NAMED, 16777990)
+    rules = plugin_rules.write_rules(tmp_path, _NAMED)
     judged = plugin_rules.judge(
         lua, rules, tmp_path, [_gvr(_avp(11, _u32(1))), _gvr(_avp(11, _u32(2)))]
     )

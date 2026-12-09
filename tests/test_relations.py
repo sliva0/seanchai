@@ -540,7 +540,7 @@ _CASES = [
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
 def test_the_plugin_holds_relations_and_counts(lua, tmp_path):
-    rules = plugin_rules.write_rules(tmp_path, _DOCUMENT, 16777990)
+    rules = plugin_rules.write_rules(tmp_path, _DOCUMENT)
     judged = plugin_rules.judge(lua, rules, tmp_path, [case[0] for case in _CASES])
     for (message, notes), found in zip(_CASES, judged, strict=True):
         assert found.notes() == notes, (message, found.findings)
@@ -556,7 +556,14 @@ def test_vectors_hold_and_break_relations_and_counts(tmp_path):
     options = ["--corpus", str(corpus), "--application", "16777990"]
     for command in (
         ["vectors", *options, "-o", str(tmp_path / "v.json")],
-        ["wireshark-plugin", *options, "--rules-only", "-o", str(tmp_path / "r.lua")],
+        [
+            "wireshark-plugin",
+            "--corpus",
+            str(corpus),
+            "--rules-only",
+            "-o",
+            str(tmp_path / "r.lua"),
+        ],
     ):
         done = CliRunner().invoke(main, command)
         assert done.exit_code == 0, done.output
@@ -628,7 +635,7 @@ def _noted(lua, tmp_path, document, cases):
     gives or None, and the rules it leaves unchecked by reason), judged by
     the plugin's core: that note alone, or none where the rule holds or
     cannot be told, and a rule that holds told apart from one not known."""
-    rules = plugin_rules.write_rules(tmp_path, document, 16777990)
+    rules = plugin_rules.write_rules(tmp_path, document)
     judged = plugin_rules.judge(lua, rules, tmp_path, [each[0] for each in cases])
     for (message, note, unchecked), found in zip(cases, judged, strict=True):
         assert found.notes() == ([] if note is None else [note]), (
@@ -666,11 +673,11 @@ def test_a_selector_on_the_request_is_read_in_the_request(lua, tmp_path):
         ],
     )
     # Without the request: unchecked, and counted so.
-    rules = plugin_rules.write_rules(tmp_path, document, 16777990)
+    rules = plugin_rules.write_rules(tmp_path, document)
     (alone,) = plugin_rules.judge(lua, rules, tmp_path, [_rla(_u32(11, 1))])
     (base,) = plugin_rules.judge(
         lua,
-        plugin_rules.write_rules(tmp_path, _DOCUMENT, 16777990),
+        plugin_rules.write_rules(tmp_path, _DOCUMENT),
         tmp_path,
         [_rla(_u32(11, 1))],
     )
@@ -1094,7 +1101,7 @@ _UNIQUE = (
 def test_a_unique_rule_reads_each_value_as_its_type(lua, tmp_path):
     # Within a grouped AVP's own block: two values of one octets, unreadable
     # as an Unsigned32, are not read; two readable ones the same are.
-    rules = plugin_rules.write_rules(tmp_path, _UNIQUE, 16777990)
+    rules = plugin_rules.write_rules(tmp_path, _UNIQUE)
     short = _avp(15, _avp(16, b"x"))
     cases = [
         _rlr(_g(_U32.pack(1)), _g(_U32.pack(1))),
@@ -1142,7 +1149,7 @@ _SELECTED = _DOCUMENT.replace("count(request/Rl-Item)", "count(request/Rl-G[Rl-V
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
 def test_the_plugin_reads_an_answer_against_its_paired_request_or_none(lua, tmp_path):
-    rules = plugin_rules.write_rules(tmp_path, _SELECTED, 16777990)
+    rules = plugin_rules.write_rules(tmp_path, _SELECTED)
     answer = _answer(_u32(11, 1), hop=7)
     shown = plugin_rules.dissect(
         lua,
@@ -1191,7 +1198,7 @@ def test_the_plugin_takes_no_request_wireshark_does_not_pair(lua, tmp_path):
     # Only the frame Wireshark names, and of it only the request of the
     # answer's command, application and both identifiers: another is another
     # exchange's, whose values would break the rule.
-    rules = plugin_rules.write_rules(tmp_path, _SELECTED, 16777990)
+    rules = plugin_rules.write_rules(tmp_path, _SELECTED)
     other = _request(_g(_U32.pack(2)), hop=7)
     right = _request(_g(_U32.pack(1)), hop=8)
     answer = _answer(_u32(11, 1), hop=8)
@@ -1244,7 +1251,7 @@ def test_the_plugin_shows_no_request_the_core_did_not_read(lua, tmp_path):
     or whose answer's is not."""
     away = _DOCUMENT.replace("29.990", "29.991").replace("16777990", "16777991")
     corpus = tmp_path / "corpus"
-    plugin_rules.write_rules(tmp_path, _DOCUMENT, 16777990)
+    plugin_rules.write_rules(tmp_path, _DOCUMENT)
     (corpus / "29991-j00.dad").write_text(away, "utf-8")
     rules = tmp_path / "both.lua"
     command = ["wireshark-plugin", "--corpus", str(corpus), "--rules-only"]
@@ -1293,7 +1300,7 @@ def test_the_plugin_shows_no_request_the_core_did_not_read(lua, tmp_path):
 def test_two_requests_of_one_frame_and_key_answer_none(lua, tmp_path):
     # Neither is certainly the one answered, whether each is kept or not, and
     # dropping them leaves the index and the dissection sound.
-    rules = plugin_rules.write_rules(tmp_path, _SELECTED, 16777990)
+    rules = plugin_rules.write_rules(tmp_path, _SELECTED)
     one = _request(_g(_U32.pack(1)), hop=7)
     other = _request(_g(_U32.pack(2)), hop=7)
     answer = _answer(_u32(11, 1), hop=7)
@@ -1326,7 +1333,7 @@ def test_two_requests_of_one_frame_and_key_answer_none(lua, tmp_path):
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
 def test_the_plugin_keeps_requests_within_a_byte_budget(lua, tmp_path):
-    rules = plugin_rules.write_rules(tmp_path, _SELECTED, 16777990)
+    rules = plugin_rules.write_rules(tmp_path, _SELECTED)
 
     def big(hop: int, value: int = 1) -> bytes:
         # The Rl-G the rule reads, holding beside Rl-V 256 KiB the rule does
@@ -1439,7 +1446,7 @@ def test_a_message_held_in_part_proves_nothing_it_lacks(
     document = _DOCUMENT.replace("equals count(Rl-Item)", line)
     wire = {"N": _u32(11, 1), "A": _u32(1, 2), "I": _ITEM}
     whole = _rlr(*(wire[each] for each in held + lost))
-    rules = plugin_rules.write_rules(tmp_path, document, 16777990)
+    rules = plugin_rules.write_rules(tmp_path, document)
     messages = [
         whole[: -len(wire[lost])],
         whole[:-4],
@@ -1470,7 +1477,7 @@ def test_a_message_path_reads_a_message_held_in_part_as_such(lua, tmp_path):
         ("equals @message/Rl-A", "not the value of @message/Rl-A"),
     ):
         document = _UNIQUE.replace("    unique\n", f"    {line}\n")
-        rules = plugin_rules.write_rules(tmp_path, document, 16777990)
+        rules = plugin_rules.write_rules(tmp_path, document)
         group = _g(_U32.pack(1))
         whole = _rlr(_u32(1, 2), group, _ITEM, _ITEM)
         judged = plugin_rules.judge(
@@ -1512,7 +1519,7 @@ def test_a_body_is_not_held_to_what_a_message_held_in_part_lacks(
     wire = {"N": _u32(11, 1), "I": _ITEM, "2": _u32(21, 1)}
     wire |= {"A": _u32(1, 1), "B": _u64(2, 1)}
     whole = _rlr(*(wire[each] for each in held + lost))
-    rules = plugin_rules.write_rules(tmp_path, document, 16777990)
+    rules = plugin_rules.write_rules(tmp_path, document)
     messages = [
         whole[: -len(wire[lost])],
         whole[:-4],
@@ -1543,7 +1550,7 @@ def test_a_message_held_in_part_may_hold_what_its_wildcard_needs(lua, tmp_path):
     ).replace("absent-if count(Rl-Item2) = 0", "range 1")
     document = document.replace("        [ Rl-V ]\n", "        { Rl-V }\n")
     document = document.replace("equals count(Rl-Item)", "range 1")
-    rules = plugin_rules.write_rules(tmp_path, document, 16777990)
+    rules = plugin_rules.write_rules(tmp_path, document)
     one, group = _u32(21, 1), _avp(15, _u32(1, 1))
     whole = _rlr(_g(_U32.pack(1)), one, one)
     cut, short, empty, unframed = plugin_rules.judge(
@@ -1577,7 +1584,7 @@ def test_a_message_held_in_part_may_hold_what_its_wildcard_needs(lua, tmp_path):
 def test_a_relayed_message_held_in_part_may_name_its_application(lua, tmp_path):
     # Its Auth-Application-Id, which says whose command it is, is in the
     # octets lost.
-    rules = plugin_rules.write_rules(tmp_path, _DOCUMENT, 16777990)
+    rules = plugin_rules.write_rules(tmp_path, _DOCUMENT)
     auth = plugin_rules.avp(258, _U32.pack(16777990), vendor=None)
     whole = _rlr(auth, application=0xFFFFFFFF)
     found = plugin_rules.judge(
@@ -1608,10 +1615,7 @@ def _vendor_specific(tail: bytes = b"", named: str = "auth") -> bytes:
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
 @pytest.mark.parametrize("held", ["whole", "cut", "inside"])
-@pytest.mark.parametrize("options", [("--application", "16777990"), ()])
-def test_a_relayed_messages_application_is_read_where_it_frames(
-    lua, tmp_path, held, options
-):
+def test_a_relayed_messages_application_is_read_where_it_frames(lua, tmp_path, held):
     """What names a relayed message's application, at its top level or in a
     Vendor-Specific-Application-Id that frames, names one application and is
     all that could: nothing cut from the message, no
@@ -1619,14 +1623,7 @@ def test_a_relayed_messages_application_is_read_where_it_frames(
     other id anywhere, in whatever order. Else the message says only what does
     not frame."""
     document = _DOCUMENT.replace("equals count(Rl-Item)", "equals count(Rl-N)")
-    rules = plugin_rules.write_rules(tmp_path, document, 16777990)
-    if not options:
-        rules = tmp_path / "whole.lua"
-        corpus = ["--corpus", str(tmp_path / "corpus")]
-        done = CliRunner().invoke(
-            main, ["wireshark-plugin", *corpus, "--rules-only", "-o", str(rules)]
-        )
-        assert done.exit_code == 0, done.output
+    rules = plugin_rules.write_rules(tmp_path, document)
     bad = _vendor_specific(b"bad!")
     short = plugin_rules.avp(258, b"\0\0\1", vendor=None)
     inner = plugin_rules.avp(260, _BASE["vendor"] + short, vendor=None)
@@ -1686,7 +1683,7 @@ def test_a_relayed_request_is_read_where_its_application_is_the_answers(lua, tmp
     """An answer's rules on its request, both relayed: one whose application
     is not known, or is another's, was not kept for these rules, and leaves
     them unchecked rather than its AVPs absent."""
-    rules = plugin_rules.write_rules(tmp_path, _DOCUMENT, 16777990)
+    rules = plugin_rules.write_rules(tmp_path, _DOCUMENT)
     relay = 0xFFFFFFFF
 
     def asked(*avps: bytes) -> bytes:
@@ -1735,7 +1732,7 @@ def test_a_relayed_request_is_read_where_its_application_is_the_answers(lua, tmp
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
 def test_the_e_bit_is_held_to_the_messages_own_result_code(lua, tmp_path):
     # A Result-Code some grouped AVP holds, framing or not, is not it.
-    rules = plugin_rules.write_rules(tmp_path, _DOCUMENT, 16777990)
+    rules = plugin_rules.write_rules(tmp_path, _DOCUMENT)
     code = plugin_rules.avp(268, _U32.pack(3002), vendor=None)
     host = plugin_rules.avp(280, b"proxy.example.com", vendor=None)
     state = plugin_rules.avp(33, b"state", vendor=None)
@@ -1830,7 +1827,7 @@ def test_a_grouped_value_is_compared_where_it_frames_to_full_depth(lua, tmp_path
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
 def test_a_unique_rule_reads_a_grouped_value_that_frames(lua, tmp_path):
     document = _NESTED + _UNIQUE[len(_DOCUMENT) :]
-    rules = plugin_rules.write_rules(tmp_path, document, 16777990)
+    rules = plugin_rules.write_rules(tmp_path, document)
     said = "same as in another Rl-G beside it"
     # A Failed-AVP frames or not itself: what it holds is never read.
     failed = plugin_rules.avp(279, plugin_rules.avp(15, b"bad!"), vendor=None)
@@ -1921,7 +1918,7 @@ def test_a_first_name_the_body_admits_alone_is_read_in_the_plugin(
 ):
     document = _WILD_B.replace("at-most Rl-B", line)
     _clean(document)
-    rules = plugin_rules.write_rules(tmp_path, document, 16777990)
+    rules = plugin_rules.write_rules(tmp_path, document)
     for case, breach in ((broken, True), (kept, False)):
         a, b = case
         wire = [] if a is None else [_u32(1, a)]
@@ -2004,7 +2001,7 @@ def test_a_first_name_a_grouped_avps_body_admits_alone_is_read(lua, tmp_path):
             f"{holds}; Section: 6.2.15\n; Versions: 19.0.0\n> Read.\n    {line}\n"
         )
         _clean(document)
-        rules = plugin_rules.write_rules(tmp_path, document, 16777990)
+        rules = plugin_rules.write_rules(tmp_path, document)
         broken, kept = plugin_rules.judge(
             lua,
             rules,
@@ -2022,7 +2019,7 @@ def test_a_first_name_a_grouped_avps_body_admits_alone_is_read(lua, tmp_path):
 def test_the_base_protocols_rules_read_what_an_answer_admits_alone(lua, tmp_path):
     # RFC 6733 section 7.6: an answer holds a Result-Code or an
     # Experimental-Result, also one printing neither.
-    rules = plugin_rules.write_rules(tmp_path, _DOCUMENT, 16777990)
+    rules = plugin_rules.write_rules(tmp_path, _DOCUMENT)
     experimental = plugin_rules.avp(
         297,
         plugin_rules.avp(266, _U32.pack(10415), vendor=None)

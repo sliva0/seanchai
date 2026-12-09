@@ -155,9 +155,9 @@ class Judged:
         ]
 
 
-def write_rules(tmp_path: Path, document: str, application: int) -> Path:
+def write_rules(tmp_path: Path, document: str) -> Path:
     """The rules `seanchai wireshark-plugin --rules-only` writes of
-    `document` beside RFC 6733, for `application`'s commands."""
+    `document` beside RFC 6733."""
     corpus = tmp_path / "corpus"
     corpus.mkdir(exist_ok=True)
     shutil.copy(CORPUS_DIR / "rfc" / "rfc6733.dad", corpus / "rfc6733.dad")
@@ -169,8 +169,6 @@ def write_rules(tmp_path: Path, document: str, application: int) -> Path:
             "wireshark-plugin",
             "--corpus",
             str(corpus),
-            "--application",
-            str(application),
             "--rules-only",
             "-o",
             str(out),
@@ -216,9 +214,16 @@ def vectors_of(tmp_path: Path, document: str, application: int = 16777990):
     corpus.mkdir(exist_ok=True)
     shutil.copy(CORPUS_DIR / "rfc" / "rfc6733.dad", corpus / "rfc6733.dad")
     (corpus / "29990-j00.dad").write_text(document, "utf-8")
-    options = ["--corpus", str(corpus), "--application", str(application)]
+    options = ["--corpus", str(corpus)]
     for command in (
-        ["vectors", *options, "-o", str(tmp_path / "v.json")],
+        [
+            "vectors",
+            *options,
+            "--application",
+            str(application),
+            "-o",
+            str(tmp_path / "v.json"),
+        ],
         ["wireshark-plugin", *options, "--rules-only", "-o", str(tmp_path / "r.lua")],
     ):
         done = CliRunner().invoke(main, command)

@@ -211,5 +211,5 @@ def test_the_plugin_seanchai_writes_holds_the_rule_set(tmp_path):
     """`seanchai wireshark-plugin` writes the rule set's chunk, the core
     reading it: no other rules or engine is shipped."""
     assert not (CORE.parent / "engine.lua").exists()
-    text = wireshark.generate(rules_only=True, application_ids=(4,)).text
+    text = wireshark.generate(rules_only=True).text
     assert "local rs = " in text

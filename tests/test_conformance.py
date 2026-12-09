@@ -1,7 +1,6 @@
 """The conformance cases of tests/conformance/, each held under every Lua on
-PATH, with the whole build and with the build of the case's application, to
-the Wireshark plugin's core. What it reports of a message must be what the
-case's author read in the specifications; every case must pass."""
+PATH to the Wireshark plugin's core. What it reports of a message must be
+what the case's author read in the specifications; every case must pass."""
 
 import dataclasses
 from pathlib import Path
@@ -10,63 +9,55 @@ import conformance_cases as conformance
 import pytest
 
 ALL = conformance.cases()
-BUILDS = ("whole", "application")
 
 pytestmark = pytest.mark.skipif(
     not conformance.LUAS, reason="no Lua interpreter on PATH"
 )
 
 
-def _rules(work: Path, case: conformance.Case, build: str) -> Path:
-    application = case.application if build == "application" else None
+def _rules(work: Path, case: conformance.Case) -> Path:
     if case.installed:
-        return conformance.installed_rules(work, application)
-    return conformance.documents_rules(work, case, application)
+        return conformance.installed_rules(work)
+    return conformance.documents_rules(work, case)
 
 
 @pytest.fixture(scope="module")
 def judged(tmp_path_factory):
-    """What each Lua reported of every case, by (case, Lua, build), and the
-    names the whole builds give the identities the cases name."""
+    """What each Lua reported of every case, by (case, Lua), and the names
+    the builds give the identities the cases name."""
     work = tmp_path_factory.mktemp("conformance")
-    groups: dict[tuple[Path, str], list[conformance.Case]] = {}
-    for build in BUILDS:
-        for case in ALL:
-            groups.setdefault((_rules(work, case, build), build), []).append(case)
-    found: dict[tuple[str, str, str], conformance.Judged] = {}
+    groups: dict[Path, list[conformance.Case]] = {}
+    for case in ALL:
+        groups.setdefault(_rules(work, case), []).append(case)
+    found: dict[tuple[str, str], conformance.Judged] = {}
     names: dict[str, dict[str, str]] = {}
-    for (rules, build), cases in groups.items():
+    for rules, cases in groups.items():
         for lua in conformance.LUAS:
             each, named = conformance.run(lua, rules, work, cases)
             for case, judgement in zip(cases, each, strict=True):
-                found[case.id, lua, build] = judgement
-            if build == "whole":
-                for case in cases:
-                    names[case.id] = named
+                found[case.id, lua] = judgement
+                names[case.id] = named
     return found, names
 
 
 @pytest.mark.parametrize(
-    ("case", "lua", "build"),
+    ("case", "lua"),
     [
-        pytest.param(case, lua, build, id=f"{case.id}-{lua}-{build}")
+        pytest.param(case, lua, id=f"{case.id}-{lua}")
         for case in ALL
         for lua in conformance.LUAS
-        for build in BUILDS
     ],
 )
-def test_the_core_reports_what_the_specification_says(judged, case, lua, build):
+def test_the_core_reports_what_the_specification_says(judged, case, lua):
     found, _ = judged
-    judgement = found[case.id, lua, build]
+    judgement = found[case.id, lua]
     assert conformance.mismatches(case, judgement) == [], judgement
 
 
-def test_every_lua_and_build_reports_a_case_alike(judged):
+def test_every_lua_reports_a_case_alike(judged):
     found, _ = judged
     for case in ALL:
-        reported = {
-            found[case.id, lua, build] for lua in conformance.LUAS for build in BUILDS
-        }
+        reported = {found[case.id, lua] for lua in conformance.LUAS}
         assert len(reported) == 1, (case.id, reported)
 
 

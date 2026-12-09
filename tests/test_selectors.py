@@ -340,7 +340,7 @@ _UNCHECKED = {
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
 def test_the_plugin_selects_instances(lua, tmp_path):
-    rules = plugin_rules.write_rules(tmp_path, _DOCUMENT, 16777990)
+    rules = plugin_rules.write_rules(tmp_path, _DOCUMENT)
     judged = plugin_rules.judge(lua, rules, tmp_path, [case[0] for case in _CASES])
     for (message, notes), found in zip(_CASES, judged, strict=True):
         assert found.notes() == notes, (message.hex(), found.findings)
@@ -355,7 +355,14 @@ def test_vectors_hold_and_break_rules_through_selectors(tmp_path):
     options = ["--corpus", str(corpus), "--application", "16777990"]
     for command in (
         ["vectors", *options, "-o", str(tmp_path / "v.json")],
-        ["wireshark-plugin", *options, "--rules-only", "-o", str(tmp_path / "r.lua")],
+        [
+            "wireshark-plugin",
+            "--corpus",
+            str(corpus),
+            "--rules-only",
+            "-o",
+            str(tmp_path / "r.lua"),
+        ],
     ):
         done = CliRunner().invoke(main, command)
         assert done.exit_code == 0, done.output
@@ -412,7 +419,7 @@ _OWN_SELECTOR = _DOCUMENT.replace(
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
 def test_a_selector_on_the_rules_own_avp_reads_each_instance(lua, tmp_path):
-    rules = plugin_rules.write_rules(tmp_path, _OWN_SELECTOR, 16777990)
+    rules = plugin_rules.write_rules(tmp_path, _OWN_SELECTOR)
     cases = [
         (_slr(_fg(), _fg(_FL)), "Fg[2]"),
         (_slr(_fg(_FL), _fg()), "Fg[1]"),
@@ -439,7 +446,7 @@ _TWO_MISSING = _DOCUMENT.replace(
 
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
 def test_the_plugin_reports_a_runs_findings_in_one_order(tmp_path):
-    rules = plugin_rules.write_rules(tmp_path, _TWO_MISSING, 16777990)
+    rules = plugin_rules.write_rules(tmp_path, _TWO_MISSING)
     expected = [
         ("constraint-present-if", "SLR", "missing Fg, required with @header/R"),
         ("constraint-present-if", "SLR", "missing Sl-Y, required with @header/R"),

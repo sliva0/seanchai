@@ -391,7 +391,7 @@ _CASES = [
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
 def test_the_plugin_holds_payloads_to_literals_and_open_ranges(lua, tmp_path):
-    rules = plugin_rules.write_rules(tmp_path, _DOCUMENT, 16777990)
+    rules = plugin_rules.write_rules(tmp_path, _DOCUMENT)
     flag = plugin_rules.avp(6, struct.pack("!I", 1))
     messages = []
     for name, payload, _ in _CASES:
@@ -420,7 +420,14 @@ def test_each_literal_rule_gets_a_valid_and_a_negative_vector(tmp_path):
     options = ["--corpus", str(corpus), "--application", "16777990"]
     for command in (
         ["vectors", *options, "-o", str(tmp_path / "v.json")],
-        ["wireshark-plugin", *options, "--rules-only", "-o", str(tmp_path / "r.lua")],
+        [
+            "wireshark-plugin",
+            "--corpus",
+            str(corpus),
+            "--rules-only",
+            "-o",
+            str(tmp_path / "r.lua"),
+        ],
     ):
         done = CliRunner().invoke(main, command)
         assert done.exit_code == 0, done.output

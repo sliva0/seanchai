@@ -277,7 +277,7 @@ _CASES = [
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
 def test_the_plugin_counts_the_members(lua, tmp_path):
-    rules = plugin_rules.write_rules(tmp_path, _DOCUMENT, 16777990)
+    rules = plugin_rules.write_rules(tmp_path, _DOCUMENT)
     judged = plugin_rules.judge(lua, rules, tmp_path, [case[0] for case in _CASES])
     for (_, notes), found in zip(_CASES, judged, strict=True):
         assert [(path, text) for _, path, text in found.notes()] == notes, (
@@ -294,7 +294,14 @@ def test_vectors_hold_and_break_the_total(tmp_path):
     options = ["--corpus", str(corpus), "--application", "16777990"]
     for command in (
         ["vectors", *options, "-o", str(tmp_path / "v.json")],
-        ["wireshark-plugin", *options, "--rules-only", "-o", str(tmp_path / "r.lua")],
+        [
+            "wireshark-plugin",
+            "--corpus",
+            str(corpus),
+            "--rules-only",
+            "-o",
+            str(tmp_path / "r.lua"),
+        ],
     ):
         done = CliRunner().invoke(main, command)
         assert done.exit_code == 0, done.output
@@ -349,7 +356,7 @@ def test_the_plugin_counts_no_members_of_a_scalar(lua, tmp_path):
     document = _DOCUMENT.replace(
         "; AVP: Mt-Req\n; Section: 6.2.3", "; AVP: Mt-Mode\n; Section: 6.2.6"
     )
-    rules = plugin_rules.write_rules(tmp_path, document, 16777990)
+    rules = plugin_rules.write_rules(tmp_path, document)
     (found,) = plugin_rules.judge(lua, rules, tmp_path, [_ttr(_avp(6, _ONE))])
     assert found.notes() == []
 

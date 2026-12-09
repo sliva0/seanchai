@@ -1,9 +1,9 @@
 """Properties of the Wireshark plugin's core, held over the vectors of a
 seeded sample of applications and messages made from them: what it says of
 a message it sees less of, of one carrying a neutral extension, of an answer
-without its request, with the whole build or its application's, and under
-every Lua. None of these is a verdict on a message; each says how two of
-the core's own judgements must relate (docs/development.md).
+without its request, and under every Lua. None of these is a verdict on a
+message; each says how two of the core's own judgements must relate
+(docs/development.md).
 
 - P1: a capture holding a message in part, or a grouped AVP that cannot
   frame, adds no finding but of framing: every other finding has a witness
@@ -18,11 +18,9 @@ the core's own judgements must relate (docs/development.md).
   entry of the flag registry (`sources.toml`) names, M and P clear, placed
   as P2's, in a print of a document the registry names nothing of. It is
   chosen from the corpus files alone, not from the rule set it tests.
-- P3: the build of the message's application says of it what the whole
-  build does, word for word.
-- P4: an answer judged without its request has no finding without a
+- P3: an answer judged without its request has no finding without a
   witness in its judgement with the request.
-- P5: every Lua says the same of everything.
+- P4: every Lua says the same of everything.
 
 The sample: S6a, Ro, Rf, Gx and Sh, and three applications more drawn by
 `SEED` (`SEANCHAI_SEED` to draw others); each mutation's place is drawn from
@@ -78,7 +76,6 @@ class Probe:
     vector: str
     # The vector's kind: `minimal`, `maximal` or `negative`.
     built: str
-    application: int
     pin: str
     octets: bytes
     request: bytes | None
@@ -206,12 +203,7 @@ def _rng(vector: vectors.Vector, prop: str) -> random.Random:
     return random.Random(f"{SEED}:{vector.id}:{prop}")
 
 
-def _probes(
-    model: Model,
-    application: int,
-    built: Sequence[vectors.Vector],
-    unadopted: _Unadopted,
-):
+def _probes(model: Model, built: Sequence[vectors.Vector], unadopted: _Unadopted):
     for vector in built:
         octets = bytes.fromhex(vector.octets)
         request = bytes.fromhex(vector.request.octets) if vector.request else None
@@ -220,7 +212,6 @@ def _probes(
             "original",
             vector.id,
             vector.kind,
-            application,
             vector.document,
             octets,
             request,
@@ -278,15 +269,10 @@ def _probes(
 @dataclasses.dataclass
 class _Sampled:
     probes: list[Probe]
-    # The rules, the whole build's and each application's.
-    whole: Path
-    own: dict[int, Path]
+    rules: Path
     work: Path
-    # What each Lua wrote of the probes, by Lua and build ("whole" or an
-    # application id).
-    out: dict[tuple[str, str | int], list[str]] = dataclasses.field(
-        default_factory=dict
-    )
+    # What each Lua wrote of the probes, by Lua.
+    out: dict[str, list[str]] = dataclasses.field(default_factory=dict)
 
 
 @pytest.fixture(scope="module")
@@ -306,44 +292,35 @@ def sampled(tmp_path_factory) -> _Sampled:
         sorted(random.Random(f"{SEED}:applications").sample(ids, DRAWN))
     )
     work = tmp_path_factory.mktemp("metamorphic")
-    rules = work / "rules-whole.lua"
+    rules = work / "rules.lua"
     rules.write_text(engine.text(), "utf-8")
     pages = vectors.pages_of(books)
     unadopted = _Unadopted(books)
     probes: list[Probe] = []
-    own: dict[int, Path] = {}
     for application in chosen:
         part = dictionary.build(
             model, application_ids=(application,), corpus_version=books.version
         )
         built = vectors.build(part, pages, engine.ruleset).vectors
         start = len(probes)
-        for probe, original in _probes(model, application, built, unadopted):
+        for probe, original in _probes(model, built, unadopted):
             if original is None:
                 start = len(probes)
                 probes.append(probe)
             else:
                 probes.append(dataclasses.replace(probe, original=start))
-        own[application] = work / f"rules-{application}.lua"
-        own[application].write_text(engine.text((application,)), "utf-8")
-    return _Sampled(probes, rules, own, work)
+    return _Sampled(probes, rules, work)
 
 
-def _judged(sampled: _Sampled, lua: str, build: str | int = "whole") -> list[str]:
-    if (lua, build) not in sampled.out:
-        probes = (
-            sampled.probes
-            if build == "whole"
-            else [p for p in sampled.probes if p.application == build]
-        )
-        rules = sampled.whole if build == "whole" else sampled.own[int(build)]
-        sampled.out[lua, build] = conformance.judge_lines(
+def _judged(sampled: _Sampled, lua: str) -> list[str]:
+    if lua not in sampled.out:
+        sampled.out[lua] = conformance.judge_lines(
             lua,
-            rules,
+            sampled.rules,
             sampled.work,
-            [(p.pin, p.octets, p.request) for p in probes],
+            [(p.pin, p.octets, p.request) for p in sampled.probes],
         )
-    return sampled.out[lua, build]
+    return sampled.out[lua]
 
 
 def _pairs(sampled: _Sampled, lua: str, kinds: set[str]):
@@ -420,19 +397,7 @@ def test_p2_prime_a_known_avp_nothing_adopts_adds_nothing(sampled, lua):
 
 
 @pytest.mark.parametrize("lua", conformance.LUAS)
-def test_p3_an_applications_build_says_what_the_whole_does(sampled, lua):
-    whole = _judged(sampled, lua)
-    for application in sampled.own:
-        mine = [
-            line
-            for probe, line in zip(sampled.probes, whole, strict=True)
-            if probe.application == application
-        ]
-        assert _judged(sampled, lua, application) == mine, application
-
-
-@pytest.mark.parametrize("lua", conformance.LUAS)
-def test_p4_an_answer_without_its_request_adds_no_finding(sampled, lua):
+def test_p3_an_answer_without_its_request_adds_no_finding(sampled, lua):
     wrong, compared = [], 0
     for probe, paired, alone in _pairs(sampled, lua, {"unpaired"}):
         compared += 1
@@ -443,7 +408,6 @@ def test_p4_an_answer_without_its_request_adds_no_finding(sampled, lua):
 
 
 @pytest.mark.skipif(len(conformance.LUAS) < 2, reason="one Lua on PATH")
-def test_p5_every_lua_says_the_same(sampled):
-    for build in ["whole", *sampled.own]:
-        outputs = [_judged(sampled, lua, build) for lua in conformance.LUAS]
-        assert all(each == outputs[0] for each in outputs), build
+def test_p4_every_lua_says_the_same(sampled):
+    outputs = [_judged(sampled, lua) for lua in conformance.LUAS]
+    assert all(each == outputs[0] for each in outputs)

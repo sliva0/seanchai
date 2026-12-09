@@ -3,9 +3,8 @@
 Each file here is one message and what the Wireshark plugin's core must
 report of it, written by a person from the text of the specifications,
 never computed. `tests/test_conformance.py` runs every case under each Lua
-on PATH, with the whole build and with the build of the case's
-application; `tests/conformance_cases.py` encodes the messages, runs the
-core and compares.
+on PATH; `tests/conformance_cases.py` encodes the messages, runs the core
+and compares.
 
 A directory is a family: `flags` (AVP flag rules), `applicability` (which
 rules hold where), `unknown` (what cannot be known: a message held in part,
@@ -72,7 +71,6 @@ core that stops checking fails. The plugin's core's other reasons
 (`truncated`, `unframed`, `deep`, `failed`, `unreadable`, `codec`,
 `request-incomplete`, `flag-scope`) are compared the same way, and a reason
 the harness does not know fails the case. Every case runs under every Lua
-the machine has and both builds, the installed corpus's whole plugin and
-one application's. A key the harness does not read, in any table, is
+the machine has. A key the harness does not read, in any table, is
 refused.
 

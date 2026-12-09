@@ -4,9 +4,7 @@ those prints, one on what an AVP is (`; Holds: format`, or the defining
 document's unscoped value rule) wherever a `* [ AVP ]` admits it, every
 other where every step down to its AVP is listed, each on an AVP's vendor
 and code and never its name; a document's flag rows in its own messages,
-never another's at a position its `* [ AVP ]` alone admits; and a build
-limited to an application (`--application`) says of its messages what the
-whole build does. The corpus's builds are test_application_builds.py's."""
+never another's at a position its `* [ AVP ]` alone admits."""
 
 import shutil
 from pathlib import Path
@@ -85,18 +83,18 @@ _AWAY = plugin_rules.HEAD.replace("29.990", "29.991") + _command(
 )
 
 
-def _away_rules(tmp_path: Path, home: str, away: str, *options: str) -> Path:
+def _away_rules(tmp_path: Path, home: str, away: str) -> Path:
     corpus = tmp_path / "corpus"
     corpus.mkdir(exist_ok=True)
     shutil.copy(CORPUS_DIR / "rfc" / "rfc6733.dad", corpus / "rfc6733.dad")
     (corpus / "29990-j00.dad").write_text(home, "utf-8")
     (corpus / "29991-j00.dad").write_text(away, "utf-8")
-    out = tmp_path / f"rules{len(options)}.lua"
+    out = tmp_path / "rules.lua"
     done = CliRunner().invoke(
         main,
         [
             *("wireshark-plugin", "--corpus", str(corpus), "--rules-only"),
-            *("-o", str(out), *options),
+            *("-o", str(out)),
         ],
     )
     assert done.exit_code == 0, (done.output, repr(done.exception))
@@ -172,20 +170,19 @@ def test_a_foreign_tables_flag_rules_neither_make_nor_hide_a_finding(
     home = _HOME.replace(
         "Unsigned32    M,V    -     P", f"Unsigned32    {must}    {may}     {must_not}"
     )
-    for options in ((), ("--application", str(_THERE))):
-        rules = _away_rules(tmp_path, home, _AWAY, *options)
-        cases = [
-            _request(11, _THERE, held)
-            for flags in (0, _M, 0x20, _M | 0x20)
-            for avp in (_u32(2, 1, flags),)
-            for held in (avp, plugin_rules.avp(1, avp, flags=0))
-        ]
-        said = [
-            [(rule, path) for _, rule, path, _ in found.findings]
-            for found in plugin_rules.judge(lua, rules, tmp_path, cases)
-        ]
-        warned = [[("flag-p", "Ow-A")], [("flag-p", "Ow-G > Ow-A")]]
-        assert said == [[], []] * 2 + warned * 2, options
+    rules = _away_rules(tmp_path, home, _AWAY)
+    cases = [
+        _request(11, _THERE, held)
+        for flags in (0, _M, 0x20, _M | 0x20)
+        for avp in (_u32(2, 1, flags),)
+        for held in (avp, plugin_rules.avp(1, avp, flags=0))
+    ]
+    said = [
+        [(rule, path) for _, rule, path, _ in found.findings]
+        for found in plugin_rules.judge(lua, rules, tmp_path, cases)
+    ]
+    warned = [[("flag-p", "Ow-A")], [("flag-p", "Ow-G > Ow-A")]]
+    assert said == [[], []] * 2 + warned * 2
 
 
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
@@ -265,20 +262,11 @@ def test_which_of_an_applications_interpreted_rules_hold_in_others_messages(
         assert [(r, p) for r, p, _ in deep.notes()] == [
             (f"constraint-{kind}", "Ow-G > Ow-A")
         ]
-    for application, code in ((_HERE, 9), (_THERE, 11), (_OTHER, 10)):
-        own = _away_rules(tmp_path, home, _AWAY, "--application", str(application))
-        (alone,) = plugin_rules.judge(
-            lua, own, tmp_path, [_request(code, application, *avps)]
-        )
-        whole = {_HERE: here, _THERE: there, _OTHER: other}[application]
-        assert alone.findings == whole.findings
-        assert alone.unchecked == whole.unchecked
     # Read for the other application, within the grouped AVP or with no
     # scope (a sentence naming an interface), whose command now lists the
-    # AVPs: there, and not at home, the application's own build saying so
-    # too. A rule on what the AVP is holds there as it did; any other where
-    # the command lists the AVP (APPLICABILITY-2: a carried rule holds where
-    # every step down to its subject is listed).
+    # AVPs: there, and not at home. A rule on what the AVP is holds there as
+    # it did; any other where the command lists the AVP (APPLICABILITY-2: a
+    # carried rule holds where every step down to its subject is listed).
     header = f"; AVP: {avp}\n{scope}"
     told = home.replace(header, f"{header}; Application-ID: {_OTHER}\n").replace(
         _command("Home-Second-Request", "6.1.2", 10, _OTHER),
@@ -291,13 +279,6 @@ def test_which_of_an_applications_interpreted_rules_hold_in_others_messages(
     here, there, other = plugin_rules.judge(lua, rules, tmp_path, cases)
     assert (here.notes(), there.notes()) == ([], [])
     assert [rule for rule, *_ in other.notes()] == [f"constraint-{kind}"]
-    for application, code in ((_HERE, 9), (_THERE, 11), (_OTHER, 10)):
-        own = _away_rules(tmp_path, told, _AWAY, "--application", str(application))
-        (alone,) = plugin_rules.judge(
-            lua, own, tmp_path, [_request(code, application, *avps)]
-        )
-        whole = {_HERE: here, _THERE: there, _OTHER: other}[application]
-        assert alone.findings == whole.findings
 
 
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
@@ -316,18 +297,17 @@ def test_an_admitted_avp_is_held_to_its_applications_own_reading(lua, tmp_path):
 Ow-A              TS29.990   MUST-NOT
 """
     )
-    for options in ((), ("--application", str(_THERE))):
-        rules = _away_rules(tmp_path, _HOME, away, *options)
-        clear, as_set = plugin_rules.judge(
-            lua,
-            rules,
-            tmp_path,
-            [_request(11, _THERE, _u32(2, 1)), _request(11, _THERE, _u32(2, 1, _M))],
-        )
-        assert clear.findings == []
-        assert [(rule, path) for _, rule, path, _ in as_set.findings] == [
-            ("flag-must-not", "Ow-A")
-        ]
+    rules = _away_rules(tmp_path, _HOME, away)
+    clear, as_set = plugin_rules.judge(
+        lua,
+        rules,
+        tmp_path,
+        [_request(11, _THERE, _u32(2, 1)), _request(11, _THERE, _u32(2, 1, _M))],
+    )
+    assert clear.findings == []
+    assert [(rule, path) for _, rule, path, _ in as_set.findings] == [
+        ("flag-must-not", "Ow-A")
+    ]
 
 
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
@@ -372,21 +352,20 @@ Ow-B              TS29.990
     user = plugin_rules.avp(1, b"someone", vendor=None, flags=0)
     group = plugin_rules.avp(1, _u32(2, 2), flags=0)
     sent = _request(11, _THERE, _u32(2, 1), _u32(3, 1), _u32(3, 1, _M), user, group)
-    for options in ((), ("--application", str(_THERE))):
-        rules = _away_rules(tmp_path, home, away, *options)
-        (found,) = plugin_rules.judge(lua, rules, tmp_path, [sent])
-        reused = [
-            ("flag-must", "Ow-A"),
-            ("flag-must", "Ow-G"),
-            ("flag-must", "Ow-G > Ow-A"),
-            ("flag-must-not", "Ow-B[2]"),
-        ]
-        assert sorted((rule, path) for _, rule, path, _ in found.findings) == [
-            ("constraint-exclude", "Ow-G > Ow-A"),
-            ("constraint-present-if", "Ow-G"),
-            ("constraint-range", "Ow-A"),
-            *(reused if reached else []),
-        ], options
+    rules = _away_rules(tmp_path, home, away)
+    (found,) = plugin_rules.judge(lua, rules, tmp_path, [sent])
+    reused = [
+        ("flag-must", "Ow-A"),
+        ("flag-must", "Ow-G"),
+        ("flag-must", "Ow-G > Ow-A"),
+        ("flag-must-not", "Ow-B[2]"),
+    ]
+    assert sorted((rule, path) for _, rule, path, _ in found.findings) == [
+        ("constraint-exclude", "Ow-G > Ow-A"),
+        ("constraint-present-if", "Ow-G"),
+        ("constraint-range", "Ow-A"),
+        *(reused if reached else []),
+    ]
     unmarked = _away_rules(tmp_path, home.replace("; Holds: format\n", ""), away)
     (found,) = plugin_rules.judge(lua, unmarked, tmp_path, [sent])
     assert [
@@ -418,21 +397,20 @@ def test_the_base_protocols_table_asks_no_m_bit_of_an_optional_avp(lua, tmp_path
         11, plugin_rules.R | plugin_rules.P, _THERE, *head, *optional
     )
     zero = plugin_rules.avp(265, plugin_rules.u32(0), vendor=None, flags=0)
-    for options in ((), ("--application", str(_THERE))):
-        rules = _away_rules(tmp_path, _FREE, _AWAY, *options)
-        clean, asked, value = plugin_rules.judge(
-            lua,
-            rules,
-            tmp_path,
-            [_request(11, _THERE, *optional), listed, _request(11, _THERE, zero)],
-        )
-        assert clean.findings == []
-        assert [(rule, path) for _, rule, path, _ in asked.findings] == [
-            ("flag-must", "Origin-Realm")
-        ]
-        assert [(rule, path) for _, rule, path, _ in value.findings] == [
-            ("constraint-exclude", "Supported-Vendor-Id")
-        ]
+    rules = _away_rules(tmp_path, _FREE, _AWAY)
+    clean, asked, value = plugin_rules.judge(
+        lua,
+        rules,
+        tmp_path,
+        [_request(11, _THERE, *optional), listed, _request(11, _THERE, zero)],
+    )
+    assert clean.findings == []
+    assert [(rule, path) for _, rule, path, _ in asked.findings] == [
+        ("flag-must", "Origin-Realm")
+    ]
+    assert [(rule, path) for _, rule, path, _ in value.findings] == [
+        ("constraint-exclude", "Supported-Vendor-Id")
+    ]
 
 
 _EXTENSION = """
@@ -502,18 +480,11 @@ def test_a_grouped_value_is_compared_whatever_application_types_its_content(
         return _request(9, _HERE, one, plugin_rules.avp(1, two, flags=0))
 
     cases = [message(1, 1), message(1, 2)]
-    told = [
-        plugin_rules.judge(
-            lua, _away_rules(tmp_path, home, away, *options), tmp_path, cases
-        )
-        for options in ((), ("--application", str(_HERE)))
-    ]
-    for same, other in told:
-        bad, good = (same, other) if broken == "same" else (other, same)
-        assert [rule for _, rule, *_ in bad.findings] == [
-            f"constraint-{line.split()[0]}"
-        ]
-        assert good.findings == []
+    rules = _away_rules(tmp_path, home, away)
+    same, other = plugin_rules.judge(lua, rules, tmp_path, cases)
+    bad, good = (same, other) if broken == "same" else (other, same)
+    assert [rule for _, rule, *_ in bad.findings] == [f"constraint-{line.split()[0]}"]
+    assert good.findings == []
 
 
 _SAME_NAME = """
@@ -572,24 +543,21 @@ def test_a_rule_holds_of_an_avps_code_and_vendor_never_its_name(
         return _request(9, _HERE, *avps)
 
     own, foreign = _u32(2, 1), _u32(77, 1)
-    for options in ((), ("--application", str(_HERE))):
-        rules = _away_rules(tmp_path, home, _AWAY + extension, *options)
-        neither, theirs, ours, both = plugin_rules.judge(
-            lua,
-            rules,
-            tmp_path,
-            [sent(), sent(foreign), sent(own), sent(foreign, own)],
-        )
-        # The other's is as none, and beside its own nothing more. A rule
-        # within Ow-G naming no command is carried: it does not reach a member
-        # Ow-G's `* [ AVP ]` alone admits (APPLICABILITY-2).
-        kind = f"constraint-{line.split()[0]}"
-        assert [rule for rule, *_ in ours.notes()] == (
-            [] if scope == "within" else [kind]
-        ), options
-        assert both.findings == ours.findings, options
-        assert theirs.findings == neither.findings, options
-        assert neither.findings == [] or kind == "constraint-occurs", options
+    rules = _away_rules(tmp_path, home, _AWAY + extension)
+    neither, theirs, ours, both = plugin_rules.judge(
+        lua,
+        rules,
+        tmp_path,
+        [sent(), sent(foreign), sent(own), sent(foreign, own)],
+    )
+    # The other's is as none, and beside its own nothing more. A rule
+    # within Ow-G naming no command is carried: it does not reach a member
+    # Ow-G's `* [ AVP ]` alone admits (APPLICABILITY-2).
+    kind = f"constraint-{line.split()[0]}"
+    assert [rule for rule, *_ in ours.notes()] == ([] if scope == "within" else [kind])
+    assert both.findings == ours.findings
+    assert theirs.findings == neither.findings
+    assert neither.findings == [] or kind == "constraint-occurs"
 
 
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
@@ -630,11 +598,10 @@ def test_an_operand_is_an_avps_code_and_vendor_never_its_name(lua, tmp_path, lin
         )
         for held in (_u32(2, 1), _u32(77, 1))
     ]
-    for options in ((), ("--application", str(_HERE))):
-        rules = _away_rules(tmp_path, home, _AWAY + _SAME_NAME, *options)
-        own, other = plugin_rules.judge(lua, rules, tmp_path, sent)
-        assert [rule for rule, *_ in own.notes()] == ["constraint-absent-if"], options
-        assert other.findings == [], options
+    rules = _away_rules(tmp_path, home, _AWAY + _SAME_NAME)
+    own, other = plugin_rules.judge(lua, rules, tmp_path, sent)
+    assert [rule for rule, *_ in own.notes()] == ["constraint-absent-if"]
+    assert other.findings == []
 
 
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
@@ -650,18 +617,17 @@ def test_a_rule_of_every_message_is_on_the_avp_its_own_document_means(
     away = _AWAY.replace("; Bases: RFC6733", "; Bases: TS29.990, RFC6733")
     if listed:
         away = away.replace("        *[ AVP ]", "        [ Ow-A ]\n        *[ AVP ]")
-    for options in ((), ("--application", str(_THERE))):
-        rules = _away_rules(tmp_path, home, away + _SAME_NAME, *options)
-        own, theirs = plugin_rules.judge(
-            lua,
-            rules,
-            tmp_path,
-            [_request(11, _THERE, _u32(77, 1)), _request(11, _THERE, _u32(2, 1))],
-        )
-        assert own.findings == []
-        assert [rule for rule, *_ in theirs.notes()] == (
-            [] if listed else ["constraint-absent"]
-        )
+    rules = _away_rules(tmp_path, home, away + _SAME_NAME)
+    own, theirs = plugin_rules.judge(
+        lua,
+        rules,
+        tmp_path,
+        [_request(11, _THERE, _u32(77, 1)), _request(11, _THERE, _u32(2, 1))],
+    )
+    assert own.findings == []
+    assert [rule for rule, *_ in theirs.notes()] == (
+        [] if listed else ["constraint-absent"]
+    )
 
 
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
@@ -690,24 +656,23 @@ Ow-G ::= < AVP header: 1 10415 >
         [ Ow-B ]
 """
     )
-    for options in ((), ("--application", str(_THERE))):
-        rules = _away_rules(tmp_path, home, away, *options)
-        (found,) = plugin_rules.judge(
-            lua,
-            rules,
-            tmp_path,
-            [_request(11, _THERE, plugin_rules.avp(1, _u32(77, 1) + _u32(3, 1)))],
-        )
-        assert [(r, p) for r, p, _ in found.notes()] == [
-            ("constraint-exclude", "Ow-G > Ow-B")
-        ]
+    rules = _away_rules(tmp_path, home, away)
+    (found,) = plugin_rules.judge(
+        lua,
+        rules,
+        tmp_path,
+        [_request(11, _THERE, plugin_rules.avp(1, _u32(77, 1) + _u32(3, 1)))],
+    )
+    assert [(r, p) for r, p, _ in found.notes()] == [
+        ("constraint-exclude", "Ow-G > Ow-B")
+    ]
 
 
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
-def test_an_applications_own_build_reads_what_a_message_path_starts_at(lua, tmp_path):
+def test_a_rule_within_a_grouped_avp_reads_what_a_message_path_starts_at(lua, tmp_path):
     # Ow-B, which the command admits through its `* [ AVP ]` alone, read from
-    # within Ow-G: the application's own build knows it as the whole does.
+    # within Ow-G.
     home = _HOME.replace("        [ Ow-B ]\n", "")
     home = home.replace("V      -     M", "V      M     -")
     for line, broken, kept, said in (
@@ -724,22 +689,18 @@ def test_an_applications_own_build_reads_what_a_message_path_starts_at(lua, tmp_
         ]
         assert found == [], line
         group = plugin_rules.avp(1, _u32(2, 1, _M))
-        judged = [
-            plugin_rules.judge(
-                lua,
-                _away_rules(tmp_path, document, _AWAY, *options),
-                tmp_path,
-                [_request(9, _HERE, group, *avps) for avps in (broken, kept)],
-            )
-            for options in ((), ("--application", str(_HERE)))
-        ]
-        for breach, clean in judged:
-            assert [(r, p) for r, p, _ in breach.notes()] == [
-                (f"constraint-{line.split()[0]}", "Ow-G > Ow-A")
-            ], line
-            if said is not None:
-                assert breach.notes()[0][2] == said.format("@message/Ow-B")
-            assert clean.findings == [], line
+        breach, clean = plugin_rules.judge(
+            lua,
+            _away_rules(tmp_path, document, _AWAY),
+            tmp_path,
+            [_request(9, _HERE, group, *avps) for avps in (broken, kept)],
+        )
+        assert [(r, p) for r, p, _ in breach.notes()] == [
+            (f"constraint-{line.split()[0]}", "Ow-G > Ow-A")
+        ], line
+        if said is not None:
+            assert breach.notes()[0][2] == said.format("@message/Ow-B")
+        assert clean.findings == [], line
 
 
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
@@ -782,11 +743,10 @@ Ow_ABSENT = {} ; 6.4.1
         plugin_rules.message(11, plugin_rules.P, _THERE, *head, each, state)
         for each in experimental
     ]
-    for options in ((), ("--application", str(_THERE))):
-        rules = _away_rules(tmp_path, home, away, *options)
-        other, own = plugin_rules.judge(lua, rules, tmp_path, cases)
-        assert other.notes() == []
-        assert [rule for rule, *_ in own.notes()] == ["constraint-absent-if"]
+    rules = _away_rules(tmp_path, home, away)
+    other, own = plugin_rules.judge(lua, rules, tmp_path, cases)
+    assert other.notes() == []
+    assert [rule for rule, *_ in own.notes()] == ["constraint-absent-if"]
 
 
 @pytest.fixture(scope="module")
@@ -862,8 +822,8 @@ def test_the_corpus_reads_an_interfaces_rules_for_it_alone(lua, tmp_path, whole_
 def test_an_extension_is_held_to_what_its_document_says_it_is(
     lua, tmp_path, whole_rules
 ):
-    # In an S6c SRR, which admits each through its `* [ AVP ]`, in both
-    # builds: RFC 7683 section 7.2 reserves zero of OC-Feature-Vector, though
+    # In an S6c SRR, which admits each through its `* [ AVP ]`: RFC 7683
+    # section 7.2 reserves zero of OC-Feature-Vector, though
     # other applications' commands list it; TS 29.272 clause 7.3.59's Kc is 8
     # octets wherever it goes; RFC 6733's Session-Binding and Multi-Round-Time-Out,
     # M in its table, are optional here (section 2.3). TS 29.272 clause
@@ -898,21 +858,16 @@ def test_an_extension_is_held_to_what_its_document_says_it_is(
             plugin_rules.avp(1453, b"x", flags=0),
         )
     ]
-    own = tmp_path / "s6c.lua"
-    own.write_text(
-        wireshark.generate(application_ids=[16777312], rules_only=True).text, "utf-8"
-    )
-    for rules in (whole_rules, own):
-        bare, *judged = plugin_rules.judge(lua, rules, tmp_path, cases)
-        added = [
-            [found[1:3] for found in each.findings if found not in bare.findings]
-            for each in judged
-        ]
-        assert added[:5] == [[]] * 5
-        assert added[5:] == [
-            [("constraint-exclude", "OC-Supported-Features > OC-Feature-Vector")],
-            [("constraint-length", "Kc")],
-        ]
+    bare, *judged = plugin_rules.judge(lua, whole_rules, tmp_path, cases)
+    added = [
+        [found[1:3] for found in each.findings if found not in bare.findings]
+        for each in judged
+    ]
+    assert added[:5] == [[]] * 5
+    assert added[5:] == [
+        [("constraint-exclude", "OC-Supported-Features > OC-Feature-Vector")],
+        [("constraint-length", "Kc")],
+    ]
 
 
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
@@ -1017,19 +972,18 @@ Ow-G              TS29.990
     held = group if inside else _u32(2, 1)
     kind = "-".join(line.split()[: 2 if line.startswith("members total") else 1])
     cases = [_request(code, _THERE, held) for code in (11, 12)]
-    for options in ((), ("--application", str(_THERE))):
-        rules = _away_rules(tmp_path, home, away, *options)
-        outputs = []
-        for lua in plugin_rules.LUAS:
-            by_wildcard, listed = plugin_rules.judge(lua, rules, tmp_path, cases)
-            assert [r for r, *_ in by_wildcard.notes()] == (
-                [f"constraint-{kind}"] if general and not replaced else []
-            )
-            assert [r for r, *_ in listed.notes()] == (
-                [] if replaced else [f"constraint-{kind}"]
-            )
-            outputs.append((by_wildcard.findings, listed.findings))
-        assert all(each == outputs[0] for each in outputs)
+    rules = _away_rules(tmp_path, home, away)
+    outputs = []
+    for lua in plugin_rules.LUAS:
+        by_wildcard, listed = plugin_rules.judge(lua, rules, tmp_path, cases)
+        assert [r for r, *_ in by_wildcard.notes()] == (
+            [f"constraint-{kind}"] if general and not replaced else []
+        )
+        assert [r for r, *_ in listed.notes()] == (
+            [] if replaced else [f"constraint-{kind}"]
+        )
+        outputs.append((by_wildcard.findings, listed.findings))
+    assert all(each == outputs[0] for each in outputs)
 
 
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
@@ -1092,29 +1046,27 @@ Ow-A              TS29.990   {}
             found.append(said)
         return found
 
-    for options in ((), ("--application", str(_THERE))):
-
-        def said(away, options=options, listed=False):
-            rules = _away_rules(tmp_path, home, away, *options)
-            sent = cases
-            if listed:
-                sent = [_request(12, _THERE, _u32(2, 1, each)) for each in flags]
-            return [
-                [(rule, path) for _, rule, path, _ in found.findings]
-                for found in plugin_rules.judge(lua, rules, tmp_path, sent)
-            ]
-
-        for m_bit in ("-", "MUST", "MUST-NOT"):
-            assert said(_AWAY + second + reused.format(m_bit) + block) == asked(
-                m_bit
-            ), m_bit
-        # A `flag` rule is carried: it holds where the command lists Ow-A, not
-        # where the `* [ AVP ]` alone admits it (APPLICABILITY-2).
-        rule = _block("Ow-A", "flag M set", "", "6.3")
-        note = ("constraint-flag", "Ow-A")
-        away = _AWAY + second + reused.format("-") + block + rule
-        assert said(away) == asked("-")
-        assert said(away, listed=True) == [
-            [*each, *([] if sent & _M else [note])]
-            for each, sent in zip(asked("-"), flags, strict=True)
+    def said(away, listed=False):
+        rules = _away_rules(tmp_path, home, away)
+        sent = cases
+        if listed:
+            sent = [_request(12, _THERE, _u32(2, 1, each)) for each in flags]
+        return [
+            [(rule, path) for _, rule, path, _ in found.findings]
+            for found in plugin_rules.judge(lua, rules, tmp_path, sent)
         ]
+
+    for m_bit in ("-", "MUST", "MUST-NOT"):
+        assert said(_AWAY + second + reused.format(m_bit) + block) == asked(m_bit), (
+            m_bit
+        )
+    # A `flag` rule is carried: it holds where the command lists Ow-A, not
+    # where the `* [ AVP ]` alone admits it (APPLICABILITY-2).
+    rule = _block("Ow-A", "flag M set", "", "6.3")
+    note = ("constraint-flag", "Ow-A")
+    away = _AWAY + second + reused.format("-") + block + rule
+    assert said(away) == asked("-")
+    assert said(away, listed=True) == [
+        [*each, *([] if sent & _M else [note])]
+        for each, sent in zip(asked("-"), flags, strict=True)
+    ]

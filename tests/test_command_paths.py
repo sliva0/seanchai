@@ -193,7 +193,7 @@ _CASES = [
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
 def test_a_rule_on_a_path_holds_on_that_path_of_that_command_alone(lua, tmp_path):
-    rules = plugin_rules.write_rules(tmp_path, _DOCUMENT, 16777990)
+    rules = plugin_rules.write_rules(tmp_path, _DOCUMENT)
     judged = plugin_rules.judge(
         lua, rules, tmp_path, [*(case[0] for case in _CASES), _answer()]
     )
@@ -232,7 +232,14 @@ def test_vectors_build_the_path_and_break_the_rule_there(tmp_path):
     options = ["--corpus", str(corpus), "--application", "16777990"]
     for command in (
         ["vectors", *options, "-o", str(tmp_path / "v.json")],
-        ["wireshark-plugin", *options, "--rules-only", "-o", str(tmp_path / "r.lua")],
+        [
+            "wireshark-plugin",
+            "--corpus",
+            str(corpus),
+            "--rules-only",
+            "-o",
+            str(tmp_path / "r.lua"),
+        ],
     ):
         done = CliRunner().invoke(main, command)
         assert done.exit_code == 0, done.output
@@ -514,7 +521,7 @@ def test_a_path_rule_reading_the_request_ranks_a_print_only_with_it(lua, tmp_pat
     ranking gives today; the rule counts against its print only where the
     request is at hand. A request evicted from the plugin's store reaches
     the core as one missing: no values."""
-    rules = plugin_rules.write_rules(tmp_path, _RANKED, 16777990)
+    rules = plugin_rules.write_rules(tmp_path, _RANKED)
     answer = plugin_rules.message(
         9,
         plugin_rules.P,
@@ -563,7 +570,7 @@ def test_a_path_rule_reading_the_request_ranks_a_print_only_with_it(lua, tmp_pat
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
 def test_a_rule_on_a_path_holds_below_grouped_avps_that_all_frame(lua, tmp_path):
-    rules = plugin_rules.write_rules(tmp_path, _DOCUMENT, 16777990)
+    rules = plugin_rules.write_rules(tmp_path, _DOCUMENT)
     judged = plugin_rules.judge(
         lua,
         rules,
@@ -600,7 +607,7 @@ def test_a_rule_on_a_path_holds_of_what_a_wildcard_admits(lua, tmp_path):
             _avp(4, b"x"),
         ),
     ):
-        rules = plugin_rules.write_rules(tmp_path, document, 16777990)
+        rules = plugin_rules.write_rules(tmp_path, document)
         judged = plugin_rules.judge(
             lua,
             rules,
@@ -646,7 +653,7 @@ _UNIQUE = _DOCUMENT.replace(
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
 def test_a_unique_rule_on_a_path_holds_within_each_grouped_avp(lua, tmp_path):
-    rules = plugin_rules.write_rules(tmp_path, _UNIQUE, 16777990)
+    rules = plugin_rules.write_rules(tmp_path, _UNIQUE)
     judged = plugin_rules.judge(
         lua,
         rules,
@@ -733,7 +740,7 @@ def test_a_unique_rule_on_a_path_reads_every_instance_a_body_admits(lua, tmp_pat
             ],
         ),
     ):
-        rules = plugin_rules.write_rules(tmp_path, document, 16777990)
+        rules = plugin_rules.write_rules(tmp_path, document)
         judged = plugin_rules.judge(
             lua,
             rules,
@@ -790,7 +797,7 @@ def test_a_path_reads_a_step_a_body_admits_at_any_depth(lua, tmp_path):
         assert not [
             f for f in lint(parser.parse(document)) if f.rule.startswith("constraint")
         ], rule
-        rules = plugin_rules.write_rules(tmp_path, document, 16777990)
+        rules = plugin_rules.write_rules(tmp_path, document)
         held, other = (
             plugin_rules.judge(lua, rules, tmp_path, operand(b"on"))[0],
             plugin_rules.judge(lua, rules, tmp_path, operand(b"off"))[0],
@@ -830,7 +837,7 @@ def test_a_grouped_avps_block_reads_a_member_a_body_admits(lua, tmp_path):
     assert not [
         f for f in lint(parser.parse(document)) if f.rule.startswith("constraint")
     ]
-    rules = plugin_rules.write_rules(tmp_path, document, 16777990)
+    rules = plugin_rules.write_rules(tmp_path, document)
     judged = plugin_rules.judge(
         lua,
         rules,

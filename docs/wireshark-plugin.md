@@ -625,38 +625,31 @@ The findings are expert info too ([Findings](#findings)).
 ## Testing
 
 `tests/test_wireshark_validator.py` runs `core.lua` under each of `lua5.1` to
-`lua5.4` found on PATH, over messages it encodes, and the generated plugin
-under `tshark` over a capture of them, with the preference set and the marked
-line rewritten, holding each finding's numbered path to its instance and its
-octets, and its expert info's, to the AVP Wireshark's own Diameter tree
-draws. `tests/test_vectors.py` runs it over the
-[test messages](consumers.md#test-messages) of every application, each
-built as `seanchai vectors --application` builds it and read against its own
-print (its document and clause pinned): every valid one draws no error,
-warning or note of an interpreted rule and every negative one exactly the
-finding it expects, from the whole corpus's rules under each Lua and from the
-application's own (`--application`) under one, an
-interpreted rule's as `seanchai.interpreted` under tshark, and a synthetic
-document's request and answer pairs, each answer read against its request
-in the core and paired by the plugin in a capture, and left unchecked
+`lua5.4` found on PATH, over messages it encodes, and the generated plugin under
+`tshark` over a capture of them, with the preference set and the marked line
+rewritten, holding each finding's numbered path to its instance and its octets,
+and its expert info's, to the AVP Wireshark's own Diameter tree draws.
+`tests/test_vectors.py` runs it over the [test
+messages](consumers.md#test-messages) of every application, each built as
+`seanchai vectors --application` builds it and read against its own print (its
+document and clause pinned): every valid one draws no error, warning or note of
+an interpreted rule and every negative one exactly the finding it expects under
+each Lua, an interpreted rule's as `seanchai.interpreted` under tshark, and a
+synthetic document's request and answer pairs, each answer read against its
+request in the core and paired by the plugin in a capture, and left unchecked
 without it. The validator's tests hold an S6b AA-Request's other reading, its
-findings, their octets and fields, and its Chat expert info, under each Lua
-and tshark, the message held to TS 29.273's print before another document's
-printing the command alike with no interpreted rules and to that one after
-it, and a Cx UAR breaking TS 29.229's clause 5.3 held to TS 29.229 under
-tshark. The vectors of an obsoleted document are held to a plugin of that
-document (`--document`). `tests/test_application_builds.py` holds each
-application's own build to say of every vector of it, and of messages holding
-every AVP the corpus defines, all the whole corpus's says, every field of the
-result alike, under each Lua, and its rules, read in Lua, to be the whole
-corpus's cut to what its prints reach, naming nothing they do not hold; and
-RFC 4006's and TS 29.272's builds (`--document`) likewise to say what the
-whole rule set says under the document's own candidates;
+findings, their octets and fields, and its Chat expert info, under each Lua and
+tshark, the message held to TS 29.273's print before another document's printing
+the command alike with no interpreted rules and to that one after it, and a Cx
+UAR breaking TS 29.229's clause 5.3 held to TS 29.229 under tshark. The vectors
+of an obsoleted document, 238 of RFC 4005 and 79 of RFC 4006, are left out of
+the check: the plugin holds their commands to the newer document's prints, RFC
+7155's and RFC 8506's, the obsoleted prints no candidates.
 `tests/test_application_rules.py` holds what is said of an AVP a `* [ AVP ]`
 admits, by its code and vendor, kind of rule by kind, and `tests/test_unread.py`
 what is not read. `tests/test_conformance.py` holds the core to cases whose
 verdicts a person wrote from the specifications' text
-(`tests/conformance/README.md`), and `tests/test_metamorphic.py` to
-properties relating its own judgements ([development](development.md)). All
-skip what is not installed, but CI and a release require `lua5.1` and
-`lua5.4` ([development](development.md#releases)).
+(`tests/conformance/README.md`), and `tests/test_metamorphic.py` to properties
+relating its own judgements ([development](development.md)). All skip what is
+not installed, but CI and a release require `lua5.1` and `lua5.4`
+([development](development.md#releases)).

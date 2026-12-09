@@ -154,26 +154,13 @@ def _rules(out: Path, *options: str) -> Path:
 @pytest.fixture(scope="module")
 def rules(tmp_path_factory) -> Path:
     out = tmp_path_factory.mktemp("rules") / "rules.lua"
-    return _rules(out, "--application", "0", "--application", str(CX), "--rules-only")
-
-
-# Gx, Rx and STa too, for references into TS 29.061, TS 29.212, TS 29.214 and
-# TS 29.273.
-_CITED = ("0", str(CX), str(RX), str(GX), str(STA))
-
-
-@pytest.fixture(scope="module")
-def cited_rules(tmp_path_factory) -> Path:
-    out = tmp_path_factory.mktemp("rules") / "rules.lua"
-    options = [arg for each in _CITED for arg in ("--application", each)]
-    return _rules(out, *options, "--rules-only")
+    return _rules(out, "--rules-only")
 
 
 @pytest.fixture(scope="module")
 def unlinked_rules(tmp_path_factory) -> Path:
     out = tmp_path_factory.mktemp("rules") / "rules.lua"
-    options = [arg for each in _CITED for arg in ("--application", each)]
-    return _rules(out, *options, "--rules-only", "--explorer", "")
+    return _rules(out, "--rules-only", "--explorer", "")
 
 
 _RUNNER = """
@@ -398,7 +385,7 @@ def _tshark(plugin: Path, capture: Path, *options: str) -> dict[int, dict]:
 @pytest.fixture(scope="module")
 def plugin(tmp_path_factory) -> Path:
     out = tmp_path_factory.mktemp("plugin") / "seanchai_diameter.lua"
-    return _rules(out, "--application", "0", "--application", str(CX))
+    return _rules(out)
 
 
 @pytest.fixture(scope="module")
@@ -617,13 +604,13 @@ def _cited(result: dict, rule: str) -> list[dict]:
 
 @pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", LUAS)
-def test_each_finding_cites_where_its_rule_is_written(lua, cited_rules, tmp_path):
+def test_each_finding_cites_where_its_rule_is_written(lua, rules, tmp_path):
     long_dwr = bytearray(good_dwr())
     long_dwr[3] += 4  # the header claims 4 octets the message lacks
 
     ccr, asr, dwr, aaa, empty, short = _validate(
         lua,
-        cited_rules,
+        rules,
         tmp_path,
         gx_ccr(),
         rx_asr(),
@@ -890,8 +877,8 @@ _UNCITED = {"unknown-command", "unknown-avp"}
 
 
 @pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
-def test_every_finding_has_an_explorer_link(cited_rules, tmp_path):
-    results = _validate(LUAS[-1], cited_rules, tmp_path, *_odd_messages())
+def test_every_finding_has_an_explorer_link(rules, tmp_path):
+    results = _validate(LUAS[-1], rules, tmp_path, *_odd_messages())
 
     seen = set()
     for result in results:
@@ -1045,12 +1032,6 @@ def s6a_dsr(flags: int, context: int) -> bytes:
     )
 
 
-@pytest.fixture(scope="module")
-def s6a_rules(tmp_path_factory) -> Path:
-    out = tmp_path_factory.mktemp("rules") / "rules.lua"
-    return _rules(out, "--application", str(S6A), "--rules-only")
-
-
 def _constraint_findings(result: dict) -> list[tuple[str, str]]:
     return [
         (rule, text)
@@ -1061,10 +1042,10 @@ def _constraint_findings(result: dict) -> list[tuple[str, str]]:
 
 @pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", LUAS)
-def test_interpreted_constraints_are_checked_and_cited(lua, s6a_rules, tmp_path):
+def test_interpreted_constraints_are_checked_and_cited(lua, rules, tmp_path):
     clean = _validate(
         lua,
-        s6a_rules,
+        rules,
         tmp_path,
         s6a_ulr(b"\x62\xf2\x10"),
         s6a_ula(2001),
@@ -1072,7 +1053,7 @@ def test_interpreted_constraints_are_checked_and_cited(lua, s6a_rules, tmp_path)
     )
     broken_plmn, broken_sgsn, failed_ula, broken_dsr = _validate(
         lua,
-        s6a_rules,
+        rules,
         tmp_path,
         s6a_ulr(b"\x62\xe2\x10"),
         s6a_ulr(b"\x62\xf2\x10", sgsn=b"\x21\xf3\x65"),
@@ -1115,13 +1096,13 @@ def test_interpreted_constraints_are_checked_and_cited(lua, s6a_rules, tmp_path)
 
 @pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", LUAS)
-def test_a_finding_line_names_its_place_shortened_and_its_source(lua, s6a_rules):
+def test_a_finding_line_names_its_place_shortened_and_its_source(lua, rules):
     # A path past one parent keeps its last two names; an interpreted rule
     # says so after its source; a list of more than three members is cut
     # short on the line and given whole for the expert info.
     script = (
         f"local core = dofile({json.dumps(str(CORE))})\n"
-        f"local rules = dofile({json.dumps(str(s6a_rules))})\n"
+        f"local rules = dofile({json.dumps(str(rules))})\n"
         "local deep = { rule = 'constraint-encoding', severity = 'note',\n"
         "  interpreted = true, message = 'not x', path = 'A > B > C > D' }\n"
         "local near = { rule = 'avp-missing', severity = 'error',\n"
@@ -1408,14 +1389,6 @@ def good_uar_from(origin: bytes) -> bytes:
 SWM = 16777264
 
 
-@pytest.fixture(scope="module")
-def sta_swm_rules(tmp_path_factory) -> Path:
-    out = tmp_path_factory.mktemp("rules") / "rules.lua"
-    return _rules(
-        out, "--application", str(STA), "--application", str(SWM), "--rules-only"
-    )
-
-
 def _aar(application: int, vendor: int, list_id: int) -> bytes:
     features = (
         avp(266, u32(vendor))
@@ -1438,16 +1411,14 @@ def _aar(application: int, vendor: int, list_id: int) -> bytes:
 
 @pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", LUAS)
-def test_a_grouped_avps_rule_read_for_one_application_holds_there(
-    lua, sta_swm_rules, tmp_path
-):
+def test_a_grouped_avps_rule_read_for_one_application_holds_there(lua, rules, tmp_path):
     """TS 29.273's Feature-List-ID 1, of the 3GPP list alone, is checked
     within Supported-Features in the messages of the application whose clause
     sets it, so an STa and an SWm AAR each break it once, citing their own
     clause, and another vendor's list numbered 2 breaks nothing."""
     sta, swm, vendor = _validate(
         lua,
-        sta_swm_rules,
+        rules,
         tmp_path,
         _aar(STA, TGPP, 2),
         _aar(SWM, TGPP, 2),
@@ -1471,9 +1442,7 @@ def test_a_grouped_avps_rule_read_for_one_application_holds_there(
 
 @pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", LUAS)
-def test_the_base_protocols_rules_on_every_answer_hold_in_each(
-    lua, s6a_rules, tmp_path
-):
+def test_the_base_protocols_rules_on_every_answer_hold_in_each(lua, rules, tmp_path):
     """RFC 6733's "MUST NOT be present in answer messages" (section 6.5)
     holds in S6a's ULA, which TS 29.272 prints, and section 7.1.5's
     Failed-AVP in an <answer-message> with the E bit set."""
@@ -1514,7 +1483,7 @@ def test_the_base_protocols_rules_on_every_answer_hold_in_each(
         avp(293, b"mme2.example.com"),
         avp(1406, u32(0), vendor=TGPP),
     )
-    ula, answer, both = _validate(lua, s6a_rules, tmp_path, destination, error, twice)
+    ula, answer, both = _validate(lua, rules, tmp_path, destination, error, twice)
     for each in (ula, both):
         absent = [f for f in _constraint_findings(each) if f[0] == "constraint-absent"]
         assert absent == [
@@ -1534,7 +1503,7 @@ def test_the_base_protocols_rules_on_every_answer_hold_in_each(
 
 @pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", LUAS)
-def test_the_e_bit_is_held_to_the_result_codes_class(lua, s6a_rules, tmp_path):
+def test_the_e_bit_is_held_to_the_result_codes_class(lua, rules, tmp_path):
     """RFC 6733 sections 7.1.3 to 7.2: a protocol error only with the E bit,
     a transient failure and a success only without it, and a permanent
     failure either way, section 7.1.5 letting an <answer-message> carry it
@@ -1554,7 +1523,7 @@ def test_the_e_bit_is_held_to_the_result_codes_class(lua, s6a_rules, tmp_path):
 
     results = _validate(
         lua,
-        s6a_rules,
+        rules,
         tmp_path,
         answer(P | E, 5004),
         answer(P, 3002),
@@ -1578,12 +1547,6 @@ def test_the_e_bit_is_held_to_the_result_codes_class(lua, s6a_rules, tmp_path):
 
 
 S6B = 16777272
-
-
-@pytest.fixture(scope="module")
-def s6b_rules(tmp_path_factory) -> Path:
-    out = tmp_path_factory.mktemp("rules") / "rules.lua"
-    return _rules(out, "--application", str(S6B), "--rules-only")
 
 
 def s6b_aar(*extra: bytes) -> bytes:
@@ -1707,7 +1670,7 @@ def _readings(
 @pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", LUAS)
 def test_another_prints_interpreted_findings_are_kept_as_its_reading(
-    lua, s6b_rules, tmp_path
+    lua, rules, tmp_path
 ):
     """The message breaks fewer interpreted rules of clause 9.2.2.5.1's print,
     which it is held to; clause 9.2.2.2.1's, which it fits as well but for
@@ -1716,7 +1679,7 @@ def test_another_prints_interpreted_findings_are_kept_as_its_reading(
     Visited-Network-Identifier rules, which say what the chosen print's
     does. A message both prints read alike has none."""
     pdu = s6b_aar(_EMPTY_AGENT)
-    plain, empty = _readings(lua, s6b_rules, tmp_path, s6b_aar(), pdu)
+    plain, empty = _readings(lua, rules, tmp_path, s6b_aar(), pdu)
 
     assert plain["readings"] == [] and plain["more"] == 0
     assert plain["findings"] == []
@@ -1738,12 +1701,10 @@ def test_another_prints_interpreted_findings_are_kept_as_its_reading(
 
 
 @pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
-def test_at_most_three_other_readings_are_kept(s6b_rules, tmp_path):
+def test_at_most_three_other_readings_are_kept(rules, tmp_path):
     """Of five prints reading the message alike but for interpreted rules,
     the three closest are kept and the rest counted."""
-    (result,) = _readings(
-        LUAS[-1], s6b_rules, tmp_path, s6b_aar(_EMPTY_AGENT), copies=2
-    )
+    (result,) = _readings(LUAS[-1], rules, tmp_path, s6b_aar(_EMPTY_AGENT), copies=2)
 
     assert result["section"] == "9.2.2.5.1"
     assert [each["section"] for each in result["readings"]] == [
@@ -1752,7 +1713,7 @@ def test_at_most_three_other_readings_are_kept(s6b_rules, tmp_path):
         "9.2.2.2.1.2",
     ]
     assert result["more"] == 0
-    (more,) = _readings(LUAS[-1], s6b_rules, tmp_path, s6b_aar(_EMPTY_AGENT), copies=4)
+    (more,) = _readings(LUAS[-1], rules, tmp_path, s6b_aar(_EMPTY_AGENT), copies=4)
     assert len(more["readings"]) == 3
     assert more["more"] == 2
 
@@ -1810,9 +1771,7 @@ end
 @pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", LUAS)
 @pytest.mark.parametrize("first", [False, True])
-def test_interpreted_rules_rank_one_documents_prints_alone(
-    lua, first, s6b_rules, tmp_path
-):
+def test_interpreted_rules_rank_one_documents_prints_alone(lua, first, rules, tmp_path):
     """Fewer breaches of interpreted rules choose between TS 29.273's two S6b
     AA-Requests, but not between its prints and another document's printing
     the command alike and reading no prose: there the document first in the
@@ -1825,7 +1784,7 @@ def test_interpreted_rules_rank_one_documents_prints_alone(
             lua,
             str(runner),
             str(CORE),
-            str(s6b_rules),
+            str(rules),
             "first" if first else "after",
             s6b_aar(_EMPTY_AGENT).hex(),
         ],
@@ -1850,12 +1809,11 @@ _FRAME_NUMBERS = ("-T", "fields", "-e", "frame.number")
 
 
 @pytest.mark.skipif(shutil.which("tshark") is None, reason="no tshark on PATH")
-def test_tshark_shows_another_reading_apart_from_the_findings(tmp_path):
+def test_tshark_shows_another_reading_apart_from_the_findings(plugin, tmp_path):
     """The other reading is its own item, its findings under their own
     fields, with Chat expert info: the counts, `seanchai.finding`,
     `seanchai.rule` and the notes Expert Information lists are the chosen
     print's alone."""
-    plugin = _rules(tmp_path / "s6b.lua", "--application", str(S6B))
     capture = tmp_path / "s6b.pcap"
     capture.write_bytes(_pcap([s6b_aar(), s6b_aar(_EMPTY_AGENT)]))
     command = ["tshark", "-n", "-r", str(capture), "-X", f"lua_script:{plugin}"]

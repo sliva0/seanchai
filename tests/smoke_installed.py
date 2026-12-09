@@ -44,7 +44,7 @@ assert reasons, "the installed corpus lost its corrections record"
 assert all(item["reason"] for item in reasons.values()), reasons
 
 # The plugin's Lua comes with the library: its checks and its Wireshark side.
-plugin = wireshark.generate(books, application_ids=[0]).text
+plugin = wireshark.generate(books).text
 assert "function M.validate(rules, pdu, prefs, asked)" in plugin, "core.lua is missing"
 assert "register_postdissector(proto)" in plugin, "plugin.lua is missing"
 assert wireshark.EXPLORER_LINE.findall(plugin) == [wireshark.EXPLORER]
