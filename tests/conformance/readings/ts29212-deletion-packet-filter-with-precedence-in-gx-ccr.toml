@@ -1,0 +1,44 @@
+# TS 29.212 5.3.56: a CCR whose Packet-Filter-Operation is DELETION holds,
+# in each Packet-Filter-Information, the Packet-Filter-Identifier alone.
+# This CCR's one also holds the filter's Precedence and Flow-Direction (so
+# that clause 5.3.56's Flow-Direction rule holds): a note of the deletion's
+# `members only` rule.
+[case]
+id = "ts29212-deletion-packet-filter-with-precedence-in-gx-ccr"
+quote = [
+  """\
+    TS 29.212 5.3.56: When the Packet-Filter-Operation AVP included within \
+    the CCR command indicates DELETION, only the Packet-Filter-Identifier \
+    AVP shall be provided.""",
+  "TS 29.212 5.3.57: DELETION (0)",
+  "TS 29.212 5.3.65: BIDIRECTIONAL (3)",
+]
+pin = "TS29.212"
+
+[message]
+header = { code = 272, application = 16777238, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Auth-Application-Id", code = 258, u32 = 16777238 },
+  { name = "Origin-Host", code = 264, utf8 = "client.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "CC-Request-Type", code = 416, u32 = 2 },
+  { name = "CC-Request-Number", code = 415, u32 = 1 },
+  { name = "Event-Trigger", code = 1006, vendor = 10415, u32 = 23 },
+  { code = 1061, vendor = 10415, flags = "V", avps = [
+    { code = 1060, vendor = 10415, flags = "V", hex = "01", name = """\
+      Packet-Filter-Identifier""" },
+    { name = "Precedence", code = 1010, vendor = 10415, u32 = 10 },
+    { name = "Flow-Direction", code = 1080, vendor = 10415, flags = "V", u32 = 3 },
+  ], name = "Packet-Filter-Information" },
+  { code = 1062, vendor = 10415, flags = "V", u32 = 0, name = """\
+    Packet-Filter-Operation""" },
+]
+
+[expect]
+print = { document = "TS29.212", section = "5.6.2" }
+findings = [
+  { severity = "note", rule = "constraint-members", path = """\
+    Packet-Filter-Information""" },
+]

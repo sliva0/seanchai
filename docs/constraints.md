@@ -1561,9 +1561,9 @@ clause 4.5.5.0).
 | reading the request | 4: the initial CCA's Supported-Features beside the CCR's and its M bit, Sd's and St's TSA's none without the TSR's |
 | `default` | 4: QoS-Negotiation, Pre-emption-Capability, Pre-emption-Vulnerability, Usage-Monitoring-Level in Gx's messages |
 | `bits` | 2: `set` and `clear`, an ADC rule's ToS-Traffic-Class mask 11111100 |
-| `members` | 15: `at-least-one` 10 (TDF-Information's realm and host or address, Conditional-APN-Aggregate-Max-Bitrate's bandwidths and conditions, the Flow-Description and Flow-Direction of Application-Detection-Information's Flow-Information, Tunnel-Information's length or filter, CS-Service-Resource-Report's operation, identifier and cause), `only` 5 (an ADC rule's QoS-Information, its maximum bandwidths, Sd's Application-Detection-Information's Flow-Information, a Flow-Information or Packet-Filter-Information with no Flow-Direction, its Packet-Filter-Identifier, 5.3.53, 5.3.56, and a Usage-Monitoring-Information disabling usage monitoring, its key and Usage-Monitoring-Support, 4.5.17.3) |
+| `members` | 16: `at-least-one` 10 (TDF-Information's realm and host or address, Conditional-APN-Aggregate-Max-Bitrate's bandwidths and conditions, the Flow-Description and Flow-Direction of Application-Detection-Information's Flow-Information, Tunnel-Information's length or filter, CS-Service-Resource-Report's operation, identifier and cause), `only` 6 (an ADC rule's QoS-Information, its maximum bandwidths, Sd's Application-Detection-Information's Flow-Information, a Flow-Information or Packet-Filter-Information with no Flow-Direction, its Packet-Filter-Identifier, 5.3.53, 5.3.56, a Gx deletion's Packet-Filter-Information, its Packet-Filter-Identifier, 5.3.56, and a Usage-Monitoring-Information disabling usage monitoring, its key and Usage-Monitoring-Support, 4.5.17.3) |
 | `text-only` | 92 |
-| `partial` | 53 |
+| `partial` | 52 |
 
 Most checked rules are clause 5.3.7's: an event trigger a CCR reports, of
 any of its Event-Trigger AVPs, with the AVP the value's description says it
@@ -1603,10 +1603,12 @@ Event-Report-Indication in Sd's RAR and St's TSR carries the address
 application's Auth-Application-Id is its own in each command printing it,
 and Sd's and St's TS-Request and TS-Answer hold it in their
 Vendor-Specific-Application-Id (5b.6.1, 5c.6.1). Each Gx and Sd answer's
-Experimental-Result has the 3GPP vendor (5.5.1, 5b.5.1). A deletion's
+Experimental-Result has the 3GPP vendor (5.5.1, 5b.5.1). A Gx deletion's
 Packet-Filter-Information "only the Packet-Filter-Identifier" is read on the
-CCR as the AVP absent where it holds another member, a path into it, since
-its own scope does not see the command's Packet-Filter-Operation. A
+CCR, since its own scope does not see the command's Packet-Filter-Operation:
+a `members only` under the CCR's DELETION, what its `* [ AVP ]` admits
+counted, and the AVP absent where none holds the identifier, which clause
+4.5.1 asks of each (5.3.56). A
 Flow-Information or Packet-Filter-Information with no Flow-Direction holds
 its Packet-Filter-Identifier alone (5.3.53, 5.3.56), what its `* [ AVP ]`
 admits counted, and a Charging-Rule-Definition's AF-Charging-Identifier

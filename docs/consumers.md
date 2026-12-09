@@ -634,9 +634,18 @@ number raises the request's to it (the MAA's SIP-Number-Auth-Items, its
 items' count and at most the MAR's, clause 6.3.1), and a maximal grouped
 AVP leaves out a member whose one value would make a `members only` hold
 (TS 29.212's Usage-Monitoring-Information without its
-Usage-Monitoring-Support, clause 4.5.17.3). A second rule of a kind on
-one AVP in one clause has vectors of its own, numbered `/2`, `/3` after
-the clause in the order met
+Usage-Monitoring-Support, clause 4.5.17.3). A `members` rule whose
+conditions read the grouped AVP's siblings is held of its run once built,
+where they hold there: a maximal message's sibling is given another value
+its rules keep, so that they fail and the AVP keeps every member, and a
+negative whose conditions make them hold has the run's other instances
+held to it, so that a checker reports one (TS 29.212's Gx CCR, its
+Packet-Filter-Information held to its identifier where the
+Packet-Filter-Operation is DELETION, clause 5.3.56; TS 29.061's SGmb RAR,
+whose maximal QoS-Information keeps every member beside an
+MBMS-StartStop-Indication other than START, clause 20.4.1). A second
+rule of a kind on one AVP in one clause has vectors of its own, numbered
+`/2`, `/3` after the clause in the order met
 (`negative/constraint-length/Variable-Part-Value/7.2.242aD/3`), where it
 shared the first's. Nothing inside a `Failed-AVP` is broken, since
 RFC 6733 section 7.5 lets it hold the failed AVP as received and a checker

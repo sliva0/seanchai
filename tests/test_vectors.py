@@ -17,6 +17,7 @@ import subprocess
 from collections.abc import Sequence
 from pathlib import Path
 
+import plugin_rules
 import pytest
 from click.testing import CliRunner
 from seanchai_corpus import CORPUS_DIR
@@ -2786,3 +2787,92 @@ def test_an_answers_flag_rule_on_the_request_gets_a_pair(built):
         assert not any(
             "M" in node.flags for node in _children(valid.tree, "Supported-Features")
         )
+
+
+# A request whose grouped AVP holds its key alone where a sibling's value
+# says so, as TS 29.212's CCR holds a DELETION's Packet-Filter-Information
+# to its Packet-Filter-Identifier (clause 5.3.56).
+_SIBLING_MEMBERS = (
+    plugin_rules.HEAD
+    + """
+
+; Type: Message
+; Name: Filter-Request, FLR
+; Section: 6.1.1
+<Filter-Request> ::= < Diameter Header: 9, REQ, PXY, 16777990 >
+        < Session-Id >
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        { Destination-Realm }
+        *[ Fl-Info ]
+        [ Fl-Op ]
+
+
+; Type: Grouped AVP
+; Name: Fl-Info
+; Section: 6.2.1
+Fl-Info ::= < AVP header: 1 10415 >
+        [ Fl-Id ]
+        [ Fl-Content ]
+        [ Fl-Precedence ]
+
+
+; Type: Interpreted Constraints
+; AVP: Fl-Info
+; Command: Filter-Request
+; Section: 6.1.1
+; Versions: 19.0.0
+> When Fl-Op indicates deletion, only Fl-Id shall be provided.
+    absent-if Fl-Op = 0 and not Fl-Info/Fl-Id
+    members only Fl-Id if Fl-Op = 0
+
+
+; Type: Interpreted Constraints
+; AVP: Fl-Content
+; Within: Fl-Info
+; Section: 6.2.1
+; Versions: 19.0.0
+> It is four octets.
+    length 4 octets
+
+
+; Type: AVP Table
+; Section: 6.2
+; Columns: Name   Code   Section   Type          Must   May
+Fl-Info           1      6.2.1     Grouped       V      M
+Fl-Id             2      6.2.2     OctetString   V      M
+Fl-Content        3      6.2.3     OctetString   V      M
+Fl-Precedence     4      6.2.4     Unsigned32    V      M
+Fl-Op             5      6.2.5     Unsigned32    V      M
+"""
+)
+
+
+def test_vectors_hold_a_members_rule_on_a_siblings_value_where_it_holds(tmp_path):
+    """A `members` rule whose condition reads the grouped AVP's siblings is
+    held of the run once built, not taken to hold of every instance: the
+    maximal request's Fl-Op is given a value its condition refuses, so that
+    each Fl-Info keeps every member and Fl-Content's own negative is built;
+    the rule's negative and the `absent-if` beside it set the deletion,
+    their other Fl-Info held to its key, so that one note is reported."""
+    found, _ = plugin_rules.judge_vectors(tmp_path, _SIBLING_MEMBERS)
+    by_id = {v.id: v for v in found.vectors}
+    maximal = by_id["16777990/FLR/maximal"]
+    infos = [node for node in maximal.tree if node.name == "Fl-Info"]
+    assert len(infos) == 2
+    assert all(
+        [c.name for c in node.children] == ["Fl-Id", "Fl-Content", "Fl-Precedence"]
+        for node in infos
+    )
+    (op,) = [node for node in maximal.tree if node.name == "Fl-Op"]
+    assert op.data != "00000000"
+    for what in (
+        "constraint-members/Fl-Info/6.1.1",
+        "constraint-absent-if/Fl-Info/6.1.1",
+        "constraint-length/Fl-Content/6.2.1",
+    ):
+        assert f"16777990/FLR/negative/{what}" in by_id, found.skipped
+    deleting = by_id["16777990/FLR/negative/constraint-members/Fl-Info/6.1.1"]
+    (op,) = [node for node in deleting.tree if node.name == "Fl-Op"]
+    assert op.data == "00000000"

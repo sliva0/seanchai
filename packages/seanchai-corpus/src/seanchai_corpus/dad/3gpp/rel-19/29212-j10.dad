@@ -3726,8 +3726,8 @@ Packet-Filter-Information ::= < AVP header: 1061 10415 > ;; corrected: (TS29.212
 ; Versions: 18.2.0..19.1.0
 > When the Packet-Filter-Operation AVP included within the CCR command indicates
 > DELETION, only the Packet-Filter-Identifier AVP shall be provided.
-    absent-if Packet-Filter-Operation = DELETION and Packet-Filter-Information/Precedence or Packet-Filter-Operation = DELETION and Packet-Filter-Information/Packet-Filter-Content or Packet-Filter-Operation = DELETION and Packet-Filter-Information/ToS-Traffic-Class or Packet-Filter-Operation = DELETION and Packet-Filter-Information/Security-Parameter-Index or Packet-Filter-Operation = DELETION and Packet-Filter-Information/Flow-Label or Packet-Filter-Operation = DELETION and Packet-Filter-Information/Flow-Direction or Packet-Filter-Operation = DELETION and not Packet-Filter-Information/Packet-Filter-Identifier
-    partial
+    absent-if Packet-Filter-Operation = DELETION and not Packet-Filter-Information/Packet-Filter-Identifier
+    members only Packet-Filter-Identifier if Packet-Filter-Operation = DELETION
 > When the Packet-Filter-Operation AVP included within the CCR command indicates
 > ADDITION and is linked to an existing packet filter, only the
 > Packet-Filter-Identifier AVP shall be provided for the existing packet filter.

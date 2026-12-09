@@ -1599,12 +1599,15 @@ class _Builder:
         """Mend what the `members` rules among `rules` say of a grouped AVP's
         `children`: add a member one of which must be there, drop one that
         may not. A rule under conditions on `node`'s own members is mended
-        where they hold, and one under its siblings' always, which they
-        cannot be read of here. A maximal message's node rather has the
-        value its own members' conditions test changed, so that they fail
-        and it keeps every member."""
+        where they hold; one under its siblings', which cannot be read of
+        here, is left to the run once built (`hold_on_siblings`); one
+        reading the request or the message, always. A maximal message's
+        node rather has the value its own members' conditions test changed,
+        so that they fail and it keeps every member."""
         for rule in rules:
             if rule.kind not in ("members", "members-total"):
+                continue
+            if node is not None and self.on_siblings(rule, node):
                 continue
             if node is not None and (
                 not self.members_apply(rule, node, None)
@@ -1729,6 +1732,108 @@ class _Builder:
                 raise _Unbuildable("no member can be added")
             children.append(added)
             self.satisfy(inner, children, False)
+
+    def on_siblings(self, rule: dictionary.Rule, node: _Avp) -> bool:
+        """Whether a `members` rule's conditions read grouped `node`'s run,
+        each unrooted, one of them a sibling's: TS 29.212's
+        Packet-Filter-Information `members only` where the CCR's
+        Packet-Filter-Operation is DELETION (clause 5.3.56)."""
+        own = node.member.name if node.member else node.avp.name
+        terms = _terms(rule)
+        return (
+            bool(terms)
+            and all(c.root is None for c in terms)
+            and any(c.path[0] != own for c in terms)
+        )
+
+    def hold_on_siblings(
+        self,
+        scope: _Scope,
+        nodes: list[_Avp],
+        maximal: bool,
+        path: tuple[str, ...],
+        request: Sequence[_Avp] | None = None,
+    ) -> None:
+        """Mend what the `members` rules on a grouped AVP of `nodes` under
+        conditions on its siblings (`on_siblings`) say where they hold of
+        `nodes`, its run, as `hold_members` mends one with none. A maximal
+        message's sibling is first given another value its rules keep and
+        no predicate of the run breaks for, so that they fail and the AVP
+        keeps every member (`fail_siblings`)."""
+        chain = tuple(self.avps[each].name for each in path if each in self.avps)
+        for node in nodes:
+            if node.avp.kind != "grouped":
+                continue
+            name = node.member.name if node.member else node.avp.name
+            rules = [
+                rule
+                for rule in self.rules_for(node.avp, scope, name)
+                if rule.kind in ("members", "members-total")
+                and self.on_siblings(rule, node)
+            ]
+            if not rules:
+                continue
+            inner = self.scope_of(node.avp, (*chain, node.avp.name), node.listed)
+            for rule in rules:
+                if not self.members_apply(rule, node, nodes):
+                    continue
+                if maximal and self.fail_siblings(scope, nodes, node, rule, request):
+                    continue
+                self.hold_members(inner, node.children, [rule], (*path, node.avp.id))
+
+    def fail_siblings(
+        self,
+        scope: _Scope,
+        nodes: list[_Avp],
+        node: _Avp,
+        rule: dictionary.Rule,
+        request: Sequence[_Avp] | None,
+    ) -> bool:
+        """Make a `members` rule's conditions on grouped `node`'s siblings
+        fail of `nodes`, its run, by giving a sibling a plain condition
+        tests (`Packet-Filter-Operation = DELETION`) another value its own
+        rules keep, where no predicate of the run breaks that did not.
+        Whether they fail now."""
+        before = {(n, k) for n, k, _ in self.broken(scope, nodes, request)}
+        for conjunction in rule.conditions:
+            for condition in conjunction:
+                if (
+                    condition.negated
+                    or condition.count
+                    or condition.bit is not None
+                    or len(condition.path) != 1
+                    or isinstance(
+                        condition.value, dictionary.Reference | dictionary.OctetLiteral
+                    )
+                    or (condition.value is None and not condition.values)
+                ):
+                    continue
+                for sibling in [
+                    n
+                    for n in nodes
+                    if n.avp.name == condition.avp
+                    and n is not node
+                    and n.payload is not None
+                    and n.avp.data_type in _FIXED
+                ]:
+                    name = sibling.member.name if sibling.member else sibling.avp.name
+                    own = _value_rules(self.rules_for(sibling.avp, scope, name))
+                    codec = _codec_of(own)
+                    held = sibling.payload
+                    assert held is not None
+                    for payload in _variants(sibling.avp, held):
+                        if not all(
+                            _holds(r, payload, sibling.avp.data_type, codec)
+                            for r in own
+                            if not _guarded(r)
+                        ):
+                            continue
+                        sibling.payload = payload
+                        now = {(n, k) for n, k, _ in self.broken(scope, nodes, request)}
+                        if now <= before and not self.members_apply(rule, node, nodes):
+                            return True
+                        sibling.payload = held
+        return not self.members_apply(rule, node, nodes)
 
     def members_apply(
         self, rule: dictionary.Rule, node: _Avp, run: Sequence[_Avp] | None
@@ -1938,6 +2043,7 @@ class _Builder:
         self.vary(nodes, path)
         self.guide(scope, nodes, request)
         self.settle(scope, nodes, request)
+        self.hold_on_siblings(scope, nodes, maximal, path, request)
         if not path:
             # The message whole: its blocks with no scope's flag rules after
             # `if`, which read the header and the top level.
@@ -5036,6 +5142,26 @@ class _Negatives:
                                 ),
                             )
                             continue
+                        # Conditions on the siblings made to hold hold of
+                        # the run's other instances of the AVP too: those
+                        # mended to keep the rule, so that one breaks it (TS
+                        # 29.212's Gx CCR, two Packet-Filter-Information
+                        # beside a DELETION).
+                        if self.builder.on_siblings(rule, target) and not all(
+                            self.mend_instance(other, rule)
+                            for other in run
+                            if other is not target
+                            and other.avp.name == target.avp.name
+                            and self.builder.members_apply(rule, other, run)
+                        ):
+                            missed.setdefault(
+                                key,
+                                (
+                                    self.what(rule.kind, name, each.section, rule),
+                                    "breaking it breaks another rule too",
+                                ),
+                            )
+                            continue
                         # Breaking the rule must keep the predicates of the
                         # run holding the AVP whose paths reach into it: TS
                         # 29.336's CIR requires its User-Identifier to hold
@@ -5260,6 +5386,41 @@ class _Negatives:
             if not self.members_hold(node, held, run):
                 return False
         return True
+
+    def mend_on_siblings(self, message: _Message) -> None:
+        """Mend each grouped AVP of `message` to keep the `members` rules on
+        it under conditions on its siblings (`_Builder.on_siblings`) that
+        hold of its run now, as the builder holds them: a negative's
+        conditions made to hold may have made them hold (TS 29.212's Gx CCR
+        whose QoS-Information a DELETION wants, its Packet-Filter-Information
+        then its identifier alone, clause 5.3.56). What it cannot mend is
+        left for the checks after it."""
+        for node, scope, run in list(self.each_grouped(message)):
+            name = node.member.name if node.member else node.avp.name
+            for each in (
+                *self.builder.held_own(node.avp.id, node.listed),
+                *scope.rules.get(name, ()),
+            ):
+                for reading in each.readings:
+                    for rule in reading.rules:
+                        if (
+                            rule.kind in ("members", "members-total")
+                            and self.builder.on_siblings(rule, node)
+                            and self.builder.members_apply(rule, node, run)
+                            and not self.members_kept(node, rule)
+                        ):
+                            self.mend_instance(node, rule)
+
+    def mend_instance(self, node: _Avp, rule: dictionary.Rule) -> bool:
+        """Mend grouped `node` to keep a `members` rule, as the builder holds
+        one (`hold_members`), its body's counts and predicates kept.
+        Whether it could."""
+        inner = self.inner(node)
+        try:
+            self.builder.hold_members(inner, node.children, [rule], ())
+        except _Unbuildable:
+            return False
+        return self.members_kept(node, rule) and self.inner_holds(inner, node.children)
 
     def members_hold(
         self,
@@ -5887,6 +6048,7 @@ class _Negatives:
                 self.mend_others(message, name, rule)
                 if any(self.unnamed_code(n) for n in nodes):
                     return _UNNAMED_CODE
+            self.mend_on_siblings(message)
             broken = self.builder.broken_rules(
                 scope, nodes, message.asked if top else None
             )
@@ -5918,6 +6080,17 @@ class _Negatives:
                 and (member.max_occurs is None or member.max_occurs > 1)
             ):
                 self.beside(message, nodes, scope, name, rule, good, top)
+                # The instance beside it mended too, its run unbroken but
+                # for the rule: TS 29.212's Gx CCR, a DELETION's
+                # Packet-Filter-Information beside one with no identifier.
+                self.mend_on_siblings(message)
+                broken = self.builder.broken_rules(
+                    scope, nodes, message.asked if top else None
+                )
+                if [(n, k) for n, k, _, _ in broken] != [(name, rule.kind)] * (
+                    1 + twins
+                ):
+                    return "breaking it breaks another predicate too"
         if not self.all_members_hold(message):
             # Adding the subject broke a `members` rule on the grouped AVP
             # holding it: TS 32.299's Multiple-Services-Credit-Control within
