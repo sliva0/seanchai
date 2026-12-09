@@ -1,0 +1,36 @@
+# The control of ts29212-usage-monitoring-disabled-with-threshold-in-gx-cca:
+# a Gx CCA disabling usage monitoring for a key with the key and
+# Usage-Monitoring-Support alone keeps TS 29.212 4.5.17.3.
+[case]
+id = "ts29212-usage-monitoring-disabled-in-gx-cca"
+quote = [
+  """\
+    TS 29.212 4.5.17.3: To disable usage monitoring for a monitoring key, \
+    the PCRF shall send the Usage-Monitoring-Information AVP including \
+    only the applicable monitoring key within the Monitoring-Key AVP and \
+    the Usage-Monitoring-Support AVP set to USAGE_MONITORING_DISABLED.""",
+]
+pin = "TS29.212"
+
+[message]
+header = { code = 272, application = 16777238, flags = "P" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Auth-Application-Id", code = 258, u32 = 16777238 },
+  { name = "Origin-Host", code = 264, utf8 = "pcrf.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Result-Code", code = 268, u32 = 2001 },
+  { name = "CC-Request-Type", code = 416, u32 = 2 },
+  { name = "CC-Request-Number", code = 415, u32 = 1 },
+  { code = 1067, vendor = 10415, flags = "V", avps = [
+    { code = 1066, vendor = 10415, flags = "V", hex = "6b657931", name = """\
+      Monitoring-Key""" },
+    { code = 1070, vendor = 10415, flags = "V", u32 = 0, name = """\
+      Usage-Monitoring-Support""" },
+  ], name = "Usage-Monitoring-Information" },
+]
+
+[expect]
+print = { document = "TS29.212", section = "5.6.3" }
+findings = []
+unchecked = { request = 5 }

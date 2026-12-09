@@ -756,8 +756,7 @@
     partial
 
 
-;; A count of the answer's SIP-Auth-Data-Items, which no kind compares
-;; with a value.
+;; The answer's SIP-Auth-Data-Items counted, every instance.
 ; Type: Interpreted Constraints
 ; Id: maa-sip-number-auth-items
 ; AVP: SIP-Number-Auth-Items
@@ -766,7 +765,7 @@
 ; Versions: 18.1.0..19.1.0
 > In the answer message, the SIP-Number-Auth-Items AVP indicates the actual
 > number of SIP-Auth-Data-Item AVPs provided by the Diameter server.
-    text-only
+    equals count(SIP-Auth-Data-Item)
 
 
 ;; Cx's schemes, read in Cx's messages alone: other applications carry the

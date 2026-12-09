@@ -1,0 +1,74 @@
+# TS 29.228 table 6.3.5: an MAA's SIP Digest item holds its
+# SIP-Digest-Authenticate, the one item a SIP Digest answer carries (table
+# 6.3.4, SIP-Number-Auth-Items 1). Nothing is reported.
+[case]
+id = "ts29228-maa-sip-digest-item"
+quote = [
+  """\
+    TS 29.228 table 6.3.5: Line Identifier ... This information element \
+    shall only be present for NASS Bundled authentication scheme.""",
+  """\
+    TS 29.228 table 6.3.5: Digest Authenticate ... This information \
+    element shall only be present for SIP Digest authentication scheme.""",
+]
+pin = "TS29.229"
+
+[message]
+header = { code = 303, application = 16777216, flags = "P" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "cscf.example.com;1;1" },
+  { name = "Vendor-Specific-Application-Id", code = 260, avps = [
+    { name = "Vendor-Id", code = 266, u32 = 10415 },
+    { name = "Auth-Application-Id", code = 258, u32 = 16777216 },
+  ] },
+  { name = "Result-Code", code = 268, u32 = 2001 },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "hss.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "User-Name", code = 1, utf8 = "user@example.com" },
+  { name = "Public-Identity", code = 601, vendor = 10415, utf8 = """\
+    sip:user@example.com""" },
+  { name = "SIP-Number-Auth-Items", code = 607, vendor = 10415, u32 = 1 },
+  { name = "SIP-Auth-Data-Item", code = 612, vendor = 10415, avps = [
+    { name = """\
+      SIP-Authentication-Scheme""", code = 608, vendor = 10415, utf8 = """\
+      SIP Digest""" },
+    { code = 635, vendor = 10415, flags = "V", avps = [
+      { name = "Digest-Realm", code = 104, utf8 = "example.com" },
+      { name = "Digest-Algorithm", code = 111, utf8 = "MD5" },
+      { name = "Digest-Qop", code = 110, utf8 = "auth" },
+      { name = "Digest-HA1", code = 121, utf8 = """\
+        00112233445566778899aabbccddeeff""" },
+    ], name = """\
+      SIP-Digest-Authenticate""" },
+  ] },
+]
+
+[request]
+header = { code = 303, application = 16777216, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "cscf.example.com;1;1" },
+  { name = "Vendor-Specific-Application-Id", code = 260, avps = [
+    { name = "Vendor-Id", code = 266, u32 = 10415 },
+    { name = "Auth-Application-Id", code = 258, u32 = 16777216 },
+  ] },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "cscf.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "User-Name", code = 1, utf8 = "user@example.com" },
+  { name = "Public-Identity", code = 601, vendor = 10415, utf8 = """\
+    sip:user@example.com""" },
+  { name = "SIP-Auth-Data-Item", code = 612, vendor = 10415, avps = [
+    { name = """\
+      SIP-Authentication-Scheme""", code = 608, vendor = 10415, utf8 = """\
+      SIP Digest""" },
+  ] },
+  { name = "SIP-Number-Auth-Items", code = 607, vendor = 10415, u32 = 1 },
+  { name = "Server-Name", code = 602, vendor = 10415, utf8 = """\
+    sip:scscf.example.com""" },
+]
+
+[expect]
+print = { document = "TS29.229", section = "6.1.8" }
+findings = []

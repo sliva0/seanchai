@@ -4556,6 +4556,10 @@
      "kind": "interpret",
      "reason": "interpreted from table 5.4.0.1: 'Only the CC-Total-Octets, one of the CC-Input-Octets and CC-Output-Octets or CC-Time AVPs are re-used. Monitoring-Time AVP as defined in 5.3. 99 may be optionally added to the grouped AVP if UMCH feature is supported.'"
     },
+    "TS29.212.dadx#usage-monitoring-information-disabled-only": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 4.5.17.3: 'To disable usage monitoring for a monitoring key, the PCRF shall send the Usage-Monitoring-Information AVP including only the applicable monitoring key within the Monitoring-Key AVP and the Usage-Monitoring-Support AVP set to USAGE_MONITORING_DISABLED.'"
+    },
     "TS29.212.dadx#usage-monitoring-information-threshold-key": {
      "kind": "interpret",
      "reason": "interpreted from clause 4.5.16: 'In order to provide the applicable threshold for usage monitoring control, the PCRF shall include a Usage-Monitoring-Information AVP per monitoring key. The threshold level shall be provided in its Granted-Service-Unit AVP.'; 'The monitoring key shall be provided in the Monitoring-Key AVP.'"
@@ -5775,6 +5779,10 @@
     "TS29.212.dadx#usage-monitoring-granted-service-unit": {
      "kind": "interpret",
      "reason": "interpreted from table 5.4.0.1: 'Only the CC-Total-Octets, one of the CC-Input-Octets and CC-Output-Octets or CC-Time AVPs are re-used. Monitoring-Time AVP as defined in 5.3. 99 may be optionally added to the grouped AVP if UMCH feature is supported.'"
+    },
+    "TS29.212.dadx#usage-monitoring-information-disabled-only": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 4.5.17.3: 'To disable usage monitoring for a monitoring key, the PCRF shall send the Usage-Monitoring-Information AVP including only the applicable monitoring key within the Monitoring-Key AVP and the Usage-Monitoring-Support AVP set to USAGE_MONITORING_DISABLED.'"
     },
     "TS29.212.dadx#usage-monitoring-information-threshold-key": {
      "kind": "interpret",
@@ -7396,7 +7404,11 @@
     },
     "TS29.228.dadx#maa-auth-data-download": {
      "kind": "interpret",
-     "reason": "interpreted from clause 6.3.1: 'If they are identical, the HSS shall download SIP-Auth-Data-Item stored up to a maximum specified in SIP-Number-Auth-Items received in the command Multimedia-Auth-Request.'; 'Exceptions to the cases specified here shall be treated by HSS as error situations, the Result-Code shall be set to DIAMETER_UNABLE_TO_COMPLY. No authentication information shall be returned.'"
+     "reason": "interpreted from clause 6.3.1: 'Exceptions to the cases specified here shall be treated by HSS as error situations, the Result-Code shall be set to DIAMETER_UNABLE_TO_COMPLY. No authentication information shall be returned.'"
+    },
+    "TS29.228.dadx#maa-auth-data-download-count": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.3.1: 'If they are identical, the HSS shall download SIP-Auth-Data-Item stored up to a maximum specified in SIP-Number-Auth-Items received in the command Multimedia-Auth-Request.'"
     },
     "TS29.228.dadx#maa-confidentiality-key": {
      "kind": "interpret",
@@ -7759,7 +7771,11 @@
     },
     "TS29.228.dadx#maa-auth-data-download": {
      "kind": "interpret",
-     "reason": "interpreted from clause 6.3.1: 'If they are identical, the HSS shall download SIP-Auth-Data-Item stored up to a maximum specified in SIP-Number-Auth-Items received in the command Multimedia-Auth-Request.'; 'Exceptions to the cases specified here shall be treated by HSS as error situations, the Result-Code shall be set to DIAMETER_UNABLE_TO_COMPLY. No authentication information shall be returned.'"
+     "reason": "interpreted from clause 6.3.1: 'Exceptions to the cases specified here shall be treated by HSS as error situations, the Result-Code shall be set to DIAMETER_UNABLE_TO_COMPLY. No authentication information shall be returned.'"
+    },
+    "TS29.228.dadx#maa-auth-data-download-count": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 6.3.1: 'If they are identical, the HSS shall download SIP-Auth-Data-Item stored up to a maximum specified in SIP-Number-Auth-Items received in the command Multimedia-Auth-Request.'"
     },
     "TS29.228.dadx#maa-confidentiality-key": {
      "kind": "interpret",

@@ -1077,8 +1077,11 @@
     present-if Result-Code = DIAMETER_SUCCESS
 
 
-;; The scheme is a text value, SIP-Authentication-Scheme's, which no
-;; condition tests.
+;; The scheme is SIP-Authentication-Scheme's text in the answer's
+;; SIP-Auth-Data-Item (TS 29.229 clause 6.3.9), any item naming one of the
+;; three: SIP Digest's "SIP Digest", NASS Bundled's "NASS-Bundled", and
+;; GIBA's, the GPRS-IMS-Bundled scheme, "Early-IMS-Security" or
+;; "EarlyIMSSecurity" (TS 29.229's sip-authentication-scheme-values).
 ; Type: Interpreted Constraints
 ; Id: maa-sip-number-auth-items
 ; AVP: SIP-Number-Auth-Items
@@ -1090,7 +1093,8 @@
     present-if Result-Code = DIAMETER_SUCCESS
 > For SIP Digest, NASS Bundled authentication and GIBA this AVP shall be set to
 > a value of 1.
-    text-only
+    values 1 if SIP-Auth-Data-Item/SIP-Authentication-Scheme in text "SIP Digest",
+        text "NASS-Bundled", text "Early-IMS-Security", text "EarlyIMSSecurity"
 
 
 ; Type: Interpreted Constraints
@@ -1206,49 +1210,63 @@
 ; Type: Interpreted Constraints
 ; Id: maa-sip-digest-authenticate
 ; AVP: SIP-Digest-Authenticate
+; Command: Multimedia-Auth-Answer
+; Within: SIP-Auth-Data-Item
 ; Section: 6.3
 ; Table: 6.3.5
 ; Versions: 18.0.0..19.2.0
 > This information element shall only be present for SIP Digest authentication
 > scheme.
-    text-only
+    requires SIP-Authentication-Scheme = text "SIP Digest"
 
 
 ; Type: Interpreted Constraints
 ; Id: maa-line-identifier
 ; AVP: Line-Identifier
+; Command: Multimedia-Auth-Answer
+; Within: SIP-Auth-Data-Item
 ; Section: 6.3
 ; Table: 6.3.5
 ; Versions: 18.0.0..19.2.0
 > This information element shall only be present for NASS Bundled authentication
 > scheme.
-    text-only
+    requires SIP-Authentication-Scheme = text "NASS-Bundled"
 
 
 ;; Whether the user's address is IPv4 or IPv6 the answer shows only by the
-;; AVPs this row has it carry.
+;; AVPs this row has it carry. GPRS-IMS-Bundled is the scheme
+;; "Early-IMS-Security" or "EarlyIMSSecurity" (TS 29.229's
+;; sip-authentication-scheme-values).
 ; Type: Interpreted Constraints
 ; Id: maa-framed-ip-address
 ; AVP: Framed-IP-Address
+; Command: Multimedia-Auth-Answer
+; Within: SIP-Auth-Data-Item
 ; Section: 6.3
 ; Table: 6.3.5
 ; Versions: 18.0.0..19.2.0
 > This information element shall only be present for GPRS-IMS-Bundled
 > authentication scheme. If the IP Address of the User is an IPv4 address, this
 > AVP shall be included.
-    text-only
+    requires SIP-Authentication-Scheme in text "Early-IMS-Security",
+        text "EarlyIMSSecurity"
+    partial
 
 
 ; Type: Interpreted Constraints
 ; Id: maa-framed-ipv6-prefix
 ; AVP: Framed-IPv6-Prefix
+; Command: Multimedia-Auth-Answer
+; Within: SIP-Auth-Data-Item
 ; Section: 6.3
 ; Table: 6.3.5
 ; Versions: 18.0.0..19.2.0
 > This information element shall only be present for GPRS-IMS-Bundled
 > authentication scheme. If the IP Address of the User is an IPv6 address, this
 > AVP shall be included.
-    text-only
+    requires SIP-Authentication-Scheme in text "Early-IMS-Security",
+        text "EarlyIMSSecurity"
+    partial
 
 
 ;; That an interface identifier comes with the prefix is read on the
@@ -1257,6 +1275,8 @@
 ; Type: Interpreted Constraints
 ; Id: maa-framed-interface-id
 ; AVP: Framed-Interface-Id
+; Command: Multimedia-Auth-Answer
+; Within: SIP-Auth-Data-Item
 ; Section: 6.3
 ; Table: 6.3.5
 ; Versions: 18.0.0..19.2.0
@@ -1264,7 +1284,9 @@
 > authentication scheme. If and only if the IP Address of the User is an IPv6
 > address and the Framed-IPv6-Prefix AVP alone is not unique for the user this
 > AVP shall be included.
-    text-only
+    requires SIP-Authentication-Scheme in text "Early-IMS-Security",
+        text "EarlyIMSSecurity"
+    partial
 
 
 ;; Table 6.3.7, the MAA's SIP-Digest-Authenticate. The value assumed where
@@ -1331,18 +1353,28 @@
 
 
 ;; Clause 6.3.1's answers. The items downloaded are at most the MAR's
-;; SIP-Number-Auth-Items, a count against a value of the request no kind
-;; bounds (needs a language change).
+;; SIP-Number-Auth-Items: read on the answer's SIP-Number-Auth-Items, the
+;; number of items it delivers (TS 29.229 clause 6.3.8, whose file reads
+;; it as their count), against the request's; a synchronization failure's
+;; answer returns "the requested authentication information" (step 4).
 ; Type: Interpreted Constraints
-; Id: maa-auth-data-download
-; AVP: SIP-Auth-Data-Item
+; Id: maa-auth-data-download-count
+; AVP: SIP-Number-Auth-Items
 ; Command: Multimedia-Auth-Answer
 ; Section: 6.3.1
 ; Versions: 18.0.0..19.2.0
 > If they are identical, the HSS shall download SIP-Auth-Data-Item stored up to
 > a maximum specified in SIP-Number-Auth-Items received in the command
 > Multimedia-Auth-Request.
-    text-only
+    at-most request/SIP-Number-Auth-Items
+
+
+; Type: Interpreted Constraints
+; Id: maa-auth-data-download
+; AVP: SIP-Auth-Data-Item
+; Command: Multimedia-Auth-Answer
+; Section: 6.3.1
+; Versions: 18.0.0..19.2.0
 > Exceptions to the cases specified here shall be treated by HSS as error
 > situations, the Result-Code shall be set to DIAMETER_UNABLE_TO_COMPLY. No
 > authentication information shall be returned.

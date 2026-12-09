@@ -262,8 +262,20 @@
 > Usage-Monitoring-Information AVP including only the applicable monitoring key
 > within the Monitoring-Key AVP and the Usage-Monitoring-Support AVP set to
 > USAGE_MONITORING_DISABLED.
-    requires not Usage-Monitoring-Support = USAGE_MONITORING_DISABLED or Monitoring-Key and not Granted-Service-Unit and not Used-Service-Unit and not Quota-Consumption-Time and not Usage-Monitoring-Level and not Usage-Monitoring-Report
+    requires not Usage-Monitoring-Support = USAGE_MONITORING_DISABLED or Monitoring-Key
     partial
+
+
+; Type: Interpreted Constraints ;; interpreted: (TS29.212.dadx#usage-monitoring-information-disabled-only)
+; AVP: Usage-Monitoring-Information
+; Section: 4.5.17.3
+; Page: 57
+; Versions: 18.2.0..19.1.0
+> To disable usage monitoring for a monitoring key, the PCRF shall send the
+> Usage-Monitoring-Information AVP including only the applicable monitoring key
+> within the Monitoring-Key AVP and the Usage-Monitoring-Support AVP set to
+> USAGE_MONITORING_DISABLED.
+    members only Monitoring-Key Usage-Monitoring-Support if Usage-Monitoring-Information/Usage-Monitoring-Support = USAGE_MONITORING_DISABLED
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.212.dadx#cca-removal-of-access-ip-can-type)
@@ -388,6 +400,7 @@
 > Subscription-Id AVP and the access network gateway address within the
 > AN-GW-Address AVP.
     present-if CC-Request-Type = INITIAL_REQUEST
+    requires not CC-Request-Type = INITIAL_REQUEST or not Subscription-Id or Subscription-Id[Subscription-Id-Type = END_USER_IMSI] or User-Equipment-Info or User-Equipment-Info-Extension
     partial
 
 

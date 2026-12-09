@@ -1,0 +1,38 @@
+# The control of ts29212-gxx-initial-ccr-without-imsi: a Gxx initial CCR
+# whose Subscription-Ids hold the IMSI and an E.164 number keeps TS 29.212
+# 4a.5.1.
+[case]
+id = "ts29212-gxx-initial-ccr-with-imsi"
+quote = [
+  """\
+    TS 29.212 4a.5.1: The CCR command shall include the IMSI within the \
+    Subscription-Id AVP and the access network gateway address within the \
+    AN-GW-Address AVP.""",
+]
+pin = "TS29.212"
+
+[message]
+header = { code = 272, application = 16777266, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "bberf.example.com;1;1" },
+  { name = "Auth-Application-Id", code = 258, u32 = 16777266 },
+  { name = "Origin-Host", code = 264, utf8 = "bberf.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "CC-Request-Type", code = 416, u32 = 1 },
+  { name = "CC-Request-Number", code = 415, u32 = 0 },
+  { name = "Subscription-Id", code = 443, avps = [
+    { name = "Subscription-Id-Type", code = 450, u32 = 0 },
+    { name = "Subscription-Id-Data", code = 444, utf8 = "15551234567" },
+  ] },
+  { name = "Subscription-Id", code = 443, avps = [
+    { name = "Subscription-Id-Type", code = 450, u32 = 1 },
+    { name = "Subscription-Id-Data", code = 444, utf8 = "001010123456789" },
+  ] },
+  { name = "AN-GW-Address", code = 1050, vendor = 10415, flags = "V", hex = """\
+    0001c0000201""" },
+]
+
+[expect]
+print = { document = "TS29.212", section = "5a.6.2" }
+findings = []

@@ -1199,7 +1199,8 @@ DIAMETER_UNABLE_TO_COMPLY
     present-if Result-Code = DIAMETER_SUCCESS
 > For SIP Digest, NASS Bundled authentication and GIBA this AVP shall be set to
 > a value of 1.
-    text-only
+    values 1 if SIP-Auth-Data-Item/SIP-Authentication-Scheme in text "SIP Digest",
+        text "NASS-Bundled", text "Early-IMS-Security", text "EarlyIMSSecurity"
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.228.dadx#maa-sip-auth-data-item)
@@ -1311,28 +1312,34 @@ DIAMETER_UNABLE_TO_COMPLY
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.228.dadx#maa-sip-digest-authenticate)
 ; AVP: SIP-Digest-Authenticate
+; Command: Multimedia-Auth-Answer
+; Within: SIP-Auth-Data-Item
 ; Section: 6.3
 ; Table: 6.3.5
 ; Page: 37
 ; Versions: 18.0.0..19.2.0
 > This information element shall only be present for SIP Digest authentication
 > scheme.
-    text-only
+    requires SIP-Authentication-Scheme = text "SIP Digest"
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.228.dadx#maa-line-identifier)
 ; AVP: Line-Identifier
+; Command: Multimedia-Auth-Answer
+; Within: SIP-Auth-Data-Item
 ; Section: 6.3
 ; Table: 6.3.5
 ; Page: 37
 ; Versions: 18.0.0..19.2.0
 > This information element shall only be present for NASS Bundled authentication
 > scheme.
-    text-only
+    requires SIP-Authentication-Scheme = text "NASS-Bundled"
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.228.dadx#maa-framed-ip-address)
 ; AVP: Framed-IP-Address
+; Command: Multimedia-Auth-Answer
+; Within: SIP-Auth-Data-Item
 ; Section: 6.3
 ; Table: 6.3.5
 ; Page: 37
@@ -1340,11 +1347,15 @@ DIAMETER_UNABLE_TO_COMPLY
 > This information element shall only be present for GPRS-IMS-Bundled
 > authentication scheme. If the IP Address of the User is an IPv4 address, this
 > AVP shall be included.
-    text-only
+    requires SIP-Authentication-Scheme in text "Early-IMS-Security",
+        text "EarlyIMSSecurity"
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.228.dadx#maa-framed-ipv6-prefix)
 ; AVP: Framed-IPv6-Prefix
+; Command: Multimedia-Auth-Answer
+; Within: SIP-Auth-Data-Item
 ; Section: 6.3
 ; Table: 6.3.5
 ; Page: 37
@@ -1352,11 +1363,15 @@ DIAMETER_UNABLE_TO_COMPLY
 > This information element shall only be present for GPRS-IMS-Bundled
 > authentication scheme. If the IP Address of the User is an IPv6 address, this
 > AVP shall be included.
-    text-only
+    requires SIP-Authentication-Scheme in text "Early-IMS-Security",
+        text "EarlyIMSSecurity"
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.228.dadx#maa-framed-interface-id)
 ; AVP: Framed-Interface-Id
+; Command: Multimedia-Auth-Answer
+; Within: SIP-Auth-Data-Item
 ; Section: 6.3
 ; Table: 6.3.5
 ; Page: 37
@@ -1365,7 +1380,9 @@ DIAMETER_UNABLE_TO_COMPLY
 > authentication scheme. If and only if the IP Address of the User is an IPv6
 > address and the Framed-IPv6-Prefix AVP alone is not unique for the user this
 > AVP shall be included.
-    text-only
+    requires SIP-Authentication-Scheme in text "Early-IMS-Security",
+        text "EarlyIMSSecurity"
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.228.dadx#maa-digest-algorithm)
@@ -1423,8 +1440,8 @@ DIAMETER_UNABLE_TO_COMPLY
     partial
 
 
-; Type: Interpreted Constraints ;; interpreted: (TS29.228.dadx#maa-auth-data-download)
-; AVP: SIP-Auth-Data-Item
+; Type: Interpreted Constraints ;; interpreted: (TS29.228.dadx#maa-auth-data-download-count)
+; AVP: SIP-Number-Auth-Items
 ; Command: Multimedia-Auth-Answer
 ; Section: 6.3.1
 ; Page: 40
@@ -1432,7 +1449,15 @@ DIAMETER_UNABLE_TO_COMPLY
 > If they are identical, the HSS shall download SIP-Auth-Data-Item stored up to
 > a maximum specified in SIP-Number-Auth-Items received in the command
 > Multimedia-Auth-Request.
-    text-only
+    at-most request/SIP-Number-Auth-Items
+
+
+; Type: Interpreted Constraints ;; interpreted: (TS29.228.dadx#maa-auth-data-download)
+; AVP: SIP-Auth-Data-Item
+; Command: Multimedia-Auth-Answer
+; Section: 6.3.1
+; Page: 40
+; Versions: 18.0.0..19.2.0
 > Exceptions to the cases specified here shall be treated by HSS as error
 > situations, the Result-Code shall be set to DIAMETER_UNABLE_TO_COMPLY. No
 > authentication information shall be returned.

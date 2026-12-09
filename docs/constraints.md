@@ -1517,7 +1517,7 @@ and E.6.4.1.1, the supported-features and result-code clauses, 5.4.2's
 Flow-Description, the messages' clauses' application ids (5.6.1, 5a.6.1,
 5b.6.1, 5c.6.1, E.6.6.1), and the procedure clauses of clauses 4.5, 4a.5,
 4b.5, 4b.5a, 4c.4 and E.5 for what they state of one message. Release 18's
-copy, V18.2.0, prints every sentence read and holds all 213 blocks; the
+copy, V18.2.0, prints every sentence read and holds all 214 blocks; the
 Release 11 copy, held for citations, is offered none. The re-used AVPs'
 tables of Gxx, Sd, St and S15 mostly repeat Gx's descriptions, which a
 block on the AVP wherever read, or within the document's own grouped AVP,
@@ -1543,9 +1543,9 @@ clause 4.5.5.0).
 | Gxx's, Sd's, St's and S15's AVP clauses (5a.3, 5b.3, 5c.3, E.6.3) | 19, 5 with something to declare, in 11 blocks |
 | re-used AVPs' descriptions (tables 5.4.0.1, 5b.4.0.1) | 12 blocks |
 | supported features, Flow-Description, result codes, application ids (5.4.1, 5.4.2, 5.5.1, 5a.4.1, 5b.4.1, 5b.5.1, 5c.4.2, E.6.4.2, 5.6.1 to E.6.6.1) | 29 blocks |
-| procedure clauses (4.5.1 to 4.5.30, 4a.5.1 to 4a.5.10.4, 4b.5.1.1 to 4b.5a.2, 4c.4.1 to 4c.4.4, E.5.3.1 to E.5.3.2.2) | 49 blocks |
-| blocks | 213: 63 on an AVP wherever read, 47 within a grouped AVP, 103 within a command |
-| readings | 248 |
+| procedure clauses (4.5.1 to 4.5.30, 4a.5.1 to 4a.5.10.4, 4b.5.1.1 to 4b.5a.2, 4c.4.1 to 4c.4.4, E.5.3.1 to E.5.3.2.2) | 50 blocks |
+| blocks | 214: 64 on an AVP wherever read, 47 within a grouped AVP, 103 within a command |
+| readings | 249 |
 
 | Rules | |
 |---|---|
@@ -1554,14 +1554,14 @@ clause 4.5.5.0).
 | `length` | 1: ToS-Traffic-Class, 2 octets |
 | `range` | 19: Auth-Application-Id in the 13 commands printing it, Extended-APN-AMBR-DL and -UL at least 4294968, UDP-Source-Port and TCP-Source-Port 0 to 65535, Priority-Level 1 to 15, Routing-Filter's Flow-Direction BIDIRECTIONAL |
 | `exclude` | 2: Event-Trigger's obsolete values 8, 9, 10, 38 and 41, Sd's Usage-Monitoring-Level PCC_RULE_LEVEL |
-| `requires`, `present-if`, `absent-if`, `excludes` | 15, 57, 28, 3 |
+| `requires`, `present-if`, `absent-if`, `excludes` | 16, 57, 28, 3 |
 | `occurs` | 8: the one Charging-Rule-Name or QoS-Rule-Name of a Charging-Rule-Report or QoS-Rule-Report beside a Content-Version (clauses 5.3.18, 5a.3.5), and NO_EVENT_TRIGGERS the one Event-Trigger in Gx's, Gxx's and Sd's CCA and RAR (4.5.3, 4a.5.8, 4b.5.3) |
 | `values` | 9: NO_EVENT_TRIGGERS in Gx's, Gxx's and Sd's CCA and RAR, St's address notification's Request-Type 1, an NBIFOM Routing-Rule-Identifier's start "PCEF" or "PCRF" within Flow-Information and Routing-Rule-Report (5.3.71) |
 | `flag` | 1: `M clear`, the initial CCA's Supported-Features answering a CCR holding one (5.4.1) |
 | reading the request | 4: the initial CCA's Supported-Features beside the CCR's and its M bit, Sd's and St's TSA's none without the TSR's |
 | `default` | 4: QoS-Negotiation, Pre-emption-Capability, Pre-emption-Vulnerability, Usage-Monitoring-Level in Gx's messages |
 | `bits` | 2: `set` and `clear`, an ADC rule's ToS-Traffic-Class mask 11111100 |
-| `members` | 14: `at-least-one` 10 (TDF-Information's realm and host or address, Conditional-APN-Aggregate-Max-Bitrate's bandwidths and conditions, the Flow-Description and Flow-Direction of Application-Detection-Information's Flow-Information, Tunnel-Information's length or filter, CS-Service-Resource-Report's operation, identifier and cause), `only` 4 (an ADC rule's QoS-Information, its maximum bandwidths, Sd's Application-Detection-Information's Flow-Information, and a Flow-Information or Packet-Filter-Information with no Flow-Direction, its Packet-Filter-Identifier, 5.3.53, 5.3.56) |
+| `members` | 15: `at-least-one` 10 (TDF-Information's realm and host or address, Conditional-APN-Aggregate-Max-Bitrate's bandwidths and conditions, the Flow-Description and Flow-Direction of Application-Detection-Information's Flow-Information, Tunnel-Information's length or filter, CS-Service-Resource-Report's operation, identifier and cause), `only` 5 (an ADC rule's QoS-Information, its maximum bandwidths, Sd's Application-Detection-Information's Flow-Information, a Flow-Information or Packet-Filter-Information with no Flow-Direction, its Packet-Filter-Identifier, 5.3.53, 5.3.56, and a Usage-Monitoring-Information disabling usage monitoring, its key and Usage-Monitoring-Support, 4.5.17.3) |
 | `text-only` | 92 |
 | `partial` | 53 |
 
@@ -1572,7 +1572,9 @@ TAI_CHANGE's 3GPP-User-Location-Info, USAGE_REPORT's
 Usage-Monitoring-Information), 29 conditions, and the procedures'. Gx's
 initial CCR carries a Subscription-Id but for xDSL or an emergency
 session's IMEI(SV) (clauses 4.5.1, 4.5.15.2.1), Gxx's the AN-GW-Address and
-a Subscription-Id likewise (4a.5.1, 4a.5.12.1.1), Sd's TS-Request the UE's
+a Subscription-Id likewise, one of its Subscription-Ids the IMSI, an
+instance selector read on AN-GW-Address, since a rule on Subscription-Id
+reads each instance alone (4a.5.1, 4a.5.12.1.1), Sd's TS-Request the UE's
 IPv4 address or IPv6 prefix (4b.5.1.1), as Sd's initial CCR, the
 unsolicited TDF session's, does (4b.5a.2), St's initial TS-Request, its
 Request-Type 0, the address and its ADC rules (4c.4.1), and S15's initial
@@ -1590,12 +1592,14 @@ CCA or RAR names its IP-CAN-Type (4.5.25.2.3), an unavailable or available
 again access's CCR its IP-CAN-Type and reason (4.5.25.2.7). A CCR's every
 Usage-Monitoring-Information, a report, holds its key and usage (4.5.17.0,
 4b.5.7.1), a threshold its key (4.5.16), and a disabling one its key and
-nothing else (4.5.17.3). A failure's rule report in a Gx RAA names its
-rules and code, its status not held, a UE's rejected NBIFOM routing rule
-reported with none (4.5.12, 4.5.25.2.4, 5.3.18); an Sd TSA's or RAA's and an
-St TSA's its rules, code and status (4b.5.5, 4c.4.3), an St TNR's its code
-and INACTIVE; an address event's Event-Report-Indication
-in Sd's RAR and St's TSR carries the address (4b.5.8, 4c.4.4). Each
+nothing else (4.5.17.3), a `members only` under its own
+Usage-Monitoring-Support, what its `* [ AVP ]` admits counted. A failure's
+rule report in a Gx RAA names its rules and code, its status not held, a
+UE's rejected NBIFOM routing rule reported with none (4.5.12, 4.5.25.2.4,
+5.3.18); an Sd TSA's or RAA's and an St TSA's its rules, code and status
+(4b.5.5, 4c.4.3), an St TNR's its code and INACTIVE; an address event's
+Event-Report-Indication in Sd's RAR and St's TSR carries the address
+(4b.5.8, 4c.4.4). Each
 application's Auth-Application-Id is its own in each command printing it,
 and Sd's and St's TS-Request and TS-Answer hold it in their
 Vendor-Specific-Application-Id (5b.6.1, 5c.6.1). Each Gx and Sd answer's
@@ -2777,6 +2781,7 @@ SWx's Confidentiality-Key, TS 29.234's Wx and Zh keep no length.
 | `range` | 12: Auth-Session-State NO_STATE_MAINTAINED in each of the 12 commands |
 | `exclude` | 1: the SAR's Server-Assignment-Type, none of SWx's values 12 to 14 |
 | `values` | 1: Cx's SIP-Authentication-Scheme, one of clause 6.3.9's five schemes, the GPRS-IMS-Bundled one in either of its spellings |
+| `equals` | 1: the MAA's SIP-Number-Auth-Items, the count of its SIP-Auth-Data-Items (6.3.8) |
 | `requires`, `present-if`, `absent-if`, `excludes` | 4, 6, 6, 7 |
 | `flag` | 6: `M clear`, the Supported-Features of each answer (7.2.1) |
 | `absent` | 24: Authorization-Lifetime and Session-Timeout in each of the 12 commands |
@@ -2785,7 +2790,7 @@ SWx's Confidentiality-Key, TS 29.234's Wx and Zh keep no length.
 | `default` | 1: User-Authorization-Type REGISTRATION |
 | `bits` | 4, each `only`: UAR-Flags, LIA-Flags, SAR-Flags, RTR-Flags |
 | `members` | 1: `at-least-one`, Failed-PCSCF's FQDN or address |
-| `text-only` | 36 |
+| `text-only` | 35 |
 | `partial` | 24 |
 
 Clause 5.3's session handling is read in each of the twelve commands as TS
@@ -2862,12 +2867,11 @@ Digest-Algorithm, which TS 29.228's file reads in the MAA), a length no
 sentence states (SIP-Authorization's XRES in the answer, TS 33.102's), and
 which list a Supported-Features carries (clause 6.3.29's 3GPP or vendor
 Vendor-Id, read text-only as the other documents read theirs). The MAA's
-SIP-Number-Auth-Items, the number of its SIP-Auth-Data-Items, is left,
-`equals count(SIP-Auth-Data-Item)` a rule under which `seanchai vectors`
-builds no maximal MAA. The
-SAA's User-Data "shall contain the information that the S-CSCF needs" where
-the result informs of no error, which binds the profile's content, TS 29.228
-table 6.1.2.2 saying which Server-Assignment-Types download one. User-Data
+SIP-Number-Auth-Items is "the actual number of SIP-Auth-Data-Item AVPs"
+(clause 6.3.8), `equals count(SIP-Auth-Data-Item)`. The SAA's User-Data
+"shall contain the information that the S-CSCF needs" where the result
+informs of no error, which binds the profile's content, TS 29.228 table
+6.1.2.2 saying which Server-Assignment-Types download one. User-Data
 is TS 29.228's IMSSubscription, Annex E's XML (clause 7.7), and
 Wildcarded-Public-Identity and Wildcarded-IMPU TS 23.003's wildcarded PSI
 and Wildcarded Public User Identity (clauses 13.5 and 13.4A), each an entry
@@ -2923,7 +2927,7 @@ stating a condition or a value, C, O or M, with the procedure clauses
 one message, clause 6.6's download and clause 7's descriptions of the
 elements. Release 18's copy, V18.0.0, prints every sentence read but the
 MPS for Messaging sentence Release 19 adds to clauses 6.1.2.1 and 6.2.2.1:
-of the 78 blocks it holds 76.
+of the 79 blocks it holds 77.
 
 The document prints no command: its tables describe TS 29.229's, as each
 procedure's "mapped to the commands ... in the Diameter application specified
@@ -2941,8 +2945,8 @@ one clause in one block (an SAA's User-Name apart from the SAR's).
 | information-element rows | 90 in 15 tables (6.1.1.1 to 6.3.7; 6.3.3, 6.3.6, 6.3.8 and 6.3.9 Void) |
 | rows read | the C rows stating a condition, the M and O rows stating one (each answer's Result, the RTR's Destination-Host, which TS 29.229 clause 6.1.9's ABNF does not print, the SAR's Failed-PCSCF, the SAA's Associated-Identities and Priviledged-Sender-Indication, the Authentication Scheme of the MAR's and MAA's SIP-Auth-Data-Item, table 6.3.7's Digest-Algorithm, Digest-QoP and notes) |
 | procedure clauses (6.1.1.1, 6.1.2.1, 6.1.3.1, 6.1.4.1, 6.2.2.1, 6.3.1), clause 6.6, clause 7.7 | what an answer holds beside its result, the identities a SAR and SAA hold, the profile's download and schema |
-| blocks | 78: 44 on a TS 29.229 command, 34 with no scope |
-| readings | 114: 63 rules, 34 of them `partial`, 51 `text-only` (13 of them in a command's block) |
+| blocks | 79: 50 on a TS 29.229 command, 29 with no scope |
+| readings | 114: 70 rules, 37 of them `partial`, 44 `text-only` (11 of them in a command's block) |
 
 On TS 29.229's commands:
 
@@ -2973,9 +2977,10 @@ On TS 29.229's commands:
 | PPR | Charging-Information | 6.2.2 | `members at-least-one` of the two primary names; its presence `text-only` |
 | MAR | SIP-Auth-Data-Item | 6.3 | `members at-least-one SIP-Authentication-Scheme`, table 6.3.2's M row |
 | MAR | SIP-Authentication-Context, SIP-Authorization | 6.3 (table 6.3.2) | within SIP-Auth-Data-Item, the first absent for IMS-AKA's "Digest-AKAv1-MD5", the second `requires` it |
-| MAA | Public-Identity, User-Name, SIP-Number-Auth-Items | 6.3 | present with DIAMETER_SUCCESS, as TS 29.273 reads SWx's MAA; SIP-Number-Auth-Items' 1 for some schemes `text-only` |
-| MAA | SIP-Auth-Data-Item | 6.3, 6.3.1 | present with a SIP-Number-Auth-Items other than 0, once with 1, absent with none or 0, and with DIAMETER_UNABLE_TO_COMPLY; `members at-least-one SIP-Authentication-Scheme` (table 6.3.5's M row); a Framed-Interface-Id only beside a Framed-IPv6-Prefix; at most the MAR's count `text-only` |
+| MAA | Public-Identity, User-Name, SIP-Number-Auth-Items | 6.3, 6.3.1 | present with DIAMETER_SUCCESS, as TS 29.273 reads SWx's MAA; SIP-Number-Auth-Items 1 where an item names SIP Digest's, NASS Bundled's or GIBA's scheme, and at most the MAR's (`request/`) |
+| MAA | SIP-Auth-Data-Item | 6.3, 6.3.1 | present with a SIP-Number-Auth-Items other than 0, once with 1, absent with none or 0, and with DIAMETER_UNABLE_TO_COMPLY; `members at-least-one SIP-Authentication-Scheme` (table 6.3.5's M row); a Framed-Interface-Id only beside a Framed-IPv6-Prefix |
 | MAA | SIP-Item-Number, SIP-Authenticate, SIP-Authorization, Integrity-Key, Confidentiality-Key | 6.3 (table 6.3.5) | within SIP-Auth-Data-Item, `requires` IMS-AKA's "Digest-AKAv1-MD5", the last present with it |
+| MAA | SIP-Digest-Authenticate, Line-Identifier, Framed-IP-Address, Framed-IPv6-Prefix, Framed-Interface-Id | 6.3 (table 6.3.5) | within SIP-Auth-Data-Item, `requires` its scheme: SIP Digest's "SIP Digest", NASS Bundled's "NASS-Bundled", GIBA's "Early-IMS-Security" or "EarlyIMSSecurity" (the Framed AVPs' `partial`: their inclusion by the user's address kind, which the answer shows only by them, is not read) |
 | MAA | Digest-Algorithm, Alternate-Digest-Algorithm | 6.3 (table 6.3.7) | within SIP-Digest-Authenticate, the first "MD5", the second not (NOTE 1) |
 
 A Result row's Result-Code is read with no scope: which codes are the base
@@ -3034,12 +3039,7 @@ clause 6 reads (the SAR's restoration information, the SAA's), the RTR's
 Destination-Host, whose description says what it holds and whose M TS 29.229's
 file already reads as `present`, the "may" rows and sentences (the SAR's
 Wildcarded-Public-Identity), an identity's kind, a Public User or Public
-Service Identity, in the SAR's Public-Identity and the SAA's User-Data, the
-MAA's SIP-Auth-Data-Items no more than the MAR's SIP-Number-Auth-Items, and
-the scheme tying the MAA's SIP-Digest-Authenticate, Line-Identifier and Framed
-AVPs to theirs, and SIP-Number-Auth-Items to 1 for SIP Digest, NASS-Bundled
-and GIBA, sound rules under which `seanchai vectors` builds no maximal MAA,
-the one SIP-Auth-Data-Item it builds holding every member, or one with none,
+Service Identity, in the SAR's Public-Identity and the SAA's User-Data,
 and texts no kind reads (Digest-QoP's "auth", an AVP TS 29.229's corpus names
 Digest-Qop, its correction of the case, so that a block of this document,
 which names it as its own file does, reaches no message, the MD5 hash

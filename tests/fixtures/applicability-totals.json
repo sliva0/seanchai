@@ -48,19 +48,19 @@
   },
   "omitted": {
     "default": 85,
-    "text-only": 981,
+    "text-only": 978,
     "unresolved-name": 1
   },
   "prints": 500,
   "prints with flag entries": 500,
   "readings": 3136,
   "rules": {
-    "attached": 2740,
-    "carried": 294,
+    "attached": 2749,
+    "carried": 295,
     "format": 407
   },
-  "rules reading the request": 834,
-  "rules with an application": 487,
+  "rules reading the request": 835,
+  "rules with an application": 488,
   "sources used": [
     "3GPP2-X.S0013-014 5.2.3 Ty base protocol AVPs",
     "ETSI-ES283.026 table 6",

@@ -297,7 +297,9 @@
     partial
 
 
-;; Clause 4b.5.7.4 says the same of Sd's.
+;; Clause 4b.5.7.4 says the same of Sd's. The key is read here; that
+;; nothing else is there, on the grouped AVP
+;; (usage-monitoring-information-disabled-only).
 ; Type: Interpreted Constraints
 ; Id: usage-monitoring-support-disabled-only
 ; AVP: Usage-Monitoring-Support
@@ -308,8 +310,20 @@
 > Usage-Monitoring-Information AVP including only the applicable monitoring key
 > within the Monitoring-Key AVP and the Usage-Monitoring-Support AVP set to
 > USAGE_MONITORING_DISABLED.
-    requires not Usage-Monitoring-Support = USAGE_MONITORING_DISABLED or Monitoring-Key and not Granted-Service-Unit and not Used-Service-Unit and not Quota-Consumption-Time and not Usage-Monitoring-Level and not Usage-Monitoring-Report
+    requires not Usage-Monitoring-Support = USAGE_MONITORING_DISABLED or Monitoring-Key
     partial
+
+
+; Type: Interpreted Constraints
+; Id: usage-monitoring-information-disabled-only
+; AVP: Usage-Monitoring-Information
+; Section: 4.5.17.3
+; Versions: 18.2.0..19.1.0
+> To disable usage monitoring for a monitoring key, the PCRF shall send the
+> Usage-Monitoring-Information AVP including only the applicable monitoring key
+> within the Monitoring-Key AVP and the Usage-Monitoring-Support AVP set to
+> USAGE_MONITORING_DISABLED.
+    members only Monitoring-Key Usage-Monitoring-Support if Usage-Monitoring-Information/Usage-Monitoring-Support = USAGE_MONITORING_DISABLED
 
 
 ; Type: Interpreted Constraints
@@ -426,7 +440,12 @@
 
 
 ;; Gxx, clause 4a.5.1: the CC-Request of a Gateway Control Session's
-;; establishment, Gxx's print of clause 5a.6.2.
+;; establishment, Gxx's print of clause 5a.6.2. Where it holds
+;; Subscription-Ids, the IMSI is in one of them, an instance selector
+;; reading its type, the others any identity beside it: read here, as a
+;; rule on Subscription-Id would read each instance alone (an emergency
+;; session's BBERF without the IMSI sending the IMEI(SV) instead, clause
+;; 4a.5.12.1.1; none at all is gxx-ccr-initial-subscription-id's).
 ; Type: Interpreted Constraints
 ; Id: gxx-ccr-initial-an-gw-address
 ; AVP: AN-GW-Address
@@ -439,13 +458,13 @@
 > Subscription-Id AVP and the access network gateway address within the
 > AN-GW-Address AVP.
     present-if CC-Request-Type = INITIAL_REQUEST
+    requires not CC-Request-Type = INITIAL_REQUEST or not Subscription-Id or Subscription-Id[Subscription-Id-Type = END_USER_IMSI] or User-Equipment-Info or User-Equipment-Info-Extension
     partial
 
 
 ;; An emergency session's BBERF without the IMSI sends the IMEI(SV) in
 ;; User-Equipment-Info or User-Equipment-Info-Extension instead (clause
-;; 4a.5.12.1.1); that Subscription-Id holds the IMSI, among the identities
-;; it may hold beside it, no kind says of one instance.
+;; 4a.5.12.1.1).
 ; Type: Interpreted Constraints
 ; Id: gxx-ccr-initial-subscription-id
 ; AVP: Subscription-Id

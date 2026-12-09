@@ -1791,6 +1791,18 @@ class _Builder:
                     child.payload = good
                 if child.payload != good:
                     break
+                # No other value kept: an optional member left out instead
+                # (TS 29.212's Usage-Monitoring-Support, whose one value
+                # USAGE_MONITORING_DISABLED keeps the other members out of
+                # Usage-Monitoring-Information, clause 4.5.17.3).
+                if child.member is not None and child.member.min_occurs == 0:
+                    place = node.children.index(child)
+                    node.children.remove(child)
+                    if not self.condition([node], c) and not self.broken(
+                        inner, node.children
+                    ):
+                        break
+                    node.children.insert(place, child)
             else:
                 return False
         return True
@@ -2578,6 +2590,37 @@ class _Builder:
             return [(constraints.NUMBER, len(found))]
         return [(n.avp.data_type, n.payload) for n in found if n.payload is not None]
 
+    def unkept_relations(
+        self,
+        nodes: Sequence[_Avp],
+        held: _Avp,
+        scope: _Scope,
+        rule: dictionary.Rule,
+        payload: bytes,
+        request: Sequence[_Avp] | None,
+    ) -> list[dictionary.Rule]:
+        """The other relations under no conditions (`rule` aside) that
+        `held` with `payload` breaks, as `related` reads them."""
+        name = held.member.name if held.member else held.avp.name
+        others = [
+            other
+            for other in self.rules_for(held.avp, scope, name)
+            if other.kind in _RELATIONS
+            and other is not rule
+            and not other.conditions
+            and not _legacy(other)
+        ]
+        saved = held.payload
+        held.payload = payload
+        try:
+            return [
+                other
+                for other in others
+                if not self.related(nodes, name, other, request)
+            ]
+        finally:
+            held.payload = saved
+
     def mend_target(
         self,
         nodes: Sequence[_Avp],
@@ -2586,13 +2629,15 @@ class _Builder:
         rule: dictionary.Rule,
         request: Sequence[_Avp] | None,
     ) -> bool:
-        """Give a relation's target, a sibling AVP, a value its subject
-        `held` stands to as the rule says, where no value of the subject's
-        does: `below` a 0 target, the target one above. Whether it could."""
+        """Give a relation's target, a sibling AVP or one at the request's
+        top level, a value its subject `held` stands to as the rule says,
+        where no value of the subject's does: `below` a 0 target, the
+        target one above. Whether it could."""
         reference = rule.reference
         assert reference is not None
         if (
-            reference.root is not None
+            reference.root not in (None, ast.Root.REQUEST)
+            or (reference.root == ast.Root.REQUEST and request is None)
             or reference.count
             or reference.where
             or len(reference.path) != 1
@@ -2602,8 +2647,13 @@ class _Builder:
         side = {"at-most": "at-least", "at-least": "at-most", "below": "above"}
         word = side.get(rule.kind, rule.kind)
         mended = False
-        for target in [n for n in nodes if n.avp.name == reference.path[0]]:
-            rules = _value_rules(self.rules_for(target.avp, scope, reference.path[0]))
+        pool = nodes if reference.root is None else (request or ())
+        for target in [n for n in pool if n.avp.name == reference.path[0]]:
+            # A request's AVP is held to the request's rules.
+            within = scope if reference.root is None else scope.request
+            if within is None:
+                return False
+            rules = _value_rules(self.rules_for(target.avp, within, reference.path[0]))
             codec = _codec_of(rules)
             payload = next(
                 (
@@ -2709,8 +2759,19 @@ class _Builder:
             broken = self.broken_rules(scope, nodes, request)
             if not broken:
                 return
+            # Once a relation gave an AVP a value, the rules after it are
+            # mended only while still broken: TS 29.228's MAA, its
+            # SIP-Number-Auth-Items counting the items an `absent-if` read
+            # as none would otherwise drop.
+            stale = False
             for name, kind, each, rule in broken:
+                if stale and not any(
+                    other is rule and found == name
+                    for found, _, _, other in self.broken_rules(scope, nodes, request)
+                ):
+                    continue
                 if kind in _RELATIONS and not self.legacy(nodes, name, rule, request):
+                    stale = True
                     # The value its target's first asks, kept by the AVP's
                     # value rules: a count's, a header number's, or another
                     # AVP's, equal, or one more or less.
@@ -2718,17 +2779,28 @@ class _Builder:
                         targets = self.targets(nodes, rule, request)
                         rules = _value_rules(self.rules_for(held.avp, scope, name))
                         codec = _codec_of(rules)
+                        candidates = [
+                            each
+                            for each in (
+                                _relating(kind, held.avp, targets[0], False)
+                                if targets
+                                else []
+                            )
+                            if all(
+                                _holds(r, each, held.avp.data_type, codec)
+                                for r in rules
+                            )
+                        ]
+                        # One keeping the AVP's other relations too, else its
+                        # target mended where it can be: TS 29.228's MAA, its
+                        # SIP-Number-Auth-Items the count of its items and at
+                        # most the MAR's, which is raised to it (clause 6.3.1).
                         payload = next(
                             (
                                 each
-                                for each in (
-                                    _relating(kind, held.avp, targets[0], False)
-                                    if targets
-                                    else []
-                                )
-                                if all(
-                                    _holds(r, each, held.avp.data_type, codec)
-                                    for r in rules
+                                for each in candidates
+                                if not self.unkept_relations(
+                                    nodes, held, scope, rule, each, request
                                 )
                             ),
                             None,
@@ -2737,6 +2809,19 @@ class _Builder:
                             nodes, scope, held, rule, request
                         ):
                             continue
+                        if payload is None and candidates:
+                            # The first, the other relations' targets mended
+                            # to it where they can be.
+                            payload = candidates[0]
+                            for other in self.unkept_relations(
+                                nodes, held, scope, rule, payload, request
+                            ):
+                                saved = held.payload
+                                held.payload = payload
+                                try:
+                                    self.mend_target(nodes, scope, held, other, request)
+                                finally:
+                                    held.payload = saved
                         if payload is None:
                             raise _Unbuildable(
                                 f"{name} cannot take a value its relation wants"
@@ -3331,6 +3416,10 @@ class _Generator:
         # of an application has broken yet, the first one tried and why not.
         self.sampled: set[_Sample] = set()
         self.unsampled: dict[_Sample, Skipped] = {}
+        # While a command's negatives are built again from another shape of
+        # its full message (`_Negatives.shaped`), the ids emitted so far:
+        # only a vector of a new id is kept.
+        self.fresh: set[str] | None = None
 
     def run(self) -> Vectors:
         for application in self.built.applications:
@@ -3440,7 +3529,12 @@ class _Generator:
         breaks: Breaks | None = None,
         expected: Iterable[Expected] = (),
     ) -> None:
-        self.vectors.append(self.vector(message, kind, what, breaks, expected))
+        vector = self.vector(message, kind, what, breaks, expected)
+        if self.fresh is not None:
+            if vector.id in self.fresh:
+                return
+            self.fresh.add(vector.id)
+        self.vectors.append(vector)
 
     def settled(self, message: _Message) -> None:
         """`message` as sent: its blocks with no scope's flag rules after
@@ -3585,6 +3679,10 @@ class _Negatives:
     # second rule of a kind on an AVP is told from its first by `/2`
     # (REVIEW-G S3, TS 32.299's Variable-Part-Value lengths by type).
     whats: dict[str, list[str]] = dataclasses.field(default_factory=dict)
+    # Whether the constraints' negatives are being built again from another
+    # shape of the full message (`shaped`): what none is built of there is
+    # said of the maximal's shape already.
+    shaping: bool = False
 
     @property
     def builder(self) -> _Builder:
@@ -3680,6 +3778,8 @@ class _Negatives:
         if built:
             self.generator.sampled.add(sample)
             return
+        if self.shaping:
+            return
         self.generator.unsampled.setdefault(
             sample,
             Skipped(
@@ -3694,6 +3794,8 @@ class _Negatives:
         return len(self.generator.vectors)
 
     def skip(self, what: str, reason: str) -> None:
+        if self.shaping:
+            return
         self.generator.skipped.append(
             Skipped(
                 command=self.generator.label(self.application, self.command),
@@ -3711,7 +3813,173 @@ class _Negatives:
         self.not_allowed()
         self.error_bit()
         self.constraints()
+        self.shaped()
         self.unreached_paths()
+
+    def shaped(self) -> None:
+        """The constraints' negatives built again from each of `shapes`,
+        those of a rule the maximal's shape built none of kept, and the
+        rule's skip, said of the maximal's shape, dropped: TS 29.228's MAA,
+        its SIP-Auth-Data-Item holding SIP Digest's or GPRS-IMS-Bundled's
+        members, which IMS-AKA's scheme in the maximal refuses (table
+        6.3.5)."""
+        shapes = self.shapes()
+        if not shapes:
+            return
+        label = self.generator.label(self.application, self.command)
+        before = {v.id for v in self.generator.vectors}
+        maximal = self.built[True]
+        self.generator.fresh = set(before)
+        self.shaping = True
+        try:
+            for shape in shapes:
+                self.built[True] = shape
+                self.constraints()
+        finally:
+            self.built[True] = maximal
+            self.shaping = False
+            self.generator.fresh = None
+        made = {
+            v.id.removeprefix(f"{label}/negative/")
+            for v in self.generator.vectors
+            if v.id not in before and v.id.startswith(f"{label}/negative/")
+        }
+        self.generator.skipped[:] = [
+            s
+            for s in self.generator.skipped
+            if s.command != label or s.what not in made
+        ]
+
+    def shapes(self) -> list[_Message]:
+        """Full messages beside the maximal: a grouped AVP of it holding
+        the value of a member that an optional member it leaves out
+        `requires` (`X = value`, or one of `X in`'s), that member and the
+        others the value admits placed and those it refuses left out,
+        where every rule holds."""
+        found: list[_Message] = []
+        seen: set[tuple[int, str, bytes | None]] = set()
+        for index, (node, _, _) in enumerate(list(self.each_grouped(self.full()))):
+            scope = self.inner(node)
+            present = {n.avp.name for n in node.children}
+            absent = [
+                m
+                for m in scope.members
+                if m.kind == "avp"
+                and m.avp is not None
+                and m.min_occurs == 0
+                and m.name not in present
+            ]
+            wanted: list[dictionary.Condition] = []
+            for member in absent:
+                assert member.avp is not None
+                held = [
+                    *self.builder.held_own(member.avp, scope.listed),
+                    *scope.rules.get(member.name, ()),
+                ]
+                for each in held:
+                    for reading in each.readings:
+                        for rule in reading.rules:
+                            if rule.kind != "requires" or len(rule.conditions) != 1:
+                                continue
+                            (conjunction,) = rule.conditions
+                            if len(conjunction) != 1:
+                                continue
+                            (condition,) = conjunction
+                            if (
+                                condition.root is None
+                                and len(condition.path) == 1
+                                and condition.path[0] in present
+                                and not condition.negated
+                                and not condition.count
+                                and condition.bit is None
+                                and (condition.value is not None or condition.values)
+                                and not isinstance(
+                                    condition.value, dictionary.Reference
+                                )
+                            ):
+                                wanted.append(condition)
+            for condition in wanted:
+                shape = self.shape(index, absent, condition)
+                if shape is None:
+                    continue
+                trial, value = shape
+                key = (index, condition.path[0], value)
+                if key in seen:
+                    continue
+                seen.add(key)
+                found.append(trial)
+        return found
+
+    def shape(
+        self,
+        index: int,
+        absent: Sequence[dictionary.Member],
+        condition: dictionary.Condition,
+    ) -> tuple[_Message, bytes | None] | None:
+        """`shapes`' work for one grouped AVP, the `index`th of the full
+        message's, and one condition on its member: the message and the
+        member's value, or None where a rule breaks."""
+        trial = self.full()
+        node, outer, run = list(self.each_grouped(trial))[index]
+        scope = self.inner(node)
+        # The grouped AVPs from the top level down to it, by id, so that a
+        # member placed in it is built with the command's rules on its path.
+        names = self.chains.get(id(node), (node.avp.name,))
+        path: list[str] = []
+        level = trial.nodes
+        for step in names:
+            held = next((n for n in level if n.avp.name == step), None)
+            if held is None:
+                return None
+            path.append(held.avp.id)
+            level = held.children
+        children = node.children
+        if not self.make_hold(children, condition, scope):
+            return None
+        name = condition.path[0]
+        self.shed(children, scope, name)
+        # That instance alone, the run mended to it: SIP Digest's and
+        # GIBA's MAA delivers one item (TS 29.228 table 6.3.4).
+        run[:] = [n for n in run if n is node or n.avp.name != node.avp.name]
+        try:
+            self.builder.satisfy(
+                outer, run, True, trial.asked if run is trial.nodes else None
+            )
+        except _Unbuildable:
+            return None
+        if not any(n is node for n in run):
+            return None
+        for member in absent:
+            assert member.avp is not None
+            if any(n.avp.name == member.name for n in children):
+                continue
+            try:
+                placed = self.builder.avp(
+                    self.builder.avps[member.avp], scope, member, True, tuple(path)
+                )
+            except _Unbuildable:
+                continue
+            children.append(placed)
+            if self.builder.broken(scope, children) or not all(
+                not self.builder.broken(self.inner(inner), inner.children)
+                for inner, _, _ in self.each_grouped(trial)
+            ):
+                children.remove(placed)
+        if (
+            self.builder.broken(scope, children)
+            or self.builder.broken(self.scope, trial.nodes, trial.asked)
+            or not self.inner_holds(scope, children)
+            or not self.counts_hold(trial.nodes)
+            or not self.all_members_hold(trial)
+            or any(
+                self.builder.broken(self.inner(inner), inner.children)
+                for inner, _, _ in self.each_grouped(trial)
+            )
+            or not self.values_hold(trial)
+        ):
+            return None
+        value = next((n.payload for n in children if n.avp.name == name), None)
+        return trial, value
 
     def unreached_paths(self) -> None:
         """A rule on a path within the command (`within_path`) that no
@@ -4961,6 +5229,24 @@ class _Negatives:
                 return False
             children.append(added)
         return self.inner_holds(inner, children)
+
+    def values_hold(self, message: _Message) -> bool:
+        """Whether each AVP of `message` keeps its value rules, those after
+        `if` where their conditions hold."""
+        for node, scope, run in self.each_leaf(message):
+            if node.payload is None:
+                continue
+            rules = self.builder.applicable(
+                node, scope, run, message.asked if run is message.nodes else None
+            )
+            if rules is None:
+                continue
+            codec = _codec_of(rules)
+            if not all(
+                _holds(rule, node.payload, node.avp.data_type, codec) for rule in rules
+            ):
+                return False
+        return True
 
     def all_members_hold(self, message: _Message) -> bool:
         """Whether each grouped AVP of `message` keeps the `members` rules on
@@ -6584,12 +6870,22 @@ class _Negatives:
                 return False
             if not self.make_selected(parent, _tests_at(condition, 0)):
                 return False
-            return self.make_hold(
-                parent.children,
-                _deeper(condition),
-                self.builder.scope_of(parent.avp, listed=parent.listed),
-                reach,
-            )
+            inner = self.builder.scope_of(parent.avp, listed=parent.listed)
+            if not self.make_hold(parent.children, _deeper(condition), inner, reach):
+                return False
+            # The optional members the value refuses left out beside it:
+            # TS 29.228's MAA, an item made NASS-Bundled's without IMS-AKA's
+            # members (table 6.3.5).
+            if len(condition.path) == 2:
+                # Read with the command's rules on its path where it is at
+                # the top level, as the plugin reads it.
+                held = (
+                    self.builder.scope_of(parent.avp, (parent.avp.name,), parent.listed)
+                    if scope is None or scope is self.scope
+                    else inner
+                )
+                self.shed(parent.children, held, condition.path[1])
+            return True
         node = self.sibling(nodes, condition.avp, scope)
         if node is None:
             return False

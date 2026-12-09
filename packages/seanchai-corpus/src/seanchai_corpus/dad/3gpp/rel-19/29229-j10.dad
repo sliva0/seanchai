@@ -1190,7 +1190,7 @@ Server-Capabilities ::= < AVP header: 603 10415 >
 ; Versions: 18.1.0..19.1.0
 > In the answer message, the SIP-Number-Auth-Items AVP indicates the actual
 > number of SIP-Auth-Data-Item AVPs provided by the Diameter server.
-    text-only
+    equals count(SIP-Auth-Data-Item)
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.229.dadx#sip-authentication-scheme-values)

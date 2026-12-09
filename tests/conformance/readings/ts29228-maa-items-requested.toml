@@ -1,0 +1,88 @@
+# The control of ts29228-maa-more-items-than-requested and
+# ts29229-maa-number-auth-items-not-the-count: an MAA delivering the two
+# IMS-AKA items the MAR asked for, its SIP-Number-Auth-Items 2.
+[case]
+id = "ts29228-maa-items-requested"
+quote = [
+  """\
+    TS 29.228 6.3.1: If they are identical, the HSS shall download \
+    SIP-Auth-Data-Item stored up to a maximum specified in \
+    SIP-Number-Auth-Items received in the command \
+    Multimedia-Auth-Request.""",
+]
+pin = "TS29.229"
+
+[message]
+header = { code = 303, application = 16777216, flags = "P" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "cscf.example.com;1;1" },
+  { name = "Vendor-Specific-Application-Id", code = 260, avps = [
+    { name = "Vendor-Id", code = 266, u32 = 10415 },
+    { name = "Auth-Application-Id", code = 258, u32 = 16777216 },
+  ] },
+  { name = "Result-Code", code = 268, u32 = 2001 },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "hss.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "User-Name", code = 1, utf8 = "user@example.com" },
+  { name = "Public-Identity", code = 601, vendor = 10415, utf8 = """\
+    sip:user@example.com""" },
+  { name = "SIP-Number-Auth-Items", code = 607, vendor = 10415, u32 = 2 },
+  { name = "SIP-Auth-Data-Item", code = 612, vendor = 10415, avps = [
+    { name = "SIP-Item-Number", code = 613, vendor = 10415, u32 = 1 },
+    { name = """\
+      SIP-Authentication-Scheme""", code = 608, vendor = 10415, utf8 = """\
+      Digest-AKAv1-MD5""" },
+    { name = "SIP-Authenticate", code = 609, vendor = 10415, hex = """\
+      000102030405060708090a0b0c0d0e0f000102030405060708090a0b0c0d0e0f""" },
+    { name = "SIP-Authorization", code = 610, vendor = 10415, hex = """\
+      0001020304050607""" },
+    { name = "Confidentiality-Key", code = 625, vendor = 10415, hex = """\
+      000102030405060708090a0b0c0d0e0f""" },
+    { name = "Integrity-Key", code = 626, vendor = 10415, hex = """\
+      000102030405060708090a0b0c0d0e0f""" },
+  ] },
+  { name = "SIP-Auth-Data-Item", code = 612, vendor = 10415, avps = [
+    { name = "SIP-Item-Number", code = 613, vendor = 10415, u32 = 2 },
+    { name = """\
+      SIP-Authentication-Scheme""", code = 608, vendor = 10415, utf8 = """\
+      Digest-AKAv1-MD5""" },
+    { name = "SIP-Authenticate", code = 609, vendor = 10415, hex = """\
+      000102030405060708090a0b0c0d0e0f000102030405060708090a0b0c0d0e0f""" },
+    { name = "SIP-Authorization", code = 610, vendor = 10415, hex = """\
+      0001020304050607""" },
+    { name = "Confidentiality-Key", code = 625, vendor = 10415, hex = """\
+      000102030405060708090a0b0c0d0e0f""" },
+    { name = "Integrity-Key", code = 626, vendor = 10415, hex = """\
+      000102030405060708090a0b0c0d0e0f""" },
+  ] },
+]
+
+[request]
+header = { code = 303, application = 16777216, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "cscf.example.com;1;1" },
+  { name = "Vendor-Specific-Application-Id", code = 260, avps = [
+    { name = "Vendor-Id", code = 266, u32 = 10415 },
+    { name = "Auth-Application-Id", code = 258, u32 = 16777216 },
+  ] },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "cscf.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "User-Name", code = 1, utf8 = "user@example.com" },
+  { name = "Public-Identity", code = 601, vendor = 10415, utf8 = """\
+    sip:user@example.com""" },
+  { name = "SIP-Auth-Data-Item", code = 612, vendor = 10415, avps = [
+    { name = """\
+      SIP-Authentication-Scheme""", code = 608, vendor = 10415, utf8 = """\
+      Digest-AKAv1-MD5""" },
+  ] },
+  { name = "SIP-Number-Auth-Items", code = 607, vendor = 10415, u32 = 2 },
+  { name = "Server-Name", code = 602, vendor = 10415, utf8 = """\
+    sip:scscf.example.com""" },
+]
+
+[expect]
+print = { document = "TS29.229", section = "6.1.8" }
+findings = []
