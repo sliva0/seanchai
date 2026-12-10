@@ -56,10 +56,16 @@
     text-only
 
 
-;; The agent's role, and the answer it received. The note's one PEER report
-;; is at most one: section 6.1.2 has the agent report only in sufficient
-;; answers, so an answer it sends may hold none; and whether the sender is
-;; an agent the answer does not show.
+;; The strip is the agent's role, and the answer it received. The note's
+;; one PEER report is at most one: section 6.1.2 has the agent report only
+;; in sufficient answers, so an answer it sends may hold none. Whether the
+;; sender is an agent the answer does not show, but none puts two, so an
+;; answer's PEER Loads are one at most, `count(@message/Load[Load-Type =
+;; PEER]) in 0..1`; not read, an `@message/` path holding this file's
+;; reading of Load in every application's dictionary beside the
+;; application's own, whose flags may differ (TS 29.272's), where the
+;; dictionary holds one only where a body admits it through its `* [ AVP ]`
+;; alone (docs/consumers.md).
 ; Type: Interpreted Constraints
 ; Id: load-peer-reports-stripped
 ; AVP: Load

@@ -3578,8 +3578,13 @@ RFC 8583 disagrees with itself: section 6.2's note has the strip leave
 "precisely one" PEER load report in any answer an agent sends,
 where section 6.1.2 has the agent report only in "sufficient answer
 messages" and lets it leave the report out while its Load value holds, so
-an answer may carry none; the note is read as at most one, which no kind
-counting the Loads of one Load-Type expresses, so it is `text-only`.
+an answer may carry none; the note is read as at most one, which
+`count(@message/Load[Load-Type = PEER]) in 0..1` would express, but an
+`@message/` path holds RFC 8583's reading of Load in every application's
+dictionary beside the application's own, whose flags may differ (TS
+29.272's), where the dictionary holds one only where a body admits it
+through its `* [ AVP ]` alone
+([consumers.md](consumers.md#the-dictionary)), so it is `text-only`.
 
 ## RFC 8582
 
