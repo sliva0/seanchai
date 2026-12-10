@@ -2484,16 +2484,16 @@ prints do.
 |---|---|
 | `encoding`, a codec | 6: `digits` (3GPP-IMSI, 3GPP-IMSI-MCC-MNC, 3GPP-GGSN-MCC-MNC, 3GPP-SGSN-MCC-MNC, 3GPP-Selection-Mode, 3GPP-IMEISV) |
 | `encoding element` | 19, naming 17 entries of the registry; 16 rules checked, 3 not ([above](#elements)) |
-| `length` | 36: 6 in digits, the six codecs' (IMSI at most 15, MCC and MNC 5 or 6, IMEI(SV) 14 to 16), 30 in octets, 17 of the sub-attributes' values (an address 4 or 16, 3GPP-Charging-Id 4, 3GPP-MS-TimeZone 2, 3GPP-IPv6-DNS-Servers at least 16) and 13 of Gmb's and SGmb's AVPs (MBMS-Session-Duration 3, RAI 11 or 12, MBMS-Service-Area 3 to 513, MBMS-Cell-List 9 to 28674) |
+| `length` | 37: 6 in digits, the six codecs' (IMSI at most 15, MCC and MNC 5 or 6, IMEI(SV) 14 to 16), 31 in octets, 17 of the sub-attributes' values (an address 4 or 16, 3GPP-Charging-Id 4, 3GPP-MS-TimeZone 2, 3GPP-IPv6-DNS-Servers at least 16) and 14 of Gmb's and SGmb's AVPs (MBMS-Session-Duration 3, RAI 11 or 12, MBMS-Service-Area 3 to 513, MBMS-Cell-List 9 to 28674, TMGI 6 to 8) |
 | `range` | 8: Auth-Application-Id 16777223 in Gmb's 5 commands printing it and 16777292 in SGmb's 3 (clauses 17, 20.1) |
 | `exclude` | 2: 3GPP-PDP-Type's Unstructured and Ethernet in the document's own AA-Request and Accounting-Request |
 | `requires`, `present-if`, `absent-if`, `excludes` | 1, 13, 3, 6 |
 | reading the request | 6: the AAA's Gmb specific AVPs after the AAR's Additional-MBMS-Trace-Info, but its 3GPP-IMSI, SGmb's heartbeat RAA's MBMS-StartStop-Indication and Restart-Counter |
 | `default` | 1: MBMS-User-Data-Mode-Indication Unicast |
-| `values` | 1: the heartbeat RAA's MBMS-StartStop-Indication HEARTBEAT |
+| `values` | 3: the heartbeat RAA's MBMS-StartStop-Indication HEARTBEAT, a session update's MBMS-Time-To-Data-Transfer 0 in Gmb's and SGmb's RAR |
 | `bits` | 2, each `only`: MBMS-Flags, Diagnostic-Info |
 | `members` | 1: `only` under a condition, a session start's QoS-Information, its four members applicable to the MBMS bearer service, in SGmb's RAR with MBMS-StartStop-Indication START (clause 20.4.1) |
-| `text-only` | 29, 2 of them SGmb's Supported-Features Vendor-Id |
+| `text-only` | 26, 2 of them SGmb's Supported-Features Vendor-Id |
 | `partial` | 25 |
 
 The sub-attributes' blocks with no scope hold wherever a document reads
@@ -2522,7 +2522,9 @@ the AVPs the clause forbids then, and its AAA none of the Gmb specific AVPs
 but 3GPP-IMSI (17.6.2), the answer's 3GPP-IMSI held to a success's. A RAR's
 MBMS-StartStop-Indication tells a session start, update or heartbeat
 (17.6.5, 20.4.1): Gmb's and SGmb's update carries its MBMS-Session-Duration
-and MBMS-Time-To-Data-Transfer and Gmb's its MBMS-Service-Area, SGmb's
+and MBMS-Time-To-Data-Transfer, the latter "with the value set to 0", the
+octet 00, a time of 0 having no coding (TS 48.018 clause 11.3.92, where 0
+is 1 second), and Gmb's its MBMS-Service-Area, SGmb's
 start its MBMS-Time-To-Data-Transfer and MBMS-Service-Area, Gmb's start its
 MBMS-Session-Identity and MBMS-Session-Repetition-Number together
 (17.7.15), and SGmb's heartbeat its Restart-Counter, the heartbeat's RAA
@@ -2557,11 +2559,11 @@ support, the features negotiated for the session), and layouts no kind
 reads: 3GPP-GPRS-Negotiated-QoS-Profile's release indicator and
 hexadecimal octets, its GBR and non-GBR layouts and its Release 15 format,
 3GPP-User-Location-Info's location, coded by the node and the type in its
-first octet, MBMS-Required-QoS's octets in a UTF8String, TMGI's MCC and MNC
-in an element whose header octets the AVP may or may not carry, a session
-update's MBMS-Time-To-Data-Transfer "with the value set to 0", an
-OctetString's octet no rule holds under a condition, and MBMS-Service-Area's
-codes each present once. An update's RAR holding
+first octet, MBMS-Required-QoS's octets in a UTF8String, where TMGI's MCC
+and MNC sit in an element whose header octets the AVP may or may not carry,
+their presence read as the 6 to 8 octets they make it (6 bare, 7 with the
+length octet, 8 with the IEI too, at most 5 without them), and
+MBMS-Service-Area's codes each present once. An update's RAR holding
 an MBMS-Cell-List is not held to its MBMS-Service-Area: the clause has "the
 other bold marked AVPs", the cell list among them, included as the session
 start gave them, so an update may repeat an unchanged list.

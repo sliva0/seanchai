@@ -1,0 +1,115 @@
+# TS 29.061 17.6.5: a Gmb session update's RAR, its
+# MBMS-Time-To-Data-Transfer 0, with no MBMS-Service-Area.
+[case]
+id = "ts29061-gmb-rar-update-without-service-area"
+quote = [
+  """\
+    TS 29.061 17.6.5: For the MBMS Session Update procedure, RAR is sent \
+    by the BM-SC in order for the GGSN(s) to update their session \
+    attributes. The updated MBMS-Service-Area AVP shall be included. The \
+    MBMS-StartStop-Indication AVP with the value UPDATE shall be \
+    included.""",
+]
+pin = "TS29.061"
+
+[message]
+header = { code = 258, application = 16777223, flags = "RP" }
+avps = [
+  { code = 263, flags = "M", hex = """\
+    6161612e6578616d706c652e636f6d3b313837363534333231303b3532\
+    33""", name = """\
+    Session-Id""" },
+  { code = 264, flags = "M", hex = """\
+    686f73742e6578616d706c652e636f6d""", name = """\
+    Origin-Host""" },
+  { code = 296, flags = "M", hex = """\
+    686f73742e6578616d706c652e636f6d""", name = """\
+    Origin-Realm""" },
+  { code = 283, flags = "M", hex = """\
+    686f73742e6578616d706c652e636f6d""", name = """\
+    Destination-Realm""" },
+  { code = 293, flags = "M", hex = """\
+    686f73742e6578616d706c652e636f6d""", name = """\
+    Destination-Host""" },
+  { name = "Auth-Application-Id", code = 258, flags = "M", hex = "01000007" },
+  { name = "Re-Auth-Request-Type", code = 285, flags = "M", hex = "00000000" },
+  { code = 30, flags = "M", hex = "7365616e63686169", name = """\
+    Called-Station-Id""" },
+  { name = "Framed-IP-Address", code = 8, flags = "M", hex = "7365616e" },
+  { code = 97, flags = "M", hex = "7365616e63686169", name = """\
+    Framed-IPv6-Prefix""" },
+  { code = 96, flags = "M", hex = "0000000000000000", name = """\
+    Framed-Interface-Id""" },
+  { code = 902, vendor = 10415, flags = "VM", hex = "00000002", name = """\
+    MBMS-StartStop-Indication""" },
+  { code = 913, vendor = 10415, flags = "VM", hex = """\
+    7365616e63686169""", name = """\
+    MBMS-Required-QoS""" },
+  { code = 904, vendor = 10415, flags = "VM", hex = "070800", name = """\
+    MBMS-Session-Duration""" },
+  { code = 906, vendor = 10415, flags = "VM", hex = "00000000", name = """\
+    MBMS-Service-Type""" },
+  { code = 914, vendor = 10415, flags = "VM", hex = "00000000", name = """\
+    MBMS-Counting-Information""" },
+  { code = 908, vendor = 10415, flags = "VM", hex = "73", name = """\
+    MBMS-Session-Identity""" },
+  { code = 912, vendor = 10415, flags = "VM", hex = "73", name = """\
+    MBMS-Session-Repetition-Number""" },
+  { code = 900, vendor = 10415, flags = "VM", hex = "7365616e6368", name = """\
+    TMGI""" },
+  { code = 6, vendor = 10415, flags = "VM", hex = "7365616e", name = """\
+    3GPP-SGSN-Address""" },
+  { code = 6, vendor = 10415, flags = "VM", hex = "7365616e", name = """\
+    3GPP-SGSN-Address""" },
+  { code = 15, vendor = 10415, flags = "VM", hex = """\
+    7365616e636861690101010101010101""", name = """\
+    3GPP-SGSN-IPv6-Address""" },
+  { code = 15, vendor = 10415, flags = "VM", hex = """\
+    7365616e636861690101010101010101""", name = """\
+    3GPP-SGSN-IPv6-Address""" },
+  { code = 907, vendor = 10415, flags = "VM", hex = "00000000", name = """\
+    MBMS-2G-3G-Indicator""" },
+  { code = 911, vendor = 10415, flags = "VM", hex = "00", name = """\
+    MBMS-Time-To-Data-Transfer""" },
+  { code = 915, vendor = 10415, flags = "VM", hex = "00000000", name = """\
+    MBMS-User-Data-Mode-Indication""" },
+  { code = 918, vendor = 10415, flags = "VM", hex = "7365616e", name = """\
+    MBMS-BMSC-SSM-IP-Address""" },
+  { code = 919, vendor = 10415, flags = "VM", hex = """\
+    7365616e636861690101010101010101""", name = """\
+    MBMS-BMSC-SSM-IPv6-Address""" },
+  { code = 920, vendor = 10415, flags = "VM", hex = "7365", name = """\
+    MBMS-Flow-Identifier""" },
+  { code = 921, vendor = 10415, flags = "VM", hex = "00000000", name = """\
+    CN-IP-Multicast-Distribution""" },
+  { code = 922, vendor = 10415, flags = "VM", hex = "00000000", name = """\
+    MBMS-HC-Indicator""" },
+  { name = "Origin-State-Id", code = 278, flags = "M", hex = "00000000" },
+  { name = "Proxy-Info", code = 284, flags = "M", avps = [
+    { code = 280, flags = "M", hex = """\
+      686f73742e6578616d706c652e636f6d""", name = """\
+      Proxy-Host""" },
+    { name = "Proxy-State", code = 33, flags = "M", hex = "7365616e63686169" },
+  ] },
+  { name = "Proxy-Info", code = 284, flags = "M", avps = [
+    { code = 280, flags = "M", hex = """\
+      686f73742e6578616d706c652e636f6d""", name = """\
+      Proxy-Host""" },
+    { name = "Proxy-State", code = 33, flags = "M", hex = "7365616e63686169" },
+  ] },
+  { code = 282, flags = "M", hex = """\
+    686f73742e6578616d706c652e636f6d""", name = """\
+    Route-Record""" },
+  { code = 282, flags = "M", hex = """\
+    686f73742e6578616d706c652e636f6d""", name = """\
+    Route-Record""" },
+]
+
+[expect]
+print = { document = "TS29.061" }
+
+[[expect.findings]]
+severity = "note"
+rule = "constraint-present-if"
+path = """\
+  RAR"""

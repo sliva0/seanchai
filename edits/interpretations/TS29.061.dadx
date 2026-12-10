@@ -812,7 +812,7 @@
 > MBMS-Time-To-Data-Transfer with the value set to 0 shall be included.
     present-if MBMS-StartStop-Indication = UPDATE
 > The MBMS-Time-To-Data-Transfer with the value set to 0 shall be included.
-    text-only
+    values hex "00" if MBMS-StartStop-Indication = UPDATE
 
 
 ; Type: Interpreted Constraints
@@ -844,7 +844,9 @@
 ;; Clause 17.7: Gmb's AVPs, read wherever the document reads them, SGmb's
 ;; RAR and TS 29.468's and 32.299's re-use among them. Where the TMGI's
 ;; MCC and MNC sit turns on whether the AVP carries the element's IEI and
-;; length octets, which neither document says (the registry's entry).
+;; length octets, which neither document says (the registry's entry):
+;; with the MCC and MNC the TMGI is 6 octets bare, 7 with the length
+;; octet and 8 with the IEI too; without them it is at most 5.
 ; Type: Interpreted Constraints
 ; Id: tmgi-element
 ; AVP: TMGI
@@ -855,7 +857,7 @@
     partial
 > When allocating the TMGI, BM-SC shall always include the MCC and MNC in the
 > TMGI.
-    text-only
+    length 6..8 octets
 
 
 ; Type: Interpreted Constraints
@@ -1228,7 +1230,7 @@
 > MBMS-Time-To-Data-Transfer with AVP the value set to 0 shall be included.
     present-if MBMS-StartStop-Indication = UPDATE
 > The MBMS-Time-To-Data-Transfer with AVP the value set to 0 shall be included.
-    text-only
+    values hex "00" if MBMS-StartStop-Indication = UPDATE
 
 
 ;; Whether the service area or cell list of an update changed the RAR does

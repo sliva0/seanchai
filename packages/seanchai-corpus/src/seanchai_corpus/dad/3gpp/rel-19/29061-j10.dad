@@ -1619,7 +1619,7 @@ DIAMETER_PDP_CONTEXT_DELETION_INDICATION = 2021
 > MBMS-Time-To-Data-Transfer with the value set to 0 shall be included.
     present-if MBMS-StartStop-Indication = UPDATE
 > The MBMS-Time-To-Data-Transfer with the value set to 0 shall be included.
-    text-only
+    values hex "00" if MBMS-StartStop-Indication = UPDATE
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.061.dadx#gmb-rar-update-session-duration)
@@ -1656,7 +1656,7 @@ DIAMETER_PDP_CONTEXT_DELETION_INDICATION = 2021
     partial
 > When allocating the TMGI, BM-SC shall always include the MCC and MNC in the
 > TMGI.
-    text-only
+    length 6..8 octets
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.061.dadx#required-bearer-capabilities-element)
@@ -2087,7 +2087,7 @@ DIAMETER_ERROR_UNKNOWN_MBMS_BEARER_SERVICE = 5122 ; 19.5.2
 > MBMS-Time-To-Data-Transfer with AVP the value set to 0 shall be included.
     present-if MBMS-StartStop-Indication = UPDATE
 > The MBMS-Time-To-Data-Transfer with AVP the value set to 0 shall be included.
-    text-only
+    values hex "00" if MBMS-StartStop-Indication = UPDATE
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.061.dadx#sgmb-rar-service-area)

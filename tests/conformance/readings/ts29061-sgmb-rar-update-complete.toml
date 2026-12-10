@@ -1,0 +1,239 @@
+# TS 29.061 20.4.1: the control of
+# ts29061-sgmb-rar-update-without-session-duration, its
+# MBMS-Session-Duration present and its MBMS-Time-To-Data-Transfer 0:
+# nothing.
+[case]
+id = "ts29061-sgmb-rar-update-complete"
+quote = [
+  """\
+    TS 29.061 20.4.1: The MBMS-StartStop-Indication AVP with the value \
+    UPDATE shall be included. ... The MBMS-Session-Duration AVP shall be \
+    included to indicate the duration of the remaining part of the MBMS \
+    session.""",
+]
+pin = "TS29.061"
+
+[message]
+header = { code = 258, application = 16777292, flags = "RP" }
+avps = [
+  { code = 263, flags = "M", hex = """\
+    6161612e6578616d706c652e636f6d3b313837363534333231303b3532\
+    33""", name = """\
+    Session-Id""" },
+  { code = 264, flags = "M", hex = """\
+    686f73742e6578616d706c652e636f6d""", name = """\
+    Origin-Host""" },
+  { code = 296, flags = "M", hex = """\
+    686f73742e6578616d706c652e636f6d""", name = """\
+    Origin-Realm""" },
+  { code = 283, flags = "M", hex = """\
+    686f73742e6578616d706c652e636f6d""", name = """\
+    Destination-Realm""" },
+  { code = 293, flags = "M", hex = """\
+    686f73742e6578616d706c652e636f6d""", name = """\
+    Destination-Host""" },
+  { name = "Auth-Application-Id", code = 258, flags = "M", hex = "0100004c" },
+  { name = "Re-Auth-Request-Type", code = 285, flags = "M", hex = "00000000" },
+  { code = 30, flags = "M", hex = "7365616e63686169", name = """\
+    Called-Station-Id""" },
+  { name = "Framed-IP-Address", code = 8, flags = "M", hex = "7365616e" },
+  { code = 97, flags = "M", hex = "7365616e63686169", name = """\
+    Framed-IPv6-Prefix""" },
+  { code = 96, flags = "M", hex = "0000000000000000", name = """\
+    Framed-Interface-Id""" },
+  { code = 923, vendor = 10415, flags = "VM", hex = "00000001", name = """\
+    MBMS-Access-Indicator""" },
+  { code = 902, vendor = 10415, flags = "VM", hex = "00000002", name = """\
+    MBMS-StartStop-Indication""" },
+  { code = 903, vendor = 10415, flags = "VM", hex = "736561", name = """\
+    MBMS-Service-Area""" },
+  { code = 1016, vendor = 10415, flags = "VM", name = """\
+    QoS-Information""", avps = [
+    { code = 1028, vendor = 10415, flags = "VM", hex = "00000001", name = """\
+      QoS-Class-Identifier""" },
+    { code = 516, vendor = 10415, flags = "VM", hex = "00000000", name = """\
+      Max-Requested-Bandwidth-UL""" },
+    { code = 515, vendor = 10415, flags = "VM", hex = "00000000", name = """\
+      Max-Requested-Bandwidth-DL""" },
+    { code = 555, vendor = 10415, flags = "V", hex = "00418938", name = """\
+      Extended-Max-Requested-BW-UL""" },
+    { code = 554, vendor = 10415, flags = "V", hex = "00418938", name = """\
+      Extended-Max-Requested-BW-DL""" },
+    { code = 1026, vendor = 10415, flags = "VM", hex = "00000000", name = """\
+      Guaranteed-Bitrate-UL""" },
+    { code = 1025, vendor = 10415, flags = "VM", hex = "00000000", name = """\
+      Guaranteed-Bitrate-DL""" },
+    { code = 2851, vendor = 10415, flags = "V", hex = "00000000", name = """\
+      Extended-GBR-UL""" },
+    { code = 2850, vendor = 10415, flags = "V", hex = "00000000", name = """\
+      Extended-GBR-DL""" },
+    { code = 1020, vendor = 10415, flags = "VM", hex = """\
+      7365616e63686169""", name = """\
+      Bearer-Identifier""" },
+    { code = 1034, vendor = 10415, flags = "V", name = """\
+      Allocation-Retention-Priority""", avps = [
+      { code = 1046, vendor = 10415, flags = "V", hex = "00000001", name = """\
+        Priority-Level""" },
+      { code = 1047, vendor = 10415, flags = "V", hex = "00000000", name = """\
+        Pre-emption-Capability""" },
+      { code = 1048, vendor = 10415, flags = "V", hex = "00000000", name = """\
+        Pre-emption-Vulnerability""" },
+    ] },
+    { code = 1041, vendor = 10415, flags = "V", hex = "00000000", name = """\
+      APN-Aggregate-Max-Bitrate-UL""" },
+    { code = 1040, vendor = 10415, flags = "V", hex = "00000000", name = """\
+      APN-Aggregate-Max-Bitrate-DL""" },
+    { code = 2849, vendor = 10415, flags = "V", hex = "00418938", name = """\
+      Extended-APN-AMBR-UL""" },
+    { code = 2848, vendor = 10415, flags = "V", hex = "00418938", name = """\
+      Extended-APN-AMBR-DL""" },
+    { code = 2818, vendor = 10415, flags = "V", name = """\
+      Conditional-APN-Aggregate-Max-Bitrate""", avps = [
+      { code = 1041, vendor = 10415, flags = "V", hex = "00000000", name = """\
+        APN-Aggregate-Max-Bitrate-UL""" },
+      { code = 1040, vendor = 10415, flags = "V", hex = "00000000", name = """\
+        APN-Aggregate-Max-Bitrate-DL""" },
+      { code = 2849, vendor = 10415, flags = "V", hex = "00418938", name = """\
+        Extended-APN-AMBR-UL""" },
+      { code = 2848, vendor = 10415, flags = "V", hex = "00418938", name = """\
+        Extended-APN-AMBR-DL""" },
+      { code = 1027, vendor = 10415, flags = "VM", hex = "00000000", name = """\
+        IP-CAN-Type""" },
+      { code = 1027, vendor = 10415, flags = "VM", hex = "00000000", name = """\
+        IP-CAN-Type""" },
+      { code = 1032, vendor = 10415, flags = "V", hex = "00000000", name = """\
+        RAT-Type""" },
+      { code = 1032, vendor = 10415, flags = "V", hex = "00000000", name = """\
+        RAT-Type""" },
+    ] },
+    { code = 2818, vendor = 10415, flags = "V", name = """\
+      Conditional-APN-Aggregate-Max-Bitrate""", avps = [
+      { code = 1041, vendor = 10415, flags = "V", hex = "00000000", name = """\
+        APN-Aggregate-Max-Bitrate-UL""" },
+      { code = 1040, vendor = 10415, flags = "V", hex = "00000000", name = """\
+        APN-Aggregate-Max-Bitrate-DL""" },
+      { code = 2849, vendor = 10415, flags = "V", hex = "00418938", name = """\
+        Extended-APN-AMBR-UL""" },
+      { code = 2848, vendor = 10415, flags = "V", hex = "00418938", name = """\
+        Extended-APN-AMBR-DL""" },
+      { code = 1027, vendor = 10415, flags = "VM", hex = "00000000", name = """\
+        IP-CAN-Type""" },
+      { code = 1027, vendor = 10415, flags = "VM", hex = "00000000", name = """\
+        IP-CAN-Type""" },
+      { code = 1032, vendor = 10415, flags = "V", hex = "00000000", name = """\
+        RAT-Type""" },
+      { code = 1032, vendor = 10415, flags = "V", hex = "00000000", name = """\
+        RAT-Type""" },
+    ] },
+  ] },
+  { code = 904, vendor = 10415, flags = "VM", hex = "070800", name = """\
+    MBMS-Session-Duration""" },
+  { code = 908, vendor = 10415, flags = "VM", hex = "73", name = """\
+    MBMS-Session-Identity""" },
+  { code = 912, vendor = 10415, flags = "VM", hex = "73", name = """\
+    MBMS-Session-Repetition-Number""" },
+  { code = 900, vendor = 10415, flags = "VM", hex = "7365616e6368", name = """\
+    TMGI""" },
+  { code = 6, vendor = 10415, flags = "VM", hex = "7365616e", name = """\
+    3GPP-SGSN-Address""" },
+  { code = 6, vendor = 10415, flags = "VM", hex = "7365616e", name = """\
+    3GPP-SGSN-Address""" },
+  { code = 15, vendor = 10415, flags = "VM", hex = """\
+    7365616e636861690101010101010101""", name = """\
+    3GPP-SGSN-IPv6-Address""" },
+  { code = 15, vendor = 10415, flags = "VM", hex = """\
+    7365616e636861690101010101010101""", name = """\
+    3GPP-SGSN-IPv6-Address""" },
+  { code = 911, vendor = 10415, flags = "VM", hex = "00", name = """\
+    MBMS-Time-To-Data-Transfer""" },
+  { code = 929, vendor = 10415, flags = "V", hex = """\
+    0000000000000000""", name = """\
+    MBMS-Data-Transfer-Start""" },
+  { code = 931, vendor = 10415, flags = "V", hex = "00000000", name = """\
+    MBMS-Flags""" },
+  { code = 915, vendor = 10415, flags = "VM", hex = "00000000", name = """\
+    MBMS-User-Data-Mode-Indication""" },
+  { code = 918, vendor = 10415, flags = "VM", hex = "7365616e", name = """\
+    MBMS-BMSC-SSM-IP-Address""" },
+  { code = 919, vendor = 10415, flags = "VM", hex = """\
+    7365616e636861690101010101010101""", name = """\
+    MBMS-BMSC-SSM-IPv6-Address""" },
+  { code = 920, vendor = 10415, flags = "VM", hex = "7365", name = """\
+    MBMS-Flow-Identifier""" },
+  { code = 921, vendor = 10415, flags = "VM", hex = "00000000", name = """\
+    CN-IP-Multicast-Distribution""" },
+  { code = 922, vendor = 10415, flags = "VM", hex = "00000000", name = """\
+    MBMS-HC-Indicator""" },
+  { code = 928, vendor = 10415, flags = "V", hex = "00000001", name = """\
+    MBMS-GW-UDP-Port-Indicator""" },
+  { code = 924, vendor = 10415, flags = "V", hex = "7365616e", name = """\
+    MBMS-GW-SSM-IP-Address""" },
+  { code = 925, vendor = 10415, flags = "V", hex = """\
+    7365616e63686169""", name = """\
+    MBMS-GW-SSM-IPv6-Address""" },
+  { code = 926, vendor = 10415, flags = "V", hex = """\
+    7365616e63686169""", name = """\
+    MBMS-BMSC-SSM-UDP-Port""" },
+  { code = 934, vendor = 10415, flags = "V", hex = """\
+    000021f35400000001""", name = """\
+    MBMS-Cell-List""" },
+  { code = 3518, vendor = 10415, flags = "V", name = """\
+    Local-M1-Information""", avps = [
+    { code = 3520, vendor = 10415, flags = "V", hex = """\
+      0001c0000201""", name = """\
+      MBMS-eNB-IP-Multicast-Address""" },
+    { code = 3521, vendor = 10415, flags = "V", hex = """\
+      0001c0000201""", name = """\
+      MBMS-eNB-IPv6-Multicast-Address""" },
+    { code = 3522, vendor = 10415, flags = "V", hex = """\
+      0001c0000201""", name = """\
+      MBMS-GW-SSM-IP-Address""" },
+    { code = 3523, vendor = 10415, flags = "V", hex = """\
+      0001c0000201""", name = """\
+      MBMS-GW-SSM-IPv6-Address""" },
+    { code = 3524, vendor = 10415, flags = "V", hex = """\
+      7365616e63686169""", name = """\
+      Common-Tunnel-Endpoint-Identifier""" },
+  ] },
+  { name = "Origin-State-Id", code = 278, flags = "M", hex = "00000000" },
+  { name = "Proxy-Info", code = 284, flags = "M", avps = [
+    { code = 280, flags = "M", hex = """\
+      686f73742e6578616d706c652e636f6d""", name = """\
+      Proxy-Host""" },
+    { name = "Proxy-State", code = 33, flags = "M", hex = "7365616e63686169" },
+  ] },
+  { name = "Proxy-Info", code = 284, flags = "M", avps = [
+    { code = 280, flags = "M", hex = """\
+      686f73742e6578616d706c652e636f6d""", name = """\
+      Proxy-Host""" },
+    { name = "Proxy-State", code = 33, flags = "M", hex = "7365616e63686169" },
+  ] },
+  { code = 282, flags = "M", hex = """\
+    686f73742e6578616d706c652e636f6d""", name = """\
+    Route-Record""" },
+  { code = 282, flags = "M", hex = """\
+    686f73742e6578616d706c652e636f6d""", name = """\
+    Route-Record""" },
+  { code = 628, vendor = 10415, flags = "V", name = """\
+    Supported-Features""", avps = [
+    { name = "Vendor-Id", code = 266, flags = "M", hex = "000028af" },
+    { code = 629, vendor = 10415, flags = "V", hex = "00000000", name = """\
+      Feature-List-ID""" },
+    { code = 630, vendor = 10415, flags = "V", hex = "00000000", name = """\
+      Feature-List""" },
+  ] },
+  { code = 628, vendor = 10415, flags = "V", name = """\
+    Supported-Features""", avps = [
+    { name = "Vendor-Id", code = 266, flags = "M", hex = "000028af" },
+    { code = 629, vendor = 10415, flags = "V", hex = "00000000", name = """\
+      Feature-List-ID""" },
+    { code = 630, vendor = 10415, flags = "V", hex = "00000000", name = """\
+      Feature-List""" },
+  ] },
+  { code = 932, vendor = 10415, flags = "V", hex = "00000000", name = """\
+    Restart-Counter""" },
+]
+
+[expect]
+print = { document = "TS29.061" }
+findings = []
