@@ -53,9 +53,12 @@ together every test once.
 Run serially in one job, the two test runs took 32 and 41 minutes and the
 whole workflow 75. Over four workers in one job each, they took 22 and 27
 minutes on GitHub, its runner about half as quick per worker as a 16-core
-machine's, where they take 12 and 10. In three shares each takes four to
-five minutes there on Python 3.14. Four workers peak near 7 GB, a share's
-near 4 to 5.
+machine's, where they take 12 and 10. In three shares, each job on a
+4-core runner, the shares took 5 to 8 minutes on 3.14 and 6 to 11 on 3.12,
+the one holding the properties the longest on 3.12 and the one holding the
+vectors read against the plugin on 3.14, and the whole run 11 (four to five
+minutes a share on 3.14 on the 16-core machine). Four workers peak near
+7 GB, a share's near 4 to 5.
 
 The same workflow
 runs on GitHub and on Forgejo, which reads `.github/workflows/` while

@@ -54,9 +54,16 @@ jobs:
       # the conformance cases, the properties and the vectors skip without
       # one, and SEANCHAI_REQUIRE_LUA turns that skip into a failure.
       # GitHub's runner has sudo, Forgejo's container runs as root.
+      # Tried three times: a runner's package index has come back without
+      # Ubuntu's archive, lua5.1 then not found.
       - run: |
-          $(command -v sudo) apt-get update
-          $(command -v sudo) apt-get install -y --no-install-recommends lua5.1 lua5.4
+          for attempt in 1 2 3; do
+            $(command -v sudo) apt-get update &&
+              $(command -v sudo) apt-get install -y --no-install-recommends lua5.1 lua5.4 &&
+              break
+            [ "$attempt" = 3 ] && exit 1
+            sleep 15
+          done
           echo "$(nproc) cores"
       # No source documents in CI: the tests that need them are deselected.
       # One pytest-xdist worker per core, at most four, each holding a
@@ -81,9 +88,16 @@ jobs:
           cache-dependency-glob: uv.lock
           cache-python: true
           prune-cache: true
+      # Tried three times: a runner's package index has come back without
+      # Ubuntu's archive, lua5.1 then not found.
       - run: |
-          $(command -v sudo) apt-get update
-          $(command -v sudo) apt-get install -y --no-install-recommends lua5.1 lua5.4
+          for attempt in 1 2 3; do
+            $(command -v sudo) apt-get update &&
+              $(command -v sudo) apt-get install -y --no-install-recommends lua5.1 lua5.4 &&
+              break
+            [ "$attempt" = 3 ] && exit 1
+            sleep 15
+          done
           echo "$(nproc) cores"
       # The oldest Python requires-python admits, in a throwaway environment
       # from the same lockfile.
