@@ -35,7 +35,7 @@ def _rule(line: str, command: str = "Example-Answer") -> ast.ConstraintRule:
 
 _APPLICATION_ID = (
     "equals @header/Application-ID if not @header/Command-Code in 257, 258, 274,"
-    " 275 and not @header/Application-ID = 4294967295 or @header/Command-Code in"
+    " 275, 328 and not @header/Application-ID = 4294967295 or @header/Command-Code in"
     " 258, 274, 275 and not @header/Application-ID in 0, 4294967295"
 )
 
@@ -755,7 +755,8 @@ def test_a_request_the_capture_holds_in_part_proves_nothing_it_lacks(lua, tmp_pa
             ),
         ],
     )
-    # A value read in what it holds still proves a rule broken.
+    # A value read in what it holds proves nothing either: no relation is
+    # checked through a request the capture holds in part (REVIEW-K B2).
     document = _DOCUMENT.replace("count(request/Rl-Item)", "request/Rl-G/Rl-V")
     other = _g(_U32.pack(2))
     whole = _rlr(other, group)
@@ -764,11 +765,12 @@ def test_a_request_the_capture_holds_in_part_proves_nothing_it_lacks(lua, tmp_pa
         tmp_path,
         document,
         [
-            # Broken whatever the capture lacks; RFC 6733 6.2's two not known.
+            # Broken whatever the capture lacks, and not checked, as RFC 6733
+            # 6.2's two are not.
             (
                 (_rla(_u32(11, 1)), _cut(whole, len(group))),
-                ("constraint-equals", "Rl-N", "not the value of request/Rl-G/Rl-V"),
-                {"request-incomplete": 2},
+                None,
+                {"request-incomplete": 3},
             ),
             (
                 (_rla(_u32(11, 2)), _cut(whole, len(group))),
@@ -794,16 +796,19 @@ def test_a_group_that_does_not_frame_gives_no_member_to_a_path(lua, tmp_path):
                 None,
                 {"unframed": 1},
             ),
-            # Another Rl-G, framed, proves the breach.
+            # Another Rl-G, framed, breaking it: a relation is checked
+            # through no path not read whole (REVIEW-K B2).
             (
                 _rlr(
                     _u32(14, 2),
                     _avp(15, _avp(16, _U32.pack(9)) + b"bad!"),
                     _g(_U32.pack(1)),
                 ),
-                said,
-                _HELD,
+                None,
+                {"unframed": 1},
             ),
+            # Every Rl-G framing, the breach is a note.
+            (_rlr(_u32(14, 2), _g(_U32.pack(1))), said, _HELD),
         ],
     )
 
@@ -1424,8 +1429,10 @@ def test_a_flag_negative_another_flag_rule_sets_back_is_skipped(tmp_path):
         ("present-if Rl-A", "A", "N", None),
         ("present", "A", "N", None),
         ("occurs 1", "A", "N", None),
+        # A relation is checked in no message held in part, whatever is
+        # read (REVIEW-K B2).
+        ("equals Rl-A", "NA", "I", None),
         # What is read proves a rule broken whatever they hold.
-        ("equals Rl-A", "NA", "I", "not the value of Rl-A"),
         ("absent-if Rl-A", "NA", "I", "not allowed with Rl-A"),
         ("absent-if not Rl-N = 2", "N", "I", "not allowed with not Rl-N = 2"),
         ("range 5 if Rl-A", "NA", "I", "1, not 5"),
@@ -1470,7 +1477,8 @@ def test_a_message_path_reads_a_message_held_in_part_as_such(lua, tmp_path):
     for line, problem in (
         ("excludes not @message/Rl-Item", None),
         ("equals count(@message/Rl-Item)", None),
-        ("equals @message/Rl-A", "not the value of @message/Rl-A"),
+        # A relation: not checked in a message held in part (REVIEW-K B2).
+        ("equals @message/Rl-A", None),
     ):
         document = _UNIQUE.replace("    unique\n", f"    {line}\n")
         rules = plugin_rules.write_rules(tmp_path, document)

@@ -1523,8 +1523,18 @@ def _constraints(
         # the name: refused, but where what the AVP is was not read (a
         # re-used AVP, the file linted alone) or the block is linted alone
         # and its command's document is not read.
-        for rule in rules:
-            if not isinstance(rule, ast.PredicateRule | ast.ValuesRule):
+        # Every kind taking conditions, a predicate's or one after `if`
+        # (REVIEW-K: a `flag` rule's too), of the block (`rules` names a flag
+        # rule's AVPs' flag rules above).
+        for rule in block.rules:
+            if isinstance(
+                rule,
+                ast.DefaultRule
+                | ast.UniqueRule
+                | ast.AbsentRule
+                | ast.PresentRule
+                | ast.TextOnly,
+            ):
                 continue
             for conjunction in rule.conditions:
                 for condition in conjunction:

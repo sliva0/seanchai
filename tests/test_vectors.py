@@ -2897,6 +2897,39 @@ def test_vectors_hold_a_members_rule_on_a_siblings_value_where_it_holds(tmp_path
     assert op.data == "00000000"
 
 
+_GUARDED_OP = """
+
+; Type: Interpreted Constraints
+; AVP: Fl-Op
+; Command: Filter-Request
+; Section: 6.1.1
+; Versions: 19.0.0
+> Fl-Op shall be zero when Fl-Info is present.
+    range 0 if Fl-Info
+"""
+
+
+def test_a_siblings_value_a_members_rule_is_failed_by_keeps_its_guarded_rules(
+    tmp_path,
+):
+    """REVIEW-K S1: the maximal request's Fl-Op is given a value making the
+    `members only Fl-Id if Fl-Op = 0` fail only where Fl-Op's own rules
+    after `if` keep it: with `range 0 if Fl-Info`, no Fl-Op beside an
+    Fl-Info is other than 0, so the maximal request keeps the deletion and
+    each Fl-Info its key alone, and every vector holds what the plugin
+    reports of it (`judge_vectors`), where it held Fl-Op 1 beside Fl-Info
+    and expected nothing, the plugin reporting constraint-range."""
+    document = _SIBLING_MEMBERS.replace(
+        "\n\n; Type: AVP Table", _GUARDED_OP + "\n\n; Type: AVP Table"
+    )
+    found, _ = plugin_rules.judge_vectors(tmp_path, document)
+    maximal = {v.id: v for v in found.vectors}["16777990/FLR/maximal"]
+    ops = [node.data for node in maximal.tree if node.name == "Fl-Op"]
+    infos = [node for node in maximal.tree if node.name == "Fl-Info"]
+    assert infos
+    assert ops in ([], ["00000000"])
+
+
 def test_a_rule_on_an_answer_with_feature_and_request_conditions_gets_its_negative(
     built,
 ):

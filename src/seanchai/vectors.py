@@ -1793,8 +1793,11 @@ class _Builder:
         fail of `nodes`, its run, by giving a sibling a plain condition
         tests (`Packet-Filter-Operation = DELETION`) another value its own
         rules keep, where no predicate of the run breaks that did not.
-        Whether they fail now."""
+        Whether they fail now. A value is kept only where every value rule
+        after `if` of the run holding there holds too (REVIEW-K S1: Fl-Op's
+        `range 0 if Fl-Info`), as the predicates are."""
         before = {(n, k) for n, k, _ in self.broken(scope, nodes, request)}
+        values = self.values_broken(scope, nodes, request)
         for conjunction in rule.conditions:
             for condition in conjunction:
                 if (
@@ -1830,10 +1833,36 @@ class _Builder:
                             continue
                         sibling.payload = payload
                         now = {(n, k) for n, k, _ in self.broken(scope, nodes, request)}
-                        if now <= before and not self.members_apply(rule, node, nodes):
+                        if (
+                            now <= before
+                            and self.values_broken(scope, nodes, request) <= values
+                            and not self.members_apply(rule, node, nodes)
+                        ):
                             return True
                         sibling.payload = held
         return not self.members_apply(rule, node, nodes)
+
+    def values_broken(
+        self,
+        scope: _Scope,
+        nodes: Sequence[_Avp],
+        request: Sequence[_Avp] | None,
+    ) -> set[int]:
+        """The AVPs of `nodes` (by `id`) whose value a value rule holding of
+        it there breaks (`applicable`), those after `if` included."""
+        found = set()
+        for node in nodes:
+            if node.payload is None:
+                continue
+            rules = self.applicable(node, scope, nodes, request)
+            if not rules:
+                continue
+            codec = _codec_of(rules)
+            if not all(
+                _holds(r, node.payload, node.avp.data_type, codec) for r in rules
+            ):
+                found.add(id(node))
+        return found
 
     def members_apply(
         self, rule: dictionary.Rule, node: _Avp, run: Sequence[_Avp] | None

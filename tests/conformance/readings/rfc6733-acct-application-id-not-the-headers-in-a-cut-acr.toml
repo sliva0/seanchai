@@ -1,0 +1,37 @@
+# REVIEW-K blocker 2: RFC 6733 6.9's ACR of a header holding 3 and an
+# Acct-Application-Id holding 4, as in
+# rfc6733-acct-application-id-not-the-headers-in-acr, with an
+# Origin-State-Id after it, in a capture that ends before that AVP:
+# no relation is checked on a message the capture holds in part, so the
+# `equals @header/Application-ID` rule is not checked (`truncated`), and
+# the header's length is the one finding.
+[case]
+id = "rfc6733-acct-application-id-not-the-headers-in-a-cut-acr"
+quote = [
+  """\
+    RFC 6733 6.9: If present in a message other than CER and CEA, the \
+    value of the Acct-Application-Id AVP MUST match the Application Id \
+    present in the Diameter message header.""",
+]
+pin = "RFC6733"
+
+[message]
+header = { code = 271, application = 3, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Origin-Host", code = 264, utf8 = "client.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Accounting-Record-Type", code = 480, u32 = 1 },
+  { name = "Accounting-Record-Number", code = 485, u32 = 0 },
+  { name = "Acct-Application-Id", code = 259, u32 = 4 },
+  { name = "Origin-State-Id", code = 278, u32 = 1 },
+]
+cut = 12
+
+[expect]
+print = { document = "RFC6733", section = "9.7.1" }
+findings = [
+  { severity = "error", rule = "header-length", path = "Header" },
+]
+unchecked = { truncated = 1 }

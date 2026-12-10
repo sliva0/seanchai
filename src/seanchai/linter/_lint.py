@@ -141,44 +141,59 @@ def lint_with_corpus(
             spec,
             index,
             lambda reference: _cited(books, spec, reference),
-            _result_code_names(books),
+            _result_code_names(books, spec),
         ),
         *_constraints(
             spec,
             index,
             lambda reference: _cited(books, spec, reference),
-            _value_names_by_avp(books),
+            _value_names_by_avp(books, spec),
         ),
     ]
     return accept(spec, _ordered(findings), acceptances)
 
 
-def _result_code_names(books: corpus.Corpus) -> frozenset[str]:
-    """Every result code a newest copy's result-code tables name."""
+def _read_with(
+    books: corpus.Corpus, also: Sequence[ast.Specification]
+) -> list[ast.Specification]:
+    """The corpus's newest copies and `also`, the file linted: a name its
+    own tables give is one the corpus would give it once it is added
+    (REVIEW-K S3)."""
+    return [*(entry.spec for entry in books.newest()), *also]
+
+
+def _result_code_names(
+    books: corpus.Corpus, *also: ast.Specification
+) -> frozenset[str]:
+    """Every result code a newest copy's result-code tables name, or those
+    of `also`."""
     return frozenset(
         row.name
-        for entry in books.newest()
-        for section in entry.spec.sections
+        for spec in _read_with(books, also)
+        for section in spec.sections
         if isinstance(section, ast.ValueTable)
         and section.kind is ast.ValueKind.RESULT_CODES
         for row in section.rows
     )
 
 
-def _value_names_by_avp(books: corpus.Corpus) -> dict[str, frozenset[str]]:
-    """Per AVP the corpus's newest copies number result codes of, every name
-    their result-code and values tables give it, as a checker reads a
-    rule's names (`seanchai.wireshark._rules._Names.value`)."""
+def _value_names_by_avp(
+    books: corpus.Corpus, *also: ast.Specification
+) -> dict[str, frozenset[str]]:
+    """Per AVP the corpus's newest copies, or `also`, number result codes
+    of, every name their result-code and values tables give it, as a
+    checker reads a rule's names (`seanchai.wireshark._rules._Names.value`)."""
+    specs = _read_with(books, also)
     coded = {
         section.avp
-        for entry in books.newest()
-        for section in entry.spec.sections
+        for spec in specs
+        for section in spec.sections
         if isinstance(section, ast.ValueTable)
         and section.kind is ast.ValueKind.RESULT_CODES
     }
     names: dict[str, set[str]] = {avp: set() for avp in coded}
-    for entry in books.newest():
-        for section in entry.spec.sections:
+    for spec in specs:
+        for section in spec.sections:
             if (
                 isinstance(section, ast.ValueTable)
                 and section.avp in names
@@ -206,7 +221,6 @@ def lint_interpretations(
     if books is None or not declared:
         return []
     reference = ast.spec_ref(specification)
-    codes = _value_names_by_avp(books)
     checked = []
     for entry in books:
         if entry.path.name.endswith(".raw.dad"):
@@ -235,7 +249,7 @@ def lint_interpretations(
             merged,
             index,
             lambda name, spec=merged: _cited(books, spec, name),
-            codes,
+            _value_names_by_avp(books, merged),
         )
         checked.append(
             (entry, _ordered([_at_line(each, held, len(kept)) for each in findings]))

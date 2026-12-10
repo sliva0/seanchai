@@ -313,8 +313,10 @@ the request's top level does not frame as AVPs, or the capture holds less
 of the request than its header's length says (cut short anywhere, at the end
 of an AVP too), an AVP a rule looks for and does not find may be one beyond
 what was read, and a count over it is not known: such a rule is not checked
-there unless what was read settles it. The message checked is read so too
-([constraints.md](constraints.md#the-block)).
+there unless what was read settles it, and a relation (`equals`, `differs`,
+`at-most`, `at-least`, `below`) not at all
+([constraints.md](constraints.md#relations)). The message checked is read
+so too ([constraints.md](constraints.md#the-block)).
 
 - An answer is read against the request Wireshark's own Diameter dissector
   pairs it with (`diameter.answer_to`, at the answer's own octets), and of

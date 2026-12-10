@@ -7,9 +7,9 @@
 # 6.10's `present-if` reads the cut request too and is counted for the
 # reason ranked first, `truncated`, where it said `request-incomplete`, as
 # is RFC 6733 6.2's on Proxy-Info. RFC 6733 6.2's `equals
-# request/Session-Id` is on the answer's Session-Id, which is read: the
-# cut request alone leaves it unknown (`request-incomplete`). Never a
-# finding of a rule.
+# request/Session-Id`, a relation, is checked on no message the capture
+# holds in part (REVIEW-K B2): `truncated` too, where the cut request
+# alone left it unknown (`request-incomplete`). Never a finding of a rule.
 [case]
 id = "review-f-b2-cut-answer-presence-rules"
 quote = [
@@ -130,8 +130,8 @@ findings = [
   { severity = "error", rule = "header-length", path = "Header" },
 ]
 # The three of 6.10 to 6.12 and 6.12's second, RFC 6733 6.2's on
-# Proxy-Info, and six more of RFC 6733 on an answer's AVPs the capture may
-# hold (6.5, 6.6, 6.12, 7.1.5, 7.6, 8.12): each for the cut answer. RFC 6733
-# 6.2's on Session-Id for the cut request.
-unchecked = { truncated = 11, request-incomplete = 1 }
+# Proxy-Info and on Session-Id, and six more of RFC 6733 on an answer's AVPs
+# the capture may hold (6.5, 6.6, 6.12, 7.1.5, 7.6, 8.12): each for the cut
+# answer.
+unchecked = { truncated = 12 }
 asked = true

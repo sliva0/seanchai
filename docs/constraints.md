@@ -329,9 +329,13 @@ nothing: the linter refuses such rules.
 `equals` and the other relations compare the AVP's value with each value
 their target names: every instance a path names, a header number as the
 wire carries it, or a count, `count(PATH)`, how many AVPs a path names
-(unknown where it passes through a grouped AVP that does not frame). Where
-the AVP or the target is absent, the rule holds; a target value proven to
-break it is a note, whatever else cannot be read; a value that cannot be
+(unknown where it passes through a grouped AVP that does not frame). A
+relation is not checked in a message the capture holds in part, nor
+through a path not read whole (a request held in part, a grouped AVP not
+framing, a selector not settled), whatever the octets read hold: a header
+number and a count alike (`truncated`, `request-incomplete`). Where the
+AVP or the target is absent, the rule holds; a target value proven to
+break it is a note, whatever value else cannot be read; a value that cannot be
 read (an integer, Float or Time of another length than its type's, an
 Address shorter than its family, a Grouped AVP whose payload, or that of a
 Grouped AVP at any depth in it, does not frame as AVPs, or holds an AVP of
@@ -356,11 +360,12 @@ types but two integer types, as before, and the plugin checks none
 `below X` beside `at-least X`, on one AVP in one place, cannot both hold.
 RFC 6733's "the value of the Auth-Application-Id AVP MUST match the
 Application Id present in the Diameter message header" reads, with the
-exemptions its own text and RFC 4004's, RFC 5866's and RFC 4072's make
-(header 0 on their base session commands), and that of the relay
+exemptions its own text, RFC 6737's (its CUR and CUA, 328, listing
+applications as CER and CEA do) and RFC 4004's, RFC 5866's and RFC 4072's
+make (header 0 on their base session commands), and that of the relay
 application id:
 
-    equals @header/Application-ID if not @header/Command-Code in 257, 258, 274, 275 and not @header/Application-ID = 4294967295 or @header/Command-Code in 258, 274, 275 and not @header/Application-ID in 0, 4294967295
+    equals @header/Application-ID if not @header/Command-Code in 257, 258, 274, 275, 328 and not @header/Application-ID = 4294967295 or @header/Command-Code in 258, 274, 275 and not @header/Application-ID in 0, 4294967295
 
 ### Instance selectors
 
@@ -3185,11 +3190,14 @@ present in the Diameter message header", but in CER and CEA, are read at
 the top level of every request and answer, `partial`: not where the header
 holds the relay's 4294967295 (section 2.4), nor where a STR, ASR or RAR or
 their answers hold 0, the base protocol's, which RFC 4004's section 4 has
-STR/STA and ASR/ASA use beside an Auth-Application-Id of 2. The blocks with
-no scope stay `text-only`, as does Vendor-Specific-Application-Id's member
-(6.11): those would reach the AVP inside a grouped AVP too, TS 29.229's
-Supported-Applications listing other applications', and `; Messages:` takes
-no `; Within:`.
+STR/STA and ASR/ASA use beside an Auth-Application-Id of 2, nor in RFC
+6737's CUR and CUA, the CUR listing the sender's applications as a CER
+does (its section 4: "all of the Application-Id AVPs ... present in the
+CUR"), the only other command of the corpus listing application ids.
+The blocks with no scope stay `text-only`, as does
+Vendor-Specific-Application-Id's member (6.11): those would reach the AVP
+inside a grouped AVP too, TS 29.229's Supported-Applications listing other
+applications', and `; Messages:` takes no `; Within:`.
 
 The text-only rules are conditions on the transport (Host-IP-Address per
 address over SCTP), the node (a relay or redirect agent's Relay Application

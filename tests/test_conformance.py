@@ -203,6 +203,48 @@ def _sent(path: Path, name: str) -> list[bytes]:
     return found
 
 
+def _repository_updates(path: Path) -> list[bytes]:
+    """The User-Data of each PUR (Profile-Update-Request, command 307 with
+    the R bit) the case sends naming RepositoryData (Data-Reference 0)."""
+    import tomllib
+
+    data = tomllib.loads(path.read_text("utf-8"))
+    found = []
+    for part in ("message", "request"):
+        sent = data.get(part, {})
+        header = sent.get("header", {})
+        if header.get("code") != 307 or "R" not in header.get("flags", ""):
+            continue
+        avps = sent.get("avps", ())
+        if any(each.get("u32") == 0 for each in _avps_named(avps, "Data-Reference")):
+            found.extend(
+                each["utf8"].encode()
+                for each in _avps_named(avps, "User-Data")
+                if "utf8" in each
+            )
+    return found
+
+
+@pytest.mark.parametrize("case", ALL, ids=[case.id for case in ALL])
+def test_a_pur_updating_repository_data_sends_it(case):
+    """REVIEW-K S2: a PUR naming RepositoryData sends the repository data
+    it updates, the step 6 of TS 29.328 6.1.2.1 a case's PUA answers reads:
+    "When data in the repository is updated ... Service-Indication and
+    Sequence-Number are also sent as part of the information element
+    Data", the User-Data's Sh-Data holding a RepositoryData with a
+    ServiceIndication and a SequenceNumber (clause 7.6, annex D)."""
+    import xml.etree.ElementTree as ElementTree
+
+    for text in _repository_updates(case.path):
+        root = ElementTree.fromstring(text)
+        assert root.tag == "Sh-Data", case.id
+        found = root.findall("RepositoryData")
+        assert found, case.id
+        for each in found:
+            assert each.findtext("ServiceIndication"), case.id
+            assert (each.findtext("SequenceNumber") or "").isdigit(), case.id
+
+
 # TS 29.061 16.4.7.2: a P-GW's Geographic Location Types; 3-127 and 140-255
 # are spare.
 _LOCATION_TYPES = {0, 1, 2, *range(128, 140)}

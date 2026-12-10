@@ -2451,20 +2451,29 @@ local function eval_total(ctx, rule, node, path)
   return true
 end
 
+-- A relation is checked on no message the capture holds in part, nor read
+-- through a path not read whole (a request held in part, a grouped AVP not
+-- framing, a selector not settled): whatever the octets read hold, it is
+-- not checked there, a target, header number or count alike (REVIEW-K B2).
 local function eval_relation(ctx, rule, env, node, path)
   local check = rule.c
-  local targets, complete, why = {}, true, nil
+  local top, run = ctx.top, env.run
+  if not top.complete then
+    return nil, top.why or "truncated"
+  elseif run and not run.complete then
+    return nil, run.why or "truncated"
+  end
+  local targets, why = {}, nil
   if check.h then
     targets[1] = { key = check.h == "app" and ctx.header.application or ctx.header.code }
   else
     local items, done, w = read_path(ctx, env, check.p)
+    if not done then
+      return nil, w
+    end
     if check.n then
-      if not done then
-        return nil, w
-      end
       targets[1] = { key = count_key(#items) }
     else
-      complete, why = done, w
       local expect = last_step(check.p).e
       for i, each in ipairs(items) do
         targets[i] = { node = each, expect = expect }
@@ -2482,7 +2491,7 @@ local function eval_relation(ctx, rule, env, node, path)
       unknown, why = true, pick(why, w)
     end
   end
-  if unknown or not complete then
+  if unknown then
     return nil, why
   end
   return true

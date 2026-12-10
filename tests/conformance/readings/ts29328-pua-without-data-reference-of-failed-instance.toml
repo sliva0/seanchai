@@ -1,9 +1,13 @@
 # TS 29.328 table 6.1.2.2: where the HSS and the AS support
 # Update-Eff-Enhance and a PUR with several Data-References fails, the PUA
 # names the Data-Reference of the instance that failed. Here the PUR holds
-# two, its Supported-Features names Update-Eff-Enhance, the PUA's does too,
-# and it fails with DIAMETER_ERROR_TRANSPARENT_DATA OUT_OF_SYNC, a step 6
-# error, holding no Data-Reference: a note of the `present-if` rule.
+# two, RepositoryData's and DSAI's, its Supported-Features names
+# Update-Eff-Enhance, the PUA's does too. Its User-Data holds a
+# RepositoryData of Service Indication "seanchai" with Sequence Number 7,
+# and the HSS, holding that service's data at Sequence Number 3, takes it
+# to step 6 (REVIEW-K S2), whose second premise fails:
+# DIAMETER_ERROR_TRANSPARENT_DATA_OUT_OF_SYNC, the PUA
+# holding no Data-Reference: a note of the `present-if` rule.
 [case]
 id = "ts29328-pua-without-data-reference-of-failed-instance"
 quote = [
@@ -17,6 +21,13 @@ quote = [
     of the data instance in the request, the Sh Update response shall \
     contain the corresponding Data Reference indicating the first data \
     instance for which an error occurred.""",
+  """\
+    TS 29.328 6.1.2.1: When data in the repository is updated (i.e. added, \
+    modified or removed) Service-Indication and Sequence-Number are also \
+    sent as part of the information element Data. ... Modified and removed \
+    transparent data shall be associated within the Sh-Update Request with \
+    a Sequence Number of n+1 where n is the original Sequence Number \
+    associated with the transparent data before modification or removal.""",
   """\
     TS 29.328 6.1.2.1, step 6: If either of the above premises is false \
     then Experimental-Result shall be set to \
@@ -82,7 +93,12 @@ avps = [
   ] },
   { name = "Data-Reference", code = 703, vendor = 10415, u32 = 0 },
   { name = "Data-Reference", code = 703, vendor = 10415, u32 = 19 },
-  { name = "User-Data", code = 702, vendor = 10415, utf8 = "<Sh-Data/>" },
+  { name = "User-Data", code = 702, vendor = 10415, utf8 = """\
+    <Sh-Data><RepositoryData><ServiceIndication>seanchai</ServiceIndication>\
+    <SequenceNumber>7</SequenceNumber><ServiceData><Mode>on</Mode>\
+    </ServiceData></RepositoryData><Sh-IMS-Data><Extension><Extension><DSAI>\
+    <DSAI-Tag>seanchai</DSAI-Tag><DSAI-Value>0</DSAI-Value></DSAI></Extension>\
+    </Extension></Sh-IMS-Data></Sh-Data>""" },
 ]
 
 [expect]

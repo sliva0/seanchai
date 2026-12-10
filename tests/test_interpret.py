@@ -2681,6 +2681,27 @@ def test_a_feature_name_no_document_numbers_is_refused():
 
 
 @pytest.mark.parametrize(
+    "rule",
+    [
+        "flag M clear if request/Example-Flags bit Shared",
+        "length 4 octets if request/Example-Flags bit Shared",
+    ],
+)
+def test_a_feature_name_no_document_numbers_is_refused_after_if(rule):
+    """REVIEW-K: a rule after `if` of any kind names a feature as a
+    predicate does, and is refused alike where no document numbers it, a
+    `flag` rule's too, which lint clean."""
+    assert _asked("; Command: Example-Answer", f"    {rule}") == [
+        (
+            "constraint-value-unknown",
+            "Example-Number in Example-Answer: Example-Flags names no feature"
+            " 'Shared': no document the block is read in prints a feature list"
+            " of it; name the bit by number",
+        )
+    ]
+
+
+@pytest.mark.parametrize(
     ("code", "refused"),
     [
         ("DIAMETER_ERROR_TOO_MUCH_DATA", False),
@@ -2718,6 +2739,91 @@ def test_a_result_code_name_no_table_gives_is_refused(code, refused):
         if refused
         else []
     )
+
+
+def test_a_result_code_the_linted_file_defines_is_its_own():
+    """REVIEW-K S3: a working copy of TS 29.328 whose own result-code table
+    gives DIAMETER_ERROR_REVIEW_K, named in its block on TS 29.329's UDA,
+    lints clean against the installed corpus, which does not hold it: once
+    added to the corpus the name is the number its table gives, as the
+    runtime reads it. It was refused ("no table of the corpus gives it")."""
+    from seanchai import linter
+    from seanchai.corpus import Corpus
+
+    books = Corpus.installed()
+    entry = next(each for each in books.newest() if each.reference == "TS29.328")
+    text = entry.path.read_text("utf-8")
+    rule = "    absent-if Result-Code and not Result-Code = DIAMETER_SUCCESS\n"
+    assert text.count(rule) == 1
+    text = text.replace(
+        rule,
+        "    absent-if Experimental-Result/Experimental-Result-Code ="
+        " DIAMETER_ERROR_REVIEW_K\n",
+    ) + (
+        "\n\n; Type: Value Table\n; AVP: Experimental-Result-Code\n"
+        "; Kind: result-codes\n; Section: 6.2\nDIAMETER_ERROR_REVIEW_K = 5991\n"
+    )
+    found = [
+        finding.message
+        for finding in linter.lint_with_corpus(parser.parse(text), books)
+        if finding.rule == "constraint-value-unknown"
+    ]
+    assert found == []
+
+
+def test_an_interpretation_names_a_result_code_the_copy_it_holds_in_defines():
+    """REVIEW-K S3, in an interpretations file: a block on TS 29.329's UDA
+    spanning TS 29.328 V18.2.0 alone names DIAMETER_ERROR_REVIEW_K, which
+    that copy's own result-code table gives and the newest copy does not:
+    the copy the block is merged into gives it, so it is not refused,
+    where only the corpus's newest copies were read; a name no copy gives
+    still is."""
+    from seanchai import linter
+    from seanchai.corpus import Corpus, Entry
+    from seanchai.dad import interpretations
+
+    installed = Corpus.installed()
+    table = (
+        "\n\n; Type: Value Table\n; AVP: Experimental-Result-Code\n"
+        "; Kind: result-codes\n; Section: 6.2\nDIAMETER_ERROR_REVIEW_K = 5991\n"
+    )
+    entries = [
+        Entry(
+            path=each.path,
+            spec=parser.parse(each.path.read_text("utf-8") + table),
+        )
+        if each.path.name == "29328-i20.dad"
+        else each
+        for each in installed
+    ]
+    books = Corpus(
+        entries,
+        installed.record,
+        installed.version,
+        installed.rules,
+        installed.interfaces,
+    )
+
+    def found(name: str) -> list[str]:
+        tree, declared = interpretations.parse(
+            "; Interprets: 3GPP TS 29.328\n\n\n"
+            "; Type: Interpreted Constraints\n; Id: uda-review-k\n"
+            "; AVP: User-Data\n; Command: User-Data-Answer\n"
+            "; Section: 6.1.1.1\n; Versions: 18.2.0\n> Q.\n"
+            "    absent-if Experimental-Result/Experimental-Result-Code ="
+            f" {name}\n"
+        )
+        return [
+            finding.message
+            for _, findings in linter.lint_interpretations(
+                tree.interprets, declared, books
+            )
+            for finding in findings
+            if finding.rule == "constraint-value-unknown"
+        ]
+
+    assert found("DIAMETER_ERROR_REVIEW_K") == []
+    assert len(found("DIAMETER_ERROR_REVIEW_KX")) == 1
 
 
 def test_a_command_path_through_a_scalar_is_refused():

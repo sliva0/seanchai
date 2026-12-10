@@ -589,7 +589,8 @@ Proxy-Info ::= < AVP header: 284 >
 > Auth-Application-Id AVP MUST match the Application Id present in the Diameter
 > message header.
     equals @header/Application-ID if not @header/Command-Code in 257, 258, 274,
-        275 and not @header/Application-ID = 4294967295 or @header/Command-Code in 258,
+        275,
+        328 and not @header/Application-ID = 4294967295 or @header/Command-Code in 258,
         274, 275 and not @header/Application-ID in 0, 4294967295
     partial
 
@@ -603,7 +604,8 @@ Proxy-Info ::= < AVP header: 284 >
 > Auth-Application-Id AVP MUST match the Application Id present in the Diameter
 > message header.
     equals @header/Application-ID if not @header/Command-Code in 257, 258, 274,
-        275 and not @header/Application-ID = 4294967295 or @header/Command-Code in 258,
+        275,
+        328 and not @header/Application-ID = 4294967295 or @header/Command-Code in 258,
         274, 275 and not @header/Application-ID in 0, 4294967295
     partial
 
@@ -627,7 +629,8 @@ Proxy-Info ::= < AVP header: 284 >
 > Acct-Application-Id AVP MUST match the Application Id present in the Diameter
 > message header.
     equals @header/Application-ID if not @header/Command-Code in 257, 258, 274,
-        275 and not @header/Application-ID = 4294967295 or @header/Command-Code in 258,
+        275,
+        328 and not @header/Application-ID = 4294967295 or @header/Command-Code in 258,
         274, 275 and not @header/Application-ID in 0, 4294967295
     partial
 
@@ -641,7 +644,8 @@ Proxy-Info ::= < AVP header: 284 >
 > Acct-Application-Id AVP MUST match the Application Id present in the Diameter
 > message header.
     equals @header/Application-ID if not @header/Command-Code in 257, 258, 274,
-        275 and not @header/Application-ID = 4294967295 or @header/Command-Code in 258,
+        275,
+        328 and not @header/Application-ID = 4294967295 or @header/Command-Code in 258,
         274, 275 and not @header/Application-ID in 0, 4294967295
     partial
 

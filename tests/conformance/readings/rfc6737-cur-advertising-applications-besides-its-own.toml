@@ -1,0 +1,41 @@
+# REVIEW-K blocker 1: RFC 6733 6.8 and 6.9 hold an Auth-Application-Id and
+# an Acct-Application-Id to the header's Application Id outside CER and
+# CEA, but RFC 6737's CUR lists the sender's applications as a CER does:
+# its receiver intersects its own with every Application-Id AVP the CUR
+# holds. Here a CUR under the Capabilities Update application's 10
+# advertises NASREQ's 1 and base accounting's 3 beside it: nothing.
+[case]
+id = "rfc6737-cur-advertising-applications-besides-its-own"
+quote = [
+  """\
+    RFC 6737 4: The receiver of the CUR MUST determine common applications \
+    by computing the intersection of its own set of supported Application \
+    Ids against all of the Application-Id AVPs (Auth-Application-Id, \
+    Acct-Application-Id, and Vendor-Specific-Application-Id) present in the \
+    CUR.""",
+  """\
+    RFC 6737 4.1.1: <CUR> ::= < Diameter Header: 328, REQ > ... \
+    * [ Auth-Application-Id ] * [ Acct-Application-Id ] ...""",
+  """\
+    RFC 6733 6.8: If present in a message other than CER and CEA, the \
+    value of the Auth-Application-Id AVP MUST match the Application Id \
+    present in the Diameter message header.""",
+]
+pin = "RFC6737"
+
+[message]
+header = { code = 328, application = 10, flags = "R" }
+avps = [
+  { name = "Origin-Host", code = 264, utf8 = "peer.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Host-IP-Address", code = 257, hex = "0001c0000201" },
+  { name = "Vendor-Id", code = 266, u32 = 10415 },
+  { name = "Product-Name", code = 269, flags = "", utf8 = "seanchai" },
+  { name = "Auth-Application-Id", code = 258, u32 = 1 },
+  { name = "Auth-Application-Id", code = 258, u32 = 10 },
+  { name = "Acct-Application-Id", code = 259, u32 = 3 },
+]
+
+[expect]
+print = { document = "RFC6737", section = "4.1.1" }
+findings = []
