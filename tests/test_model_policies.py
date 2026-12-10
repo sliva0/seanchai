@@ -141,7 +141,9 @@ def test_the_ten_undefined_names_are_declared_where_their_bodies_name_them():
         (UndefinedPolicy.DROP, _FIELD_HOLES.keys()),
         (UndefinedPolicy.PLACEHOLDER, _FIELD_HOLES.keys()),
     ],
-    ids=str,
+    # Not the sets: their order turns on the hash seed, which differs between
+    # pytest-xdist's workers, and they must collect the same ids.
+    ids=["hole", "drop", "placeholder"],
 )
 def test_allowing_no_hole_refuses_what_the_undefined_policy_leaves(undefined, refused):
     """The record lists ten names `DROP` and `PLACEHOLDER` answer for; by

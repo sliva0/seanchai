@@ -385,3 +385,48 @@ def pytest_runtest_teardown(item, nextitem):
         if _TRIM is not None:
             _TRIM(0)
     return result
+
+
+# The tests sharing a module fixture that takes a minute or more to build,
+# each set kept on one pytest-xdist worker under `--dist loadgroup`, by the
+# start of their node ids: the worker builds the fixture once rather than
+# each worker reaching one of the tests, and the tests comparing what each
+# Lua reported of it (`_OUTPUTS` of the vectors, P4 of the properties) see
+# every Lua's. pytest-xdist 3.8's own groups (`xdist_group`) name the group
+# in `item._nodeid`, which pytest 9 no longer reads, so its scheduler sees
+# none; this one reads the node ids alone.
+_ONE_WORKER = {
+    "tests/test_metamorphic.py::": "metamorphic",
+    "tests/test_export.py::": "export",
+    **{
+        f"tests/test_vectors.py::{name}": "vectors-checked"
+        for name in (
+            "test_a_valid_vectors_text_values_are_of_their_clauses_forms",
+            "test_the_plugin_reports_exactly_what_each_vector_expects",
+            "test_an_obsoleted_documents_vectors_are_left_out_of_the_check",
+        )
+    },
+}
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_xdist_make_scheduler(config, log):
+    """Under `--dist loadgroup`, each test its own unit of work but those of
+    `_ONE_WORKER`, one unit per group, which the scheduler sends first, the
+    units of more tests before those of fewer."""
+    if config.getvalue("dist") != "loadgroup":
+        return None
+    from xdist.scheduler import LoadScopeScheduling
+
+    class Grouped(LoadScopeScheduling):
+        def _split_scope(self, nodeid: str) -> str:
+            return next(
+                (
+                    group
+                    for start, group in _ONE_WORKER.items()
+                    if nodeid.startswith(start)
+                ),
+                nodeid,
+            )
+
+    return Grouped(config, log)

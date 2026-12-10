@@ -32,9 +32,27 @@ this repository's directories, so run them from its root.
 ## CI
 
 `.github/workflows/ci.yml` runs the commands listed in
-[CONTRIBUTING.md](../CONTRIBUTING.md#before-every-push), with `lua5.1` and
-`lua5.4` installed and `SEANCHAI_REQUIRE_LUA` naming them
-([Tests](#tests)). The same workflow
+[CONTRIBUTING.md](../CONTRIBUTING.md#before-every-push) in three jobs side
+by side: `test`, the tests without sources on Python 3.14; `floor`, the same
+on Python 3.12 in a throwaway environment; and `lint-build`, the linters,
+the type checkers, the build and the wheels' smoke tests. Both test jobs
+install `lua5.1` and `lua5.4` and set `SEANCHAI_REQUIRE_LUA` to name them
+([Tests](#tests)), since the tests holding every Lua to the same findings
+compare them only where both are on PATH. Each runs pytest over four
+pytest-xdist workers at most (`-n auto --maxprocesses 4`), a core each on
+GitHub's runner, with `--dist loadgroup`: each test is a unit of work but
+for the tests sharing a module fixture that takes a minute or more to build
+(`_ONE_WORKER` in `tests/conftest.py`: the vectors read against the plugin,
+the properties, the export), which go to one worker, first.
+pytest-xdist 3.8's own `xdist_group` marks do nothing under pytest 9, so the
+groups are named by node id there.
+
+Run serially in one job, the two test runs took 32 and 41 minutes and the
+whole workflow 75. On a 16-core machine with four workers each run takes
+about 12 and 10 minutes, the vectors read against the plugin the longest
+chain (about six minutes on its worker), and peaks near 7 GB.
+
+The same workflow
 runs on GitHub and on Forgejo, which reads `.github/workflows/` while
 `.forgejo/workflows/` does not exist. A Forgejo instance needs:
 
@@ -102,9 +120,9 @@ runs on GitHub and on Forgejo, which reads `.github/workflows/` while
   ([Releases](#releases)). They need a Lua on PATH and skip without one;
   `SEANCHAI_REQUIRE_LUA`, naming the Luas that must be there
   (`lua5.1 lua5.4` in CI and the release workflow), makes a missing one a
-  usage error instead. With both Luas the conformance cases take about twenty
-  seconds, the properties a minute and a half and the vectors seven and a
-  half minutes.
+  usage error instead. With both Luas, run serially, the conformance cases
+  take about twenty seconds, the properties a minute and a half and the
+  vectors seven and a half minutes.
 - `tests/test_ruleset.py` holds the resolved rule set
   (`src/seanchai/ruleset/`), which the plugin's rules and the vectors' flags
   are read from, and nothing else. It checks the registry of what tables do
@@ -174,7 +192,9 @@ runs on GitHub and on Forgejo, which reads `.github/workflows/` while
   not, so there the Vim half is skipped: run it locally after changing
   either module, as below.
 
-- A whole `uv run pytest` peaks near 2.7 GB. Each heavy module builds its
+- A whole serial `uv run pytest` peaks near 2.7 GB, and one over four
+  pytest-xdist workers near 7 GB, each worker building what its tests
+  need. Each heavy module builds its
   own model, dictionaries and vectors, and less than 100 MB of objects
   outlive one, but what a module frees stays the process's: `conftest.py`
   hands it back to the system (`malloc_trim`) once a module is done, or a
@@ -475,8 +495,9 @@ tag `seanchai-v0.2.0` and `-f publish=seanchai`.
 
 `.github/workflows/release.yml` runs only when started by hand; on Forgejo its
 jobs are skipped. It installs `lua5.1` and `lua5.4` and runs the tests without
-sources with `SEANCHAI_REQUIRE_LUA` set, so that the conformance cases, the
-properties and the vectors run rather than skip, builds both packages,
+sources on Python 3.14 and on 3.12, as `test` and `floor` do, with
+`SEANCHAI_REQUIRE_LUA` set, so that the conformance cases, the properties
+and the vectors run rather than skip under both Luas, builds both packages,
 checks that the tag names the built version, and smoke-tests the wheels. It
 publishes only when run on a package's tag with `publish` naming that
 package, through PyPI trusted publishing: each PyPI project trusts the

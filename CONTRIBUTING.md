@@ -8,12 +8,14 @@ runs on 3.14 (`.python-version`).
 
 ## Before every push
 
-Run what CI runs, in the order `.github/workflows/ci.yml` runs it:
+Run what CI runs, which `.github/workflows/ci.yml` runs in three jobs side
+by side:
 
 ```sh
 uv sync --locked
-uv run pytest -m "not sources"
-uv run --locked --isolated --python 3.12 pytest -m "not sources"
+uv run pytest -m "not sources" -n auto --maxprocesses 4 --dist loadgroup
+uv run --locked --isolated --python 3.12 \
+    pytest -m "not sources" -n auto --maxprocesses 4 --dist loadgroup
 uv run ruff check .
 uv run ruff format --check .
 uv run rumdl check .
@@ -21,6 +23,11 @@ uv run ty check
 uv run basedpyright
 uv build --all-packages --no-sources
 ```
+
+`-n auto --maxprocesses 4` runs four pytest-xdist workers at most, which
+peak near 7 GB together; with less memory, give fewer (`-n 2`) or drop it.
+`--dist loadgroup` keeps the tests sharing a fixture that takes minutes to
+build on one worker (docs/development.md#ci).
 
 CI installs `lua5.1` and `lua5.4` first and sets
 `SEANCHAI_REQUIRE_LUA="lua5.1 lua5.4"`, so that the tests holding the

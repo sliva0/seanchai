@@ -3,6 +3,12 @@ name: ci
 # Runs on GitHub Actions and on Forgejo Actions, which reads this directory for
 # as long as .forgejo/workflows/ does not exist. docs/development.md#ci says what
 # a Forgejo instance needs. Forgejo ignores `permissions`.
+#
+# Three jobs, side by side on GitHub (docs/development.md#ci has their times):
+# `test` on the Python .python-version names and `floor` on the oldest one
+# requires-python admits, each under both Luas, and `lint-build` the
+# linters, the type checkers, the build and the wheels. A runner taking one
+# job at a time runs them one after the other, which is slower, not weaker.
 on:
   push:
   pull_request:
@@ -10,6 +16,9 @@ on:
 permissions:
   contents: read
 
+# Both Luas in each job: the tests holding every Lua to the same findings in
+# the same order (the conformance cases, P4 of the properties, the vectors)
+# compare them only where both are on PATH.
 env:
   SEANCHAI_REQUIRE_LUA: lua5.1 lua5.4
 
@@ -20,13 +29,13 @@ jobs:
     runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-latest' || 'node22' }}
     steps:
       - uses: actions/checkout@v7
-      # uv brings its own Python 3.14, from .python-version, and 3.12 for the
-      # floor's run below. The action caches the managed CPythons and the uv
-      # cache, keyed by the lockfile. Pruning drops pre-built wheels before
-      # saving, since downloading them again is about as quick, so only wheels
-      # built from source are kept. A host without a cache server starts cold.
-      # Forgejo's job token means nothing to github.com, the action's fallback
-      # for downloading uv, so it is withheld.
+      # uv brings its own Python 3.14, from .python-version. The action caches
+      # the managed CPythons and the uv cache, keyed by the lockfile. Pruning
+      # drops pre-built wheels before saving, since downloading them again is
+      # about as quick, so only wheels built from source are kept. A host
+      # without a cache server starts cold. Forgejo's job token means nothing
+      # to github.com, the action's fallback for downloading uv, so it is
+      # withheld.
       - uses: astral-sh/setup-uv@v10.3.3
         with:
           github-token: ${{ github.server_url == 'https://github.com' && github.token || '' }}
@@ -43,10 +52,43 @@ jobs:
           $(command -v sudo) apt-get update
           $(command -v sudo) apt-get install -y --no-install-recommends lua5.1 lua5.4
       # No source documents in CI: the tests that need them are deselected.
-      - run: uv run pytest -m "not sources"
+      # One pytest-xdist worker per core, at most four, each holding a
+      # corpus's model; `loadgroup` keeps the tests sharing a fixture that
+      # takes minutes to build on one worker (docs/development.md#ci).
+      - run: uv run pytest -m "not sources" -n auto --maxprocesses 4 --dist loadgroup
+
+  floor:
+    runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-latest' || 'node22' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          github-token: ${{ github.server_url == 'https://github.com' && github.token || '' }}
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+          cache-python: true
+          prune-cache: true
+      - run: |
+          $(command -v sudo) apt-get update
+          $(command -v sudo) apt-get install -y --no-install-recommends lua5.1 lua5.4
       # The oldest Python requires-python admits, in a throwaway environment
-      # from the same lockfile, so the synced 3.14 one stays for what follows.
-      - run: uv run --locked --isolated --python 3.12 pytest -m "not sources"
+      # from the same lockfile.
+      - run: >-
+          uv run --locked --isolated --python 3.12
+          pytest -m "not sources" -n auto --maxprocesses 4 --dist loadgroup
+
+  lint-build:
+    runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-latest' || 'node22' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          github-token: ${{ github.server_url == 'https://github.com' && github.token || '' }}
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+          cache-python: true
+          prune-cache: true
+      - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run rumdl check .
