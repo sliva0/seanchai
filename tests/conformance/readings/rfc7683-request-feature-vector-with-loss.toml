@@ -1,0 +1,39 @@
+# RFC 7683 5.1.1: the control of
+# rfc7683-request-feature-vector-without-loss, the UDR's vector holding the
+# loss and the rate algorithms, bits 0 and 2: nothing.
+[case]
+id = "rfc7683-request-feature-vector-with-loss"
+quote = [
+  """\
+    RFC 7683 5.1.1: It MAY include the OC-Feature-Vector AVP, as a \
+    sub-AVP of OC-Supported-Features. If it does so, it MUST indicate \
+    support for the "loss" algorithm.""",
+]
+pin = "TS29.329"
+
+[message]
+header = { code = 306, application = 16777217, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "as.example.com;1;1" },
+  { name = "Vendor-Specific-Application-Id", code = 260, avps = [
+    { name = "Vendor-Id", code = 266, u32 = 10415 },
+    { name = "Auth-Application-Id", code = 258, u32 = 16777217 },
+  ] },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "as.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "User-Identity", code = 700, vendor = 10415, avps = [
+    { code = 601, vendor = 10415, utf8 = "sip:user@example.com", name = """\
+      Public-Identity""" },
+  ] },
+  { name = "Data-Reference", code = 703, vendor = 10415, u32 = 0 },
+  { name = "Service-Indication", code = 704, vendor = 10415, hex = "6f63" },
+  { name = "OC-Supported-Features", code = 621, flags = "", avps = [
+    { name = "OC-Feature-Vector", code = 622, flags = "", u64 = 5 },
+  ] },
+]
+
+[expect]
+print = { document = "TS29.329", section = "6.1.1" }
+findings = []

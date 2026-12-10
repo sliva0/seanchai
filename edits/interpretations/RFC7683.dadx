@@ -7,7 +7,8 @@
 ;; wherever a document reading the AVP reads it. Whether a node supports
 ;; the DOIC solution, and what a request of the transaction announced,
 ;; neither an AVP's scope here nor the answer alone shows, so a rule
-;; resting on them is `text-only`. A `; Messages:` block holds only in
+;; resting on them is `text-only`; a request from an answer the header's R
+;; bit tells. A `; Messages:` block holds only in
 ;; documents built on this one, and the applications carrying the AVPs are
 ;; built on RFC 6733 alone, so none would reach their commands.
 
@@ -21,18 +22,22 @@
     text-only
 
 
-;; A request's feature vector and an answer's are one AVP, which its scope
-;; does not tell apart; what the node is configured to support is the
+;; A request's vector is the reacting node's, an agent's too where it
+;; modifies the request's OC-Supported-Features (section 5.1.3), and every
+;; DOIC node supports the loss algorithm (RFC 8582 section 4: a node
+;; supporting the rate one too): read where the header's R bit tells a
+;; request. No scope, as the other OC-Feature-Vector blocks: within RFC
+;; 7683's OC-Supported-Features it would be set aside in RFC 8581's, which
+;; reads the member itself. What the node is configured to support is the
 ;; node's.
 ; Type: Interpreted Constraints
 ; Id: oc-feature-vector-reacting-node
 ; AVP: OC-Feature-Vector
-; Within: OC-Supported-Features
 ; Section: 5.1.1
 > It MAY include the OC-Feature-Vector AVP, as a sub-AVP of
 > OC-Supported-Features. If it does so, it MUST indicate support for the "loss"
 > algorithm.
-    text-only
+    bits set 0 if @header/R
 > If the reacting node is configured to support features (including other
 > algorithms) in addition to the loss algorithm, it MUST indicate such support
 > in an OC-Feature-Vector AVP.
@@ -161,8 +166,16 @@
     text-only
 
 
-;; The loss algorithm's, which the answer's OC-Supported-Features selects,
-;; outside the OC-OLR's scope.
+;; The loss algorithm's, which the answer's OC-Supported-Features selects
+;; outside the OC-OLR: its vector's bit 0, the single algorithm selected
+;; (section 5.1.2), or no vector (section 7.2), in a host's or a realm's
+;; report. Not read: within the OC-OLR the answer's OC-Supported-Features
+;; is an `@message/` path, which holds this file's reading of it in every
+;; application reading the OC-OLR, beside the application's own, whose
+;; flags may differ (TS 29.272's M bit); and a rate report (RFC 8582), its
+;; OC-Maximum-Rate no AVP this file names, could not be set aside, so that
+;; every OC-OLR the vector builder makes of RFC 8582's rules, under the
+;; default vector of the loss algorithm, would break this rule too.
 ; Type: Interpreted Constraints
 ; Id: oc-olr-loss-reduction-percentage
 ; AVP: OC-Reduction-Percentage

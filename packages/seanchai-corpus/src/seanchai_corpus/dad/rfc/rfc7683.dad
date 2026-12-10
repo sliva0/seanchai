@@ -14,13 +14,12 @@
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC7683.dadx#oc-feature-vector-reacting-node)
 ; AVP: OC-Feature-Vector
-; Within: OC-Supported-Features
 ; Section: 5.1.1
 ; Page: 13
 > It MAY include the OC-Feature-Vector AVP, as a sub-AVP of
 > OC-Supported-Features. If it does so, it MUST indicate support for the "loss"
 > algorithm.
-    text-only
+    bits set 0 if @header/R
 > If the reacting node is configured to support features (including other
 > algorithms) in addition to the loss algorithm, it MUST indicate such support
 > in an OC-Feature-Vector AVP.
