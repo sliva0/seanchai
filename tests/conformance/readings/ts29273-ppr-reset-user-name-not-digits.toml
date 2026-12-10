@@ -1,0 +1,38 @@
+# TS 29.273 8.1.2.4.1.1: the HSS restart's PPR, its PPR-Flags'
+# Reset-Indication set, naming its users by a realm, neither "*" nor
+# an IMSI's leading digits.
+[case]
+id = "ts29273-ppr-reset-user-name-not-digits"
+quote = [
+  """\
+    TS 29.273 8.1.2.4.1.1: It shall contain either: - The string "*", if \
+    all users are affected by the restart - The leading digits of the \
+    IMSI series of the set of users affected by the restart.""",
+]
+pin = "TS29.273"
+
+[message]
+header = { code = 305, application = 16777265, flags = "R" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "hss.example.com;1;1" },
+  { name = "Vendor-Specific-Application-Id", code = 260, avps = [
+    { name = "Vendor-Id", code = 266, u32 = 10415 },
+    { name = "Auth-Application-Id", code = 258, u32 = 16777265 },
+  ] },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "hss.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Host", code = 293, utf8 = "aaa.example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "User-Name", code = 1, utf8 = "example.com" },
+  { name = "PPR-Flags", code = 1508, vendor = 10415, flags = "V", u32 = 1 },
+]
+
+[expect]
+print = { document = "TS29.273" }
+
+[[expect.findings]]
+severity = "note"
+rule = "constraint-encoding"
+path = """\
+  User-Name"""

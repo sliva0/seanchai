@@ -1,0 +1,84 @@
+# TS 29.273 8.2.3.16: the control of
+# ts29273-saa-ue-usage-type-after-another-vendors-bit, the SAR's bit 6
+# in the 3GPP vendor's feature list 1: nothing.
+[case]
+id = "ts29273-saa-ue-usage-type-after-dcn-support"
+quote = [
+  """\
+    TS 29.273 8.2.3.16: If the 3GPP AAA Server does not indicate support \
+    of this feature in the SAR command, the HSS shall not send \
+    DCN-related subscription data (e.g., UE Usage Type) in SAA, and \
+    shall not send subsequent PPR commands when such subscription data \
+    are updated.""",
+]
+pin = "TS29.273"
+
+[message]
+header = { code = 301, application = 16777265, flags = "P" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "aaa.example.com;1;1" },
+  { name = "Vendor-Specific-Application-Id", code = 260, avps = [
+    { name = "Vendor-Id", code = 266, u32 = 10415 },
+    { name = "Auth-Application-Id", code = 258, u32 = 16777265 },
+  ] },
+  { name = "Result-Code", code = 268, u32 = 2001 },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "hss.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "User-Name", code = 1, utf8 = "001010123456789" },
+  { name = "Non-3GPP-User-Data", code = 1500, vendor = 10415, avps = [
+    { name = "Non-3GPP-IP-Access", code = 1501, vendor = 10415, u32 = 0 },
+    { name = "Non-3GPP-IP-Access-APN", code = 1502, vendor = 10415, u32 = 0 },
+    { name = "Context-Identifier", code = 1423, vendor = 10415, u32 = 1 },
+    { name = "APN-Configuration", code = 1430, vendor = 10415, avps = [
+      { name = "Context-Identifier", code = 1423, vendor = 10415, u32 = 1 },
+      { name = "PDN-Type", code = 1456, vendor = 10415, u32 = 0 },
+      { name = "Service-Selection", code = 493, utf8 = "internet" },
+      { code = 1431, vendor = 10415, name = """\
+        EPS-Subscribed-QoS-Profile""", avps = [
+        { name = "QoS-Class-Identifier", code = 1028, vendor = 10415, u32 = 9 },
+        { code = 1034, vendor = 10415, flags = "V", name = """\
+          Allocation-Retention-Priority""", avps = [
+          { code = 1046, vendor = 10415, flags = "V", u32 = 8, name = """\
+            Priority-Level""" },
+        ] },
+      ] },
+      { name = "AMBR", code = 1435, vendor = 10415, avps = [
+        { code = 516, vendor = 10415, u32 = 1000000, name = """\
+          Max-Requested-Bandwidth-UL""" },
+        { code = 515, vendor = 10415, u32 = 2000000, name = """\
+          Max-Requested-Bandwidth-DL""" },
+      ] },
+    ] },
+    { code = 1680, vendor = 10415, flags = "V", u32 = 1, name = """\
+      UE-Usage-Type""" },
+  ] },
+]
+
+[request]
+header = { code = 301, application = 16777265, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "aaa.example.com;1;1" },
+  { name = "Vendor-Specific-Application-Id", code = 260, avps = [
+    { name = "Vendor-Id", code = 266, u32 = 10415 },
+    { name = "Auth-Application-Id", code = 258, u32 = 16777265 },
+  ] },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "aaa.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "User-Name", code = 1, utf8 = "001010123456789" },
+  { name = "Server-Assignment-Type", code = 614, vendor = 10415, u32 = 12 },
+  { code = 628, vendor = 10415, flags = "V", name = """\
+    Supported-Features""", avps = [
+    { name = "Vendor-Id", code = 266, u32 = 10415 },
+    { code = 629, vendor = 10415, flags = "V", u32 = 1, name = """\
+      Feature-List-ID""" },
+    { code = 630, vendor = 10415, flags = "V", u32 = 64, name = """\
+      Feature-List""" },
+  ] },
+]
+
+[expect]
+print = { document = "TS29.273" }
+findings = []

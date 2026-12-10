@@ -2414,7 +2414,7 @@ MSISDN                                           Subscription-Id                
 > UE if the 3GPP AAA Server authorizes the SCM for TWAN and the Result-Code AVP
 > is set to DIAMETER_MULTI_ROUND_AUTH, and TWAN-S2a-Connectivity-Indicator is
 > set in DEA-Flags.
-    text-only
+    present-if Result-Code = DIAMETER_MULTI_ROUND_AUTH and DEA-Flags bit TWAN-S2a-Connectivity-Indicator
 > When present, the following information elements shall be included: - attach
 > type (initial attach or handover)
     members at-least-one Connectivity-Flags
@@ -2774,6 +2774,11 @@ MSISDN                                           Subscription-Id                
 ; Table: 5.1.2.1/2
 ; Page: 27
 ; Versions: 18.6.0..19.2.0
+> This IE shall contain the requested connectivity parameters received from the
+> UE if the 3GPP AAA Server authorizes the SCM for TWAN and the Result-Code AVP
+> is set to DIAMETER_MULTI_ROUND_AUTH, and TWAN-S2a-Connectivity-Indicator is
+> set in DEA-Flags.
+    present-if Result-Code = DIAMETER_MULTI_ROUND_AUTH and DEA-Flags bit TWAN-S2a-Connectivity-Indicator
 > When present, the following information elements shall be included: - attach
 > type (initial attach or handover)
     members at-least-one Connectivity-Flags
@@ -5585,7 +5590,8 @@ Result                                           Result-Code/Experimental-Result
 ; Versions: 18.6.0..19.2.0
 > This information element shall contain the user IMSI and shall be formatted
 > according to
-    text-only
+    encoding digits if not PPR-Flags bit Reset-Indication
+    length 6..15 digits if not PPR-Flags bit Reset-Indication
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.273.dadx#swx-ppr-non-3gpp-user-data)
@@ -5646,7 +5652,7 @@ Result                                           Result-Code/Experimental-Result
 > It shall contain either: - The string "*", if all users are affected by the
 > restart - The leading digits of the IMSI series of the set of users affected
 > by the restart.
-    text-only
+    encoding digits if PPR-Flags bit Reset-Indication and not User-Name = text "*"
 
 
 ; Type: Information Elements
@@ -6006,7 +6012,7 @@ ERP                                  = 5 ; O
 > command, the HSS shall not send DCN-related subscription data (e.g., UE Usage
 > Type) in SAA, and shall not send subsequent PPR commands when such
 > subscription data are updated.
-    excludes Non-3GPP-User-Data/UE-Usage-Type and not request/Supported-Features/Feature-List bit "Dedicated Core Networks"
+    excludes Non-3GPP-User-Data/UE-Usage-Type and not request/Supported-Features[Vendor-Id = 10415 and Feature-List-ID = 1]/Feature-List bit "Dedicated Core Networks"
     partial
 
 
@@ -6054,9 +6060,16 @@ TWAN-Access-Info ::= < AVP header: 1510 10415 >
     text-only
 > A specific Trusted-WLAN shall appear in at most one TWAN-Access-Info AVP.
     unique
+
+
+; Type: Interpreted Constraints ;; interpreted: (TS29.273.dadx#non-3gpp-user-data-twan-access-info-any-wlan)
+; AVP: Non-3GPP-User-Data
+; Section: 8.2.3.19
+; Page: 153
+; Versions: 18.6.0..19.2.0
 > There shall be at most one TWAN-Access-Info AVP not including any
 > WLAN-Identifier.
-    text-only
+    excludes count(Non-3GPP-User-Data/TWAN-Access-Info[not WLAN-Identifier]) in 2..*
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.273.dadx#twan-access-info-access-authorization-flags-default)
@@ -6615,7 +6628,8 @@ APN                                              Service-Selection            O
     requires request/QoS-Capability
     requires Result-Code in 2000..2999
 > The QoS profile template value in this IE shall be set to 0.
-    text-only
+    excludes QoS-Resources/Filter-Rule/QoS-Profile-Template/QoS-Profile-Id in 1..4294967295
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.273.dadx#s6b-dea-redirect-host)
@@ -6848,7 +6862,24 @@ APN                                              Service-Selection            M
     partial
 > The PMIP6_SUPPORTED or the GTPv2_SUPPORTED flag shall be set according to the
 > value received in the Authorization request.
-    text-only
+    bits set 40 if request/MIP6-Feature-Vector bit 40 and not request/MIP6-Feature-Vector bit 46
+    bits set 46 if request/MIP6-Feature-Vector bit 46 and not request/MIP6-Feature-Vector bit 40
+    partial
+
+
+; Type: Interpreted Constraints ;; interpreted: (TS29.273.dadx#s6b-aar-mip6-feature-vector)
+; AVP: MIP6-Feature-Vector
+; Command: AA-Request
+; Application-ID: 16777272
+; Command-Section: 9.2.2.2.1
+; Section: 9.1.2.2.1
+; Table: 9.1.2.2.1/1
+; Page: 163
+; Versions: 18.6.0..19.2.0
+> This IE shall contain the mobility features used by the PDN GW. The PDN GW
+> shall set the PMIP6_SUPPORTED flag or the GTPv2_SUPPORTED flag according to
+> the protocol variant used over the S2a or the S2b interface.
+    bits at-least-one 40 46
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.273.dadx#s6b-aaa-apn-configuration)
@@ -6885,7 +6916,8 @@ APN                                              Service-Selection            M
     requires request/QoS-Capability and Result-Code = DIAMETER_SUCCESS or not request/MIP6-Feature-Vector
     partial
 > The QoS profile template value in this IE shall be set to 0.
-    text-only
+    excludes QoS-Resources/Filter-Rule/QoS-Profile-Template/QoS-Profile-Id in 1..4294967295
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.273.dadx#s6b-aaa-redirect-host)
@@ -7268,7 +7300,8 @@ APN                                              Service-Selection            C
     requires request/QoS-Capability
     requires Result-Code = DIAMETER_SUCCESS
 > The QoS profile template value in this IE shall be set to 0.
-    text-only
+    excludes QoS-Resources/Filter-Rule/QoS-Profile-Template/QoS-Profile-Id in 1..4294967295
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.273.dadx#s6b-mip4-aaa-redirect-host)

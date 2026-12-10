@@ -13780,6 +13780,10 @@
      "kind": "interpret",
      "reason": "interpreted from clause 8.2.3.1: 'The Subscription-ID, if present in this grouped AVP, shall contain either an MSISDN (if this identity is present in the subscription), or an External Identifier (if the subscriber does not have an MSISDN identity but has an External Identifier in the subscription).'"
     },
+    "TS29.273.dadx#non-3gpp-user-data-twan-access-info-any-wlan": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 8.2.3.19: 'There shall be at most one TWAN-Access-Info AVP not including any WLAN-Identifier.'"
+    },
     "TS29.273.dadx#non-3gpp-user-data-twan-default-apn-context-id": {
      "kind": "interpret",
      "reason": "interpreted from clause 8.2.3.1: 'This AVP shall be present if the default APN configuration for EPC access over Trusted WLAN differs from the default APN configuration for 3GPP access and other non-3GPP accesses.'"
@@ -13859,6 +13863,10 @@
     "TS29.273.dadx#s6b-aar-mip6-agent-info": {
      "kind": "interpret",
      "reason": "interpreted from table 9.1.2.2.1/1: 'It shall be present on the first authorization request sent by the PGW to the 3GPP AAA Server for a given APN.'; 'Also, it shall be present to communicate to the 3GPP AAA Server the identity of the PDN GW used for the establishment of emergency PDN connections.'"
+    },
+    "TS29.273.dadx#s6b-aar-mip6-feature-vector": {
+     "kind": "interpret",
+     "reason": "interpreted from table 9.1.2.2.1/1: 'This IE shall contain the mobility features used by the PDN GW. The PDN GW shall set the PMIP6_SUPPORTED flag or the GTPv2_SUPPORTED flag according to the protocol variant used over the S2a or the S2b interface.'"
     },
     "TS29.273.dadx#s6b-aar-origination-time-stamp": {
      "kind": "interpret",
@@ -14574,7 +14582,7 @@
     },
     "TS29.273.dadx#swd-dea-twan-connectivity-parameters": {
      "kind": "interpret",
-     "reason": "interpreted from table 5.1.2.1/2: 'When present, the following information elements shall be included: - attach type (initial attach or handover)'"
+     "reason": "interpreted from table 5.1.2.1/2: 'This IE shall contain the requested connectivity parameters received from the UE if the 3GPP AAA Server authorizes the SCM for TWAN and the Result-Code AVP is set to DIAMETER_MULTI_ROUND_AUTH, and TWAN-S2a-Connectivity-Indicator is set in DEA-Flags.'; 'When present, the following information elements shall be included: - attach type (initial attach or handover)'"
     },
     "TS29.273.dadx#swd-dea-wlcp-key": {
      "kind": "interpret",
@@ -15074,7 +15082,7 @@
     },
     "TS29.273.dadx#twan-access-info-wlan-identifier": {
      "kind": "interpret",
-     "reason": "interpreted from clause 8.2.3.19: 'If no WLAN-Identifier AVP is included in the TWAN-Access-Info AVP, the allowed access methods shall apply to any arbitrary Trusted WLAN.'; 'A specific Trusted-WLAN shall appear in at most one TWAN-Access-Info AVP.'; 'There shall be at most one TWAN-Access-Info AVP not including any WLAN-Identifier.'"
+     "reason": "interpreted from clause 8.2.3.19: 'If no WLAN-Identifier AVP is included in the TWAN-Access-Info AVP, the allowed access methods shall apply to any arbitrary Trusted WLAN.'; 'A specific Trusted-WLAN shall appear in at most one TWAN-Access-Info AVP.'"
     },
     "TS29.273.dadx#twan-connection-mode-undefined-bits": {
      "kind": "interpret",
@@ -16060,6 +16068,10 @@
      "kind": "interpret",
      "reason": "interpreted from clause 8.2.3.1: 'The Subscription-ID, if present in this grouped AVP, shall contain either an MSISDN (if this identity is present in the subscription), or an External Identifier (if the subscriber does not have an MSISDN identity but has an External Identifier in the subscription).'"
     },
+    "TS29.273.dadx#non-3gpp-user-data-twan-access-info-any-wlan": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 8.2.3.19: 'There shall be at most one TWAN-Access-Info AVP not including any WLAN-Identifier.'"
+    },
     "TS29.273.dadx#non-3gpp-user-data-twan-default-apn-context-id": {
      "kind": "interpret",
      "reason": "interpreted from clause 8.2.3.1: 'This AVP shall be present if the default APN configuration for EPC access over Trusted WLAN differs from the default APN configuration for 3GPP access and other non-3GPP accesses.'"
@@ -16139,6 +16151,10 @@
     "TS29.273.dadx#s6b-aar-mip6-agent-info": {
      "kind": "interpret",
      "reason": "interpreted from table 9.1.2.2.1/1: 'It shall be present on the first authorization request sent by the PGW to the 3GPP AAA Server for a given APN.'; 'Also, it shall be present to communicate to the 3GPP AAA Server the identity of the PDN GW used for the establishment of emergency PDN connections.'"
+    },
+    "TS29.273.dadx#s6b-aar-mip6-feature-vector": {
+     "kind": "interpret",
+     "reason": "interpreted from table 9.1.2.2.1/1: 'This IE shall contain the mobility features used by the PDN GW. The PDN GW shall set the PMIP6_SUPPORTED flag or the GTPv2_SUPPORTED flag according to the protocol variant used over the S2a or the S2b interface.'"
     },
     "TS29.273.dadx#s6b-aar-origination-time-stamp": {
      "kind": "interpret",
@@ -16854,7 +16870,7 @@
     },
     "TS29.273.dadx#swd-dea-twan-connectivity-parameters": {
      "kind": "interpret",
-     "reason": "interpreted from table 5.1.2.1/2: 'When present, the following information elements shall be included: - attach type (initial attach or handover)'"
+     "reason": "interpreted from table 5.1.2.1/2: 'This IE shall contain the requested connectivity parameters received from the UE if the 3GPP AAA Server authorizes the SCM for TWAN and the Result-Code AVP is set to DIAMETER_MULTI_ROUND_AUTH, and TWAN-S2a-Connectivity-Indicator is set in DEA-Flags.'; 'When present, the following information elements shall be included: - attach type (initial attach or handover)'"
     },
     "TS29.273.dadx#swd-dea-wlcp-key": {
      "kind": "interpret",
@@ -17354,7 +17370,7 @@
     },
     "TS29.273.dadx#twan-access-info-wlan-identifier": {
      "kind": "interpret",
-     "reason": "interpreted from clause 8.2.3.19: 'If no WLAN-Identifier AVP is included in the TWAN-Access-Info AVP, the allowed access methods shall apply to any arbitrary Trusted WLAN.'; 'A specific Trusted-WLAN shall appear in at most one TWAN-Access-Info AVP.'; 'There shall be at most one TWAN-Access-Info AVP not including any WLAN-Identifier.'"
+     "reason": "interpreted from clause 8.2.3.19: 'If no WLAN-Identifier AVP is included in the TWAN-Access-Info AVP, the allowed access methods shall apply to any arbitrary Trusted WLAN.'; 'A specific Trusted-WLAN shall appear in at most one TWAN-Access-Info AVP.'"
     },
     "TS29.273.dadx#twan-connection-mode-undefined-bits": {
      "kind": "interpret",

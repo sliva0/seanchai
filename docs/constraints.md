@@ -1375,7 +1375,7 @@ clauses 4.1.2, 5.1.2, 6.1.2, 7.1.2, 8.1.2, 9.1.2 and 11.1.2 stating a
 condition or a value, C, O or M, the procedure clauses for what they state
 of one message, the session-handling clauses, clause 10's result codes,
 the features tables and Annex D.2's DRMP. Release 18's copy, V18.6.0,
-prints every sentence read and holds all 363 blocks: it prints a reference
+prints every sentence read and holds all 368 blocks: it prints a reference
 to another 3GPP document as "3GPP TS" where Release 19 prints "TS", so a
 quote ends before such a reference. Its `; Bases:` name RFC 5778 beside RFC
 6733, a correction (`TS29.273.py#bases-s6b-mip6`): S6b's DER and DEA "are
@@ -1415,7 +1415,13 @@ TWAN-S2a-Connectivity-Indicator is set" reads both. S6b's PMIPv6 and GTPv2
 request carries MIP6-Feature-Vector (table 9.1.2.2.1/1), DSMIPv6's,
 sharing the print, none (table 9.1.2.5.1/3): QoS-Resources after a
 QoS-Capability, and MIP6-Feature-Vector after a success, are read where
-the request holds one. A re-authentication's answer is the first
+the request holds one, and the answer's PMIP6_SUPPORTED or
+GTPv2_SUPPORTED where the request's sets that flag and not the other; the
+request's sets one of the two, S6b's MIPv4 AA-Request, its own print,
+setting MIP4_SUPPORTED. The reset PPR sets PPR-Flags' Reset-Indication
+(clause 8.1.2.4.1.1), no other PPR does: the IMSI's digits are read in a
+PPR without it, the reset's IMSI series, where it is not "*", in one with
+it. A re-authentication's answer is the first
 exchange's print: a row there allowing DIAMETER_SUCCESS alone, where the
 first exchange's allows the SCM's DIAMETER_MULTI_ROUND_AUTH too, is
 text-only, since reading it would refuse the first exchange's answer. The
@@ -1427,34 +1433,34 @@ from the value.
 | | |
 |---|---|
 | AVP clauses (clauses 5.2.3, 7.2.3, 8.2.3 and 9.2.3, not their General, Void and grouping clauses) | 81 |
-| with something to declare | 37, in 59 blocks (8.2.3.16's features table among them, the SAA's DCN-related data) |
+| with something to declare | 37, in 60 blocks (8.2.3.16's features table among them, the SAA's DCN-related data) |
 | with nothing to declare | 44 |
-| information-element rows | 208 blocks: the C rows, of which 147 state a condition, and the M and O rows stating one: Auth-Request-Type's and Re-Auth-Request-Type's value in 21 commands, the IMSI's digits in 5, SWa's AN-Trusted, Server-Assignment-Type's values, the SCM's requested and granted connectivity parameters, SWm's Terminal-Information, SIP-Authenticate's length; SWd's copies of STa's rows among them |
+| information-element rows | 209 blocks: the C rows, of which 147 state a condition, and the M and O rows stating one: Auth-Request-Type's and Re-Auth-Request-Type's value in 21 commands, the IMSI's digits in 6 and the reset PPR's IMSI series, SWa's AN-Trusted, Server-Assignment-Type's values, the SCM's requested and granted connectivity parameters, SWm's Terminal-Information, SIP-Authenticate's length, S6b's AA-Request's mobility features; SWd's copies of STa's rows among them |
 | procedure clauses | 9.1.2.1.3's relocated PDN GW, 9.1.2.5.1's P-CSCF restoration RAR, 9.1.2.5.2's RAA, 8.1.2.3.2's P-CSCF restoration PPR, in 4 blocks |
 | session-handling clauses | 4.2.4's, 5.2.4's, 7.2.4's and 9.2.4's Auth-Session-State, never sent (41 blocks, SWa's 4 and SWd's 2 among them), and 8.2.4's Auth-Session-State NO_STATE_MAINTAINED and Authorization-Lifetime and Session-Timeout never sent (24) |
 | result codes (10.3.1) | 26 blocks, one per answer |
 | Annex D.2 | 1 block, DRMP |
-| blocks | 366: 38 on an AVP wherever read, 35 within a grouped AVP, 293 within a command |
-| readings | 402 |
+| blocks | 368: 39 on an AVP wherever read, 35 within a grouped AVP, 294 within a command |
+| readings | 404 |
 
 | Rules | |
 |---|---|
-| `encoding`, a codec | 14: `digits` 5 (the IMSI in MAR, MAA, SAR, SAA and RTR), `plmn-domain` 3 (S6b's requests), `mac-address` 2 (HESSID, TWAG-UP-Address), `ip-address` 2 (TWAG-CP-Address, Served-Party-IP-Address), `labels` (Service-Selection), `apn-ni` (the SWx SAR's Service-Selection, "the Network Identifier part of the APN") |
+| `encoding`, a codec | 16: `digits` 7 (the IMSI in MAR, MAA, SAR, SAA, RTR and PPR, the reset PPR's IMSI series), `plmn-domain` 3 (S6b's requests), `mac-address` 2 (HESSID, TWAG-UP-Address), `ip-address` 2 (TWAG-CP-Address, Served-Party-IP-Address), `labels` (Service-Selection), `apn-ni` (the SWx SAR's Service-Selection, "the Network Identifier part of the APN") |
 | `encoding element` | 11, naming 11 entries of the registry; 9 rules checked, 2 not ([above](#elements)) |
-| `length` | 12: 7 in octets (SSID, HESSID, TWAG-UP-Address, SIP-Authenticate, S6b's Visited-Network-Identifier thrice), 5 in digits |
+| `length` | 13: 7 in octets (SSID, HESSID, TWAG-UP-Address, SIP-Authenticate, S6b's Visited-Network-Identifier thrice), 6 in digits |
 | `range` | 32: Auth-Request-Type in 18 commands, Re-Auth-Request-Type in 3 RARs, Auth-Session-State NO_STATE_MAINTAINED in SWx's 8, SWa's AN-Trusted UNTRUSTED, PDN-Type in TWAN-Connectivity-Parameters, Server-Assignment-Type |
 | `exclude` | 28: Result-Code in each of 26 answers, none of clause 10.3's codes IETF RFC 6733 does not number too, Subscription-Id-Type, Server-Assignment-Type's codes no row names |
-| `requires`, `present-if`, `absent-if`, `excludes` | 46, 49, 20, 4: the SWx MAR's ANID where its SIP-Authentication-Scheme is EAP-AKA' among them |
+| `requires`, `present-if`, `absent-if`, `excludes` | 46, 51, 20, 8: the SWx MAR's ANID where its SIP-Authentication-Scheme is EAP-AKA' among them, STa's and SWd's requested connectivity parameters in a DIAMETER_MULTI_ROUND_AUTH setting TWAN-S2a-Connectivity-Indicator, at most one TWAN-Access-Info without a WLAN-Identifier, no QoS-Profile-Id but 0 in S6b's three answers' QoS-Resources |
 | `values` | 5: Feature-List-ID 1 within a 3GPP Supported-Features, in each of the 4 applications' messages, SWx's SIP-Authentication-Scheme `text "EAP-AKA"` or `text "EAP-AKA'"` |
 | `equals` | 1: the SWx MAA's SIP-Number-Auth-Items, `count(SIP-Auth-Data-Item)` |
 | `absent` | 58: Auth-Session-State in every SWa, STa, SWd, SWm and S6b command but the ASR, whose Auth-Session-State a 3GPP AAA Proxy may set (clauses 5.1.2.2.3, 7.1.2.4.3, 9.1.2.4.4), Authorization-Lifetime and Session-Timeout in SWx's 8 commands, MIP6-Home-Link-Prefix in S6b's MIP6-Agent-Info |
-| reading the request | 17: SAA's Non-3GPP-User-Data as the SAR's Server-Assignment-Type asks, and its UE-Usage-Type as its Supported-Features do, S6b answers' QoS-Resources only after a QoS-Capability, MIP-Session-Key after an MIP-MN-HA-SPI, MIP6-Feature-Vector after a PMIPv6 or GTPv2 request's, no APN-Configuration for an emergency, no success for an RAR asking AUTHORIZE_AUTHENTICATE, STa's AA-Answer's MIP6-Feature-Vector only after the request's, the ERP answer's Key and the first exchange's EAP-Master-Session-Key by the request's DER-Flags (in STa's and SWd's prints), SWa's Mobile-Node-Identifier after a BBF Transport-Access-Type, SWm's subscription data not after an emergency request |
+| reading the request | 19: SAA's Non-3GPP-User-Data as the SAR's Server-Assignment-Type asks, and its UE-Usage-Type as its Supported-Features do, S6b answers' QoS-Resources only after a QoS-Capability, MIP-Session-Key after an MIP-MN-HA-SPI, MIP6-Feature-Vector after a PMIPv6 or GTPv2 request's, and its PMIP6_SUPPORTED or GTPv2_SUPPORTED as the request's, no APN-Configuration for an emergency, no success for an RAR asking AUTHORIZE_AUTHENTICATE, STa's AA-Answer's MIP6-Feature-Vector only after the request's, the ERP answer's Key and the first exchange's EAP-Master-Session-Key by the request's DER-Flags (in STa's and SWd's prints), SWa's Mobile-Node-Identifier after a BBF Transport-Access-Type, SWm's subscription data not after an emergency request |
 | `default` | 1: Access-Authorization-Flags in TWAN-Access-Info |
-| `bits` | 24: `only` 14 (a flags AVP's NOTE that undefined bits are cleared, and the selected TWAN-Connection-Mode SCM or MCM in STa's and SWd's answer), `at-most-one` 3 and `at-least-one` 2 (the selected mode one of the two, RAR-Flags' P-CSCF restoration alone), `set` 4 (SWx SAR's Emergency-Indication, STa's AA-Request's and AA-Answer's MIP6-Feature-Vector PMIP6_SUPPORTED and OPTIMIZED_IDLE_MODE_MOBILITY, S6b's MIPv4 AA-Answer's MIP4_SUPPORTED) and `clear` 1 (S6b's DEA's PMIP6_SUPPORTED and MIP4_SUPPORTED) |
+| `bits` | 27: `only` 14 (a flags AVP's NOTE that undefined bits are cleared, and the selected TWAN-Connection-Mode SCM or MCM in STa's and SWd's answer), `at-most-one` 3 and `at-least-one` 3 (the selected mode one of the two, RAR-Flags' P-CSCF restoration alone, S6b's AA-Request's PMIP6_SUPPORTED or GTPv2_SUPPORTED), `set` 6 (SWx SAR's Emergency-Indication, STa's AA-Request's and AA-Answer's MIP6-Feature-Vector PMIP6_SUPPORTED and OPTIMIZED_IDLE_MODE_MOBILITY, S6b's MIPv4 AA-Answer's MIP4_SUPPORTED, S6b's AA-Answer's PMIP6_SUPPORTED or GTPv2_SUPPORTED as the request's) and `clear` 1 (S6b's DEA's PMIP6_SUPPORTED and MIP4_SUPPORTED) |
 | `members` | 18: `only` 7 (Trace-Info in an answer), `at-least-one` 11 (Trace-Info, Access-Network-Info's SSID, IMEI in STa's and SWd's Terminal-Information, the requested connectivity's Connectivity-Flags and PDN-Type, a PGW identity's address or host name) |
 | `unique` | 1: WLAN-Identifier in TWAN-Access-Info, octet for octet |
-| `text-only` | 115 |
-| `partial` | 88 |
+| `text-only` | 107 |
+| `partial` | 92 |
 
 Clause 5.2.3.24's Location-Information, Location-Data and Operator-Name
 are RFC 5580's, its entries of the element registry wherever the document
@@ -1482,14 +1488,13 @@ Short-Network-Name "shall be set" beside a Visited-Network-Identifier
 are text-only, the 3GPP AAA Proxy inserting the identifier into every
 request it forwards (clause 6.1.2.1.1); STa's are read. The rest a single
 message could show but the format cannot say: a text value (ANID's
-"HRPD" beside STa's AMBR, the reset PPR's "*" or IMSI prefix), a count (at
-most one TWAN-Access-Info without a WLAN-Identifier), a length a scope cannot
-tell apart (SIP-Authorization's XRES in the answer and RAND and AUTS in the
+"HRPD" beside STa's AMBR), a length a scope cannot tell apart
+(SIP-Authorization's XRES in the answer and RAND and AUTS in the
 synchronization failure's request), an address family's bits (an IPv6
-interface identifier's upper 64 bits zero), the QoS-Profile-Id deep in
-QoS-Resources. MIP6-Feature-Vector's flags clause 5.2.3.3 lists each with its
-mask (MIP6_INTEGRATED bit 0, PMIP6_SUPPORTED 40, ASSIGN_LOCAL_IP 43,
-MIP4_SUPPORTED 44, OPTIMIZED_IDLE_MODE_MOBILITY 45, GTPv2_SUPPORTED 46), and
+interface identifier's upper 64 bits zero). MIP6-Feature-Vector's flags
+clause 5.2.3.3 lists each with its mask (MIP6_INTEGRATED bit 0,
+PMIP6_SUPPORTED 40, ASSIGN_LOCAL_IP 43, MIP4_SUPPORTED 44,
+OPTIMIZED_IDLE_MODE_MOBILITY 45, GTPv2_SUPPORTED 46), and
 clause 8.2.3.28 four of them for SWx, are the document's bit tables
 ([extractor.md](extractor.md#docx-enumerated-values)), which in its reading of
 the AVP set aside RFC 5447's and RFC 5779's: STa's AA-Request and AA-Answer

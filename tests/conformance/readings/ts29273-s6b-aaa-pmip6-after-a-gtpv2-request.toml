@@ -1,0 +1,48 @@
+# TS 29.273 9.1.2.2.1: a PDN GW's AAR naming GTPv2 alone in its
+# MIP6-Feature-Vector (GTPv2_SUPPORTED, bit 46), answered with
+# PMIP6_SUPPORTED (bit 40) alone.
+[case]
+id = "ts29273-s6b-aaa-pmip6-after-a-gtpv2-request"
+quote = [
+  """\
+    TS 29.273 9.1.2.2.1: The PMIP6_SUPPORTED or the GTPv2_SUPPORTED flag \
+    shall be set according to the value received in the Authorization \
+    request.""",
+]
+pin = "TS29.273"
+
+[message]
+header = { code = 265, application = 16777272, flags = "P" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "pgw.example.com;1;1" },
+  { name = "Auth-Application-Id", code = 258, u32 = 16777272 },
+  { name = "Auth-Request-Type", code = 274, u32 = 2 },
+  { name = "Result-Code", code = 268, u32 = 2001 },
+  { name = "Origin-Host", code = 264, utf8 = "aaa.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "MIP6-Feature-Vector", code = 124, u64 = 1099511627776 },
+]
+
+[request]
+header = { code = 265, application = 16777272, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "pgw.example.com;1;1" },
+  { name = "Auth-Application-Id", code = 258, u32 = 16777272 },
+  { name = "Origin-Host", code = 264, utf8 = "pgw.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Auth-Request-Type", code = 274, u32 = 2 },
+  { code = 1, utf8 = """\
+    001010123456789@nai.epc.mnc001.mcc001.3gppnetwork.org""", name = """\
+    User-Name""" },
+  { name = "MIP6-Feature-Vector", code = 124, u64 = 70368744177664 },
+]
+
+[expect]
+print = { document = "TS29.273" }
+
+[[expect.findings]]
+severity = "note"
+rule = "constraint-bits"
+path = """\
+  MIP6-Feature-Vector"""
