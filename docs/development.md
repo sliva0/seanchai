@@ -32,25 +32,30 @@ this repository's directories, so run them from its root.
 ## CI
 
 `.github/workflows/ci.yml` runs the commands listed in
-[CONTRIBUTING.md](../CONTRIBUTING.md#before-every-push) in three jobs side
-by side: `test`, the tests without sources on Python 3.14; `floor`, the same
-on Python 3.12 in a throwaway environment; and `lint-build`, the linters,
-the type checkers, the build and the wheels' smoke tests. Both test jobs
-install `lua5.1` and `lua5.4` and set `SEANCHAI_REQUIRE_LUA` to name them
-([Tests](#tests)), since the tests holding every Lua to the same findings
-compare them only where both are on PATH. Each runs pytest over four
-pytest-xdist workers at most (`-n auto --maxprocesses 4`), a core each on
-GitHub's runner, with `--dist loadgroup`: each test is a unit of work but
-for the tests sharing a module fixture that takes a minute or more to build
-(`_ONE_WORKER` in `tests/conftest.py`: the vectors read against the plugin,
-the properties, the export), which go to one worker, first.
-pytest-xdist 3.8's own `xdist_group` marks do nothing under pytest 9, so the
-groups are named by node id there.
+[CONTRIBUTING.md](../CONTRIBUTING.md#before-every-push) in seven jobs side
+by side: `test`, the tests without sources on Python 3.14, and `floor`, the
+same on Python 3.12 in a throwaway environment, each in three shares
+(`--shard K/3`), and `lint-build`, the linters, the type checkers, the
+build and the wheels' smoke tests. The test jobs install `lua5.1` and
+`lua5.4` and set `SEANCHAI_REQUIRE_LUA` to name them ([Tests](#tests)),
+since the tests holding every Lua to the same findings compare them only
+where both are on PATH. Each runs pytest over four pytest-xdist workers at
+most (`-n auto --maxprocesses 4`) with `--dist loadgroup`: each test is a
+unit of work but for the tests sharing a module fixture that takes a minute
+or more to build (`_ONE_WORKER` in `tests/conftest.py`: the vectors read
+against the plugin, the properties, the export), which go to one worker,
+first. pytest-xdist 3.8's own `xdist_group` marks do nothing under pytest
+9, so the groups are named by node id there. `--shard K/N` keeps the K-th
+of N shares: each group whole in a share of its own, every other test
+dealt in collection order, so that the shares hold every module alike and
+together every test once.
 
 Run serially in one job, the two test runs took 32 and 41 minutes and the
-whole workflow 75. On a 16-core machine with four workers each run takes
-about 12 and 10 minutes, the vectors read against the plugin the longest
-chain (about six minutes on its worker), and peaks near 7 GB.
+whole workflow 75. Over four workers in one job each, they took 22 and 27
+minutes on GitHub, its runner about half as quick per worker as a 16-core
+machine's, where they take 12 and 10. In three shares each takes four to
+five minutes there on Python 3.14. Four workers peak near 7 GB, a share's
+near 4 to 5.
 
 The same workflow
 runs on GitHub and on Forgejo, which reads `.github/workflows/` while

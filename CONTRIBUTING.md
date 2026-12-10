@@ -8,7 +8,7 @@ runs on 3.14 (`.python-version`).
 
 ## Before every push
 
-Run what CI runs, which `.github/workflows/ci.yml` runs in three jobs side
+Run what CI runs, which `.github/workflows/ci.yml` runs in seven jobs side
 by side:
 
 ```sh

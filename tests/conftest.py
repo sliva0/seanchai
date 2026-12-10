@@ -337,6 +337,11 @@ def pytest_addoption(parser):
         action="store_true",
         help="Rewrite tests/export.sha256 from the export before comparing.",
     )
+    parser.addoption(
+        "--shard",
+        metavar="K/N",
+        help="Run the K-th of N shares of the tests (`_shares`), as CI's jobs do.",
+    )
 
 
 def pytest_configure(config):
@@ -409,6 +414,48 @@ _ONE_WORKER = {
 }
 
 
+def _group(nodeid: str) -> str | None:
+    """The `_ONE_WORKER` group of the test `nodeid`, if any."""
+    return next(
+        (group for start, group in _ONE_WORKER.items() if nodeid.startswith(start)),
+        None,
+    )
+
+
+def _shares(items: list[pytest.Item], count: int) -> list[int]:
+    """Each test's share of `count`, from 0: a `_ONE_WORKER` group's tests
+    all in one share, the groups dealt one to a share, and every other test
+    dealt in collection order, so that each share holds about as much of
+    every module. Every share is collected alike, so the jobs agree."""
+    groups = sorted({group for item in items if (group := _group(item.nodeid))})
+    shares = []
+    dealt = 0
+    for item in items:
+        group = _group(item.nodeid)
+        if group is not None:
+            shares.append(groups.index(group) % count)
+        else:
+            shares.append(dealt % count)
+            dealt += 1
+    return shares
+
+
+def pytest_collection_modifyitems(config, items):
+    """With `--shard K/N`, deselect all but the K-th of N shares
+    (`_shares`)."""
+    shard = config.getoption("shard")
+    if not shard:
+        return
+    number, _, count = shard.partition("/")
+    if not (number.isdigit() and count.isdigit() and 0 < int(number) <= int(count)):
+        raise pytest.UsageError(f"--shard takes K/N with 0 < K <= N, not {shard!r}")
+    kept, dropped = [], []
+    for item, share in zip(items, _shares(items, int(count)), strict=True):
+        (kept if share == int(number) - 1 else dropped).append(item)
+    config.hook.pytest_deselected(items=dropped)
+    items[:] = kept
+
+
 @pytest.hookimpl(tryfirst=True)
 def pytest_xdist_make_scheduler(config, log):
     """Under `--dist loadgroup`, each test its own unit of work but those of
@@ -420,13 +467,6 @@ def pytest_xdist_make_scheduler(config, log):
 
     class Grouped(LoadScopeScheduling):
         def _split_scope(self, nodeid: str) -> str:
-            return next(
-                (
-                    group
-                    for start, group in _ONE_WORKER.items()
-                    if nodeid.startswith(start)
-                ),
-                nodeid,
-            )
+            return _group(nodeid) or nodeid
 
     return Grouped(config, log)

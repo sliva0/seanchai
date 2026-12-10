@@ -4,9 +4,10 @@ name: ci
 # as long as .forgejo/workflows/ does not exist. docs/development.md#ci says what
 # a Forgejo instance needs. Forgejo ignores `permissions`.
 #
-# Three jobs, side by side on GitHub (docs/development.md#ci has their times):
-# `test` on the Python .python-version names and `floor` on the oldest one
-# requires-python admits, each under both Luas, and `lint-build` the
+# Seven jobs, side by side on GitHub (docs/development.md#ci has their
+# times): `test` on the Python .python-version names and `floor` on the
+# oldest one requires-python admits, each under both Luas and in three
+# shares of the tests (`--shard`, tests/conftest.py), and `lint-build` the
 # linters, the type checkers, the build and the wheels. A runner taking one
 # job at a time runs them one after the other, which is slower, not weaker.
 on:
@@ -27,6 +28,11 @@ jobs:
     # The Forgejo runner serves no ubuntu-latest. Its node22 label is a container
     # with node in it, which the actions below need.
     runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-latest' || 'node22' }}
+    # A share failing cancels none of the others, whose failures show too.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
       # uv brings its own Python 3.14, from .python-version. The action caches
@@ -51,14 +57,21 @@ jobs:
       - run: |
           $(command -v sudo) apt-get update
           $(command -v sudo) apt-get install -y --no-install-recommends lua5.1 lua5.4
+          echo "$(nproc) cores"
       # No source documents in CI: the tests that need them are deselected.
       # One pytest-xdist worker per core, at most four, each holding a
       # corpus's model; `loadgroup` keeps the tests sharing a fixture that
       # takes minutes to build on one worker (docs/development.md#ci).
-      - run: uv run pytest -m "not sources" -n auto --maxprocesses 4 --dist loadgroup
+      - run: >-
+          uv run pytest -m "not sources" -n auto --maxprocesses 4 --dist loadgroup
+          --shard ${{ matrix.shard }}/3 --durations 15
 
   floor:
     runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-latest' || 'node22' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.3.3
@@ -71,11 +84,13 @@ jobs:
       - run: |
           $(command -v sudo) apt-get update
           $(command -v sudo) apt-get install -y --no-install-recommends lua5.1 lua5.4
+          echo "$(nproc) cores"
       # The oldest Python requires-python admits, in a throwaway environment
       # from the same lockfile.
       - run: >-
           uv run --locked --isolated --python 3.12
           pytest -m "not sources" -n auto --maxprocesses 4 --dist loadgroup
+          --shard ${{ matrix.shard }}/3 --durations 15
 
   lint-build:
     runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-latest' || 'node22' }}
