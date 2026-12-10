@@ -19180,6 +19180,10 @@
      "kind": "interpret",
      "reason": "interpreted from clause 8.1.9: 'On the all reference points as specified in this specification, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415).'"
     },
+    "TS29.336.dadx#cia-supported-services-monte": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.2.1.2: 'If the SCEF indicates the support of Monitoring event feature to the HSS and the HSS supports Monitoring. The HSS shall include the Supported-Services AVP with the Supported-Monitoring-Events AVP indicating the authorized monitoring events for the requesting SCEF in the CIA command.'"
+    },
     "TS29.336.dadx#cia-user-identifier": {
      "kind": "interpret",
      "reason": "interpreted from table 7.2.1.1-2: 'This IE shall not be present if the External-Identifier of User-Identifier in CIR message contains the identity of a Group of UEs (i.e. External Group Identifier). This IE shall be present only when the Result-Code is DIAMETER_SUCCESS.'; 'This is a grouped AVP containing an External Identifier or an MSISDN for a UE.'"
@@ -19991,6 +19995,10 @@
     "TS29.336.dadx#cia-supported-features-vendor": {
      "kind": "interpret",
      "reason": "interpreted from clause 8.1.9: 'On the all reference points as specified in this specification, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415).'"
+    },
+    "TS29.336.dadx#cia-supported-services-monte": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 7.2.1.2: 'If the SCEF indicates the support of Monitoring event feature to the HSS and the HSS supports Monitoring. The HSS shall include the Supported-Services AVP with the Supported-Monitoring-Events AVP indicating the authorized monitoring events for the requesting SCEF in the CIA command.'"
     },
     "TS29.336.dadx#cia-user-identifier": {
      "kind": "interpret",

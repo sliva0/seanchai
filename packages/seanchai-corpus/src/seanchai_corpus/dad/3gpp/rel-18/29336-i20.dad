@@ -1453,6 +1453,20 @@ Additional-Serving-Node ::= < AVP header: 2406 10415 >
     text-only
 
 
+; Type: Interpreted Constraints ;; interpreted: (TS29.336.dadx#cia-supported-services-monte)
+; AVP: Supported-Services
+; Command: Configuration-Information-Answer
+; Section: 7.2.1.2
+; Page: 31
+; Versions: 18.2.0..19.1.0
+> If the SCEF indicates the support of Monitoring event feature to the HSS and
+> the HSS supports Monitoring. The HSS shall include the Supported-Services AVP
+> with the Supported-Monitoring-Events AVP indicating the authorized monitoring
+> events for the requesting SCEF in the CIA command.
+    present-if request/Supported-Features[Vendor-Id = 10415 and Feature-List-ID = 1]/Feature-List bit 0 and Supported-Features[Vendor-Id = 10415 and Feature-List-ID = 1]/Feature-List bit 0 and request/Monitoring-Event-Configuration and Result-Code = DIAMETER_SUCCESS and not request/CIR-Flags bit "IMSI Group Id retrieval"
+    partial
+
+
 ; Type: Information Elements
 ; Command: Reporting-Information-Request
 ; Section: 7.2.2.1
@@ -3233,14 +3247,16 @@ Suggested-Network-Configuration ::= < AVP header: 3170 10415 >
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.336.dadx#suggested-network-configuration-deletion)
-; AVP: Suggested-Network-Configuration
+; AVP: SCEF-Reference-ID-for-Deletion
+; Within: Suggested-Network-Configuration
 ; Section: 8.4.66
 ; Page: 74
 ; Versions: 18.2.0..19.1.0
 > If the values of SCEF-Reference-ID and SCEF-Reference-ID-for-Deletion are the
 > same, no Network Parameter Configurations AVP(s) shall be present, that is,
 > SCEF-Reference-ID-for-Deletion takes precedence.
-    text-only
+    differs SCEF-Reference-ID if Subscribed-Periodic-RAU-TAU-Timer and not SCEF-Reference-ID-Ext or Active-Time and not SCEF-Reference-ID-Ext or DL-Buffering-Suggested-Packet-Count and not SCEF-Reference-ID-Ext
+    partial
 
 
 ; Type: Grouped AVP

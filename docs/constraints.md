@@ -2292,7 +2292,7 @@ information-element tables of clauses 5.2.1.1, 7.2.1.1, 7.2.2.1 and 7.2.3.1,
 with the procedure clauses for what they state of one message, clauses 6.1
 and 8.1's common aspects, 6.2.2's and 8.2.2's commands, 6.3.3's and 8.3.3's
 result codes and every AVP clause of clauses 6.4 and 8.4. Release 18's copy,
-V18.2.0, holds 168 of the 169 blocks: its Supported-Monitoring-Events table
+V18.2.0, holds 170 of the 171 blocks: its Supported-Monitoring-Events table
 ends at bit 8, and it prints no sentence of its own a bits rule could be
 pinned to. SIR and SIA print once under 16777310 for S6m and S6n alike, the
 S6m/S6n Indicator of SIR-Flags telling the MTC-IWF's request from the
@@ -2312,10 +2312,10 @@ TS 29.283's User-Identifier holds an MC service user's identity.
 | with nothing to declare | 61 |
 | information-element C rows | 16, each stating a condition |
 | the tables' blocks (clauses 5.2.1.1 to 7.2.3.1), M and O rows and each answer's Result among them | 34 |
-| procedure clauses (5.2.1.2 to 5.2.1.4, 7.2.1.2, 7.2.2.2, 7.2.2.3, 7.2.3.2) | 17 blocks |
+| procedure clauses (5.2.1.2 to 5.2.1.4, 7.2.1.2, 7.2.2.2, 7.2.2.3, 7.2.3.2) | 18 blocks |
 | clauses 6.1.4's and 8.1.4's sessions, 8.1.6's routing, 6.1.9's and 8.1.9's Supported-Features, 6.2.2's and 8.2.2's commands, 6.3.3's and 8.3.3's result codes | 24, 1, 8, 8, 4 blocks |
-| blocks | 170: 98 within a command, 41 within a grouped AVP, 31 on an AVP wherever read |
-| readings | 186 |
+| blocks | 171: 99 within a command, 42 within a grouped AVP, 30 on an AVP wherever read |
+| readings | 187 |
 
 | Rules | |
 |---|---|
@@ -2323,18 +2323,19 @@ TS 29.283's User-Identifier holds an MC service user's identity.
 | `length` | 1: User-Identifier's User-Name, the IMSI, 6 to 15 digits |
 | `range` | 7: Auth-Session-State NO_STATE_MAINTAINED in each of the 6 S6t commands, PDN-Connectivity-Status-Report's Non-IP-PDN-Type-Indicator TRUE |
 | `exclude` | 5: PDN-Connectivity-Status-Report's PDN-Type IPv4_OR_IPv6, each answer's Result-Code none of the codes clauses 6.3.3 and 8.3.3 list but 5001 |
-| `requires`, `present-if`, `absent-if`, `excludes` | 36, 19, 17, 15 |
+| `requires`, `present-if`, `absent-if`, `excludes` | 36, 20, 17, 15 |
+| `differs` | 1: a Suggested-Network-Configuration's SCEF-Reference-ID-for-Deletion, not its SCEF-Reference-ID where it holds a network parameter (clause 8.4.66) |
 | `absent` | 12: Authorization-Lifetime and Session-Timeout in each of the 6 S6t commands |
 | `equals` | 1: the CIR's Origin-Host, the SCEF-ID of its Monitoring-Event-Configuration |
-| reading the request | 18: the SIA's Service-Data after the SIR's Service-ID, its User-Identifier answering S6n, each holding no two identities, and its Auth-Session-State, Authorization-Lifetime and Session-Timeout answering the MTC-IWF, the CIA's User-Identifier, Number-Of-UEs and IMSI-Group-Id as the CIR's group or flags ask, its Monitoring-Event-Config-Status after a Monitoring-Event-Configuration but for an IMSI Group Id retrieval and its Enhanced-Coverage-Restriction-Data after the query, the NIA's NIDD-Authorization-Response answering the HSS's update, present and holding the IMSI after a success for an MSISDN or an individual UE's External Identifier, its Group-User-Identifier for a group, its Granted-Validity-Time |
+| reading the request | 19: the SIA's Service-Data after the SIR's Service-ID, its User-Identifier answering S6n, each holding no two identities, and its Auth-Session-State, Authorization-Lifetime and Session-Timeout answering the MTC-IWF, the CIA's User-Identifier, Number-Of-UEs and IMSI-Group-Id as the CIR's group or flags ask, its Monitoring-Event-Config-Status after a Monitoring-Event-Configuration but for an IMSI Group Id retrieval and its Enhanced-Coverage-Restriction-Data after the query, the NIA's NIDD-Authorization-Response answering the HSS's update, present and holding the IMSI after a success for an MSISDN or an individual UE's External Identifier, its Group-User-Identifier for a group, its Granted-Validity-Time, the CIA's Supported-Services where the CIR's and its own feature lists show MONTE |
 | `at-most` | 1: the NIA's Granted-Validity-Time, the NIR's Requested-Validity-Time at most (clause 7.2.3.2) |
 | `occurs` | 1: NIDD-Authorization-Update's APN-Validity-Time, one alone where one holds no Service-Selection (clause 8.4.65) |
 | `default` | 7: Reachability-Type, MONTE-Location-Type, Scheduled-Communication-Time's Day-Of-Week-Mask, every day, 127 as RFC 5777 reads it, and Time-Of-Day-Start, Type-Of-External-Identifier, Supported-Monitoring-Events, PLMN-ID-Requested |
 | `values` | 4: Maximum-Number-of-Reports at most one for an SMS reachability or a last known location (clause 8.4.8), Auth-Session-State NO_STATE_MAINTAINED in the SIR and SIA where the S6m/S6n Indicator is set, Service-Result's Vendor-Id 0 or 10415 |
 | `bits` | 16: `only` 12, a flags AVP's NOTE that undefined bits are cleared, Supported-Monitoring-Events' in Release 19 alone; `at-most-one` 4 (Reachability-Type, IMEI-Change, Battery-Indicator's bit 0 against bits 1 and 2) |
 | `members` | 13, each `at-least-one`: User-Identifier not empty, Serving-Node's and Additional-Serving-Node's numbers, the reference IDs of Monitoring-Event-Configuration, AESE-Communication-Pattern and Updated-Network-Configuration, the SCEF's NIDD-Authorization-Request's APN, each Group-User-Identifier's IMSI and MSISDN or External-Identifier, AdditionalIdentifiers, Exclude-Identifiers, Include-Identifiers, Enhanced-Coverage-Restriction's lists |
-| `text-only` | 48, 8 of them Vendor-Specific-Application-Id's in each command and 8 the Supported-Features Vendor-Id |
-| `partial` | 31 |
+| `text-only` | 47, 8 of them Vendor-Specific-Application-Id's in each command and 8 the Supported-Features Vendor-Id |
+| `partial` | 33 |
 
 Clauses 6.1.4 and 8.1.4's session handling and clauses 6.2.2 and 8.2.2's
 Vendor-Specific-Application-Id are read in each of the eight commands as TS
@@ -2378,7 +2379,16 @@ defaults are the values the clause names (clauses 8.4.12, 8.4.16). The
 NIA's granted validity time is no later than the NIR's requested one, two
 Times compared by era (clause 7.2.3.2), and an APN-Validity-Time without a
 Service-Selection, for all granted authorizations, is the
-NIDD-Authorization-Update's only one. The
+NIDD-Authorization-Update's only one. A Suggested-Network-Configuration
+holding a Subscribed-Periodic-RAU-TAU-Timer, Active-Time or
+DL-Buffering-Suggested-Packet-Count deletes no configuration of its own
+reference ID, the deletion taking precedence (clause 8.4.66), read on each
+SCEF-Reference-ID-for-Deletion but beside an SCEF-Reference-ID-Ext, whose
+group's required SCEF-Reference-ID is a placeholder. A successful CIA to a
+CIR holding a Monitoring-Event-Configuration, and asking no IMSI Group Id
+retrieval, holds Supported-Services where the CIR's feature list 1 of the
+3GPP vendor and the CIA's both set MONTE, bit 0 (clause 7.2.1.2), the
+Supported-Monitoring-Events within it not read. The
 blocks with no scope, or within a grouped AVP, hold where TS 29.128 and TS
 29.272 read the AVPs, which they re-use from this document
 ([Precedence](#precedence)): Monitoring-Event-Configuration's reference IDs
@@ -2402,9 +2412,7 @@ identifier, a UE's or a group's of TS 23.003 clauses 19.7.2 and 19.7.3 by
 the interface and Type-Of-External-Identifier, a username@realm text no
 codec reads; which of Service-Result's two Vendor-Ids goes with its code,
 which turns on which document defines a code the base protocol's and 3GPP's
-share numbers of (5001); two members' values compared (a
-Suggested-Network-Configuration's reference IDs, a condition comparing no
-value with a sibling's); an IPv6 prefix's low 64 bits, and
+share numbers of (5001); an IPv6 prefix's low 64 bits, and
 two Served-Party-IP-Addresses of one family or beside a PDN-Type not IPv4v6,
 no kind counting a family's addresses; the configuration statuses a CIA
 holds against the configurations its CIR held and the statuses an RIA

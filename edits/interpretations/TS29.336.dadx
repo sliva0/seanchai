@@ -968,6 +968,25 @@
     text-only
 
 
+;; Clause 7.2.1.2, among the monitoring configuration's steps: the SCEF's
+;; support its CIR's feature list 1 of the 3GPP vendor shows, the HSS's its
+;; CIA's, MONTE bit 0 (table 8.4.23-1, the one list S6t defines). Held to a
+;; success's answer to a request holding a configuration, and not an IMSI
+;; Group Id retrieval, which step 3a answers first.
+; Type: Interpreted Constraints
+; Id: cia-supported-services-monte
+; AVP: Supported-Services
+; Command: Configuration-Information-Answer
+; Section: 7.2.1.2
+; Versions: 18.2.0..19.1.0
+> If the SCEF indicates the support of Monitoring event feature to the HSS and
+> the HSS supports Monitoring. The HSS shall include the Supported-Services AVP
+> with the Supported-Monitoring-Events AVP indicating the authorized monitoring
+> events for the requesting SCEF in the CIA command.
+    present-if request/Supported-Features[Vendor-Id = 10415 and Feature-List-ID = 1]/Feature-List bit 0 and Supported-Features[Vendor-Id = 10415 and Feature-List-ID = 1]/Feature-List bit 0 and request/Monitoring-Event-Configuration and Result-Code = DIAMETER_SUCCESS and not request/CIR-Flags bit "IMSI Group Id retrieval"
+    partial
+
+
 ;; Clause 7.2.2.1's tables. The HSS sends every RIR to the SCEF; whether
 ;; a report is the group's configuration processing the request does not
 ;; show.
@@ -2208,19 +2227,23 @@
     occurs 1 if APN-Validity-Time[not Service-Selection]
 
 
-;; Two members' values compared, SCEF-Reference-ID with each
-;; SCEF-Reference-ID-for-Deletion: a condition compares a value with a
-;; number, a name, a literal or the request's or the message's top level's
-;; AVP, not with a sibling's.
+;; Each SCEF-Reference-ID-for-Deletion against the SCEF-Reference-ID
+;; beside it, where the group holds a network parameter, the
+;; Subscribed-Periodic-RAU-TAU-Timer, Active-Time or
+;; DL-Buffering-Suggested-Packet-Count it prints. Beside an
+;; SCEF-Reference-ID-Ext the required SCEF-Reference-ID is a placeholder
+;; the receiver discards, and the Ext pair is not read.
 ; Type: Interpreted Constraints
 ; Id: suggested-network-configuration-deletion
-; AVP: Suggested-Network-Configuration
+; AVP: SCEF-Reference-ID-for-Deletion
+; Within: Suggested-Network-Configuration
 ; Section: 8.4.66
 ; Versions: 18.2.0..19.1.0
 > If the values of SCEF-Reference-ID and SCEF-Reference-ID-for-Deletion are the
 > same, no Network Parameter Configurations AVP(s) shall be present, that is,
 > SCEF-Reference-ID-for-Deletion takes precedence.
-    text-only
+    differs SCEF-Reference-ID if Subscribed-Periodic-RAU-TAU-Timer and not SCEF-Reference-ID-Ext or Active-Time and not SCEF-Reference-ID-Ext or DL-Buffering-Suggested-Packet-Count and not SCEF-Reference-ID-Ext
+    partial
 
 
 ; Type: Interpreted Constraints
