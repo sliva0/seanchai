@@ -1,0 +1,81 @@
+# TS 29.272 5.2.1.1.3: a ULA whose default APN configuration, the one
+# its profile's Context-Identifier names, holds the Wildcard APN "*".
+[case]
+id = "ts29272-ula-default-apn-wildcard"
+quote = [
+  """\
+    TS 29.272 5.2.1.1.3: The default APN Configuration shall not contain \
+    the Wildcard APN (see TS 23.003 [3], clause 9.2); the default APN \
+    shall always contain an explicit APN.""",
+]
+pin = "TS29.272"
+
+[message]
+header = { code = 316, application = 16777251, flags = "P" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "mme.example.com;1;1" },
+  { name = "Result-Code", code = 268, u32 = 2001 },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "hss.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "ULA-Flags", code = 1406, vendor = 10415, u32 = 1 },
+  { name = "Subscription-Data", code = 1400, vendor = 10415, avps = [
+    { name = "Subscriber-Status", code = 1424, vendor = 10415, u32 = 0 },
+    { name = "APN-Configuration-Profile", code = 1429, vendor = 10415, avps = [
+      { name = "Context-Identifier", code = 1423, vendor = 10415, u32 = 1 },
+      { code = 1428, vendor = 10415, u32 = 0, name = """\
+        All-APN-Configurations-Included-Indicator""" },
+      { name = "APN-Configuration", code = 1430, vendor = 10415, avps = [
+        { name = "Context-Identifier", code = 1423, vendor = 10415, u32 = 1 },
+        { name = "PDN-Type", code = 1456, vendor = 10415, u32 = 0 },
+        { name = "Service-Selection", code = 493, utf8 = "*" },
+        { code = 1431, vendor = 10415, name = """\
+          EPS-Subscribed-QoS-Profile""", avps = [
+          { code = 1028, vendor = 10415, u32 = 9, name = """\
+            QoS-Class-Identifier""" },
+          { code = 1034, vendor = 10415, flags = "V", name = """\
+            Allocation-Retention-Priority""", avps = [
+            { code = 1046, vendor = 10415, flags = "V", u32 = 8, name = """\
+              Priority-Level""" },
+          ] },
+        ] },
+        { name = "AMBR", code = 1435, vendor = 10415, avps = [
+          { code = 516, vendor = 10415, u32 = 1000000, name = """\
+            Max-Requested-Bandwidth-UL""" },
+          { code = 515, vendor = 10415, u32 = 2000000, name = """\
+            Max-Requested-Bandwidth-DL""" },
+        ] },
+      ] },
+    ] },
+    { name = "AMBR", code = 1435, vendor = 10415, avps = [
+      { code = 516, vendor = 10415, u32 = 1000000, name = """\
+        Max-Requested-Bandwidth-UL""" },
+      { code = 515, vendor = 10415, u32 = 2000000, name = """\
+        Max-Requested-Bandwidth-DL""" },
+    ] },
+  ] },
+]
+
+[request]
+header = { code = 316, application = 16777251, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "mme.example.com;1;1" },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "mme.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "User-Name", code = 1, utf8 = "001010123456789" },
+  { name = "RAT-Type", code = 1032, vendor = 10415, u32 = 1004 },
+  { name = "ULR-Flags", code = 1405, vendor = 10415, u32 = 0 },
+  { name = "Visited-PLMN-Id", code = 1407, vendor = 10415, hex = "21f354" },
+]
+
+[expect]
+print = { document = "TS29.272" }
+
+[[expect.findings]]
+severity = "note"
+rule = "constraint-exclude"
+path = """\
+  Subscription-Data > APN-Configuration-Profile > \
+  APN-Configuration > Service-Selection"""

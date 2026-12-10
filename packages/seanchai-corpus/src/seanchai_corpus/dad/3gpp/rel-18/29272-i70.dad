@@ -1234,15 +1234,24 @@ Error-Diagnostic                           Error-Diagnostic                  O
 > sent within a ULA, the AVP shall contain at least the default APN
 > Configuration and a Context-Identifier AVP that identifies the per
 > subscriber's default APN configuration.
->
-> The default APN Configuration shall not contain the Wildcard APN (see TS
-> 23.003 [3], clause 9.2); the default APN shall always contain an explicit APN.
     text-only
 > If the Update Location Request includes an equivalent PLMN list, the HSS shall
 > return the CSG list (if any) for each equivalent PLMN to the MME with the
 > subscription data, and Visited-PLMN-Id AVP shall be present in the
 > CSG-Subscription-Data AVP to indicate the corresponding PLMN.
     text-only
+
+
+; Type: Interpreted Constraints ;; interpreted: (TS29.272.dadx#ula-default-apn-explicit)
+; AVP: Service-Selection
+; Command: Update-Location-Answer
+; Within: Subscription-Data/APN-Configuration-Profile/APN-Configuration
+; Section: 5.2.1.1.3
+; Page: 26
+; Versions: 18.7.0..19.6.0
+> The default APN Configuration shall not contain the Wildcard APN (see TS
+> 23.003 [3], clause 9.2); the default APN shall always contain an explicit APN.
+    exclude text "*" if Context-Identifier = @message/Subscription-Data/APN-Configuration-Profile/Context-Identifier
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.272.dadx#ula-apn-configuration-qos-and-ambr)
@@ -1257,6 +1266,20 @@ Error-Diagnostic                           Error-Diagnostic                  O
 > sent within a ULA (as part of the Subscription-Data AVP).
     members at-least-one EPS-Subscribed-QoS-Profile
     members at-least-one AMBR
+
+
+; Type: Interpreted Constraints ;; interpreted: (TS29.272.dadx#ula-adjacent-access-restriction-current-plmn)
+; AVP: Visited-PLMN-Id
+; Command: Update-Location-Answer
+; Within: Subscription-Data/Adjacent-Access-Restriction-Data
+; Section: 5.2.1.1.3
+; Page: 26
+; Versions: 18.7.0..19.6.0
+> The HSS shall not include in the list of Adjacent-Access-Restriction-Data the
+> PLMN-ID, and its access restrictions, of the current PLMN where the MME/SGSN
+> is located, since this information is already conveyed in the
+> Access-Restriction-Data AVP inside the Subscription-Data AVP.
+    text-only
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.272.dadx#ula-separation-indication)
@@ -1485,7 +1508,8 @@ IMSI                                       User-Name            M
 ; Page: 33
 ; Versions: 18.7.0..19.6.0
 > It shall be present if the Local Time Zone was requested within IDR.
-    text-only
+    present-if request/IDR-Flags bit "Local Time Zone Request" and Supported-Features[Vendor-Id = 10415 and Feature-List-ID = 1]/Feature-List bit 30 and Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.272.dadx#ida-monitoring-event-report)
@@ -1567,9 +1591,19 @@ IMSI                                       User-Name            M
 > the Operator-Determined-Barring AVP or HPLMN-ODB AVP shall also be present in
 > the Subscription-Data AVP.
     requires not Subscription-Data/Subscriber-Status = OPERATOR_DETERMINED_BARRING or Subscription-Data/Operator-Determined-Barring or Subscription-Data/HPLMN-ODB
+
+
+; Type: Interpreted Constraints ;; interpreted: (TS29.272.dadx#idr-default-apn-explicit)
+; AVP: Service-Selection
+; Command: Insert-Subscriber-Data-Request
+; Application-ID: 16777251
+; Within: Subscription-Data/APN-Configuration-Profile/APN-Configuration
+; Section: 5.2.2.1.3
+; Page: 40
+; Versions: 18.7.0..19.6.0
 > The default APN Configuration shall not contain the Wildcard APN (see TS
 > 23.003 [3], clause 9.2); the default APN shall always contain an explicit APN.
-    text-only
+    exclude text "*" if Context-Identifier = @message/Subscription-Data/APN-Configuration-Profile/Context-Identifier
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.272.dadx#idr-apn-configuration-qos-and-ambr)
@@ -1855,10 +1889,48 @@ Error-Diagnostic                           Error-Diagnostic                  O
 > in the response.
     absent-if request/Requested-EUTRAN-Authentication-Info/Re-Synchronization-Info and request/Requested-UTRAN-GERAN-Authentication-Info/Re-Synchronization-Info
     partial
+
+
+; Type: Interpreted Constraints ;; interpreted: (TS29.272.dadx#aia-e-utran-vector-item-number)
+; AVP: Item-Number
+; Command: Authentication-Information-Answer
+; Within: Authentication-Info/E-UTRAN-Vector
+; Section: 5.2.3.1.3
+; Page: 48
+; Versions: 18.7.0..19.6.0
 > If more than one EPS or UTRAN or GERAN Vector is to be included within one
 > Authentication-Info AVP, the Item-Number AVP shall be present within each
 > Vector.
-    text-only
+    present-if count(@message/Authentication-Info/E-UTRAN-Vector) in 2..*
+    partial
+
+
+; Type: Interpreted Constraints ;; interpreted: (TS29.272.dadx#aia-utran-vector-item-number)
+; AVP: Item-Number
+; Command: Authentication-Information-Answer
+; Within: Authentication-Info/UTRAN-Vector
+; Section: 5.2.3.1.3
+; Page: 48
+; Versions: 18.7.0..19.6.0
+> If more than one EPS or UTRAN or GERAN Vector is to be included within one
+> Authentication-Info AVP, the Item-Number AVP shall be present within each
+> Vector.
+    present-if count(@message/Authentication-Info/UTRAN-Vector) in 2..*
+    partial
+
+
+; Type: Interpreted Constraints ;; interpreted: (TS29.272.dadx#aia-geran-vector-item-number)
+; AVP: Item-Number
+; Command: Authentication-Information-Answer
+; Within: Authentication-Info/GERAN-Vector
+; Section: 5.2.3.1.3
+; Page: 48
+; Versions: 18.7.0..19.6.0
+> If more than one EPS or UTRAN or GERAN Vector is to be included within one
+> Authentication-Info AVP, the Item-Number AVP shall be present within each
+> Vector.
+    present-if count(@message/Authentication-Info/GERAN-Vector) in 2..*
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.272.dadx#aia-resynchronization-twice)
@@ -4139,7 +4211,8 @@ APN-Configuration-Profile ::= < AVP header: 1429 10415 >
 > If present, the Additional-Context-Identifier AVP shall identify another
 > default APN configuration, only for those subscriptions containing more than
 > one types of APNs
-    text-only
+    differs Context-Identifier
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.272.dadx#apn-configuration-profile-third-context)
@@ -4151,7 +4224,9 @@ APN-Configuration-Profile ::= < AVP header: 1429 10415 >
 > If present, the Third-Context-Identifier AVP shall identify another default
 > APN configuration, only for those subscriptions containing more than two types
 > of APNs
-    text-only
+    differs Context-Identifier
+    differs Additional-Context-Identifier
+    partial
 
 
 ; Type: Grouped AVP
@@ -4850,7 +4925,7 @@ PDP-Context ::= < AVP header: 1469 10415 >
 ; Versions: 18.7.0..19.6.0
 > When PDP-Type takes the value Non-IP (HEX 02), the Ext-PDP-Type AVP shall be
 > absent.
-    text-only
+    absent-if PDP-Type = hex "f002"
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.272.dadx#pdp-context-non-ip-delivery)
@@ -4861,7 +4936,7 @@ PDP-Context ::= < AVP header: 1469 10415 >
 ; Versions: 18.7.0..19.6.0
 > The Non-IP-Data-Delivery-Mechanism shall only be present when PDP-Type takes
 > the value Non-IP (HEX 02).
-    text-only
+    requires PDP-Type = hex "f002"
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.272.dadx#pdp-context-scef-id)
@@ -4959,7 +5034,7 @@ Specific-APN-Info ::= < AVP header: 1472 10415 >
 ; Versions: 18.7.0..19.6.0
 > It shall only be present in the APN configuration when the APN is a wild card
 > APN.
-    text-only
+    requires Service-Selection = text "*"
 
 
 ; Type: Enumerated AVP

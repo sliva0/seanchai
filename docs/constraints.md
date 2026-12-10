@@ -1023,12 +1023,12 @@ result codes.
 | with something to declare | 124, in 151 blocks |
 | with nothing to declare | 123 |
 | information-element rows | 73 blocks: the 45 C rows, of which 35 state a condition, and the M and O rows stating one: the IMSI's format in 12 requests, the 3GPP Vendor-Id of 12 answers' Experimental-Result, Terminal-Information's members in ULR and ECR, the Active-APN's of an explicit APN, ULR's SF-Provisional-Indication, ULA's and AIA's Error-Diagnostic, DSR's External-Identifier, RSR's Subscription-Data and Subscription-Data-Deletion, NOR's Context-Identifier |
-| procedure clauses (5.2.1.1.3, 5.2.2.1.2, 5.2.2.1.3, 5.2.3.1.2, 5.2.3.1.3, 5A.2.2.1.2, 6.2.1.2) | 11 blocks |
+| procedure clauses (5.2.1.1.3, 5.2.2.1.2, 5.2.2.1.3, 5.2.3.1.2, 5.2.3.1.3, 5A.2.2.1.2, 6.2.1.2) | 17 blocks |
 | session handling (7.1.4) | 54 blocks: Auth-Session-State NO_STATE_MAINTAINED, no Authorization-Lifetime or Session-Timeout, in each of S6a's 16 and S13's 2 commands |
 | Vendor-Specific-Application-Id (7.2.2) | 28 blocks, `text-only`, one per command |
 | result codes (7.4.3, 7.4.4) | 28 blocks, a permanent and a transient one per answer |
-| blocks | 350, Release 19's copy holding 345: 109 on an AVP wherever read, 43 within a grouped AVP, 193 within a command |
-| readings | 382 |
+| blocks | 356, Release 19's copy holding 351: 109 on an AVP wherever read, 43 within a grouped AVP, 199 within a command |
+| readings | 386 |
 
 | Rules | |
 |---|---|
@@ -1036,25 +1036,24 @@ result codes.
 | `encoding element` | 45, naming 42 entries of the registry; 39 rules checked, 6 not ([above](#elements)) |
 | `length` | 24: 10 in octets, 14 in digits |
 | `range` | 27: Auth-Session-State in 18 commands, Extended-Max-Requested-BW-UL and -DL, and 7 of the AVP clauses |
-| `exclude` | 34: Result-Code in each of 14 answers twice, none of clause 7.4's codes no IETF document the corpus holds numbers, and 6 of the AVP clauses and rows |
-| `requires`, `present-if`, `absent-if`, `excludes` | 41, 13, 31, 14 |
+| `exclude` | 36: Result-Code in each of 14 answers twice, none of clause 7.4's codes no IETF document the corpus holds numbers, 6 of the AVP clauses and rows, and the Wildcard APN in a ULA's and an IDR's default APN configuration (clauses 5.2.1.1.3, 5.2.2.1.3) |
+| `requires`, `present-if`, `absent-if`, `excludes` | 43, 17, 32, 14 |
+| `differs` | 3: Additional-Context-Identifier and Third-Context-Identifier from Context-Identifier and from each other (clause 7.3.34) |
 | `default` | 10 |
 | `bits` | 31: `only` 20 (19 flags tables' "Bits not defined in this table shall be cleared", five of them a block per release, and DSR-Flags on S7a), `clear` 5 (Supported-Monitoring-Events' S6t-only bits over S6a among them), `at-most-one` 3 (DSR-Flags), `at-least-one` 2 (Preferred-Data-Mode, and PDP-Type, whose bit 1 or 8 leaves out the element's PPP), `set` (Reachability-Type) |
 | `members` | 8: `at-least-one` 5 (AESE-Communication-Pattern, Monitoring-Event-Configuration, EPS-Subscribed-QoS-Profile and AMBR in an APN-Configuration of a profile, IMEI in ECR's Terminal-Information), `only` 3 (Terminal-Information in ULR, NOR and ECR) |
 | `unique` | 2: Context-Identifier and Service-Selection in APN-Configuration |
 | `values` | 5: Reachability-Information in Monitoring-Event-Report, Maximum-Number-of-Reports for a last known location, Error-Diagnostic's values by the experimental code in ULA and AIA |
 | `absent` | 37: Authorization-Lifetime and Session-Timeout in 18 commands, MIP6-Home-Link-Prefix in S6a's MIP6-Agent-Info |
-| reading the request | 8: the IDA's EPS-User-State and EPS-Location-Information where the IDR's IDR-Flags asks for them, its Monitoring-Event-Config-Status beside the IDR's Monitoring-Event-Configuration, no success for an IDR asking the current location alone, the ULA's and UVA's subscription data unless the request skips it, and an AIA's no vectors and no success where both of the AIR's requested-info AVPs hold Re-Synchronization-Info |
-| `text-only` | 83 |
-| `partial` | 34 |
+| reading the request | 9: the IDA's EPS-User-State, EPS-Location-Information and Local-Time-Zone where the IDR's IDR-Flags asks for them, its Monitoring-Event-Config-Status beside the IDR's Monitoring-Event-Configuration, no success for an IDR asking the current location alone, the ULA's and UVA's subscription data unless the request skips it, an AIA's no vectors and no success where both of the AIR's requested-info AVPs hold Re-Synchronization-Info |
+| `text-only` | 76 |
+| `partial` | 40 |
 
 The text-only rules are mostly conditions on the node, the interface, an
 earlier message or a feature (an information element's "shall be present if
-the MME supports SMS in MME", the IDA's Local-Time-Zone, which clause
-5.2.2.1.2 has the MME or SGSN provide "if supported"), what an absent AVP
-means where that is no value or differs between commands (MDT-User-Consent's
-in ULA and IDR), conditions on an OctetString's value (PDP-Type's Non-IP,
-two octets no condition compares), and clause 7.2.2's
+the MME supports SMS in MME"), what an absent AVP means where that is no
+value or differs between commands (MDT-User-Consent's in ULA and IDR), and
+clause 7.2.2's
 Vendor-Specific-Application-Id, which the sentence forbids the sending node
 and the NOTE has every command format print for intermediate agents not
 complying with RFC 6733, so a message captured past such an agent may hold
@@ -1064,14 +1063,28 @@ nothing of an error's: an IDA reporting one carries no EPS-User-State
 though the IDR asked for it. Where a procedure answers with a result code
 an earlier error may pre-empt (DIAMETER_UNABLE_TO_COMPLY for an IDR asking
 the current location alone, clause 5.2.2.1.2), the rule says no success,
-not which code. The rest a single message could show but no kind says: a
-text value (Specific-APN-Info only for the wild card APN `*`, the default
-APN not the wild card), a reference between two members (the profile's
-Context-Identifier naming its default APN-Configuration), a count (an
-Item-Number in each of more than one vector, clause 5.2.3.1.3), a mapping
-between two bit tables (PLMN-RAT-Usage-Control's bits against
-Access-Restriction-Data's), and the address type of Ext-PDP-Address against
-PDP-Address's. Access-Restriction-Data's "Bits 11 and 12 are only used when
+not which code. The IDA's Local-Time-Zone, which clause 5.2.2.1.2 has the
+MME or SGSN provide "if supported", is read where the IDR asks for it and
+the answer's feature list 1 sets Local Time Zone Retrieval, bit 30.
+Specific-APN-Info is read only beside the wild card APN `*`, the default
+APN configuration, the one whose Context-Identifier is the profile's,
+never holding it; an Item-Number in each vector where Authentication-Info
+holds two of one kind, `partial`, one vector of each kind left; and
+PDP-Type's Non-IP, HEX 02 beside ETSI's organisation 0 and the spare bits
+1111 the element rule holds, as the two octets `f002`. Four stay
+`text-only` that a single message could show, three for the vector
+builder: the profile's Context-Identifier naming its default
+APN-Configuration, a reference between two members, which it cannot
+build and without which it builds no ULA holding a profile; a ULA's
+adjacent PLMNs other than its ULR's, the builder giving both the one
+PLMN; and the Ext-PDP-Address of another address family than
+PDP-Address's, which as `exclude` after `if` it applies unconditionally,
+building no PDP-Context with one, and as `excludes` it builds of the
+family's two octets alone, no Address. The fourth is
+PLMN-RAT-Usage-Control's bits against Access-Restriction-Data's, a
+NOTE's, informative, whose Editor's note leaves an equivalent PLMN's RAT
+restriction for further study.
+Access-Restriction-Data's "Bits 11 and 12 are only used when
 bit 4 is not set" says what they mean, not that they are clear.
 
 A ULR's own flags say its sender: S6a/S6d-Indicator set is an MME's, clear

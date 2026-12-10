@@ -10358,7 +10358,11 @@
     },
     "TS29.272.dadx#aia-authentication-info-resynchronization": {
      "kind": "interpret",
-     "reason": "interpreted from clause 5.2.3.1.3: 'If both the Requested-EUTRAN-Authentication-Info AVP and the Requested-UTRAN-GERAN-Authentication-Info AVP are in the request, and both of them include the Re-Synchronization-Info AVP, the HSS shall not check the AUTS parameter and return the result code of DIAMETER_UNABLE_TO_COMPLY.'; 'Any authentication vectors shall not be sent by the HSS to the requesting node in the response.'; 'If more than one EPS or UTRAN or GERAN Vector is to be included within one Authentication-Info AVP, the Item-Number AVP shall be present within each Vector.'"
+     "reason": "interpreted from clause 5.2.3.1.3: 'If both the Requested-EUTRAN-Authentication-Info AVP and the Requested-UTRAN-GERAN-Authentication-Info AVP are in the request, and both of them include the Re-Synchronization-Info AVP, the HSS shall not check the AUTS parameter and return the result code of DIAMETER_UNABLE_TO_COMPLY.'; 'Any authentication vectors shall not be sent by the HSS to the requesting node in the response.'"
+    },
+    "TS29.272.dadx#aia-e-utran-vector-item-number": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2.3.1.3: 'If more than one EPS or UTRAN or GERAN Vector is to be included within one Authentication-Info AVP, the Item-Number AVP shall be present within each Vector.'"
     },
     "TS29.272.dadx#aia-error-diagnostic": {
      "kind": "interpret",
@@ -10367,6 +10371,10 @@
     "TS29.272.dadx#aia-experimental-result-vendor": {
      "kind": "interpret",
      "reason": "interpreted from table 5.2.3.1.1/2: 'This is a grouped AVP which shall contain the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in the Experimental-Result-Code AVP.'"
+    },
+    "TS29.272.dadx#aia-geran-vector-item-number": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2.3.1.3: 'If more than one EPS or UTRAN or GERAN Vector is to be included within one Authentication-Info AVP, the Item-Number AVP shall be present within each Vector.'"
     },
     "TS29.272.dadx#aia-no-authorization-lifetime": {
      "kind": "interpret",
@@ -10395,6 +10403,10 @@
     "TS29.272.dadx#aia-ue-usage-type": {
      "kind": "interpret",
      "reason": "interpreted from table 5.2.3.1.1/2: 'This IE shall be present if the HSS supports the Dedicated Core Networks feature, and the \"Send UE Usage Type\" flag was set in the AIR-Flags AVP in the AIR command, and this information is available in the user subscription.'"
+    },
+    "TS29.272.dadx#aia-utran-vector-item-number": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2.3.1.3: 'If more than one EPS or UTRAN or GERAN Vector is to be included within one Authentication-Info AVP, the Item-Number AVP shall be present within each Vector.'"
     },
     "TS29.272.dadx#air-auth-session-state": {
      "kind": "interpret",
@@ -10888,6 +10900,10 @@
      "kind": "interpret",
      "reason": "interpreted from clause 7.1.4: 'The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [61].'"
     },
+    "TS29.272.dadx#idr-default-apn-explicit": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2.2.1.3: 'The default APN Configuration shall not contain the Wildcard APN (see TS 23.003 [3], clause 9.2); the default APN shall always contain an explicit APN.'"
+    },
     "TS29.272.dadx#idr-flags-location-request-bits": {
      "kind": "interpret",
      "reason": "interpreted from table 7.3.103/1: 'This bit when set shall indicate to the MME or the SGSN that the HSS requests the MME or SGSN to provide the most current location information by paging the UE if the UE is in idle mode. This bit is used only in combination with the\"EPS Location Information Request\" bit.'; 'This bit when set shall indicate to the MME or the SGSN that the HSS requests the MME or SGSN to provide the RAT Type that corresponds to the requested EPS Location Information. This bit is used only in combination with the\"EPS Location Information Request\" bit.'"
@@ -10910,7 +10926,7 @@
     },
     "TS29.272.dadx#idr-subscription-data-odb": {
      "kind": "interpret",
-     "reason": "interpreted from clause 5.2.2.1.3: 'If Subscriber-Status AVP is present and set to OPERATOR_DETERMINED_BARRING, the Operator-Determined-Barring AVP or HPLMN-ODB AVP shall also be present in the Subscription-Data AVP.'; 'The default APN Configuration shall not contain the Wildcard APN (see TS 23.003 [3], clause 9.2); the default APN shall always contain an explicit APN.'"
+     "reason": "interpreted from clause 5.2.2.1.3: 'If Subscriber-Status AVP is present and set to OPERATOR_DETERMINED_BARRING, the Operator-Determined-Barring AVP or HPLMN-ODB AVP shall also be present in the Subscription-Data AVP.'"
     },
     "TS29.272.dadx#idr-user-name-imsi": {
      "kind": "interpret",
@@ -11484,6 +11500,10 @@
      "kind": "interpret",
      "reason": "interpreted from clause 7.3.202: 'The allowed values of UE-Usage-Type shall be in the range of 0 to 255.'"
     },
+    "TS29.272.dadx#ula-adjacent-access-restriction-current-plmn": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2.1.1.3: 'The HSS shall not include in the list of Adjacent-Access-Restriction-Data the PLMN-ID, and its access restrictions, of the current PLMN where the MME/SGSN is located, since this information is already conveyed in the Access-Restriction-Data AVP inside the Subscription-Data AVP.'"
+    },
     "TS29.272.dadx#ula-apn-configuration-qos-and-ambr": {
      "kind": "interpret",
      "reason": "interpreted from clause 5.2.1.1.3: 'The EPS-Subscribed-QoS-Profile AVP and the AMBR AVP shall be present in the APN-Configuration AVP when the APN-Configuration AVP is sent in the APN-Configuration-Profile AVP and when the APN-Configuration-Profile AVP is sent within a ULA (as part of the Subscription-Data AVP).'"
@@ -11491,6 +11511,10 @@
     "TS29.272.dadx#ula-auth-session-state": {
      "kind": "interpret",
      "reason": "interpreted from clause 7.1.4: 'The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [61].'"
+    },
+    "TS29.272.dadx#ula-default-apn-explicit": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2.1.1.3: 'The default APN Configuration shall not contain the Wildcard APN (see TS 23.003 [3], clause 9.2); the default APN shall always contain an explicit APN.'"
     },
     "TS29.272.dadx#ula-error-diagnostic": {
      "kind": "interpret",
@@ -11534,7 +11558,7 @@
     },
     "TS29.272.dadx#ula-subscription-data-contents": {
      "kind": "interpret",
-     "reason": "interpreted from clause 5.2.1.1.3: 'Subscriber-Status AVP shall be present in the Subscription-Data AVP when sent within a ULA.'; 'If the value \"OPERATOR_DETERMINED_BARRING\" is sent, the Operator-Determined-Barring AVP or HPLMN-ODB AVP shall also be present in the Subscription-Data AVP, or vice versa.'; 'The AMBR AVP shall be present in the Subscription-Data AVP when the APN-Configuration-Profile AVP is sent within a ULA (as part of the Subscription-Data AVP)'; 'When the APN-Configuration-Profile AVP is present in the Subscription-Data AVP sent within a ULA, the AVP shall contain at least the default APN Configuration and a Context-Identifier AVP that identifies the per subscriber's default APN configuration.'; 'The default APN Configuration shall not contain the Wildcard APN (see TS 23.003 [3], clause 9.2); the default APN shall always contain an explicit APN.'; 'If the Update Location Request includes an equivalent PLMN list, the HSS shall return the CSG list (if any) for each equivalent PLMN to the MME with the subscription data, and Visited-PLMN-Id AVP shall be present in the CSG-Subscription-Data AVP to indicate the corresponding PLMN.'"
+     "reason": "interpreted from clause 5.2.1.1.3: 'Subscriber-Status AVP shall be present in the Subscription-Data AVP when sent within a ULA.'; 'If the value \"OPERATOR_DETERMINED_BARRING\" is sent, the Operator-Determined-Barring AVP or HPLMN-ODB AVP shall also be present in the Subscription-Data AVP, or vice versa.'; 'The AMBR AVP shall be present in the Subscription-Data AVP when the APN-Configuration-Profile AVP is sent within a ULA (as part of the Subscription-Data AVP)'; 'When the APN-Configuration-Profile AVP is present in the Subscription-Data AVP sent within a ULA, the AVP shall contain at least the default APN Configuration and a Context-Identifier AVP that identifies the per subscriber's default APN configuration.'; 'If the Update Location Request includes an equivalent PLMN list, the HSS shall return the CSG list (if any) for each equivalent PLMN to the MME with the subscription data, and Visited-PLMN-Id AVP shall be present in the CSG-Subscription-Data AVP to indicate the corresponding PLMN.'"
     },
     "TS29.272.dadx#ula-ula-flags": {
      "kind": "interpret",
@@ -11808,7 +11832,7 @@
      "targets": [
       [
        "sections",
-       448
+       454
       ]
      ]
     },
@@ -11820,7 +11844,7 @@
      "targets": [
       [
        "sections",
-       452
+       458
       ]
      ]
     },
@@ -11848,7 +11872,7 @@
      "targets": [
       [
        "sections",
-       455
+       461
       ]
      ]
     },
@@ -11970,7 +11994,11 @@
     },
     "TS29.272.dadx#aia-authentication-info-resynchronization": {
      "kind": "interpret",
-     "reason": "interpreted from clause 5.2.3.1.3: 'If both the Requested-EUTRAN-Authentication-Info AVP and the Requested-UTRAN-GERAN-Authentication-Info AVP are in the request, and both of them include the Re-Synchronization-Info AVP, the HSS shall not check the AUTS parameter and return the result code of DIAMETER_UNABLE_TO_COMPLY.'; 'Any authentication vectors shall not be sent by the HSS to the requesting node in the response.'; 'If more than one EPS or UTRAN or GERAN Vector is to be included within one Authentication-Info AVP, the Item-Number AVP shall be present within each Vector.'"
+     "reason": "interpreted from clause 5.2.3.1.3: 'If both the Requested-EUTRAN-Authentication-Info AVP and the Requested-UTRAN-GERAN-Authentication-Info AVP are in the request, and both of them include the Re-Synchronization-Info AVP, the HSS shall not check the AUTS parameter and return the result code of DIAMETER_UNABLE_TO_COMPLY.'; 'Any authentication vectors shall not be sent by the HSS to the requesting node in the response.'"
+    },
+    "TS29.272.dadx#aia-e-utran-vector-item-number": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2.3.1.3: 'If more than one EPS or UTRAN or GERAN Vector is to be included within one Authentication-Info AVP, the Item-Number AVP shall be present within each Vector.'"
     },
     "TS29.272.dadx#aia-error-diagnostic": {
      "kind": "interpret",
@@ -11979,6 +12007,10 @@
     "TS29.272.dadx#aia-experimental-result-vendor": {
      "kind": "interpret",
      "reason": "interpreted from table 5.2.3.1.1/2: 'This is a grouped AVP which shall contain the 3GPP Vendor ID in the Vendor-Id AVP, and the error code in the Experimental-Result-Code AVP.'"
+    },
+    "TS29.272.dadx#aia-geran-vector-item-number": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2.3.1.3: 'If more than one EPS or UTRAN or GERAN Vector is to be included within one Authentication-Info AVP, the Item-Number AVP shall be present within each Vector.'"
     },
     "TS29.272.dadx#aia-no-authorization-lifetime": {
      "kind": "interpret",
@@ -12007,6 +12039,10 @@
     "TS29.272.dadx#aia-ue-usage-type": {
      "kind": "interpret",
      "reason": "interpreted from table 5.2.3.1.1/2: 'This IE shall be present if the HSS supports the Dedicated Core Networks feature, and the \"Send UE Usage Type\" flag was set in the AIR-Flags AVP in the AIR command, and this information is available in the user subscription.'"
+    },
+    "TS29.272.dadx#aia-utran-vector-item-number": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2.3.1.3: 'If more than one EPS or UTRAN or GERAN Vector is to be included within one Authentication-Info AVP, the Item-Number AVP shall be present within each Vector.'"
     },
     "TS29.272.dadx#air-auth-session-state": {
      "kind": "interpret",
@@ -12500,6 +12536,10 @@
      "kind": "interpret",
      "reason": "interpreted from clause 7.1.4: 'The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [61].'"
     },
+    "TS29.272.dadx#idr-default-apn-explicit": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2.2.1.3: 'The default APN Configuration shall not contain the Wildcard APN (see TS 23.003 [3], clause 9.2); the default APN shall always contain an explicit APN.'"
+    },
     "TS29.272.dadx#idr-flags-location-request-bits": {
      "kind": "interpret",
      "reason": "interpreted from table 7.3.103/1: 'This bit when set shall indicate to the MME or the SGSN that the HSS requests the MME or SGSN to provide the most current location information by paging the UE if the UE is in idle mode. This bit is used only in combination with the\"EPS Location Information Request\" bit.'; 'This bit when set shall indicate to the MME or the SGSN that the HSS requests the MME or SGSN to provide the RAT Type that corresponds to the requested EPS Location Information. This bit is used only in combination with the\"EPS Location Information Request\" bit.'"
@@ -12522,7 +12562,7 @@
     },
     "TS29.272.dadx#idr-subscription-data-odb": {
      "kind": "interpret",
-     "reason": "interpreted from clause 5.2.2.1.3: 'If Subscriber-Status AVP is present and set to OPERATOR_DETERMINED_BARRING, the Operator-Determined-Barring AVP or HPLMN-ODB AVP shall also be present in the Subscription-Data AVP.'; 'The default APN Configuration shall not contain the Wildcard APN (see TS 23.003 [3], clause 9.2); the default APN shall always contain an explicit APN.'"
+     "reason": "interpreted from clause 5.2.2.1.3: 'If Subscriber-Status AVP is present and set to OPERATOR_DETERMINED_BARRING, the Operator-Determined-Barring AVP or HPLMN-ODB AVP shall also be present in the Subscription-Data AVP.'"
     },
     "TS29.272.dadx#idr-user-name-imsi": {
      "kind": "interpret",
@@ -13112,6 +13152,10 @@
      "kind": "interpret",
      "reason": "interpreted from clause 7.3.202: 'The allowed values of UE-Usage-Type shall be in the range of 0 to 255.'"
     },
+    "TS29.272.dadx#ula-adjacent-access-restriction-current-plmn": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2.1.1.3: 'The HSS shall not include in the list of Adjacent-Access-Restriction-Data the PLMN-ID, and its access restrictions, of the current PLMN where the MME/SGSN is located, since this information is already conveyed in the Access-Restriction-Data AVP inside the Subscription-Data AVP.'"
+    },
     "TS29.272.dadx#ula-apn-configuration-qos-and-ambr": {
      "kind": "interpret",
      "reason": "interpreted from clause 5.2.1.1.3: 'The EPS-Subscribed-QoS-Profile AVP and the AMBR AVP shall be present in the APN-Configuration AVP when the APN-Configuration AVP is sent in the APN-Configuration-Profile AVP and when the APN-Configuration-Profile AVP is sent within a ULA (as part of the Subscription-Data AVP).'"
@@ -13119,6 +13163,10 @@
     "TS29.272.dadx#ula-auth-session-state": {
      "kind": "interpret",
      "reason": "interpreted from clause 7.1.4: 'The client (server) shall include in its requests (responses) the Auth-Session-State AVP set to the value NO_STATE_MAINTAINED (1), as described in IETF RFC 6733 [61].'"
+    },
+    "TS29.272.dadx#ula-default-apn-explicit": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 5.2.1.1.3: 'The default APN Configuration shall not contain the Wildcard APN (see TS 23.003 [3], clause 9.2); the default APN shall always contain an explicit APN.'"
     },
     "TS29.272.dadx#ula-error-diagnostic": {
      "kind": "interpret",
@@ -13162,7 +13210,7 @@
     },
     "TS29.272.dadx#ula-subscription-data-contents": {
      "kind": "interpret",
-     "reason": "interpreted from clause 5.2.1.1.3: 'Subscriber-Status AVP shall be present in the Subscription-Data AVP when sent within a ULA.'; 'If the value \"OPERATOR_DETERMINED_BARRING\" is sent, the Operator-Determined-Barring AVP or HPLMN-ODB AVP shall also be present in the Subscription-Data AVP, or vice versa.'; 'The AMBR AVP shall be present in the Subscription-Data AVP when the APN-Configuration-Profile AVP is sent within a ULA (as part of the Subscription-Data AVP)'; 'When the APN-Configuration-Profile AVP is present in the Subscription-Data AVP sent within a ULA, the AVP shall contain at least the default APN Configuration and a Context-Identifier AVP that identifies the per subscriber's default APN configuration.'; 'The default APN Configuration shall not contain the Wildcard APN (see TS 23.003 [3], clause 9.2); the default APN shall always contain an explicit APN.'; 'If the Update Location Request includes an equivalent PLMN list, the HSS shall return the CSG list (if any) for each equivalent PLMN to the MME with the subscription data, and Visited-PLMN-Id AVP shall be present in the CSG-Subscription-Data AVP to indicate the corresponding PLMN.'"
+     "reason": "interpreted from clause 5.2.1.1.3: 'Subscriber-Status AVP shall be present in the Subscription-Data AVP when sent within a ULA.'; 'If the value \"OPERATOR_DETERMINED_BARRING\" is sent, the Operator-Determined-Barring AVP or HPLMN-ODB AVP shall also be present in the Subscription-Data AVP, or vice versa.'; 'The AMBR AVP shall be present in the Subscription-Data AVP when the APN-Configuration-Profile AVP is sent within a ULA (as part of the Subscription-Data AVP)'; 'When the APN-Configuration-Profile AVP is present in the Subscription-Data AVP sent within a ULA, the AVP shall contain at least the default APN Configuration and a Context-Identifier AVP that identifies the per subscriber's default APN configuration.'; 'If the Update Location Request includes an equivalent PLMN list, the HSS shall return the CSG list (if any) for each equivalent PLMN to the MME with the subscription data, and Visited-PLMN-Id AVP shall be present in the CSG-Subscription-Data AVP to indicate the corresponding PLMN.'"
     },
     "TS29.272.dadx#ula-ula-flags": {
      "kind": "interpret",
@@ -13480,7 +13528,7 @@
      "targets": [
       [
        "sections",
-       451
+       457
       ]
      ]
     },
@@ -13492,7 +13540,7 @@
      "targets": [
       [
        "sections",
-       456
+       462
       ]
      ]
     },
@@ -13524,7 +13572,7 @@
      "targets": [
       [
        "sections",
-       460
+       466
       ]
      ]
     },

@@ -1,0 +1,63 @@
+# TS 29.272 7.3.74: a ULA's PDP-Context of PDP-Type IPv4 (f121) holding a
+# Non-IP-Data-Delivery-Mechanism.
+[case]
+id = "ts29272-ula-non-ip-delivery-beside-ipv4"
+quote = [
+  """\
+    TS 29.272 7.3.74: The Non-IP-Data-Delivery-Mechanism shall only be \
+    present when PDP-Type takes the value Non-IP (HEX 02).""",
+]
+pin = "TS29.272"
+
+[message]
+header = { code = 316, application = 16777251, flags = "P" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "mme.example.com;1;1" },
+  { name = "Result-Code", code = 268, u32 = 2001 },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "hss.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "ULA-Flags", code = 1406, vendor = 10415, u32 = 1 },
+  { name = "Subscription-Data", code = 1400, vendor = 10415, avps = [
+    { name = "Subscriber-Status", code = 1424, vendor = 10415, u32 = 0 },
+    { name = "GPRS-Subscription-Data", code = 1467, vendor = 10415, avps = [
+      { code = 1468, vendor = 10415, u32 = 0, name = """\
+        Complete-Data-List-Included-Indicator""" },
+      { name = "PDP-Context", code = 1469, vendor = 10415, avps = [
+        { name = "Context-Identifier", code = 1423, vendor = 10415, u32 = 1 },
+        { name = "PDP-Type", code = 1470, vendor = 10415, hex = "f121" },
+        { code = 1227, vendor = 10415, hex = "0001c0000201", name = """\
+          PDP-Address""" },
+        { code = 1404, vendor = 10415, hex = "23931f", name = """\
+          QoS-Subscribed""" },
+        { name = "Service-Selection", code = 493, utf8 = "internet" },
+        { code = 1682, vendor = 10415, flags = "V", u32 = 0, name = """\
+          Non-IP-Data-Delivery-Mechanism""" },
+      ] },
+    ] },
+  ] },
+]
+
+[request]
+header = { code = 316, application = 16777251, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "mme.example.com;1;1" },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "mme.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "User-Name", code = 1, utf8 = "001010123456789" },
+  { name = "RAT-Type", code = 1032, vendor = 10415, u32 = 1004 },
+  { name = "ULR-Flags", code = 1405, vendor = 10415, u32 = 0 },
+  { name = "Visited-PLMN-Id", code = 1407, vendor = 10415, hex = "21f354" },
+]
+
+[expect]
+print = { document = "TS29.272" }
+
+[[expect.findings]]
+severity = "note"
+rule = "constraint-requires"
+path = """\
+  Subscription-Data > GPRS-Subscription-Data > \
+  PDP-Context > Non-IP-Data-Delivery-Mechanism"""

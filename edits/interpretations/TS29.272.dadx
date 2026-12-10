@@ -233,7 +233,13 @@
 
 ;; What the HSS puts in the subscription data of a ULA, a complete profile
 ;; (table 5.2.1.1.1/2); an IDR's is the part changed, and is read in clause
-;; 5.2.2.1.3.
+;; 5.2.2.1.3. The default APN configuration is the profile's
+;; APN-Configuration whose Context-Identifier is the profile's (clause
+;; 7.3.34): `requires APN-Configuration/Context-Identifier = ...` within
+;; the profile would read it, but the vector builder cannot build that
+;; path, and without it builds no ULA holding an APN-Configuration-Profile,
+;; losing the negatives of the rules within it, so it is not read; that the
+;; default holds no Wildcard APN is read below.
 ; Type: Interpreted Constraints
 ; Id: ula-subscription-data-contents
 ; AVP: Subscription-Data
@@ -257,15 +263,25 @@
 > sent within a ULA, the AVP shall contain at least the default APN
 > Configuration and a Context-Identifier AVP that identifies the per
 > subscriber's default APN configuration.
->
-> The default APN Configuration shall not contain the Wildcard APN (see TS
-> 23.003 [3], clause 9.2); the default APN shall always contain an explicit APN.
     text-only
 > If the Update Location Request includes an equivalent PLMN list, the HSS shall
 > return the CSG list (if any) for each equivalent PLMN to the MME with the
 > subscription data, and Visited-PLMN-Id AVP shall be present in the
 > CSG-Subscription-Data AVP to indicate the corresponding PLMN.
     text-only
+
+
+;; The Wildcard APN is the one label "*" (clause 7.3.36).
+; Type: Interpreted Constraints
+; Id: ula-default-apn-explicit
+; AVP: Service-Selection
+; Command: Update-Location-Answer
+; Within: Subscription-Data/APN-Configuration-Profile/APN-Configuration
+; Section: 5.2.1.1.3
+; Versions: 18.7.0..19.6.0
+> The default APN Configuration shall not contain the Wildcard APN (see TS
+> 23.003 [3], clause 9.2); the default APN shall always contain an explicit APN.
+    exclude text "*" if Context-Identifier = @message/Subscription-Data/APN-Configuration-Profile/Context-Identifier
 
 
 ;; Every APN-Configuration of a profile, in a ULA as in an IDR: the profile
@@ -284,6 +300,25 @@
 > sent within a ULA (as part of the Subscription-Data AVP).
     members at-least-one EPS-Subscribed-QoS-Profile
     members at-least-one AMBR
+
+
+;; The current PLMN where the MME or SGSN is located is the ULR's
+;; Visited-PLMN-Id (table 5.2.1.1.1/1). `differs request/Visited-PLMN-Id`
+;; would read it, but the vector builder, which cannot build its
+;; negative, builds the ULA's valid messages with the ULR's PLMN among the
+;; adjacent ones, so that they would break it: not read.
+; Type: Interpreted Constraints
+; Id: ula-adjacent-access-restriction-current-plmn
+; AVP: Visited-PLMN-Id
+; Command: Update-Location-Answer
+; Within: Subscription-Data/Adjacent-Access-Restriction-Data
+; Section: 5.2.1.1.3
+; Versions: 18.7.0..19.6.0
+> The HSS shall not include in the list of Adjacent-Access-Restriction-Data the
+> PLMN-ID, and its access restrictions, of the current PLMN where the MME/SGSN
+> is located, since this information is already conveyed in the
+> Access-Restriction-Data AVP inside the Subscription-Data AVP.
+    text-only
 
 
 ;; A pre-Release-8 HSS's IWF clears the bit (clause 7.3.8), and no message
@@ -429,6 +464,9 @@
     partial
 
 
+;; Clause 5.2.2.1.2: the MME or SGSN provides it "if supported", its
+;; support the answer's feature list 1, Local Time Zone Retrieval bit 30
+;; (table 7.3.10/1); held to a success's answer.
 ; Type: Interpreted Constraints
 ; Id: ida-local-time-zone
 ; AVP: Local-Time-Zone
@@ -438,7 +476,8 @@
 ; Table: 5.2.2.1.1/2
 ; Versions: 18.7.0..19.6.0
 > It shall be present if the Local Time Zone was requested within IDR.
-    text-only
+    present-if request/IDR-Flags bit "Local Time Zone Request" and Supported-Features[Vendor-Id = 10415 and Feature-List-ID = 1]/Feature-List bit 30 and Result-Code = DIAMETER_SUCCESS
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -524,9 +563,21 @@
 > the Operator-Determined-Barring AVP or HPLMN-ODB AVP shall also be present in
 > the Subscription-Data AVP.
     requires not Subscription-Data/Subscriber-Status = OPERATOR_DETERMINED_BARRING or Subscription-Data/Operator-Determined-Barring or Subscription-Data/HPLMN-ODB
+
+
+;; An IDR's profile may hold the changed configurations alone: the rule
+;; holds where the default one is among them.
+; Type: Interpreted Constraints
+; Id: idr-default-apn-explicit
+; AVP: Service-Selection
+; Command: Insert-Subscriber-Data-Request
+; Application-ID: 16777251
+; Within: Subscription-Data/APN-Configuration-Profile/APN-Configuration
+; Section: 5.2.2.1.3
+; Versions: 18.7.0..19.6.0
 > The default APN Configuration shall not contain the Wildcard APN (see TS
 > 23.003 [3], clause 9.2); the default APN shall always contain an explicit APN.
-    text-only
+    exclude text "*" if Context-Identifier = @message/Subscription-Data/APN-Configuration-Profile/Context-Identifier
 
 
 ;; The IDR's sentence, held by the rule of clause 5.2.1.1.3's block on the
@@ -743,9 +794,7 @@
     excludes Requested-EUTRAN-Authentication-Info/Immediate-Response-Preferred and Requested-UTRAN-GERAN-Authentication-Info/Immediate-Response-Preferred
 
 
-;; Whether more than one vector of a kind, or of all kinds, is carried is
-;; the Authentication-Info's: a rule within a vector reads no count of its
-;; siblings there.
+;; The Item-Number in each vector is read within the vectors, below.
 ; Type: Interpreted Constraints
 ; Id: aia-authentication-info-resynchronization
 ; AVP: Authentication-Info
@@ -761,10 +810,51 @@
 > in the response.
     absent-if request/Requested-EUTRAN-Authentication-Info/Re-Synchronization-Info and request/Requested-UTRAN-GERAN-Authentication-Info/Re-Synchronization-Info
     partial
+
+
+;; "More than one EPS or UTRAN or GERAN Vector" read of one kind: two vectors
+;; of a kind are more than one vector however the sentence is read; one of
+;; each kind is left (partial).
+; Type: Interpreted Constraints
+; Id: aia-e-utran-vector-item-number
+; AVP: Item-Number
+; Command: Authentication-Information-Answer
+; Within: Authentication-Info/E-UTRAN-Vector
+; Section: 5.2.3.1.3
+; Versions: 18.7.0..19.6.0
 > If more than one EPS or UTRAN or GERAN Vector is to be included within one
 > Authentication-Info AVP, the Item-Number AVP shall be present within each
 > Vector.
-    text-only
+    present-if count(@message/Authentication-Info/E-UTRAN-Vector) in 2..*
+    partial
+
+
+; Type: Interpreted Constraints
+; Id: aia-utran-vector-item-number
+; AVP: Item-Number
+; Command: Authentication-Information-Answer
+; Within: Authentication-Info/UTRAN-Vector
+; Section: 5.2.3.1.3
+; Versions: 18.7.0..19.6.0
+> If more than one EPS or UTRAN or GERAN Vector is to be included within one
+> Authentication-Info AVP, the Item-Number AVP shall be present within each
+> Vector.
+    present-if count(@message/Authentication-Info/UTRAN-Vector) in 2..*
+    partial
+
+
+; Type: Interpreted Constraints
+; Id: aia-geran-vector-item-number
+; AVP: Item-Number
+; Command: Authentication-Information-Answer
+; Within: Authentication-Info/GERAN-Vector
+; Section: 5.2.3.1.3
+; Versions: 18.7.0..19.6.0
+> If more than one EPS or UTRAN or GERAN Vector is to be included within one
+> Authentication-Info AVP, the Item-Number AVP shall be present within each
+> Vector.
+    present-if count(@message/Authentication-Info/GERAN-Vector) in 2..*
+    partial
 
 
 ;; An error found before, such as DIAMETER_ERROR_USER_UNKNOWN in
@@ -2471,7 +2561,8 @@
 > If present, the Additional-Context-Identifier AVP shall identify another
 > default APN configuration, only for those subscriptions containing more than
 > one types of APNs
-    text-only
+    differs Context-Identifier
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -2483,7 +2574,9 @@
 > If present, the Third-Context-Identifier AVP shall identify another default
 > APN configuration, only for those subscriptions containing more than two types
 > of APNs
-    text-only
+    differs Context-Identifier
+    differs Additional-Context-Identifier
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -2946,6 +3039,11 @@
     encoding element TS29.002 17.7.8 "AddressString"
 
 
+;; The address type is an Address's first two octets, its family (RFC
+;; 6733 section 4.3.1). Not read: as `exclude` after `if` the vector
+;; builder applies the rule unconditionally and builds no PDP-Context
+;; holding an Ext-PDP-Address, and as `excludes` it builds its negatives'
+;; Ext-PDP-Address of the two octets alone, no Address.
 ; Type: Interpreted Constraints
 ; Id: pdp-context-ext-pdp-address
 ; AVP: Ext-PDP-Address
@@ -2960,8 +3058,8 @@
 
 
 ;; PDP-Type's value is a TS 29.002 PDP-Type, two octets (7.3.75): Non-IP's
-;; HEX 02 is its type number, beside an organisation octet whose spare bits
-;; the text does not fix, so no one literal tells it.
+;; HEX 02 is its type number, ETSI's organisation 0 beside the spare bits
+;; TS 29.060 clause 7.7.27 codes 1111, which the element rule holds.
 ; Type: Interpreted Constraints
 ; Id: pdp-context-ext-pdp-type
 ; AVP: Ext-PDP-Type
@@ -2970,7 +3068,7 @@
 ; Versions: 18.7.0..19.6.0
 > When PDP-Type takes the value Non-IP (HEX 02), the Ext-PDP-Type AVP shall be
 > absent.
-    text-only
+    absent-if PDP-Type = hex "f002"
 
 
 ; Type: Interpreted Constraints
@@ -2981,7 +3079,7 @@
 ; Versions: 18.7.0..19.6.0
 > The Non-IP-Data-Delivery-Mechanism shall only be present when PDP-Type takes
 > the value Non-IP (HEX 02).
-    text-only
+    requires PDP-Type = hex "f002"
 
 
 ; Type: Interpreted Constraints
@@ -3051,7 +3149,7 @@
 ; Versions: 18.7.0..19.6.0
 > It shall only be present in the APN configuration when the APN is a wild card
 > APN.
-    text-only
+    requires Service-Selection = text "*"
 
 
 ; Type: Interpreted Constraints
@@ -4132,6 +4230,10 @@
     partial
 
 
+;; A NOTE under table 7.3.253/1, informative, whose Editor's note leaves
+;; the RAT restriction information for an equivalent PLMN for further
+;; study; the GERAN and UTRAN bits, which map one to one onto
+;; Access-Restriction-Data's, are not read on it.
 ; Type: Interpreted Constraints
 ; Id: plmn-rat-usage-control-restricted
 ; AVP: PLMN-RAT-Usage-Control
