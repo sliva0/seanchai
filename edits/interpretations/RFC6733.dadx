@@ -11,9 +11,13 @@
 ;; application's own print of a command shares (docs/constraints.md,
 ;; Precedence). The header's fields and flags (sections 3 and 7.2: the
 ;; version, the R, P, E and T bits, a protocol error's E bit) are the
-;; Wireshark plugin's checks of the header, and no block reads them. A rule
-;; depending on the node, the transport, the session or an earlier message
-;; is `text-only`.
+;; Wireshark plugin's checks of the header; a block reads the Application
+;; Id where a clause holds an AVP to it, and the E bit where a clause names
+;; it. Section 2.5's Application Id 0 in CER/CEA, DWR/DWA and DPR/DPA is
+;; read by no block: the plugin finds a command's print by its code and
+;; application, and a CER under another finds none, an unknown command. A
+;; rule depending on the node, the transport, the session or an earlier
+;; message is `text-only`.
 
 
 ;; Section 2.4: whether the sender is a relay or redirect agent the
@@ -357,9 +361,12 @@
 
 ;; One of the two present, and not both (the block below). Its member
 ;; matching the header's Application-ID is left to the text: a block within
-;; Vendor-Specific-Application-Id reaches every one, those inside TS
-;; 29.229's Supported-Applications listing other applications' too, and
-;; `; Messages:` takes no `; Within:`.
+;; Vendor-Specific-Application-Id holds in every print reading it, those
+;; printing no application id too (TS 29.234's accounting commands), which
+;; none of sections 6.8's and 6.9's `; Messages:` blocks reaches, the header
+;; there no application's; those inside TS 29.229's
+;; Supported-Applications list other applications'; and `; Messages:`
+;; takes no `; Within:`.
 ; Type: Interpreted Constraints
 ; Id: vendor-specific-application-id-one-application
 ; AVP: Vendor-Specific-Application-Id
@@ -384,9 +391,9 @@
     excludes Acct-Application-Id
 
 
-;; In every answer: DIAMETER_REDIRECT_INDICATION is a protocol error, whose
-;; answer sets the E bit (section 7.1.3) and conforms to section 7.2's
-;; <answer-message>, the condition the sentence names.
+;; In every answer, the E bit the sentence names the header's:
+;; DIAMETER_REDIRECT_INDICATION is a protocol error, whose answer sets it
+;; (section 7.1.3) and conforms to section 7.2's <answer-message>.
 ; Type: Interpreted Constraints
 ; Id: redirect-host-redirect-indication
 ; AVP: Redirect-Host
@@ -394,8 +401,7 @@
 ; Section: 6.12
 > One or more instances of this AVP MUST be present if the answer message's 'E'
 > bit is set and the Result-Code AVP is set to DIAMETER_REDIRECT_INDICATION.
-    present-if Result-Code = DIAMETER_REDIRECT_INDICATION
-    partial
+    present-if @header/E and Result-Code = DIAMETER_REDIRECT_INDICATION
 
 
 ; Type: Interpreted Constraints
@@ -554,18 +560,33 @@
     text-only
 
 
-;; Two values compared, and an answer's with its request's, which a
-;; relation says; but where either is 0 or 4294967295, Session-Timeout's no
-;; limit and Authorization-Lifetime's re-authorization at once or never
-;; (sections 8.13, 8.9), no time is compared, and that reading is not yet
-;; written.
+;; In every request: Session-Timeout's 0, no limit (section 8.13), and
+;; Authorization-Lifetime's all ones, no re-authorization, are no times to
+;; compare, and are not compared (partial); an Authorization-Lifetime of 0,
+;; re-authorization at once, is at most any. An answer's two are section
+;; 8.13's block's, below, which says the same of them.
 ; Type: Interpreted Constraints
-; Id: authorization-lifetime-not-above-the-timeout
+; Id: request-authorization-lifetime-not-above-the-timeout
 ; AVP: Authorization-Lifetime
+; Messages: requests
 ; Section: 8.9
 > If both this AVP and the Session-Timeout AVP are present in a message, the
 > value of the latter MUST NOT be smaller than the Authorization-Lifetime AVP.
-    text-only
+    at-most Session-Timeout if not Session-Timeout = 0 and not Authorization-Lifetime = 4294967295
+    partial
+
+
+;; The server's answer to the client's hint, against its request: a
+;; `; Messages: answers` block names no command, so the rule would hold in
+;; every answer of every application, and be counted unchecked in each one
+;; captured without its request, where only the AA-Mobile-Node, AA,
+;; Diameter-EAP and MIP6 answers answer a client's hint (RFC 5866's
+;; Re-Auth-Request and the answers RFC 4005, RFC 7155 and RFC 4740 print to
+;; a server's request carry the AVP the other way).
+; Type: Interpreted Constraints
+; Id: authorization-lifetime-the-clients-hint
+; AVP: Authorization-Lifetime
+; Section: 8.9
 > The server MUST return a value that is equal to, or smaller than, the one
 > provided by the client.
     text-only
@@ -600,16 +621,19 @@
     partial
 
 
-;; As the block above: Session-Timeout's 0 and Authorization-Lifetime's 0
-;; and 4294967295 are no times to compare, a reading not yet written.
+;; In every answer, section 8.9's sentence on a message's two too:
+;; Session-Timeout's 0, no limit, and Authorization-Lifetime's all ones, no
+;; re-authorization, are not compared (partial).
 ; Type: Interpreted Constraints
-; Id: session-timeout-not-below-the-lifetime
+; Id: answer-session-timeout-not-below-the-lifetime
 ; AVP: Session-Timeout
+; Messages: answers
 ; Section: 8.13
 > When both the Session-Timeout and the Authorization-Lifetime AVPs are present
 > in an answer message, the former MUST be equal to or greater than the value of
 > the latter.
-    text-only
+    at-least Authorization-Lifetime if not Session-Timeout = 0 and not Authorization-Lifetime = 4294967295
+    partial
 
 
 ;; Earlier messages.

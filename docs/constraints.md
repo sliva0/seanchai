@@ -3138,9 +3138,9 @@ RFC has one edition, so no block names `; Versions:`.
 
 | | |
 |---|---|
-| sections 2.4 to 9.8 (applications, capabilities, routing, errors, sessions, accounting) | 51 blocks |
+| sections 2.4 to 9.8 (applications, capabilities, routing, errors, sessions, accounting) | 52 blocks |
 | section 10.1's table, each "0" cell, and the RAR's two "0-1" cells, of an AVP the command's body admits only through `* [ AVP ]` | 333 blocks, 2 of them text-only |
-| blocks | 384: 348 within a command, 2 in every request, 11 in every answer, 1 within a grouped AVP, 22 on an AVP wherever read |
+| blocks | 385: 348 within a command, 3 in every request, 12 in every answer, 1 within a grouped AVP, 21 on an AVP wherever read |
 | readings | 390 |
 
 | Rules | |
@@ -3150,19 +3150,26 @@ RFC has one edition, so no block names `; Versions:`.
 | `default` | 4: Inband-Security-Id NO_INBAND_SECURITY in CER and CEA (section 6.10), Redirect-Host-Usage DONT_CACHE (6.13), Auth-Session-State STATE_MAINTAINED (8.11) |
 | `members` | 1: `at-least-one`, Vendor-Specific-Application-Id's Auth- and Acct-Application-Id |
 | `excludes` | 1: the two within Vendor-Specific-Application-Id, exactly one of them |
-| `present-if` | 7, in every answer: Session-Id and Proxy-Info after the request's (section 6.2), Failed-AVP with the seven permanent failures whose clause requires one (7.1.5), Redirect-Host with DIAMETER_REDIRECT_INDICATION (6.12), Redirect-Max-Cache-Time beside a Redirect-Host-Usage other than DONT_CACHE (6.14), Result-Code where there is no Experimental-Result (7.6) and Re-Auth-Request-Type beside an Authorization-Lifetime of 1 to 4294967294 (8.12) |
+| `present-if` | 7, in every answer: Session-Id and Proxy-Info after the request's (section 6.2), Failed-AVP with the seven permanent failures whose clause requires one (7.1.5), Redirect-Host with the E bit and DIAMETER_REDIRECT_INDICATION (6.12), Redirect-Max-Cache-Time beside a Redirect-Host-Usage other than DONT_CACHE (6.14), Result-Code where there is no Experimental-Result (7.6) and Re-Auth-Request-Type beside an Authorization-Lifetime of 1 to 4294967294 (8.12) |
 | `equals` | 6: Session-Id in every answer (section 6.2) and in ACA (9.7.2), the request's, and Auth-Application-Id and Acct-Application-Id in every request and answer, the header's Application-ID (6.8, 6.9) |
+| `at-most`, `at-least` | 1, 1: Authorization-Lifetime at most Session-Timeout in every request (section 8.9), Session-Timeout at least Authorization-Lifetime in every answer (8.13), but where Session-Timeout is 0, no limit, or Authorization-Lifetime all ones, no re-authorization |
 | `absent` | 337: Destination-Host and Destination-Realm in every answer (sections 6.5, 6.6) and in CER, DPR and DWR, which cannot be proxied (6.1), and table 10.1's other "0" cells, Inband-Security-Id's among them in the ten commands after CER and CEA |
 | `occurs` | 2: the RAR's Acct-Interim-Interval and Accounting-Realtime-Required at most once, table 10.1's "0-1" |
 | reading the request | 4: the answers' Session-Id and Proxy-Info, ACA's Session-Id |
-| `text-only` | 30 |
-| `partial` | 28 |
+| `text-only` | 28 |
+| `partial` | 29 |
 
 The header's fields and flags (sections 3 and 7.2: the version, the R, P, E
 and T bits, a protocol error's E bit, the P bit an answer shares with its
 request) are what the Wireshark plugin checks of the header
-([wireshark-plugin.md](wireshark-plugin.md#what-it-checks)), and no block
-reads them; nor sections 4.2 and 4.3.1's data formats, which the plugin
+([wireshark-plugin.md](wireshark-plugin.md#what-it-checks)); a block reads
+the Application-ID where a clause holds an AVP to it, and the E bit where
+a clause names it. Section 2.5's Application Id 0 in CER/CEA, DWR/DWA and
+DPR/DPA no block reads: the plugin finds a command's print by its code and
+application, so a CER under another application finds none and is
+reported an unknown command
+([wireshark-plugin.md](wireshark-plugin.md#what-it-checks)). No block reads
+sections 4.2 and 4.3.1's data formats, which the plugin
 checks by type. A Session-Id begins with its sender's DiameterIdentity,
 the `session-id` codec, then a `;` and the remainder, which "MAY be any
 sequence that the client can guarantee to be eternally unique" and so is
@@ -3170,7 +3177,7 @@ not empty, whatever it holds. An answer with the E
 bit set conforms to section 7.2's `<answer-message>`, not to its command's
 CCF, and holds the rules in every answer that read no request: Redirect-Host
 and Redirect-Max-Cache-Time with DIAMETER_REDIRECT_INDICATION (sections
-6.12, 6.14, the latter with the E bit it names), whose answer is a protocol
+6.12, 6.14, each with the E bit it names), whose answer is a protocol
 error's and so sets the E bit
 (7.1.3), Destination-Host and Destination-Realm absent, Failed-AVP with
 the permanent failures, which section 7.1.5 lets such an answer carry, a
@@ -3199,10 +3206,22 @@ STR/STA and ASR/ASA use beside an Auth-Application-Id of 2, nor in RFC
 6737's CUR and CUA, the CUR listing the sender's applications as a CER
 does (its section 4: "all of the Application-Id AVPs ... present in the
 CUR"), the only other command of the corpus listing application ids.
-The blocks with no scope stay `text-only`, as does
-Vendor-Specific-Application-Id's member (6.11): those would reach the AVP
-inside a grouped AVP too, TS 29.229's Supported-Applications listing other
-applications', and `; Messages:` takes no `; Within:`.
+The blocks with no scope stay `text-only`: they would reach the AVP inside
+a grouped AVP too, TS 29.229's Supported-Applications listing other
+applications', and `; Messages:` takes no `; Within:`. So does
+Vendor-Specific-Application-Id's member (6.11): a block within the grouped
+AVP holds in every print reading it, those printing no application id too
+(TS 29.234's accounting commands), which sections 6.8's and 6.9's blocks do
+not reach. Section 8.9's two lifetimes are compared where both are times,
+in a request (8.9) and in an answer (8.13): Session-Timeout's 0 is no
+limit and Authorization-Lifetime's all ones no re-authorization, and
+neither is compared. The server's answer to the client's hint stays
+`text-only`: a block in every answer names no command, and reading the
+request there would leave the rule unchecked in every answer captured
+without its request, where four commands' answers answer a client's hint
+(AA-Mobile-Node, AA, Diameter-EAP and MIP6) and RFC 5866's
+Re-Auth-Request and the answers RFC 4005, RFC 7155 and RFC 4740 print to
+a server's request carry the AVP the other way.
 
 The text-only rules are conditions on the transport (Host-IP-Address per
 address over SCTP), the node (a relay or redirect agent's Relay Application
@@ -3214,10 +3233,8 @@ against the peer's CER, Auth-Session-State in a re-authorization,
 Origin-State-Id rising, Session-Binding's bits, set or cleared, on later
 messages, Class carried on, Acct-Multi-Session-Id in the later accounting
 messages and unchanged, a sub-session's identifier rising, the service an
-ACR accounts and its records' START, INTERIM and STOP sequence), two values
-compared (Session-Timeout and Authorization-Lifetime, an answer's
-Authorization-Lifetime and its request's, where 0 and 4294967295 are no
-times to compare, sections 8.9 and 8.13, a reading not yet written), the
+ACR accounts and its records' START, INTERIM and STOP sequence), an
+answer's Authorization-Lifetime against its request's (section 8.9), the
 request against its command's definition (DIAMETER_MISSING_AVP's Failed-AVP
 holding "an example of the missing AVP"), and the header's Application-ID
 wherever the AVP is read, inside a grouped AVP too (sections 6.8, 6.9,

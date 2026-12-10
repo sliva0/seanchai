@@ -130,8 +130,9 @@ findings = [
   { severity = "error", rule = "header-length", path = "Header" },
 ]
 # The three of 6.10 to 6.12 and 6.12's second, RFC 6733 6.2's on
-# Proxy-Info and on Session-Id, and six more of RFC 6733 on an answer's AVPs
-# the capture may hold (6.5, 6.6, 6.12, 7.1.5, 7.6, 8.12): each for the cut
-# answer.
-unchecked = { truncated = 12 }
+# Proxy-Info and on Session-Id, and five more of RFC 6733 on an answer's AVPs
+# the capture may hold (6.5, 6.6, 7.1.5, 7.6, 8.12): each for the cut
+# answer. RFC 6733 6.12's on Redirect-Host reads the E bit, which the
+# header, read whole, does not set: it holds.
+unchecked = { truncated = 11 }
 asked = true

@@ -1,0 +1,41 @@
+# RFC 6733 8.13: the control of
+# rfc6733-aa-answer-session-timeout-below-the-lifetime, the Session-Timeout
+# 0, no limit (section 8.13), which is no time to compare: nothing.
+[case]
+id = "rfc6733-aa-answer-session-timeout-of-no-limit"
+quote = [
+  """\
+    RFC 6733 8.13: When both the Session-Timeout and the \
+    Authorization-Lifetime AVPs are present in an answer message, the \
+    former MUST be equal to or greater than the value of the latter.""",
+]
+pin = "RFC7155"
+
+[message]
+header = { code = 265, application = 1, flags = "P" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "nas.example.com;1;1" },
+  { name = "Auth-Application-Id", code = 258, u32 = 1 },
+  { name = "Auth-Request-Type", code = 274, u32 = 3 },
+  { name = "Result-Code", code = 268, u32 = 2001 },
+  { name = "Origin-Host", code = 264, utf8 = "aaa.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Session-Timeout", code = 27, u32 = 0 },
+  { name = "Authorization-Lifetime", code = 291, u32 = 3600 },
+  { name = "Re-Auth-Request-Type", code = 285, u32 = 0 },
+]
+
+[request]
+header = { code = 265, application = 1, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "nas.example.com;1;1" },
+  { name = "Auth-Application-Id", code = 258, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "nas.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Auth-Request-Type", code = 274, u32 = 3 },
+]
+
+[expect]
+print = { document = "RFC7155", section = "3.2" }
+findings = []

@@ -724,8 +724,7 @@ Vendor-Specific-Application-Id ::= < AVP header: 260 >
 ; Page: 85
 > One or more instances of this AVP MUST be present if the answer message's 'E'
 > bit is set and the Result-Code AVP is set to DIAMETER_REDIRECT_INDICATION.
-    present-if Result-Code = DIAMETER_REDIRECT_INDICATION
-    partial
+    present-if @header/E and Result-Code = DIAMETER_REDIRECT_INDICATION
 
 
 ; Type: Enumerated AVP
@@ -943,13 +942,21 @@ Auth-Request-Type ::= < Enumerated AVP header: 274 >
     text-only
 
 
-; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#authorization-lifetime-not-above-the-timeout)
+; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#request-authorization-lifetime-not-above-the-timeout)
 ; AVP: Authorization-Lifetime
+; Messages: requests
 ; Section: 8.9
 ; Page: 117
 > If both this AVP and the Session-Timeout AVP are present in a message, the
 > value of the latter MUST NOT be smaller than the Authorization-Lifetime AVP.
-    text-only
+    at-most Session-Timeout if not Session-Timeout = 0 and not Authorization-Lifetime = 4294967295
+    partial
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#authorization-lifetime-the-clients-hint)
+; AVP: Authorization-Lifetime
+; Section: 8.9
+; Page: 117
 > The server MUST return a value that is equal to, or smaller than, the one
 > provided by the client.
     text-only
@@ -996,14 +1003,16 @@ Re-Auth-Request-Type ::= < Enumerated AVP header: 285 >
     partial
 
 
-; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#session-timeout-not-below-the-lifetime)
+; Type: Interpreted Constraints ;; interpreted: (RFC6733.dadx#answer-session-timeout-not-below-the-lifetime)
 ; AVP: Session-Timeout
+; Messages: answers
 ; Section: 8.13
 ; Page: 119
 > When both the Session-Timeout and the Authorization-Lifetime AVPs are present
 > in an answer message, the former MUST be equal to or greater than the value of
 > the latter.
-    text-only
+    at-least Authorization-Lifetime if not Session-Timeout = 0 and not Authorization-Lifetime = 4294967295
+    partial
 
 
 ; Type: Enumerated AVP

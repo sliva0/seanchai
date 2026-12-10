@@ -29805,6 +29805,10 @@
      "kind": "interpret",
      "reason": "interpreted from clause 6.2: 'If the Session-Id is present in the request, it MUST be included in the answer.'"
     },
+    "RFC6733.dadx#answer-session-timeout-not-below-the-lifetime": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 8.13: 'When both the Session-Timeout and the Authorization-Lifetime AVPs are present in an answer message, the former MUST be equal to or greater than the value of the latter.'"
+    },
     "RFC6733.dadx#asa-accounting-realtime-required-table-absent": {
      "kind": "interpret",
      "reason": "interpreted from clause 10.1: '0 The AVP MUST NOT be present in the message.'; 'Accounting-Realtime-|0 |0 |0 |0 |0 |0 |0-1|0 |0 |0 |0 |0 | Required | | | | | | | | | | | | |'"
@@ -30033,9 +30037,9 @@
      "kind": "interpret",
      "reason": "interpreted from clause 8: 'When a Diameter server authorizes a user to implement network resources for a finite amount of time, and it is willing to extend the authorization via a future request, it MUST add the Authorization- Lifetime AVP to the answer message.'"
     },
-    "RFC6733.dadx#authorization-lifetime-not-above-the-timeout": {
+    "RFC6733.dadx#authorization-lifetime-the-clients-hint": {
      "kind": "interpret",
-     "reason": "interpreted from clause 8.9: 'If both this AVP and the Session-Timeout AVP are present in a message, the value of the latter MUST NOT be smaller than the Authorization-Lifetime AVP.'; 'The server MUST return a value that is equal to, or smaller than, the one provided by the client.'"
+     "reason": "interpreted from clause 8.9: 'The server MUST return a value that is equal to, or smaller than, the one provided by the client.'"
     },
     "RFC6733.dadx#cea-accounting-realtime-required-table-absent": {
      "kind": "interpret",
@@ -31053,6 +31057,10 @@
      "kind": "interpret",
      "reason": "interpreted from clause 6.8: 'If present in a message other than CER and CEA, the value of the Auth-Application-Id AVP MUST match the Application Id present in the Diameter message header.'"
     },
+    "RFC6733.dadx#request-authorization-lifetime-not-above-the-timeout": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 8.9: 'If both this AVP and the Session-Timeout AVP are present in a message, the value of the latter MUST NOT be smaller than the Authorization-Lifetime AVP.'"
+    },
     "RFC6733.dadx#route-record-appended-by-an-agent": {
      "kind": "interpret",
      "reason": "interpreted from clause 6.1.9: 'A relay or proxy agent MUST append a Route-Record AVP to all requests forwarded. The AVP contains the identity of the peer from which the request was received.'"
@@ -31064,10 +31072,6 @@
     "RFC6733.dadx#session-id-the-senders-identity": {
      "kind": "interpret",
      "reason": "interpreted from clause 8.8: 'The Session-Id MUST begin with the sender's identity encoded in the DiameterIdentity type (see Section 4.3.1). The remainder of the Session-Id is delimited by a \";\" character'; 'All messages pertaining to a specific session MUST include only one Session-Id AVP, and the same value MUST be used throughout the life of a session.'"
-    },
-    "RFC6733.dadx#session-timeout-not-below-the-lifetime": {
-     "kind": "interpret",
-     "reason": "interpreted from clause 8.13: 'When both the Session-Timeout and the Authorization-Lifetime AVPs are present in an answer message, the former MUST be equal to or greater than the value of the latter.'"
     },
     "RFC6733.dadx#sta-accounting-realtime-required-table-absent": {
      "kind": "interpret",

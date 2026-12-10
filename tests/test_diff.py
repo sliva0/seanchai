@@ -1564,11 +1564,15 @@ def test_a_command_removed_or_added_reports_its_own_rules(tmp_path):
     added = _text_diff(tmp_path / "a", without, with_rule)
     apr = "Private-ACME-HSS 4242/APR"
     # APR is the document's only request: RFC 6733's rules holding in every
-    # request (sections 6.8 and 6.9), which the dictionary lists once through
-    # the requests carrying them, go and come with it.
+    # request (sections 6.8, 6.9 and 8.9), which the dictionary lists once
+    # through the requests carrying them, go and come with it.
     every = {
-        (kind, f"{name}-Application-Id in every request", field)
-        for name in ("Acct", "Auth")
+        (kind, f"{name} in every request", field)
+        for name in (
+            "Acct-Application-Id",
+            "Auth-Application-Id",
+            "Authorization-Lifetime",
+        )
         for field in (None, "partial", "quotes")
         for kind in ("constraint-removed", "constraint-added")
     }

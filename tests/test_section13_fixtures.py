@@ -244,10 +244,10 @@ _FIXTURES = [
     ),
     _Fixture(
         "RFC6733",
-        "authorization-lifetime-not-above-the-timeout",
+        "request-authorization-lifetime-not-above-the-timeout",
         (
-            "at-most @message/Session-Timeout if not Authorization-Lifetime in 0,"
-            " 4294967295 and not @message/Session-Timeout in 0, 4294967295",
+            "at-most Session-Timeout if not Authorization-Lifetime in 0,"
+            " 4294967295 and not Session-Timeout in 0, 4294967295",
         ),
     ),
     _Fixture(

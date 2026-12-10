@@ -3,7 +3,7 @@
   "bodies": 1083,
   "contested": 0,
   "documents": 81,
-  "error form rules": 742,
+  "error form rules": 823,
   "error forms": 81,
   "flag entries": {
     "M must": 21924,
@@ -52,14 +52,14 @@
   },
   "omitted": {
     "default": 85,
-    "text-only": 962,
+    "text-only": 960,
     "unresolved-name": 1
   },
   "prints": 500,
   "prints with flag entries": 500,
   "readings": 3136,
   "rules": {
-    "attached": 2776,
+    "attached": 2778,
     "carried": 297,
     "format": 407
   },
