@@ -95,3 +95,19 @@ def test_a_pdfs_clauses_are_read_between_their_headings():
         "A.1": ["No flows."],
     }
     assert pages_of == {"7.3.1": 1, "7.3.2": 1, "A.1": 2}
+
+
+def test_a_pdfs_clause_is_on_the_page_its_heading_is_on():
+    """A clause's page is the one its heading's line is on, which an outline
+    entry pointing at the page before does not move: the page a
+    transcription's interpretation on a clause it prints no block of takes
+    (`_regenerate._clauses`)."""
+    pages = [
+        "7.3.1 Binding-information AVP\nThe AVP is of type Grouped.",
+        "The list continues here.\n7.3.2 Binding-Input-List AVP\nIn pairs.",
+    ]
+    outline = [(1, "7.3.1 Binding-information AVP"), (1, "7.3.2 Binding-Input-List")]
+
+    _, pages_of = transcription.clause_texts_of(pages, outline)
+
+    assert pages_of == {"7.3.1": 1, "7.3.2": 2}

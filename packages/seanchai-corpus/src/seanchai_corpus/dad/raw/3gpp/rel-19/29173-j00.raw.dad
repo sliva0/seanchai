@@ -165,4 +165,5 @@ Additional-Serving-Node ::= < AVP header: 2406 10415 >
 ; Kind: bits
 ; Section: 6.4.15
 ; Table: 6.4.15/1
+; Page: 19
 "Combined-MME/SGSN-Supporting-Optimized-LCS-Proc" = 0

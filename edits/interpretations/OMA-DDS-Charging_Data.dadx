@@ -29,6 +29,7 @@
 ; AVP: Service-Context-Id
 ; Command: Accounting-Request
 ; Section: 6.1.1
+; Page: 11
 ; Versions: 1.0
 > Service Context Id Mandatory This data element contains a value to identify
 > the service/enabler specification in the context of which the charging events
@@ -47,6 +48,7 @@
 ; Id: inter-operator-id-both
 ; AVP: Inter-Operator-Identifier
 ; Section: 6.1.1
+; Page: 11
 ; Versions: 1.0
 > Inter-Operator Id Optional The IOI identifies both originating and terminating
 > networks involved in a session/transaction. 2 Originating IOI Mandatory
@@ -59,6 +61,7 @@
 ; Id: inter-operator-id-both-online
 ; AVP: Inter-Operator-Identifier
 ; Section: 6.1.3
+; Page: 16
 ; Versions: 1.0
 > Inter-Operator Id Optional The IOI identifies both originating and terminating
 > networks involved in a session/transaction. 2 Originating IOI Mandatory
@@ -73,6 +76,7 @@
 ; Id: aoc-currency-code-monetary
 ; AVP: Currency-Code
 ; Section: 6.1.4
+; Page: 22
 ; Versions: 1.0
 > 3 Currency Code Optional Ommited if the amount is in non-monetary units units
     text-only
@@ -86,6 +90,7 @@
 ; AVP: Check-Balance-Result
 ; Command: Credit-Control-Answer
 ; Section: 6.2.10
+; Page: 27
 ; Versions: 1.0
 > It is applicable only when the Requested Action element indicates
 > BALANCE_CHECK in the corresponding request message.
@@ -97,6 +102,7 @@
 ; Id: money-currency-code
 ; AVP: CC-Money
 ; Section: 6.2.29
+; Page: 28
 ; Versions: 1.0
 > The Currency Code data element should be included when this data element is
 > included.
@@ -111,6 +117,7 @@
 ; Id: service-identifier-context
 ; AVP: Service-Identifier
 ; Section: 6.2.46
+; Page: 31
 ; Versions: 1.0
 > The specific service the request relates to is uniquely identified by the
 > combination of Service-Context-Id and Service-Identifier.
@@ -129,6 +136,7 @@
 ; Id: service-specific-units-service
 ; AVP: CC-Service-Specific-Units
 ; Section: 6.2.48
+; Page: 31
 ; Versions: 1.0
 > The service specific units always refer to the service identified in the
 > Service Identifier data element.
@@ -146,6 +154,7 @@
 ; AVP: Service-Information
 ; Command: Accounting-Request
 ; Section: 6.2.77
+; Page: 33
 ; Versions: 1.0
 > AoC-Cost-Information is used only in the Credit Control Answer.
     text-only
@@ -156,6 +165,7 @@
 ; AVP: Service-Information
 ; Command: Credit-Control-Request
 ; Section: 6.2.77
+; Page: 33
 ; Versions: 1.0
 > AoC-Cost-Information is used only in the Credit Control Answer.
     text-only
@@ -168,6 +178,7 @@
 ; AVP: AoC-Cost-Information
 ; Command: Accounting-Request
 ; Section: 6.2.77
+; Page: 33
 ; Versions: 1.0
 > AoC-Cost-Information is used only in the Credit Control Answer.
     absent
@@ -178,6 +189,7 @@
 ; AVP: AoC-Cost-Information
 ; Command: Accounting-Answer
 ; Section: 6.2.77
+; Page: 33
 ; Versions: 1.0
 > AoC-Cost-Information is used only in the Credit Control Answer.
     absent
@@ -188,6 +200,7 @@
 ; AVP: AoC-Cost-Information
 ; Command: Credit-Control-Request
 ; Section: 6.2.77
+; Page: 33
 ; Versions: 1.0
 > AoC-Cost-Information is used only in the Credit Control Answer.
     absent
@@ -289,6 +302,7 @@
 ; Id: service-context-id-oma-domain
 ; AVP: Service-Context-Id
 ; Section: 8.5.9
+; Page: 45
 ; Versions: 1.0
 > The format of the Service-Context-Id is:
 > “extensions”.”Release”.”service-context” “@” “domain”

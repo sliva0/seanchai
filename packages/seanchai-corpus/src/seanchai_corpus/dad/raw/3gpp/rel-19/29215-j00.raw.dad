@@ -16,6 +16,7 @@
 ; Type: Application Scope
 ; Name: S9a
 ; Section: A.7.1
+; Page: 72
 ; Application-ID: 16777319
 ; Applies-To: A.7.*
 
@@ -23,6 +24,7 @@
 ; Type: Application Scope
 ; Name: S9a*
 ; Section: A.8.1
+; Page: 79
 ; Application-ID: 16777320
 ; Applies-To: A.8.*
 
@@ -232,6 +234,7 @@
 ; Type: Message
 ; Name: CC-Request, CCR
 ; Section: A.7.6.2
+; Page: 77
 <CC-Request> ::= < Diameter Header: 272, REQ, PXY >
         < Session-Id >
         [ DRMP ]
@@ -260,6 +263,7 @@
 ; Type: Message
 ; Name: CC-Answer, CCA
 ; Section: A.7.6.3
+; Page: 77
 <CC-Answer> ::= < Diameter Header: 272, PXY >
         < Session-Id >
         [ DRMP ]
@@ -289,6 +293,7 @@
 ; Type: Message
 ; Name: RA-Request, RAR
 ; Section: A.7.6.4
+; Page: 78
 <RA-Request> ::= < Diameter Header: 258, REQ, PXY >
         < Session-Id >
         [ DRMP ]
@@ -312,6 +317,7 @@
 ; Type: Message
 ; Name: RA-Answer, RAA
 ; Section: A.7.6.5
+; Page: 78
 <RA-Answer> ::= < Diameter Header: 258, PXY >
         < Session-Id >
         [ DRMP ]
@@ -335,6 +341,7 @@
 ; Type: Message
 ; Name: TE-Request, TER
 ; Section: A.7.6.6
+; Page: 78
 <TE-Request> ::= < Diameter Header: 8388656, REQ, PXY >
         < Session-Id >
         [ DRMP ]
@@ -360,6 +367,7 @@
 ; Type: Message
 ; Name: TE-Answer, TEA
 ; Section: A.7.6.7
+; Page: 79
 <TE-Answer> ::= < Diameter Header: 8388656, PXY >
         < Session-Id >
         [ DRMP ]
@@ -381,6 +389,7 @@
 ; Type: Message
 ; Name: CC-Request, CCR
 ; Section: A.8.6.2
+; Page: 82
 <CC-Request> ::= < Diameter Header: 272, REQ, PXY >
         < Session-Id >
         [ DRMP ]
@@ -410,6 +419,7 @@
 ; Type: Message
 ; Name: CC-Answer, CCA
 ; Section: A.8.6.3
+; Page: 83
 <CC-Answer> ::= < Diameter Header: 272, PXY >
         < Session-Id >
         [ DRMP ]
@@ -438,6 +448,7 @@
 ; Type: Message
 ; Name: RA-Request, RAR
 ; Section: A.8.6.4
+; Page: 83
 <RA-Request> ::= < Diameter Header: 258, REQ, PXY >
         < Session-Id >
         [ DRMP ]
@@ -460,6 +471,7 @@
 ; Type: Message
 ; Name: RA-Answer, RAA
 ; Section: A.8.6.5
+; Page: 84
 <RA-Answer> ::= < Diameter Header: 258, PXY >
         < Session-Id >
         [ DRMP ]
@@ -496,6 +508,7 @@ DRA-Binding                   2208   5.3.8     Enumerated   V      P     -      
 ; Type: AVP Table
 ; Section: A.7.3.1
 ; Table: A.7.3.1.1
+; Page: 73
 ; Columns: Name   Code   Section     Type               Must   May   S.not   M.not   Encrypt   Acc-Type   Applicability
 PCRF-Address      2207   A.7.3.1.1   DiameterIdentity   M,V    P     -       -       Yes       ""         PC,EPC-routed
 
@@ -503,6 +516,7 @@ PCRF-Address      2207   A.7.3.1.1   DiameterIdentity   M,V    P     -       -  
 ; Type: AVP Table
 ; Section: A.8.3.1
 ; Table: A.8.3.1.1
+; Page: 80
 ; Columns: Name        Code   Section   Type          Must   May   S.not   M.not   Encrypt   Acc-Type   Applicability
 UE-Local-IPv6-Prefix   2205   A.8.3.1   OctetString   M,V    P     -       -       Yes       ""         PC,NSWO
 
@@ -510,6 +524,7 @@ UE-Local-IPv6-Prefix   2205   A.8.3.1   OctetString   M,V    P     -       -    
 ; Type: Reused AVPs
 ; Section: A.7.4.1
 ; Table: A.7.4.1.1
+; Page: 73
 ; Columns: Name           From       Acc-Type                           Applicability
 Called-Station-Id         RFC4005    Non-3GPP-EPS,3GPP-EPS              PC
 CC-Request-Number         RFC4006    Non-3GPP-EPS,3GPP-EPS              PC
@@ -534,6 +549,7 @@ UDP-Source-Port           TS29.212   Non-3GPP-EPS,3GPP-EPS              PC
 ; Type: Reused AVPs
 ; Section: A.8.4.1
 ; Table: A.8.4.1.1
+; Page: 80
 ; Columns: Name         From       Acc-Type   Applicability
 Called-Station-Id       RFC4005    ""         PC
 CC-Request-Number       RFC4006    ""         PC

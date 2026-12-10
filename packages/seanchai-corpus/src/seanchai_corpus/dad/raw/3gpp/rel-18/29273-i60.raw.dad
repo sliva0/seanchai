@@ -381,6 +381,7 @@
 ; Type: Message
 ; Name: Diameter-EAP-Request, DER
 ; Section: 6.2.2.1.1.1
+; Page: 89
 <Diameter-EAP-Request> ::= < Diameter Header: 268, REQ, PXY, 16777250 >
         < Session-Id >
         [ DRMP ]
@@ -420,6 +421,7 @@
 ; Type: Message
 ; Name: Diameter-EAP-Answer, DEA
 ; Section: 6.2.2.1.1.2
+; Page: 90
 <Diameter-EAP-Answer> ::= < Diameter Header: 268, PXY, 16777250 >
         < Session-Id >
         [ DRMP ]
@@ -2300,6 +2302,7 @@ Result                                           Result-Code/Experimental-Result
 ; Type: Information Elements
 ; Section: 8.1.2.2.2.1
 ; Table: 8.1.2.2.2.1/1
+; Page: 129
 ; Columns: Name                                  AVP                          Cat
 IMSI                                             User-Name                    M
 "Server Assignment Type"                         Server-Assignment-Type       M
@@ -2316,6 +2319,7 @@ IMSI                                             User-Name                    M
 ; Type: Information Elements
 ; Section: 8.1.2.2.2.1
 ; Table: 8.1.2.2.2.1/2
+; Page: 129
 ; Columns: Name                                  AVP                               Cat
 IMSI                                             User-Name                         M
 "Registration result"                            Result-Code/Experimental-Result   M
@@ -2327,6 +2331,7 @@ IMSI                                             User-Name                      
 ; Type: Information Elements
 ; Section: 8.1.2.2.3.1
 ; Table: 8.3.2.3
+; Page: 134
 ; Columns: Name                                  AVP                     Cat
 IMSI                                             User-Name               M
 "Reason for de-registration"                     Deregistration-Reason   M
@@ -2337,6 +2342,7 @@ IMSI                                             User-Name               M
 ; Type: Information Elements
 ; Section: 8.1.2.2.3.1
 ; Table: 8.3.2.4
+; Page: 134
 ; Columns: Name                                  AVP                               Cat
 Result                                           Result-Code/Experimental-Result   M
 "Supported Features (See 3GPP TS 29.229 [24])"   Supported-Features                O
@@ -2385,6 +2391,7 @@ DIAMETER_UNABLE_TO_COMPLY
 ; From: TS29.229
 ; Section: 8.1.2.4.1.1
 ; Table: 8.1.2.4.1.1/1
+; Page: 138
 ; Columns: Name                                  AVP                  Cat
 "User List"                                      User-Name            M
 "Supported Features (See 3GPP TS 29.229 [24])"   Supported-Features   O
@@ -2396,6 +2403,7 @@ DIAMETER_UNABLE_TO_COMPLY
 ; From: TS29.229
 ; Section: 8.1.2.4.1.1
 ; Table: 8.1.2.4.1.1/2
+; Page: 138
 ; Columns: Name                                  AVP                               Cat
 Result                                           Result-Code/Experimental-Result   M
 "Supported Features (See 3GPP TS 29.229 [24])"   Supported-Features                O
@@ -2406,6 +2414,7 @@ Result                                           Result-Code/Experimental-Result
 ; From: TS29.229
 ; Section: 8.1.2.4.2.1
 ; Table: 8.1.2.4.2.1/1
+; Page: 139
 ; Columns: Name                                  AVP                      Cat
 IMSI                                             User-Name                M
 "Server Assignment Type"                         Server-Assignment-Type   M
@@ -2418,6 +2427,7 @@ IMSI                                             User-Name                M
 ; From: TS29.229
 ; Section: 8.1.2.4.2.1
 ; Table: 8.1.2.4.2.1/2
+; Page: 139
 ; Columns: Name                                  AVP                               Cat
 IMSI                                             User-Name                         M
 "Registration result"                            Result-Code/Experimental-Result   M

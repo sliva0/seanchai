@@ -25,7 +25,7 @@ import os
 import re
 import shutil
 import tempfile
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
@@ -898,7 +898,12 @@ def _produce(
         if source.pdf is not None:
             spec = tgpp_docx.attach_pages(spec, source.pdf, warnings=warnings)
             if found:
-                found = with_pages(found, tgpp_docx.clause_pages(source.pdf))
+                found = with_pages(
+                    found,
+                    tgpp_docx.clause_pages(
+                        source.pdf, (candidate.section for candidate in found)
+                    ),
+                )
     if unclaimed is not None:
         unclaimed.extend(found)
     raw_text = formatter.format_spec(spec, comments)
@@ -925,9 +930,16 @@ def _produce(
         edit for edit in declared if isinstance(edit, corrections.Interpretation)
     ]
     if interpreted or offered:
-        texts, pages = _clauses(source, sources_dir)
+        texts, pages = _clauses(
+            source,
+            sources_dir,
+            [edit.section for edit in [*interpreted, *offered]],
+        )
         if source.transcribed:
+            _check_stated_pages(interpreted, _printed_pages(spec), pages)
             pages = _printed_pages(spec)
+        else:
+            _check_stated_pages([*interpreted, *offered], None, None)
         if texts is None:
             # A transcription whose PDF is not downloaded: merged, unchecked.
             pdf = "its PDF" if source.pdf is None else source.pdf.name
@@ -995,26 +1007,72 @@ def _produce(
 def _clauses(
     source: _Source,
     sources_dir: Path | None,
+    sections: Iterable[str] = (),
 ) -> tuple[dict[str, list[str]] | None, dict[str, int] | None]:
     """The text of each clause interpreted constraints are held to, and each
-    clause's page in this copy, from the PDF's outline or the RFC's pages.
-    A transcription's texts are its PDF's (`transcription.pdf_clause_texts`),
-    None where the PDF is not downloaded, for the quotes to go unchecked; its
-    pages are the ones it prints itself (`_printed_pages`), so that the
+    clause's page in this copy, from the PDF's outline, or the page its
+    heading is on for one of `sections` the outline does not bookmark
+    (`tgpp_docx.clause_pages`), or the RFC's pages. A transcription's texts
+    and pages are its PDF's (`transcription.pdf_clause_texts`), None where
+    the PDF is not downloaded, for the quotes to go unchecked; its blocks
+    take the pages it prints itself (`_printed_pages`) or states
+    (`_check_stated_pages`), the PDF's only checking them, so that the
     corrected file does not turn on whether the PDF is at hand."""
     if source.transcribed:
         if source.pdf is None or not source.pdf.is_file():
             return None, None
-        texts, _ = transcription.pdf_clause_texts(source.pdf)
-        return texts, None
+        return transcription.pdf_clause_texts(source.pdf)
     if source.document.suffix == ".txt":
         texts, pages = rfc_text.clause_texts(source.document, sources_dir)
         return {key: list(value) for key, value in texts.items()}, dict(pages)
     from .extractor import tgpp_docx
 
     texts = tgpp_docx.clause_texts(source.document, sources_dir)
-    pages = None if source.pdf is None else dict(tgpp_docx.clause_pages(source.pdf))
+    pages = (
+        None
+        if source.pdf is None
+        else dict(tgpp_docx.clause_pages(source.pdf, sections))
+    )
     return {key: list(value) for key, value in texts.items()}, pages
+
+
+def _check_stated_pages(
+    interpreted: Sequence[corrections.Interpretation],
+    printed: Mapping[str, int] | None,
+    pdf: Mapping[str, int] | None,
+) -> None:
+    """Refuse a page an interpretation states where its copy's source gives
+    it. Only a transcription's interpretation on a clause the transcription
+    prints no block of states one (`printed`, its clauses' pages): the page
+    its PDF prints the clause's heading on, as the transcription's own
+    blocks state theirs, so that the corrected file does not turn on whether
+    the PDF is at hand. With the PDF's clause pages at hand (`pdf`), that
+    page is held to them, and one left out is refused."""
+    wrong = []
+    for edit in interpreted:
+        stated = edit.block.source.page
+        if printed is None:
+            if stated is not None:
+                wrong.append(
+                    f"{edit.at()}: a page is read from each copy's source, not"
+                    " written, but on a transcription's clause it prints no"
+                    " block of"
+                )
+        elif edit.section in printed:
+            if stated is not None:
+                wrong.append(
+                    f"{edit.at()}: the transcription prints clause"
+                    f" {edit.section} on page {printed[edit.section]}, which"
+                    " the block takes: it states no page"
+                )
+        elif pdf is not None and stated != pdf.get(edit.section):
+            wrong.append(
+                f"{edit.at()}: clause {edit.section}'s heading is on its PDF's"
+                f" page {pdf.get(edit.section)}, which the block states as"
+                f" `; Page: {pdf.get(edit.section)}`, not {stated}"
+            )
+    if wrong:
+        raise CorrectionError("; ".join(wrong))
 
 
 def _printed_pages(spec: ast.Specification) -> dict[str, int]:

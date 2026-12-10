@@ -5,7 +5,8 @@ A document's are written by hand, in the block syntax itself, in its
 interpretations file, `edits/interpretations/<SpecRef>.dadx`: a
 `; Interprets:` header naming the document, then one Interpreted
 Constraints block per AVP and scope a clause speaks of, each with an
-`; Id:` and no `; Page:`, in the document's clause order
+`; Id:` and, but for a transcription's clause it prints no block of, no
+`; Page:`, in the document's clause order
 (`parser.parse_interpretations`). The suffix keeps a corpus loader, which
 reads `*.dad`, from taking the file for a document.
 

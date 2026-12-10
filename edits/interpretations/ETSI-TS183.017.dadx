@@ -18,6 +18,7 @@
 ; AVP: Authorization-Lifetime
 ; Command: AA-Request
 ; Section: 5.1.1
+; Page: 10
 ; Versions: 3.2.1
 > When requesting for Hard-state reservation, the AF shall not include an
 > Authorization-Lifetime AVP.
@@ -29,6 +30,7 @@
 ; AVP: User-Name
 ; Command: AA-Request
 ; Section: 5.1.1
+; Page: 10
 ; Versions: 3.2.1
 > For the purpose of access profile correlation in the A-RACF, the AF shall
 > include within the AA-Request a correlation identifier in the form: • either
@@ -43,6 +45,7 @@
 ; AVP: Flow-Status
 ; Within: Media-Component-Description
 ; Section: 5.1.1
+; Page: 10
 ; Versions: 3.2.1
 > When using the two phases method, the Flow-Status AVP value of the initial
 > AA-Request message shall be set to DISABLED.
@@ -55,6 +58,7 @@
 ; AVP: Reservation-Priority
 ; Within: Media-Component-Description
 ; Section: 5.1.1
+; Page: 10
 ; Versions: 3.2.1
 > The AF may further specify the Reservation-Priority AVP in
 > Media-Component-Description AVP(s) in order to assign priority to individual
@@ -71,6 +75,7 @@
 ; AVP: Flow-Status
 ; Within: Media-Component-Description
 ; Section: 5.1.2
+; Page: 11
 ; Versions: 3.2.1
 > When using the two phases method, the Flow-Status-AVP value of the first
 > AA-Request message for modifications shall be set to DISABLED.
@@ -82,6 +87,7 @@
 ; AVP: Media-Component-Description
 ; Command: RA-Answer
 ; Section: 5.1.2
+; Page: 11
 ; Versions: 3.2.1
 > The AF SHALL NOT use the RAA to modify the session service information.
     text-only
@@ -93,6 +99,7 @@
 ; AVP: Reservation-Priority
 ; Command: AA-Request
 ; Section: 5.1.2
+; Page: 11
 ; Versions: 3.2.1
 > If present, the Reservation-Priority AVP associated with a reservation request
 > or a media component shall not be modified by the AF.
@@ -106,6 +113,7 @@
 ; AVP: Binding-Output-List
 ; Within: Binding-Information
 ; Section: 5.2.1
+; Page: 13
 ; Versions: 3.2.1
 > If the resource reservation procedure succeeds and if the requested binding
 > information was received via the Ia interface, the AA-Answer message sent by
@@ -121,6 +129,7 @@
 ; AVP: Session-Id
 ; Command: RA-Request
 ; Section: 6.3
+; Page: 15
 ; Versions: 3.2.1
 > Otherwise (e.g. in case of a failure multicast notification which has no
 > corresponding Gq' established session), a session-id different from the
@@ -136,6 +145,7 @@
 ; AVP: Destination-Host
 ; Command: AA-Request
 ; Section: 6.5
+; Page: 16
 ; Versions: 3.2.1
 > The AF obtains the contact address of the SPDF for a given user via the e2
 > interface (ES 283 035 [13]). Both the Destination-Realm and Destination-Host
@@ -148,6 +158,7 @@
 ; AVP: Destination-Host
 ; Command: ST-Request
 ; Section: 6.5
+; Page: 16
 ; Versions: 3.2.1
 > The AF obtains the contact address of the SPDF for a given user via the e2
 > interface (ES 283 035 [13]). Both the Destination-Realm and Destination-Host
@@ -314,6 +325,7 @@
 ; Id: flow-description-restrictions
 ; AVP: Flow-Description
 ; Section: 7.3.17
+; Page: 26
 ; Versions: 3.2.1
 > Only the Action "permit" shall be used.
 >
@@ -422,6 +434,7 @@
 ; AVP: SIP-Forking-Indication
 ; Command: AA-Request
 ; Section: A.1.2
+; Page: 33
 ; Versions: 3.2.1
 > When receiving the first final SIP response, the P-CSCF shall send an AA
 > request without the SIP-Forking-Indication AVP and include the service
@@ -438,6 +451,7 @@
 ; AVP: Flow-Description
 ; Section: B.1
 ; Table: B.1.2
+; Page: 34
 ; Versions: 3.2.1
 > Uplink and downlink source addresses shall either be derived from the prefix
 > of the destination address or be wildcarded by setting to "any", as specified
@@ -450,6 +464,7 @@
 ; AVP: Flow-Usage
 ; Section: B.1
 ; Table: B.1.2
+; Page: 34
 ; Versions: 3.2.1
 > The Flow-Usage AVP shall be supplied with value "RTCP" if the IP flow(s)
 > described in the Media-Sub-Component AVP are used to transport RTCP. Otherwise

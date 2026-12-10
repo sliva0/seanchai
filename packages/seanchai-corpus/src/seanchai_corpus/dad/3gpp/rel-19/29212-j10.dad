@@ -283,6 +283,7 @@
 ; Command: CC-Answer
 ; Application-ID: 16777238
 ; Section: 4.5.25.2.3.2
+; Page: 67
 ; Versions: 18.2.0..19.1.0
 > In order to do so, PCRF shall include the Removal-Of-Access AVP set to the
 > value REMOVAL_OF_ACCESS (0) and the IP-CAN-Type AVP set to the value of
@@ -296,6 +297,7 @@
 ; Command: RA-Request
 ; Application-ID: 16777238
 ; Section: 4.5.25.2.3.2
+; Page: 67
 ; Versions: 18.2.0..19.1.0
 > In order to do so, PCRF shall include the Removal-Of-Access AVP set to the
 > value REMOVAL_OF_ACCESS (0) and the IP-CAN-Type AVP set to the value of
@@ -798,6 +800,7 @@
 ; Type: Application Scope
 ; Name: S15
 ; Section: E.6.1
+; Page: 280
 ; Application-ID: 16777318
 ; Applies-To: E.6.*
 
@@ -1529,6 +1532,7 @@
 ; Type: Message
 ; Name: CC-Request, CCR
 ; Section: E.6.6.2
+; Page: 285
 <CC-Request> ::= < Diameter Header: 272, REQ, PXY >
         < Session-Id >
         [ DRMP ]
@@ -1554,6 +1558,7 @@
 ; Type: Message
 ; Name: CC-Answer, CCA
 ; Section: E.6.6.3
+; Page: 285
 <CC-Answer> ::= < Diameter Header: 272, PXY >
         < Session-Id >
         [ DRMP ]
@@ -1582,6 +1587,7 @@
 ; Type: Message
 ; Name: RA-Request, RAR
 ; Section: E.6.6.4
+; Page: 286
 <RA-Request> ::= < Diameter Header: 258, REQ, PXY >
         < Session-Id >
         [ DRMP ]
@@ -1602,6 +1608,7 @@
 ; Type: Message
 ; Name: RA-Answer, RAA
 ; Section: E.6.6.5
+; Page: 286
 <RA-Answer> ::= < Diameter Header: 258, PXY >
         < Session-Id >
         [ DRMP ]
@@ -2083,6 +2090,7 @@ Traffic-Steering-Policy-Identifier-UL   TS29.212   ""
 ; Type: AVP Table
 ; Section: E.6.3.1
 ; Table: E.6.3.1.1
+; Page: 281
 ; Columns: Name                        Code   Section   Type          Must   May   S.not   M.not   Encrypt   Acc-Type   Applicability
 CS-Service-QoS-Request-Identifier      2807   E.6.3.2   OctetString   M,V    P     -       -       Yes       3GPP-EPS   PC
 CS-Service-QoS-Request-Operation       2808   E.6.3.3   Enumerated    M,V    P     -       -       Yes       3GPP-EPS   PC
@@ -2094,6 +2102,7 @@ CS-Service-Resource-Result-Operation   2815   E.6.3.4   Enumerated    M,V    P  
 ; Type: Reused AVPs
 ; Section: E.6.4.1
 ; Table: E.6.4.1.1
+; Page: 283
 ; Columns: Name         From       Acc-Type
 DRMP                    RFC7944    3GPP-EPS
 HeNB-Local-IP-Address   TS29.212   3GPP-EPS
@@ -5433,6 +5442,7 @@ User-Equipment-Info-Extension = 13 ; O
 ; Command: CC-Request
 ; Application-ID: 16777318
 ; Section: E.5.3.1
+; Page: 278
 ; Versions: 18.2.0..19.1.0
 > The HNB GW shall send a CC-Request with the CC-Request-Type AVP set to the
 > value "INITIAL_REQUEST", The CCR command shall include the HNB Local IP
@@ -5447,6 +5457,7 @@ User-Equipment-Info-Extension = 13 ; O
 ; Command: CC-Request
 ; Application-ID: 16777318
 ; Section: E.5.3.2.1
+; Page: 279
 ; Versions: 18.2.0..19.1.0
 > When the RAB assignment requests to allocate new resources, the HNB GW shall
 > include the requested QoS information which is derived from the RAB message
@@ -5468,6 +5479,7 @@ User-Equipment-Info-Extension = 13 ; O
 ; Command: CC-Request
 ; Application-ID: 16777318
 ; Section: E.5.3.2.1
+; Page: 279
 ; Versions: 18.2.0..19.1.0
 > When the RAB assignment requests to allocate new resources, the HNB GW shall
 > include the requested QoS information which is derived from the RAB message
@@ -5492,6 +5504,7 @@ User-Equipment-Info-Extension = 13 ; O
 ; Type: Interpreted Constraints ;; interpreted: (TS29.212.dadx#cs-service-resource-report-members)
 ; AVP: CS-Service-Resource-Report
 ; Section: E.5.3.2.2
+; Page: 279
 ; Versions: 18.2.0..19.1.0
 > The PCRF shall include the CS-Service-Resource-Report AVP in the RAR command
 > with the CS-Service-Resource-Result-Operation AVP set to the value "DELETION",
@@ -5508,6 +5521,7 @@ User-Equipment-Info-Extension = 13 ; O
 ; Type: Enumerated AVP
 ; Name: CS-Service-QoS-Request-Operation
 ; Section: E.6.3.3
+; Page: 282
 CS-Service-QoS-Request-Operation ::= < Enumerated AVP header: 2808 10415 >
         DELETION     = 0
         MODIFICATION = 1
@@ -5516,6 +5530,7 @@ CS-Service-QoS-Request-Operation ::= < Enumerated AVP header: 2808 10415 >
 ; Type: Enumerated AVP
 ; Name: CS-Service-Resource-Result-Operation
 ; Section: E.6.3.4
+; Page: 282
 CS-Service-Resource-Result-Operation ::= < Enumerated AVP header: 2815 10415 >
         DELETION = 0
 
@@ -5523,6 +5538,7 @@ CS-Service-Resource-Result-Operation ::= < Enumerated AVP header: 2815 10415 >
 ; Type: Enumerated AVP
 ; Name: CS-Service-Resource-Failure-Cause
 ; Section: E.6.3.5
+; Page: 282
 CS-Service-Resource-Failure-Cause ::= < Enumerated AVP header: 2814 10415 >
         RESOURCE_RELEASED = 0
 
@@ -5530,6 +5546,7 @@ CS-Service-Resource-Failure-Cause ::= < Enumerated AVP header: 2814 10415 >
 ; Type: Grouped AVP
 ; Name: CS-Service-Resource-Report
 ; Section: E.6.3.6
+; Page: 282
 CS-Service-Resource-Report ::= < AVP header: 2813 10415 > ;; corrected: (TS29.212.py#vendor-id-cs-service-resource-report)
       * [ CS-Service-QoS-Request-Identifier ]
         [ CS-Service-Resource-Result-Operation ]
@@ -5541,6 +5558,7 @@ CS-Service-Resource-Report ::= < AVP header: 2813 10415 > ;; corrected: (TS29.21
 ; Command: CC-Answer
 ; Application-ID: 16777318
 ; Section: E.6.4.2
+; Page: 283
 ; Versions: 18.2.0..19.1.0
 > If the CCR command does not contain any Supported-Features AVP(s) and the PCRF
 > supports Rel-11 S15 functionality, the CCA command shall not include the
@@ -5553,6 +5571,7 @@ CS-Service-Resource-Report ::= < AVP header: 2813 10415 > ;; corrected: (TS29.21
 ; Command: CC-Request
 ; Application-ID: 16777318
 ; Section: E.6.6.1
+; Page: 284
 ; Versions: 18.2.0..19.1.0
 > The S15 application identifier shall be included in the Auth-Application-Id
 > AVP.
@@ -5564,6 +5583,7 @@ CS-Service-Resource-Report ::= < AVP header: 2813 10415 > ;; corrected: (TS29.21
 ; Command: CC-Answer
 ; Application-ID: 16777318
 ; Section: E.6.6.1
+; Page: 284
 ; Versions: 18.2.0..19.1.0
 > The S15 application identifier shall be included in the Auth-Application-Id
 > AVP.
@@ -5575,6 +5595,7 @@ CS-Service-Resource-Report ::= < AVP header: 2813 10415 > ;; corrected: (TS29.21
 ; Command: RA-Request
 ; Application-ID: 16777318
 ; Section: E.6.6.1
+; Page: 284
 ; Versions: 18.2.0..19.1.0
 > The S15 application identifier shall be included in the Auth-Application-Id
 > AVP.

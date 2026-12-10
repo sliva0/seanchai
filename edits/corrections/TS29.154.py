@@ -50,7 +50,7 @@ CORRECTIONS += [
         into=header(),
         node=ast.UndefinedAvp(
             name="External-Group-Identifier",
-            source=ast.SourceRef(section="A.6.6.2"),
+            source=ast.SourceRef(section="A.6.6.2", page=24),
             note='A.4.1 "the SCEF shall send an Event-Configuration-Request'
             " (ECR) command to the PCRF including the Event-Configuration AVP"
             ' and the External-Group-Identifier AVP"',

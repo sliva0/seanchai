@@ -2065,6 +2065,7 @@ REQUESTED_SERVICE_TEMPORARILY_NOT_AUTHORIZED = 4261 ; 5.5.2
 ; Type: Interpreted Constraints ;; interpreted: (TS29.214.dadx#media-component-number-kept)
 ; AVP: Media-Component-Number
 ; Section: B.1.1
+; Page: 93
 ; Versions: 18.4.0..19.3.0
 > The ordinal number of a media component shall not be changed when the session
 > description information is modified.

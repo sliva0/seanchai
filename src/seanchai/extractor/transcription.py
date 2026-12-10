@@ -104,13 +104,14 @@ _CLAUSE_RE = re.compile(r"^(?P<number>(?:\d+|[A-Z])(?:\.\d+)*)(?=\s)")
 def clause_texts_of(
     pages: Sequence[str], outline: Sequence[tuple[int, str]]
 ) -> tuple[dict[str, list[str]], dict[str, int]]:
-    """Each clause's text and page, from a PDF's pages' text and its outline
-    of (1-based page, title) entries, in order: the text from the line a
-    clause's heading opens to the next heading's, the running headers
-    dropped, lines joined with a space, or with none after a word's hyphen
-    breaking it across a line ("Binding-" over "Input-List"), and whitespace
-    collapsed. What `interpretations.check_quotes` holds a transcription's
-    quotes to, the clause's text one paragraph."""
+    """Each clause's text and the page its heading is on, from a PDF's
+    pages' text and its outline of (1-based page, title) entries, in order:
+    the text from the line a clause's heading opens to the next heading's,
+    the running headers dropped, lines joined with a space, or with none
+    after a word's hyphen breaking it across a line ("Binding-" over
+    "Input-List"), and whitespace collapsed. What
+    `interpretations.check_quotes` holds a transcription's quotes to, the
+    clause's text one paragraph."""
     lines: list[tuple[int, str]] = []
     for number, text in enumerate(pages, start=1):
         for line in text.splitlines():
@@ -127,7 +128,8 @@ def clause_texts_of(
         for index in range(start, len(lines)):
             at, line = lines[index]
             if at >= page and " ".join(line.split()).startswith(heading):
-                marks.append((found["number"], page, index))
+                # The page the heading is on, which the outline's may precede.
+                marks.append((found["number"], at, index))
                 start = index + 1
                 break
     texts: dict[str, list[str]] = {}

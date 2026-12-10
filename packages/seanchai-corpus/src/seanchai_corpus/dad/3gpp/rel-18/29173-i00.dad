@@ -646,6 +646,7 @@ Additional-Serving-Node ::= < AVP header: 2406 10415 >
 ; Kind: bits
 ; Section: 6.4.15
 ; Table: 6.4.15/1
+; Page: 19
 "Combined-MME/SGSN-Supporting-Optimized-LCS-Proc" = 0
 
 
@@ -653,6 +654,7 @@ Additional-Serving-Node ::= < AVP header: 2406 10415 >
 ; AVP: RIA-Flags
 ; Section: 6.4.15
 ; Table: 6.4.15/1
+; Page: 19
 ; Versions: 18.0.0..19.0.0
 > NOTE1: Bits not defined in this table shall be cleared by the sending HSS and
 > discarded by the receiving GMLC.

@@ -15,7 +15,7 @@ from pathlib import Path
 import docx
 import pypdf
 import pytest
-from conftest import _declare
+from conftest import _declare, write_page
 
 from seanchai.dad import ast, formatter, parser
 from seanchai.extractor import tgpp_docx
@@ -233,6 +233,44 @@ def test_attach_pages_sets_the_pages_its_pdf_bookmarks_and_clears_the_rest(
     assert [s.source.page for s in attached.sections] == [4, None]
     assert warnings == ["bookmark outline covered 1/2 sections"]
     assert tgpp_docx.attach_pages(attached, outlined_pdf) == attached
+
+
+def test_an_annex_and_a_clause_the_outline_leaves_out_are_paged(tmp_path):
+    """An annex's bookmarks ("Annex A (normative): ...", "A.6.3.2 ...") page
+    its clauses as a numbered clause's do, and a clause the outline does not
+    bookmark (TS 29.273's six-level clauses) takes the one page within its
+    nearest bookmarked ancestor whose text opens a line with its number:
+    none where two do, nor where no ancestor is bookmarked, nor from a page
+    outside the ancestor (a reference to the clause, the table of contents)."""
+    writer = pypdf.PdfWriter()
+    for _ in range(8):
+        writer.add_blank_page(width=612, height=792)
+    write_page(writer, 1, "8.1.2.2.2.1 Detailed behaviour", "A.6.3.2 x", "8.1.9.1 Y")
+    write_page(writer, 2, "8.1.2.2.2 Answer", "Text.")
+    write_page(writer, 3, "Text before.", "8.1.2.2.2.1 Detailed behaviour", "More.")
+    write_page(writer, 4, "8.1.2.2.2.2 Twice", "See clause 8.1.2.2.2.1 above.")
+    write_page(writer, 5, "8.1.2.2.2.2 Twice, continued")
+    write_page(writer, 6, "8.1.3 Next")
+    write_page(writer, 7, "8.1.2.2.2.3 Outside")
+    writer.add_outline_item("8.1.2.2.2 Answer", 2)
+    writer.add_outline_item("8.1.3 Next", 6)
+    annex = writer.add_outline_item("Annex A (normative): Nta application", 6)
+    writer.add_outline_item("A.6.3.2 Access-Network-Reports AVP", 7, parent=annex)
+    pdf = tmp_path / "annex.pdf"
+    with pdf.open("wb") as stream:
+        writer.write(stream)
+
+    pages = tgpp_docx.clause_pages(
+        pdf, ["8.1.2.2.2.1", "8.1.2.2.2.2", "8.1.2.2.2.3", "8.1.9.1", "A.6.3.2"]
+    )
+
+    assert pages == {
+        "8.1.2.2.2": 3,
+        "8.1.3": 7,
+        "A": 7,
+        "A.6.3.2": 8,
+        "8.1.2.2.2.1": 4,
+    }
 
 
 @pytest.mark.parametrize(

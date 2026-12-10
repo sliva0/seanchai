@@ -878,12 +878,6 @@ def test_an_interpretations_file_reads_and_writes_back():
             id="id-twice",
         ),
         pytest.param(
-            _dadx(_written().replace("; Versions:", "; Page: 13\n; Versions:")),
-            8,
-            "a page is not written",
-            id="page",
-        ),
-        pytest.param(
             _dadx(_written(), _written(id="earlier", section="6.3.1")),
             13,
             "clause 6.3.1 comes before clause 6.3.2",

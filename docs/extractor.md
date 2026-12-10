@@ -21,7 +21,9 @@ Documents published only as PDF are [transcribed](#transcriptions) by hand.
 4. Recognise definitions by their exact printed structure. Readings that could
    misfire on another document run only where a [quirk](#quirks) enables them.
 5. For a docx, `attach_pages` adds `; Page:` from the PDF's bookmark outline,
-   and refuses a PDF whose cover names another document or version.
+   and refuses a PDF whose cover names another document or version. A
+   clause the outline does not bookmark takes the one page whose text opens
+   a line with its number, searched within its nearest bookmarked ancestor.
 6. Check that every declaration fired as declared, and write the raw file.
    Corrections in `edits/corrections/` then make the corrected file
    ([corrections.md](corrections.md)).
@@ -450,7 +452,13 @@ Under `elided-members`, a lone `…` line is kept the same way, as `;; …`.
 
 - A command code is a number. Where a document prints a placeholder, an input
   patch supplies the code the document states elsewhere.
-- `Page:` is where the section starts in the PDF's bookmark outline.
+- `Page:` is where the section starts in the PDF's bookmark outline, an
+  annex's clauses included ("Annex A (normative): ...", "A.6.3.2 ..."). A
+  clause the outline does not bookmark (TS 29.273's six-level clauses,
+  TS 32.299's 7.2.135C) is on the one page within its nearest bookmarked
+  ancestor whose text opens a line with its number and heading, and has no
+  page where no page or more than one does. oneM2M's TS-0004 has no PDF,
+  so its blocks have no page.
 - An enumerated AVP listed as re-used, or referenced from an AVP-table NOTE,
   gets no local definition. A grouped AVP printed in full and also listed as
   re-used keeps its body, and the linter reports the conflict.

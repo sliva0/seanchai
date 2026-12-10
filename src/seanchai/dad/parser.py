@@ -2118,7 +2118,9 @@ def parse_interpretations(
 
     The file is a `; Interprets:` header, the document's title as its
     `; Specification:` reads, then Interpreted Constraints blocks, each with
-    an `; Id:` and no `; Page:`, in the document's clause order.
+    an `; Id:`, in the document's clause order. A `; Page:` is read as any
+    block's; regenerating refuses it but where a transcription prints no
+    block of the clause (`_regenerate._check_stated_pages`).
     """
     tree, layout = _parse_interpretations(_blocks(_runs(text)))
     lines: dict[ast.TreePath, int] = {}
@@ -2180,11 +2182,6 @@ def _parse_interpretations(
                 f" only, not {section_type.value!r}",
             )
         identifier = _pop(directives, "Id", block.start)
-        if "Page" in directives:
-            raise DadParseError(
-                directives["Page"].lineno,
-                "a page is not written: it is read from each copy's source",
-            )
         if identifier.value in seen:
             raise DadParseError(
                 identifier.lineno,

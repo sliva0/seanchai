@@ -292,7 +292,7 @@ CORRECTIONS += [
         into=header(),
         node=ast.UndefinedAvp(
             name="Error-Cause",
-            source=ast.SourceRef(section="4.4.2.1"),
+            source=ast.SourceRef(section="4.4.2.1", page=19),
             note="table 4.4.1: 'The 3GPP AAA server shall include this"
             ' attribute with a value of "Location-Info-Required" if it did not'
             " receive the requested location information as specified in IETF"

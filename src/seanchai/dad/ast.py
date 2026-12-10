@@ -2662,16 +2662,12 @@ _ID_PATTERN = r"^[a-z0-9]+(-[a-z0-9]+)*$"
 class InterpretationBlock(InterpretedConstraints):
     """An Interpreted Constraints block as a `.dadx` file writes it by hand:
     `id`, its `; Id:` line, names it where the corrected file's note cites it
-    (`TS29.272.dadx#imei-digits`) and the corrections record keys it. No
-    page: a copy's page is read from its source as the block is merged."""
+    (`TS29.272.dadx#imei-digits`) and the corrections record keys it. A
+    copy's page is read from its source as the block is merged, but on a
+    clause a transcription prints no block of, which the block states as
+    the transcription states its own (`_regenerate._check_stated_pages`)."""
 
     id: Annotated[str, Field(pattern=_ID_PATTERN)]
-
-    @pydantic.model_validator(mode="after")
-    def _unpaged(self) -> InterpretationBlock:
-        if self.source.page is not None:
-            raise ValueError("a page is read from each copy's source, not written")
-        return self
 
     @property
     def merged(self) -> InterpretedConstraints:

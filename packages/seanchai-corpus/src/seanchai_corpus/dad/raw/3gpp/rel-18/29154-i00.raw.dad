@@ -16,6 +16,7 @@
 ; Type: Application Scope
 ; Name: Nta
 ; Section: A.6.1
+; Page: 19
 ; Application-ID: 16777358
 ; Applies-To: A.6.*
 
@@ -84,6 +85,7 @@
 ; Type: Message
 ; Name: EC-Request, ECR
 ; Section: A.6.6.2
+; Page: 24
 <EC-Request> ::= < Diameter Header: 8388735, REQ, PXY >
         < Session-Id >
         [ DRMP ]
@@ -105,6 +107,7 @@
 ; Type: Message
 ; Name: EC-Answer, ECA
 ; Section: A.6.6.3
+; Page: 24
 <EC-Answer> ::= < Diameter Header: 8388735, PXY >
         < Session-Id >
         [ DRMP ]
@@ -133,6 +136,7 @@
 ; Type: Message
 ; Name: ER-Request, ERR
 ; Section: A.6.6.4
+; Page: 24
 <ER-Request> ::= < Diameter Header: 8388736, REQ, PXY >
         < Session-Id >
         [ DRMP ]
@@ -151,6 +155,7 @@
 ; Type: Message
 ; Name: ER-Answer, ERA
 ; Section: A.6.6.5
+; Page: 25
 <ER-Answer> ::= < Diameter Header: 8388736, PXY >
         < Session-Id >
         [ DRMP ]
@@ -212,6 +217,7 @@ Supported-Features                      TS29.229   ""
 ; Type: AVP Table
 ; Section: A.6.3.1
 ; Table: A.6.3.1-1
+; Page: 19
 ; Columns: Name              Code   Section   Type         Must   May   S.not   M.not   Applicability
 Access-Network-Reports       4210   A.6.3.2   Grouped      M,V    P     -       -       ""
 Event-Configuration          4211   A.6.3.3   Grouped      M,V    P     -       -       ""
@@ -225,6 +231,7 @@ Extended-SCEF-Reference-ID   4216   A.6.3.8   Unsigned64   M,V    P     -       
 ; Type: Reused AVPs
 ; Section: A.6.4.1
 ; Table: A.6.4.1-1
+; Page: 21
 ; Columns: Name                      From       Applicability
 3GPP-MS-TimeZone                     TS29.061   ""
 3GPP-SGSN-MCC-MNC                    TS29.061   ""
@@ -274,6 +281,7 @@ Transfer-Policy ::= < AVP header: 4207 >
 ; Type: Grouped AVP
 ; Name: Access-Network-Reports
 ; Section: A.6.3.2
+; Page: 20
 Access-Network-Reports ::= < AVP header: 4210 >
         [ MSISDN ]
         [ External-Identifier ]
@@ -291,6 +299,7 @@ Access-Network-Reports ::= < AVP header: 4210 >
 ; Type: Grouped AVP
 ; Name: Event-Configuration
 ; Section: A.6.3.3
+; Page: 20
 Event-Configuration ::= < AVP header: 4211 >
         { Extended-SCEF-Reference-ID }
         { SCEF-ID }
@@ -304,12 +313,14 @@ Event-Configuration ::= < AVP header: 4211 >
 ; Kind: bits
 ; Section: A.6.3.4
 ; Table: A.6.3.4-1
+; Page: 20
 "Final report" = 0
 
 
 ; Type: Grouped AVP
 ; Name: Event-Configuration-Status
 ; Section: A.6.3.5
+; Page: 20
 Event-Configuration-Status ::= < AVP header: 4213 >
         { Event-Configuration-State }
         { Extended-SCEF-Reference-ID }
@@ -321,12 +332,14 @@ Event-Configuration-Status ::= < AVP header: 4213 >
 ; Kind: bits
 ; Section: A.6.3.6
 ; Table: A.6.3.6-1
+; Page: 21
 "Final report" = 0
 
 
 ; Type: Grouped AVP
 ; Name: Event-Reports
 ; Section: A.6.3.7
+; Page: 21
 Event-Reports ::= < AVP header: 4215 >
         { Event-Reporting-Results }
         { Extended-SCEF-Reference-ID }

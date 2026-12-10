@@ -179,9 +179,15 @@ def _write_cover(writer, text):
     If a pypdf upgrade breaks this, the symptom will be a fixture whose cover
     text has vanished.
     """
-    page = writer.pages[0]
+    write_page(writer, 0, text)
+
+
+def write_page(writer, index, *lines):
+    """Put `lines`, one under another, on page `index` (`_write_cover`)."""
+    page = writer.pages[index]
     stream = DecodedStreamObject()
-    stream.set_data(f"BT /F1 12 Tf 72 720 Td ({text}) Tj ET".encode())
+    shown = " T* ".join(f"({line}) Tj" for line in lines)
+    stream.set_data(f"BT /F1 12 Tf 14 TL 72 720 Td {shown} ET".encode())
     font = DictionaryObject(
         {
             NameObject("/Type"): NameObject("/Font"),

@@ -13,6 +13,8 @@ from conftest import _CORPUS_DIR
 
 from seanchai import _correction_record, _regenerate
 from seanchai.corpus import Corpus
+from seanchai.dad import interpretations
+from seanchai.dad.corrections import CorrectionError
 from seanchai.downloader import load_catalog
 from seanchai.model import HolePolicy, Model
 
@@ -660,18 +662,24 @@ _TRANSCRIPTION_INTERPRETATIONS = """\
 ; Id: port-number-range
 ; AVP: Port-Number
 ; Section: 7.3.6
+; Page: 24
 ; Versions: 3.2.1
 > The Port-Number AVP (AVP code 455) is of type Unsigned32.
     range 0..65535
 """
 
 
-def _interpreted_transcription(tmp_path, versions="3.2.1"):
+def _interpreted_transcription(tmp_path, versions="3.2.1", page="; Page: 24\n"):
+    """A transcription printing no block of clause 7.3.6, and an
+    interpretation on it stating `page`, as its PDF's heading's page."""
     corpus, sources, edits, _ = _transcribed(tmp_path)
     interpretations = tmp_path / "interpretations"
     interpretations.mkdir()
     (interpretations / "ETSI-TS183.017.dadx").write_text(
-        _TRANSCRIPTION_INTERPRETATIONS.replace("3.2.1", versions), encoding="utf-8"
+        _TRANSCRIPTION_INTERPRETATIONS.replace("3.2.1", versions).replace(
+            "; Page: 24\n", page
+        ),
+        encoding="utf-8",
     )
     specifications = tmp_path / "specifications"
     manifest = specifications / "manifest.json"
@@ -695,7 +703,9 @@ def _interpreted_transcription(tmp_path, versions="3.2.1"):
 def test_a_transcriptions_interpretations_merge_unchecked_without_its_pdf(tmp_path):
     """With the PDF the document was copied from not downloaded, the blocks
     are merged with a warning, their quotes unchecked, and marked as quoted
-    from the PDF."""
+    from the PDF; one on a clause the transcription prints no block of on
+    the page it states, unchecked too, the corrected file the same as with
+    the PDF."""
     corrected, _, run = _interpreted_transcription(tmp_path)
 
     (added,) = run()
@@ -706,6 +716,7 @@ def test_a_transcriptions_interpretations_merge_unchecked_without_its_pdf(tmp_pa
         for warning in added.warnings
     )
     text = corrected.read_text(encoding="utf-8")
+    assert "; Section: 7.3.6\n; Page: 24\n; Versions: 3.2.1\n" in text
     assert (
         "; Type: Interpreted Constraints ;; interpreted:"
         " (ETSI-TS183.017.dadx#port-number-range), quoted from the PDF"
@@ -720,8 +731,8 @@ def test_a_transcriptions_interpretations_merge_unchecked_without_its_pdf(tmp_pa
 def test_a_transcriptions_quotes_are_held_to_its_pdf(tmp_path, monkeypatch, printed):
     """With the PDF downloaded, a quote it does not print fails the
     document; a block's page is the one the transcription prints for its
-    clause, whatever the PDF's outline gives, and none for a clause it
-    prints no block of."""
+    clause, whatever the PDF's outline gives, and for a clause it prints no
+    block of, the page the PDF puts the clause's heading on."""
     corrected, specifications, run = _interpreted_transcription(tmp_path)
     pdf = specifications / "transcriptions" / "ts.pdf"
     pdf.parent.mkdir(parents=True)
@@ -745,10 +756,56 @@ def test_a_transcriptions_quotes_are_held_to_its_pdf(tmp_path, monkeypatch, prin
     if printed:
         assert added.status == "new"
         text = corrected.read_text(encoding="utf-8")
-        assert "; Section: 7.3.6\n; Versions: 3.2.1\n" in text
+        assert "; Section: 7.3.6\n; Page: 24\n; Versions: 3.2.1\n" in text
     else:
         assert added.status == "failed"
         assert "clause 7.3.6 does not print" in (added.error or "")
+
+
+@pytest.mark.parametrize(
+    ("page", "error"),
+    [
+        ("; Page: 23\n", "`; Page: 24`, not 23"),
+        ("", "`; Page: 24`, not None"),
+    ],
+    ids=["another", "none"],
+)
+def test_a_transcriptions_interpretation_states_its_pdfs_page(
+    tmp_path, monkeypatch, page, error
+):
+    """An interpretation on a clause the transcription prints no block of
+    states the page its PDF prints the clause's heading on, which the PDF,
+    downloaded, holds it to: another page, or none, fails the document."""
+    _, specifications, run = _interpreted_transcription(tmp_path, page=page)
+    pdf = specifications / "transcriptions" / "ts.pdf"
+    pdf.parent.mkdir(parents=True)
+    pdf.write_bytes(b"%PDF-1.4")
+    sentence = "The Port-Number AVP (AVP code 455) is of type Unsigned32."
+    monkeypatch.setattr(
+        _regenerate.transcription,
+        "pdf_clause_texts",
+        lambda path: ({"7.3.6": [sentence]}, {"7.3.6": 24}),
+    )
+
+    (added,) = run()
+
+    assert added.status == "failed"
+    assert "clause 7.3.6's heading is on its PDF's page 24" in (added.error or "")
+    assert error in (added.error or "")
+
+
+def test_only_a_transcriptions_interpretation_states_a_page():
+    """A page is read from each copy's source: an interpretation of an
+    extracted document stating one is refused, as is one on a clause the
+    transcription prints a block of, whose page the transcription gives."""
+    text = _TRANSCRIPTION_INTERPRETATIONS.replace("7.3.6", "7.3")
+    _, (edit,) = interpretations.parse(text)
+
+    with pytest.raises(CorrectionError, match="read from each copy's source"):
+        _regenerate._check_stated_pages([edit], None, None)
+    with pytest.raises(CorrectionError, match=r"prints clause 7\.3 on page 20"):
+        _regenerate._check_stated_pages([edit], {"7.3": 20}, None)
+    _regenerate._check_stated_pages([edit], {"7.2": 20}, None)
 
 
 def test_one_run_expanding_ranges_prints_the_widened_versions(tmp_path):

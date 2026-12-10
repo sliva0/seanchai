@@ -888,7 +888,9 @@ specification:
   when the clause is renumbered or the block moves.
 - `; Page:` is not written: it is the clause's page in each copy, read from
   that copy's source as the block is merged, so one block serves the copies
-  of several releases.
+  of several releases. A transcription's block on a clause the
+  transcription prints no block of is the exception: it states the page,
+  which nothing else gives without the PDF (below).
 - `;;` comments are the author's notes; they stay in the file and do not
   reach the corrected one.
 
@@ -924,10 +926,13 @@ the document's corrections:
   the PDF`), and the model's, the dictionary's and the export's constraint
   say `quoted_from_pdf`, so that a consumer can tell a reading held to a
   hand transcription's PDF from one held to an extracted source. A block's
-  page is the one the transcription prints for its clause, none where it
-  prints no block of the clause, so that the corrected file does not turn
-  on whether the PDF is at hand. The transcription states its version, so
-  each block names `; Versions:`.
+  page is the one the transcription prints for its clause. Where it prints
+  no block of the clause (ETSI ES 283 034's 6.3, OMA-DDS-Charging_Data's
+  6.2.77), the block states `; Page:` itself, the page the PDF prints the
+  clause's heading on, as the transcription states its own; with the PDF
+  downloaded another page, or none, fails the document. So the corrected
+  file does not turn on whether the PDF is at hand. The transcription
+  states its version, so each block names `; Versions:`.
 - Merging expects the corrected file to hold every AVP a block names, one
   command of its scope's name, application and clause, the AVP in the
   command's or the grouped AVP's printed body, and no other block for the

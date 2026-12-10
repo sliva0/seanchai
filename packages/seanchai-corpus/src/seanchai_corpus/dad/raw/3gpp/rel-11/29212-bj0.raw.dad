@@ -32,6 +32,7 @@
 ; Type: Application Scope
 ; Name: S15
 ; Section: E.6.1
+; Page: 197
 ; Application-ID: 16777318
 ; Applies-To: E.6.*
 
@@ -511,6 +512,7 @@
 ; Type: Message
 ; Name: CC-Request, CCR
 ; Section: E.6.6.2
+; Page: 201
 <CC-Request> ::= < Diameter Header: 272, REQ, PXY >
         < Session-Id >
         { Auth-Application-Id }
@@ -534,6 +536,7 @@
 ; Type: Message
 ; Name: CC-Answer, CCA
 ; Section: E.6.6.3
+; Page: 202
 <CC-Answer> ::= < Diameter Header: 272, PXY >
         < Session-Id >
         { Auth-Application-Id }
@@ -558,6 +561,7 @@
 ; Type: Message
 ; Name: RA-Request, RAR
 ; Section: E.6.6.4
+; Page: 202
 <RA-Request> ::= < Diameter Header: 258, REQ, PXY >
         < Session-Id >
         { Auth-Application-Id }
@@ -576,6 +580,7 @@
 ; Type: Message
 ; Name: RA-Answer, RAA
 ; Section: E.6.6.5
+; Page: 203
 <RA-Answer> ::= < Diameter Header: 258, PXY >
         < Session-Id >
         { Origin-Host }
@@ -896,6 +901,7 @@ User-Equipment-Info                   RFC4006
 ; Type: AVP Table
 ; Section: E.6.3.1
 ; Table: E.6.3.1.1
+; Page: 198
 ; Columns: Name                        Code   Section   Type          Must   May   S.not   M.not   Encrypt   Acc-Type   Applicability
 CS-Service-QoS-Request-Identifier      2807   E.6.3.2   OctetString   M,V    P     -       -       Yes       3GPP-EPS   PC
 CS-Service-QoS-Request-Operation       2808   E.6.3.3   Enumerated    M,V    P     -       -       Yes       3GPP-EPS   PC
@@ -907,6 +913,7 @@ CS-Service-Resource-Result-Operation   2815   E.6.3.4   Enumerated    M,V    P  
 ; Type: Reused AVPs
 ; Section: E.6.4.1
 ; Table: E.6.4.1.1
+; Page: 200
 ; Columns: Name         From       Acc-Type
 HeNB-Local-IP-Address   TS29.212   3GPP-EPS
 QoS-Information         TS29.212   3GPP-EPS
@@ -1782,6 +1789,7 @@ Trusted-WLAN = 1 ; O
 ; Type: Enumerated AVP
 ; Name: CS-Service-QoS-Request-Operation
 ; Section: E.6.3.3
+; Page: 199
 CS-Service-QoS-Request-Operation ::= < Enumerated AVP header: 2808 10415 >
         DELETION     = 0
         MODIFICATION = 1
@@ -1790,6 +1798,7 @@ CS-Service-QoS-Request-Operation ::= < Enumerated AVP header: 2808 10415 >
 ; Type: Enumerated AVP
 ; Name: CS-Service-Resource-Result-Operation
 ; Section: E.6.3.4
+; Page: 199
 CS-Service-Resource-Result-Operation ::= < Enumerated AVP header: 2815 10415 >
         DELETION = 0
 
@@ -1797,6 +1806,7 @@ CS-Service-Resource-Result-Operation ::= < Enumerated AVP header: 2815 10415 >
 ; Type: Enumerated AVP
 ; Name: CS-Service-Resource-Failure-Cause
 ; Section: E.6.3.5
+; Page: 199
 CS-Service-Resource-Failure-Cause ::= < Enumerated AVP header: 2814 10415 >
         RESOURCE_MAINTENANCE_FAILURE = 0
 
@@ -1804,6 +1814,7 @@ CS-Service-Resource-Failure-Cause ::= < Enumerated AVP header: 2814 10415 >
 ; Type: Grouped AVP
 ; Name: CS-Service-Resource-Report
 ; Section: E.6.3.6
+; Page: 199
 CS-Service-Resource-Report ::= < AVP header: 2813 >
       * [ CS-Service-QoS-Request-Identifier ]
         [ CS-Service-Resource-Result-Operation ]

@@ -4,7 +4,9 @@ bookmark outline."""
 
 from __future__ import annotations
 
+import logging
 import re
+from collections.abc import Iterable
 from pathlib import Path
 
 import pydantic
@@ -267,17 +269,25 @@ def clause_texts(
         return texts
 
 
-def _outline_pages(reader: pypdf.PdfReader) -> dict[str, int]:
-    """Section number to the 1-based page of the first outline entry that
-    starts with it."""
-    pages: dict[str, int] = {}
+# An outline entry's clause number: "6.3.1", "7.2.135C", an annex's "A.6.3.2"
+# and "D.2", or the annex itself, "Annex A (normative): Nta application".
+_OUTLINE_CLAUSE_RE = re.compile(
+    r"^(?:Annex\s+(?P<annex>[A-Z])\b"
+    r"|(?P<number>(?:\d+[A-Za-z]*|[A-Z](?=\.\d))(?:\.\d+[A-Za-z]*)*)\s)"
+)
 
-    def walk(entries) -> None:
-        for entry in entries:
+
+def _outline_entries(reader: pypdf.PdfReader) -> list[tuple[str, int]]:
+    """Each numbered outline entry's clause number and 1-based page, in the
+    outline's order."""
+    entries: list[tuple[str, int]] = []
+
+    def walk(items) -> None:
+        for entry in items:
             if isinstance(entry, list):
                 walk(entry)
                 continue
-            match = re.match(r"^(\d+[A-Za-z]*(?:\.\d+[A-Za-z]*)*)\s", entry.title)
+            match = _OUTLINE_CLAUSE_RE.match(entry.title)
             if match is None:
                 continue
             # pypdf types `get_page_number` as optional; it resolves for a real
@@ -285,20 +295,74 @@ def _outline_pages(reader: pypdf.PdfReader) -> dict[str, int]:
             destination = entry.page or reader.pages[0]
             number = reader.get_page_number(destination)
             if number is not None:
-                # `setdefault`, not assignment: a section number bookmarked
-                # twice (a "6.3.1" continued after a page break) should keep
-                # the first entry, as documented, not the last.
-                pages.setdefault(match.group(1), number + 1)
+                entries.append((match["annex"] or match["number"], number + 1))
 
     walk(reader.outline)
+    return entries
+
+
+def _outline_pages(reader: pypdf.PdfReader) -> dict[str, int]:
+    """Section number to the 1-based page of the first outline entry that
+    starts with it."""
+    pages: dict[str, int] = {}
+    for number, page in _outline_entries(reader):
+        # `setdefault`, not assignment: a section number bookmarked twice (a
+        # "6.3.1" continued after a page break) should keep the first entry,
+        # as documented, not the last.
+        pages.setdefault(number, page)
     return pages
 
 
-def clause_pages(pdf_path: Path | str) -> dict[str, int]:
+def _heading_pages(reader: pypdf.PdfReader, sections: Iterable[str]) -> dict[str, int]:
+    """Each of `sections` the outline does not bookmark, on the one page
+    whose text opens a line with its number and a heading ("8.1.2.2.2.1
+    Detailed behaviour"), searched from the page of its nearest ancestor the
+    outline holds to the page of the outline's next entry outside that
+    ancestor: TS 29.273's six-level clauses, which its outline stops above,
+    and a clause the outline leaves out (TS 32.299's 7.2.135C, TS 29.173's
+    6.4.15). None where no page or more than one does."""
+    entries = _outline_entries(reader)
+    first: dict[str, int] = {}
+    for index, (number, _) in enumerate(entries):
+        first.setdefault(number, index)
+    texts: dict[int, str] = {}
+
+    def text(page: int) -> str:
+        if page not in texts:
+            texts[page] = reader.pages[page - 1].extract_text() or ""
+        return texts[page]
+
+    pages: dict[str, int] = {}
+    for section in sorted(set(sections) - set(first)):
+        ancestor = section
+        while "." in ancestor and ancestor not in first:
+            ancestor = ancestor.rsplit(".", 1)[0]
+        if ancestor not in first:
+            continue
+        start = entries[first[ancestor]][1]
+        end = next(
+            (
+                page
+                for number, page in entries[first[ancestor] + 1 :]
+                if not number.startswith(f"{ancestor}.")
+            ),
+            len(reader.pages),
+        )
+        heading = re.compile(rf"(?:^|\n)[ \t]*{re.escape(section)}\s+\S")
+        found = [page for page in range(start, end + 1) if heading.search(text(page))]
+        if len(found) == 1:
+            pages[section] = found[0]
+    return pages
+
+
+def clause_pages(pdf_path: Path | str, sections: Iterable[str] = ()) -> dict[str, int]:
     """Each clause's page in the ETSI PDF, from its bookmark outline, as
-    `attach_pages` reads it."""
+    `attach_pages` reads it, and each of `sections` the outline does not
+    bookmark on the page its heading is found on (`_heading_pages`)."""
     with boundary(f"reading pages from {pdf_path}"):
-        return _outline_pages(pypdf.PdfReader(str(pdf_path)))
+        logging.getLogger("pypdf").setLevel(logging.ERROR)
+        reader = pypdf.PdfReader(str(pdf_path))
+        return _outline_pages(reader) | _heading_pages(reader, sections)
 
 
 def attach_pages(
@@ -308,7 +372,8 @@ def attach_pages(
 ) -> ast.Specification:
     """Attach PDF page numbers to every section, from the ETSI PDF bookmark
     outline (section number → 1-based page of the first outline entry that
-    starts with it).
+    starts with it), or for a section the outline does not bookmark, from
+    the one page its heading is found on (`_heading_pages`).
 
     The PDF must render the same specification and version as `spec`, since
     the downloader may fetch an earlier ETSI rendering when the exact one is
@@ -330,6 +395,10 @@ def attach_pages(
                 "PDF bookmark outline has no numbered sections — wrong file, or a"
                 " rendering without an outline"
             )
+        logging.getLogger("pypdf").setLevel(logging.ERROR)
+        pages |= _heading_pages(
+            reader, (section.source.section for section in spec.sections)
+        )
 
         def with_page(section):
             # Unconditionally, including when this PDF has no bookmark for the

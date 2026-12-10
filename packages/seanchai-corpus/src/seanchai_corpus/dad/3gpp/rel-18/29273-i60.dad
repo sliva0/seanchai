@@ -389,6 +389,7 @@
 ; Type: Message
 ; Name: Diameter-EAP-Request, DER
 ; Section: 6.2.2.1.1.1
+; Page: 89
 <Diameter-EAP-Request> ::= < Diameter Header: 268, REQ, PXY, 16777250 >
         < Session-Id >
         [ DRMP ]
@@ -428,6 +429,7 @@
 ; Type: Message
 ; Name: Diameter-EAP-Answer, DEA
 ; Section: 6.2.2.1.1.2
+; Page: 90
 <Diameter-EAP-Answer> ::= < Diameter Header: 268, PXY, 16777250 >
         < Session-Id >
         [ DRMP ]
@@ -5309,6 +5311,7 @@ Result                                           Result-Code/Experimental-Result
 ; Command-Section: 8.2.2.3 ;; corrected: (TS29.273.py#elements-command-section-8-1-2-2-2-1-1)
 ; Section: 8.1.2.2.2.1
 ; Table: 8.1.2.2.2.1/1
+; Page: 129
 ; Columns: Name                                  AVP                          Cat
 IMSI                                             User-Name                    M
 "Server Assignment Type"                         Server-Assignment-Type       M
@@ -5327,6 +5330,7 @@ IMSI                                             User-Name                    M
 ; Command-Section: 8.2.2.3 ;; corrected: (TS29.273.py#elements-command-section-8-1-2-2-2-1-2)
 ; Section: 8.1.2.2.2.1
 ; Table: 8.1.2.2.2.1/2
+; Page: 129
 ; Columns: Name                                  AVP                               Cat
 IMSI                                             User-Name                         M
 "Registration result"                            Result-Code/Experimental-Result   M
@@ -5340,6 +5344,7 @@ IMSI                                             User-Name                      
 ; Command: Server-Assignment-Request
 ; Section: 8.1.2.2.2.1
 ; Table: 8.1.2.2.2.1/1
+; Page: 129
 ; Versions: 18.6.0..19.2.0
 > This information element shall contain the user IMSI and shall be formatted
 > according to
@@ -5352,6 +5357,7 @@ IMSI                                             User-Name                      
 ; Command: Server-Assignment-Request
 ; Section: 8.1.2.2.2.1
 ; Table: 8.1.2.2.2.1/1
+; Page: 129
 ; Versions: 18.6.0..19.2.0
 > Any other value shall be considered as an error case.
     range 1..14
@@ -5364,6 +5370,7 @@ IMSI                                             User-Name                      
 ; Command: Server-Assignment-Request
 ; Section: 8.1.2.2.2.1
 ; Table: 8.1.2.2.2.1/1
+; Page: 129
 ; Versions: 18.6.0..19.2.0
 > If the 3GPP AAA Server knows the HSS name this AVP shall be present.
     text-only
@@ -5374,6 +5381,7 @@ IMSI                                             User-Name                      
 ; Command: Server-Assignment-Request
 ; Section: 8.1.2.2.2.1
 ; Table: 8.1.2.2.2.1/1
+; Page: 129
 ; Versions: 18.6.0..19.2.0
 > This IE shall contain, either the identity of the dynamically allocated PDN
 > GW, or the identity of a dynamically allocated PDN GW selected for the
@@ -5389,6 +5397,7 @@ IMSI                                             User-Name                      
 ; Command: Server-Assignment-Request
 ; Section: 8.1.2.2.2.1
 ; Table: 8.1.2.2.2.1/1
+; Page: 129
 ; Versions: 18.6.0..19.2.0
 > For emergency PDN connection establishment, this information element shall be
 > left absent.
@@ -5401,6 +5410,7 @@ IMSI                                             User-Name                      
 ; Command: Server-Assignment-Request
 ; Section: 8.1.2.2.2.1
 ; Table: 8.1.2.2.2.1/1
+; Page: 129
 ; Versions: 18.6.0..19.2.0
 > It shall be present when the PGW Identity is present and does not contain an
 > FQDN.
@@ -5412,6 +5422,7 @@ IMSI                                             User-Name                      
 ; Command: Server-Assignment-Request
 ; Section: 8.1.2.2.2.1
 ; Table: 8.1.2.2.2.1/1
+; Page: 129
 ; Versions: 18.6.0..19.2.0
 > For non-emergency PDN connection establishment, this information element shall
 > contain the Network Identifier part of the APN, and it shall be included if
@@ -5430,6 +5441,7 @@ IMSI                                             User-Name                      
 ; Command: Server-Assignment-Request
 ; Section: 8.1.2.2.2.1
 ; Table: 8.1.2.2.2.1/1
+; Page: 129
 ; Versions: 18.6.0..19.2.0
 > The 3GPP AAA Server shall include this IE and set it to the user's Mobile
 > Equipment Identity, if this information is available, and if the
@@ -5449,6 +5461,7 @@ IMSI                                             User-Name                      
 ; Command: Server-Assignment-Request
 ; Section: 8.1.2.2.2.1
 ; Table: 8.1.2.2.2.1/1
+; Page: 129
 ; Versions: 18.6.0..19.2.0
 > The 3GPP AAA Server shall include this information element, and set the
 > Emergency-Indication bit, to notify the HSS that a new PDN-GW has been
@@ -5465,6 +5478,7 @@ IMSI                                             User-Name                      
 ; Command: Server-Assignment-Answer
 ; Section: 8.1.2.2.2.1
 ; Table: 8.1.2.2.2.1/2
+; Page: 129
 ; Versions: 18.6.0..19.2.0
 > This information element shall contain the user IMSI and shall be formatted
 > according to
@@ -5477,6 +5491,7 @@ IMSI                                             User-Name                      
 ; Command: Server-Assignment-Answer
 ; Section: 8.1.2.2.2.1
 ; Table: 8.1.2.2.2.1/2
+; Page: 129
 ; Versions: 18.6.0..19.2.0
 > It shall be present when Server-Assignment-Type in the request is equal to
 > AAA_USER_DATA_REQUEST or REGISTRATION and the Result-Code is equal to
@@ -5489,6 +5504,7 @@ IMSI                                             User-Name                      
 ; Command: Server-Assignment-Answer
 ; Section: 8.1.2.2.2.1
 ; Table: 8.1.2.2.2.1/2
+; Page: 129
 ; Versions: 18.6.0..19.2.0
 > This AVP shall be present when the user has been previously authenticated by
 > another 3GPP AAA Server and therefore there is another 3GPP AAA Server serving
@@ -5501,6 +5517,7 @@ IMSI                                             User-Name                      
 ; Command-Section: 8.2.2.4 ;; corrected: (TS29.273.py#elements-command-section-8-3-2-3)
 ; Section: 8.1.2.2.3.1
 ; Table: 8.3.2.3
+; Page: 134
 ; Columns: Name                                  AVP                     Cat
 IMSI                                             User-Name               M
 "Reason for de-registration"                     Deregistration-Reason   M
@@ -5513,6 +5530,7 @@ IMSI                                             User-Name               M
 ; Command-Section: 8.2.2.4 ;; corrected: (TS29.273.py#elements-command-section-8-3-2-4)
 ; Section: 8.1.2.2.3.1
 ; Table: 8.3.2.4
+; Page: 134
 ; Columns: Name                                  AVP                               Cat
 Result                                           Result-Code/Experimental-Result   M
 "Supported Features (See 3GPP TS 29.229 [24])"   Supported-Features                O
@@ -5523,6 +5541,7 @@ Result                                           Result-Code/Experimental-Result
 ; Command: Registration-Termination-Request
 ; Section: 8.1.2.2.3.1
 ; Table: 8.3.2.3
+; Page: 134
 ; Versions: 18.6.0..19.2.0
 > This information element shall contain the user IMSI and shall be formatted
 > according to
@@ -5599,6 +5618,7 @@ DIAMETER_UNABLE_TO_COMPLY
 ; From: TS29.229
 ; Section: 8.1.2.4.1.1
 ; Table: 8.1.2.4.1.1/1
+; Page: 138
 ; Columns: Name                                  AVP                  Cat
 "User List"                                      User-Name            M
 "Supported Features (See 3GPP TS 29.229 [24])"   Supported-Features   O
@@ -5610,6 +5630,7 @@ DIAMETER_UNABLE_TO_COMPLY
 ; From: TS29.229
 ; Section: 8.1.2.4.1.1
 ; Table: 8.1.2.4.1.1/2
+; Page: 138
 ; Columns: Name                                  AVP                               Cat
 Result                                           Result-Code/Experimental-Result   M
 "Supported Features (See 3GPP TS 29.229 [24])"   Supported-Features                O
@@ -5620,6 +5641,7 @@ Result                                           Result-Code/Experimental-Result
 ; Command: Push-Profile-Request
 ; Section: 8.1.2.4.1.1
 ; Table: 8.1.2.4.1.1/1
+; Page: 138
 ; Versions: 18.6.0..19.2.0
 > It shall contain either: - The string "*", if all users are affected by the
 > restart - The leading digits of the IMSI series of the set of users affected
@@ -5632,6 +5654,7 @@ Result                                           Result-Code/Experimental-Result
 ; From: TS29.229
 ; Section: 8.1.2.4.2.1
 ; Table: 8.1.2.4.2.1/1
+; Page: 139
 ; Columns: Name                                  AVP                      Cat
 IMSI                                             User-Name                M
 "Server Assignment Type"                         Server-Assignment-Type   M
@@ -5644,6 +5667,7 @@ IMSI                                             User-Name                M
 ; From: TS29.229
 ; Section: 8.1.2.4.2.1
 ; Table: 8.1.2.4.2.1/2
+; Page: 139
 ; Columns: Name                                  AVP                               Cat
 IMSI                                             User-Name                         M
 "Registration result"                            Result-Code/Experimental-Result   M
@@ -5655,6 +5679,7 @@ IMSI                                             User-Name                      
 ; Command: Server-Assignment-Request
 ; Section: 8.1.2.4.2.1
 ; Table: 8.1.2.4.2.1/1
+; Page: 139
 ; Versions: 18.6.0..19.2.0
 > For the explicitly subscribed APNs, the following information shall be
 > present:
@@ -8176,6 +8201,7 @@ Result               Result-Code/Experimental-Result   M
 ; Type: Interpreted Constraints ;; interpreted: (TS29.273.dadx#drmp-high-priority)
 ; AVP: DRMP
 ; Section: D.2
+; Page: 216
 ; Versions: 18.6.0..19.2.0
 > Diameter requests related to high priority traffic (e.g, MPS, emergency) shall
 > contain a DRMP AVP with a high priority of which the level value is operator

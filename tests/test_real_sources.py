@@ -13,7 +13,6 @@ reason a committed pair whose legacy `.doc` the manifest holds unconverted
 (`seanchai corpus download --no-convert`) fails, rather than pass as skipped.
 """
 
-import json
 import logging
 import re
 from pathlib import Path
@@ -136,43 +135,59 @@ def test_the_real_sources_still_produce_the_committed_record(report):
 
 
 def _committed_3gpp_copies():
-    """Each committed 3GPP copy the manifest holds a PDF of, with that PDF."""
-    manifest = json.loads(_MANIFEST.read_text(encoding="utf-8"))
+    """Each committed 3GPP copy the manifest holds a PDF of, with that PDF,
+    one read through its legacy `.doc`'s conversion too (TS 29.154 V18.0.0,
+    TS 29.215 V18.0.0, TS 32.299 V18.0.0)."""
+    sources = _regenerate._sources(_MANIFEST)
     copies = []
-    for artifact in manifest["artifacts"]:
-        files = [Path(name) for name in artifact.get("files") or ()]
-        documents = [path for path in files if path.suffix == ".docx"]
-        pdfs = [path for path in files if path.suffix == ".pdf"]
-        if artifact.get("family") != "3GPP" or not documents or not pdfs:
-            continue
-        for committed in _CORPUS_DIR.glob(f"3gpp/*/{documents[0].stem}.dad"):
-            copies.append((committed, _MANIFEST.parent / pdfs[0]))
+    for _, source in sorted(sources.items()):
+        committed = _CORPUS_DIR / source.tree / f"{source.document.stem}.dad"
+        if (
+            source.tree.startswith("3gpp/")
+            and source.pdf is not None
+            and committed.is_file()
+        ):
+            copies.append((committed, source.pdf))
     return copies
 
 
 @pytest.mark.sources
 def test_every_page_a_3gpp_copy_records_is_its_pdfs_for_the_clause():
-    """The page of every block of a 3GPP copy is the one its PDF's bookmark
+    """Every block of a 3GPP copy has a page, the one its PDF's bookmark
     outline gives the clause, an inserted block's too, whose page a
     correction names by hand: one Insert over two copies names one page,
     which is the other copy's wrong one (TS 29.272's clause 7.2.2, page 73
-    in V18.7.0 and 74 in V19.6.0)."""
+    in V18.7.0 and 74 in V19.6.0). An annex's clause ("A.6.3.2", under
+    "Annex A (normative): ..."), which the outline's reading once refused,
+    and a clause the outline does not bookmark (TS 29.273's six-level
+    clauses, TS 32.299's 7.2.135C), are on a page whose text opens a line
+    with the clause's number and heading."""
     assert _MANIFEST.is_file(), f"{_MANIFEST} not present"
     copies = _committed_3gpp_copies()
-    assert copies
+    assert len(copies) > 57
+    logging.getLogger("pypdf").setLevel(logging.ERROR)
     wrong = []
     for committed, pdf in copies:
         outline = tgpp_docx.clause_pages(pdf)
+        reader = pypdf.PdfReader(pdf)
         specification = parser.parse(committed.read_text(encoding="utf-8"))
         for section in specification.sections:
             source = section.source
-            if source is None or source.page is None:
+            if source.page is None:
+                wrong.append(f"{committed.name} {source.section}: no page")
                 continue
-            if outline.get(source.section) != source.page:
+            if source.section in outline and outline[source.section] != source.page:
                 wrong.append(
                     f"{committed.name} {source.section}: page {source.page},"
-                    f" the PDF's {outline.get(source.section)}"
+                    f" the PDF's {outline[source.section]}"
                 )
+            elif source.section not in outline or source.section[0].isalpha():
+                text = reader.pages[source.page - 1].extract_text() or ""
+                if not _heading(source.section).search(text):
+                    wrong.append(
+                        f"{committed.name} {source.section}: page {source.page}"
+                        " does not print its heading"
+                    )
     assert not wrong, wrong
 
 
@@ -217,4 +232,37 @@ def test_a_transcriptions_pages_are_its_pdfs_page_indexes(path):
             for page in range(int(found["page"]) - 2, int(found["page"]) + 1)
         )
     ]
+    assert not wrong, wrong
+
+
+@pytest.mark.sources
+def test_a_transcribed_copys_every_block_is_on_its_clauses_pdf_page():
+    """Every block of a transcribed copy has a page: the transcription's
+    own (`test_a_transcriptions_pages_are_its_pdfs_page_indexes`), or, for
+    an interpretation on a clause it prints no block of (ETSI ES 283 034's
+    6.3, OMA-DDS-Charging_Data's 6.2.77), the page its PDF prints the
+    clause's heading on, which the interpretation states."""
+    sources = _regenerate._transcriptions(_TRANSCRIPTIONS, _MANIFEST.parent)
+    logging.getLogger("pypdf").setLevel(logging.ERROR)
+    wrong = []
+    for (stem, _), source in sorted(sources.items()):
+        assert source.pdf is not None and source.pdf.is_file(), (
+            f"{source.pdf} not present: run `seanchai corpus download --only"
+            " transcribed`"
+        )
+        printed = {
+            found["section"]
+            for found in _CITED_RE.finditer(source.document.read_text("utf-8"))
+        }
+        committed = _CORPUS_DIR / source.tree / f"{source.stem}.dad"
+        pages = [
+            page.extract_text() or "" for page in pypdf.PdfReader(source.pdf).pages
+        ]
+        for section in parser.parse(committed.read_text(encoding="utf-8")).sections:
+            clause, page = section.source.section, section.source.page
+            if page is None:
+                wrong.append(f"{stem} {clause}: no page")
+            elif clause not in printed and not _heading(clause).search(pages[page - 1]):
+                assert isinstance(section, ast.InterpretedConstraints)
+                wrong.append(f"{stem} {clause}: page {page} has no heading")
     assert not wrong, wrong

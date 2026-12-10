@@ -692,6 +692,7 @@ SIP-Forking-Indication ::= < Enumerated AVP header: 523 10415 >
 ; Type: Interpreted Constraints ;; interpreted: (TS29.209.dadx#aar-several-dialogues)
 ; AVP: SIP-Forking-Indication
 ; Section: A.1.1
+; Page: 25
 ; Versions: 6.8.0
 > For this, and any subsequent provisional response, the P-CSCF shall use an AA
 > request within the existing Diameter session containing the
@@ -709,6 +710,7 @@ SIP-Forking-Indication ::= < Enumerated AVP header: 523 10415 >
 ; Type: Interpreted Constraints ;; interpreted: (TS29.209.dadx#aar-final-response-sip-forking)
 ; AVP: SIP-Forking-Indication
 ; Section: A.1.2
+; Page: 25
 ; Versions: 6.8.0
 > When receiving the first final SIP response, the P-CSCF shall send an AA
 > request without the SIP-Forking-Indication AVP and include the service

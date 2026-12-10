@@ -2732,6 +2732,7 @@ Participant-Action-Type ::= < Enumerated AVP header: 2049 10415 >
 ; Type: Enumerated AVP
 ; Name: PC5-Radio-Technology
 ; Section: 7.2.135C
+; Page: 158
 PC5-Radio-Technology ::= < Enumerated AVP header: 1300 10415 >
         EUTRA                 = 0
         WLAN                  = 1
@@ -3919,6 +3920,7 @@ PSCell-Info ::= < AVP header: 1324 >
 ; Type: Enumerated AVP
 ; Name: 3GPP-OC-Request-Type
 ; Section: B.2.2
+; Page: 205
 3GPP-OC-Request-Type ::= < Enumerated AVP header: 1322 10415 >
         INITIAL_REQUEST     = 1
         UPDATE_REQUEST      = 2
@@ -3929,6 +3931,7 @@ PSCell-Info ::= < AVP header: 1324 >
 ; Type: Grouped AVP
 ; Name: 3GPP-OC-Specific-Reduction
 ; Section: B.2.3
+; Page: 206
 3GPP-OC-Specific-Reduction ::= < AVP header: 1320 >
       * [ 3GPP-OC-Rating-Group ]
       * [ 3GPP-OC-Request-Type ]
@@ -3939,6 +3942,7 @@ PSCell-Info ::= < AVP header: 1324 >
 ; Type: Grouped AVP
 ; Name: OC-OLR
 ; Section: B.2.4
+; Page: 206
 OC-OLR ::= < AVP header: 623 >
         < OC-Sequence-Number >
         < OC-Report-Type >

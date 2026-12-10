@@ -1818,4 +1818,5 @@ Result            Result-Code/Experimental-Result   M
 ; Type: Undefined AVP ;; inserted: (TS29.234.py#undefined-error-cause)
 ; Name: Error-Cause
 ; Section: 4.4.2.1
+; Page: 19
 ; Note: table 4.4.1: 'The 3GPP AAA server shall include this attribute with a value of "Location-Info-Required" if it did not receive the requested location information as specified in IETF RFC 5580 [16]'
