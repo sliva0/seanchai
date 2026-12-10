@@ -4015,8 +4015,9 @@ no codec reads: the QoSFilterRule, Framed-Route's and Framed-IPv6-Route's
 prefixes, RFC 7155's QoSFilterRule options a tag or meter action takes
 (section 4.4.9), and the Tunnel-Client-Endpoint and Tunnel-Server-Endpoint,
 an FQDN or an address's text of the family the Tunneling's
-Tunnel-Medium-Type names, or a local tag, which would take a codec chosen
-by a sibling's value (RFC 4005 sections 7.4, 7.5, RFC 7155 4.5.4, 4.5.5);
+Tunnel-Medium-Type names, or a local tag, a codec following the sibling's
+value but none reading an FQDN or an address's text (RFC 4005 sections
+7.4, 7.5, RFC 7155 4.5.4, 4.5.5);
 and RFC 7155's Acct-Application-Id one (1) in the Accounting-Request and
 -Answer, which section 1.6 has follow the coupled accounting model it
 recommends, the split model taking the base accounting application's
@@ -4024,8 +4025,10 @@ recommends, the split model taking the base accounting application's
 read where both give an AVP "0" in a command, whatever access the
 Service-Type specifies, and not where they differ; and the
 Vendor-Specific-Application-Id an Accounting-Answer holds "as it was in the
-request" is held to the request's presence, its members not compared, an
-`equals` holding a grouped AVP octet for octet. RFC 4005's lower-case
+request" is held to the request's presence, its members not compared: its
+Acct-Application-Id is the header's in both (RFC 6733 section 3), and that
+its Vendor-Id repeats the request's the sentence, saying which of the two
+AVPs is present, does not plainly say. RFC 4005's lower-case
 "must" of an Accounting-Request's Vendor-Specific-Application-Id (section
 3.9), and both documents' "is only present when" (RFC 4005 5.9, 5.10, RFC
 7155 4.3.9, 4.3.10) and "can only be present in" (RFC 4005 8.1 to 8.5,

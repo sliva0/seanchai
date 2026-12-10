@@ -375,7 +375,9 @@
 
 
 ;; An FQDN or an address's text as the Tunneling's Tunnel-Medium-Type
-;; says, or a local tag: a codec chosen by a sibling's value has no form.
+;; says, or a local tag: a codec may follow a sibling's value (`encoding`
+;; after `if`, within Tunneling), but none reads an FQDN or an address's
+;; text, IPv4's dotted form or IPv6's preferred or alternate one.
 ; Type: Interpreted Constraints
 ; Id: tunnel-client-endpoint-text
 ; AVP: Tunnel-Client-Endpoint

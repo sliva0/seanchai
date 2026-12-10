@@ -86,9 +86,12 @@
 
 ;; At least one of the two, each "as it was in the request": present where
 ;; the request held it, absent where it did not, and the Acct-Application-Id
-;; its value. The Vendor-Specific-Application-Id's members are not compared:
-;; an `equals` holds a grouped AVP octet for octet, its members' order
-;; among them.
+;; its value. The Vendor-Specific-Application-Id's members could be
+;; compared within it, member by member, but are not: its
+;; Acct-Application-Id is the header's in the request and in the answer
+;; alike (RFC 6733 section 3), and that its Vendor-Id repeats the
+;; request's the sentence, which says which of the two AVPs is present,
+;; does not plainly say.
 ; Type: Interpreted Constraints
 ; Id: aca-acct-application-id-or-vendor-specific
 ; AVP: Acct-Application-Id
@@ -366,7 +369,9 @@
 
 
 ;; An FQDN or an address's text as the Tunneling's Tunnel-Medium-Type
-;; says, or a local tag: a codec chosen by a sibling's value has no form.
+;; says, or a local tag: a codec may follow a sibling's value (`encoding`
+;; after `if`, within Tunneling), but none reads an FQDN or an address's
+;; text, IPv4's dotted form or IPv6's preferred or alternate one.
 ; Type: Interpreted Constraints
 ; Id: tunnel-client-endpoint-text
 ; AVP: Tunnel-Client-Endpoint
