@@ -7,9 +7,12 @@
 ;; RFC 7683's print, the one the applications re-use, as RFC 8581's do
 ;; (docs/constraints.md, Precedence), and a `; Messages:` block would
 ;; reach no application, each built on RFC 6733 alone. Which algorithm a
-;; reporting node selected, and whether a vector is a request's or an
-;; answer's, the grouped AVP's scope does not show, so a rule resting on
-;; them is `text-only`.
+;; reporting node selected the OC-OLR's scope does not show, so a rule
+;; resting on it is `text-only`. A vector in an answer, which selects one,
+;; the header's R bit tells from a request's, but section 5's single
+;; algorithm the answer's vector selects is read by no file: this one holds
+;; no AVP OC-Feature-Vector, only its OLR_RATE_ALGORITHM bit (section
+;; 7.1.1), and RFC 7683's, which holds the AVP, names no bit 2.
 
 
 ;; The algorithm selected is the answer's OC-Supported-Features', or for a

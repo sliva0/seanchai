@@ -3618,10 +3618,11 @@ the OC-OLR a reporting node in overload "SHOULD" include (section 6.5), its
 OCS's. Section 5's reacting node indicating both the loss and the rate
 algorithm in OC-Feature-Vector, and a reporting node selecting one, read no
 block: the file holds neither OC-Supported-Features nor OC-Feature-Vector,
-only the bit, and a vector's scope would tell no request's from an
-answer's, an answer's rate bit alone being its selection (RFC 7683 section
-5.1.2); a single algorithm in a reporting node's OC-Peer-Algo would be read
-within OC-Supported-Features, which the file does not hold either, and RFC
+only the bit, and RFC 7683's, which holds the AVP, names no bit 2, though
+the header's R bit tells a request's vector from an answer's, an answer's
+rate bit alone being its selection (RFC 7683 section 5.1.2); a single
+algorithm in a reporting node's OC-Peer-Algo would be read within
+OC-Supported-Features, which the file does not hold either, and RFC
 8581's OC-Peer-Algo, which the document's sentence names, is RFC 8581's
 reading. Section 6.3 names OC-Supported-Features "OC-Supporting-Features".
 Left unread: the OCS entries and their maintenance (sections 6.1 to 6.4),
