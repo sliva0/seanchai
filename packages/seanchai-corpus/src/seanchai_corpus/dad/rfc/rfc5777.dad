@@ -450,7 +450,7 @@ IP-Address-Range ::= < AVP header: 519 >
     text-only
 > For the IP-Address-Range AVP to be valid, the IP-Address-Start AVP MUST
 > contain a value that is less than that of the IP-Address-End AVP.
-    text-only
+    below IP-Address-End
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC5777.dadx#ip-address-range-end)
@@ -499,7 +499,7 @@ IP-Address-Mask ::= < AVP header: 522 >
 ; Page: 13
 > The bit-width MUST be valid for the type of IP address.
     range 0..128
-    partial
+    range 0..32 if IP-Address in starts hex "0001"
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC5777.dadx#mac-address-octets)
@@ -1182,12 +1182,14 @@ Timezone-Flag ::= < Enumerated AVP header: 570 >
 > information AVPs, such as the TMOD-1 and Bandwidth AVPs [RFC5624], that
 > indicate how to shape the traffic described by the condition part of the rule.
     present-if Treatment-Action = 1
+    members total 1..* if Treatment-Action = 1
     partial
 > When the action is set to 'mark', the QoS-Parameters AVP SHALL contain QoS
 > information AVPs, such as the PHB-Class AVP [RFC5624], that indicate the
 > Diffserv marking to be applied to the traffic described by the condition part
 > of the rule.
     present-if Treatment-Action = 2
+    members total 1..* if Treatment-Action = 2
     partial
 
 

@@ -3647,16 +3647,18 @@ so no block names `; Versions:`.
 | `encoding`, a codec | 8: `ip-address` (RFC 5447's MIP-Home-Agent-Address within MIP6-Agent-Info, RFC 5777's IP-Address, IP-Address-Start and IP-Address-End, RFC 5778's MIP-Mobile-Node-Address and MIP-Careof-Address, RFC 5779's PMIP6-IPv4-Home-Address and PMIP6-DHCP-Server-Address) |
 | `encoding element` | 1: MIP6-Home-Link-Prefix, 17 octets and a prefix length of at most 128 (RFC 5447 section 4.2.4, [above](#elements)) |
 | `length` | 8: RFC 5777's MAC-Address and MAC-Address-Mask-Pattern 6, EUI64-Address and EUI64-Address-Mask-Pattern 8, ETH-Ether-Type and ETH-SAP 2, MIP-Timestamp 8, PMIP6-IPv4-Home-Address 6, an IPv4 Address |
-| `range` | 15: RFC 5777's IP-Mask-Bit-Mask-Width 0 to 128, Port, Port-Start and Port-End 0 to 65535, the four VLAN-IDs 0 to 4095, the two user priorities 0 to 7, Time-Of-Day-Start and -End, Day-Of-Month-Mask 0 to 2147483647 and Timezone-Offset; the DER's Auth-Request-Type AUTHORIZE_AUTHENTICATE (RFC 5778 section 5.1.1) |
+| `range` | 16: RFC 5777's IP-Mask-Bit-Mask-Width 0 to 128, and 0 to 32 beside an IPv4 IP-Address, Port, Port-Start and Port-End 0 to 65535, the four VLAN-IDs 0 to 4095, the two user priorities 0 to 7, Time-Of-Day-Start and -End, Day-Of-Month-Mask 0 to 2147483647 and Timezone-Offset; the DER's Auth-Request-Type AUTHORIZE_AUTHENTICATE (RFC 5778 section 5.1.1) |
 | `default` | 13: RFC 5777's Direction BOTH, Negated False, Port-Start 0, Port-End 65535, Time-Of-Day-Start 0, Time-Of-Day-End 86399, Day-Of-Week-Mask 127, Day-Of-Month-Mask 2147483647 and Month-Of-Year-Mask 4095, every day or month, the two fractional seconds 0 and Timezone-Flag UTC; RFC 5778's MIP-Replay-Mode None within MIP-MN-HA-MSA |
 | `members` | 1: MIP6-Agent-Info's MIP-Home-Agent-Address or MIP-Home-Agent-Host (RFC 5447 section 4.2.1) |
+| `members total` | 2: a Filter-Rule's QoS-Parameters holding an AVP for a shape or a mark action (RFC 5777 section 5.1) |
+| `below` | 1: IP-Address-Start below IP-Address-End within IP-Address-Range (RFC 5777 section 4.1.7.3) |
 | `bits` | 3: Day-Of-Week-Mask's and Month-Of-Year-Mask's undefined bits clear (RFC 5777 sections 4.2.4, 4.2.6), MIP6-Home-Link-Prefix's low 64 bits clear within RFC 5779's MIP6-Agent-Info (section 5.3) |
 | `requires`, `present-if`, `absent-if`, `excludes` | 4, 7, 8, 1: a Classifier's TCP-Option and TCP-Flags with no Protocol or TCP, its ICMP-Type with none or ICMP or IPv6-ICMP, Timezone-Offset with OFFSET, a Filter-Rule's QoS-Parameters for a shape or mark action, ETH-Ether-Type without ETH-SAP (RFC 5777); the MIR's MIP-MN-AAA-SPI, MIP-Authenticator and MIP-MAC-Mobility-Data for MIP6_AUTH_MN_AAA, the successful MIA's MIP-Mobile-Node-Address, the MIA's MIP-MN-HA-MSA holding a MIP-MN-HA-SPI and a MIP-Algorithm-Type where the MIR's mode is MIP6_AUTH_MN_AAA, its User-Name only after the MIR's, and no bootstrapping AVP in a DEA with DIAMETER_MULTI_ROUND_AUTH (RFC 5778) |
 | `values` | 1: the MIR's Auth-Request-Type AUTHORIZE_AUTHENTICATE for MIP6_AUTH_MN_AAA (RFC 5778 section 6.20) |
 | `absent` | 28: RFC 5778 table 8.1's "0" cells |
 | reading the request | 3: the MIA's MIP-MN-HA-MSA members after the MIR's MIP6_AUTH_MN_AAA, and its User-Name after the MIR's |
-| `text-only` | 30: RFC 5447's 3, RFC 5777's 8, RFC 5778's 11, RFC 5779's 8 |
-| `partial` | 17: RFC 5777's 3, RFC 5778's 13, RFC 5779's 1 |
+| `text-only` | 29: RFC 5447's 3, RFC 5777's 7, RFC 5778's 11, RFC 5779's 8 |
+| `partial` | 16: RFC 5777's 2, RFC 5778's 13, RFC 5779's 1 |
 
 RFC 5777's Treatment-Action values, listed in clause 5.1's prose and read
 by no value table, are written as numbers, 1 shape and 2 mark. An absent
@@ -3680,9 +3682,15 @@ ICMP's (1) or ICMPv6's (58), whose types section 4.1.8.12's registry does
 not hold but a classifier may name; a Classifier with no Protocol compares
 none and may hold any. Port-Start and Port-End are port numbers, 0 to
 65535 as Port is, though their sections give their Integer32 no range.
-The general reading stays text-only, and so do IP-Mask-Bit-Mask-Width's
-32 bits for an IPv4 address, which would need a condition on the
-IP-Address's family; the bound both families share, 128, is read.
+The general reading stays text-only. IP-Mask-Bit-Mask-Width's bound is
+128, and 32 beside an IPv4 IP-Address, an Address beginning with its
+two-octet family, 1 for IPv4 (RFC 6733 section 4.3.1). IP-Address-Start
+is below IP-Address-End where both are of one family and length, two
+Addresses of different families comparing nothing
+([Relations](#relations)), and a range with one of them absent is open at
+that end. A Filter-Rule's QoS-Parameters for a shape or a mark action
+holds an AVP at all; which QoS information AVPs it holds is the
+profile's.
 
 RFC 5778's Mobile IPv6 bootstrapping AVPs are those section 5.1 adds to
 RFC 4072's DER and DEA bodies "to support Mobile IPv6 split scenario
@@ -3711,8 +3719,7 @@ tells from one to the MAG, holding no MIP-Home-Agent-Host (section 4.2.2),
 whether a PMIP6-DHCP-Server-Address names a DHCPv4 or a DHCPv6 server,
 whose family it is held to, a Service-Selection the MAG received from the
 MN, whether a VLAN-ID-Range means a single VLAN-ID), what the server
-assigned (RFC 5778's home address of a prefix-only assignment), two values
-compared (RFC 5777's IP-Address-Start below IP-Address-End), a Classifier's
+assigned (RFC 5778's home address of a prefix-only assignment), a Classifier's
 attributes against its Protocol, but for one protocol's header options,
 what an absent AVP means where that is no value of the AVP's own (an
 address range's open end, an open-ended window, a Time's or a grouped AVP's

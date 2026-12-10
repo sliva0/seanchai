@@ -1,0 +1,45 @@
+# RFC 5777 5.1: the control of rfc5777-shape-qos-parameters-empty, its
+# QoS-Parameters holding RFC 5624's Bandwidth, 10000: nothing.
+[case]
+id = "rfc5777-shape-qos-parameters-holding-one"
+quote = [
+  """\
+    RFC 5777 5.1: shape: ... In this case, the QoS-Parameters AVP SHALL \
+    contain QoS information AVPs""",
+  """\
+    RFC 8506 8.68: QoS-Final-Unit-Indication ::= < AVP Header: 669 > { \
+    Final-Unit-Action } *[ Filter-Rule ] *[ Filter-Id ] [ \
+    Redirect-Server-Extension ] *[ AVP ]""",
+]
+pin = "RFC8506"
+
+[message]
+header = { code = 272, application = 4, flags = "P" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Result-Code", code = 268, u32 = 2001 },
+  { name = "Origin-Host", code = 264, utf8 = "server.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Auth-Application-Id", code = 258, u32 = 4 },
+  { name = "CC-Request-Type", code = 416, u32 = 1 },
+  { name = "CC-Request-Number", code = 415, u32 = 0 },
+  { name = "Multiple-Services-Credit-Control", code = 456, avps = [
+    { name = "QoS-Final-Unit-Indication", code = 669, flags = "", avps = [
+      { name = "Final-Unit-Action", code = 449, u32 = 2 },
+      { name = "Filter-Rule", code = 509, flags = "", avps = [
+        { name = "Treatment-Action", code = 572, flags = "", u32 = 1 },
+        { name = "QoS-Parameters", code = 576, flags = "", avps = [
+          { name = "Bandwidth", code = 502, hex = "461c4000" },
+        ] },
+      ] },
+    ] },
+  ] },
+]
+
+[expect]
+print = { document = "RFC8506", section = "3.2" }
+# Judged without its CCR: RFC 6733 6.2's three rules on the request
+# (Session-Id present and equal, Proxy-Info) and RFC 8506's three (6.1's
+# Cost-Information, 6.2 and 8.6's on Check-Balance-Result).
+unchecked = { request = 6 }
+findings = []

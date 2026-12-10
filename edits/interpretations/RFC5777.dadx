@@ -108,8 +108,9 @@
     encoding ip-address
 
 
-;; An absence meaning no single value, the first address of the family,
-;; and two addresses compared.
+;; An absence meaning no single value, the first address of the family;
+;; the two addresses compared where both are present, of one family and
+;; length (docs/constraints.md, Relations), an absent end holding.
 ; Type: Interpreted Constraints
 ; Id: ip-address-range-start
 ; AVP: IP-Address-Start
@@ -121,7 +122,7 @@
     text-only
 > For the IP-Address-Range AVP to be valid, the IP-Address-Start AVP MUST
 > contain a value that is less than that of the IP-Address-End AVP.
-    text-only
+    below IP-Address-End
 
 
 ;; An absence meaning no single value, the last address of the family.
@@ -155,8 +156,9 @@
 
 
 ;; The mask width valid for an IPv6 address, which an IPv4 address's narrows
-;; to 32: which family the IP-Address holds no kind ties to its sibling's
-;; range, so the bound every family shares is read.
+;; to 32: an Address begins with its two-octet family, 1 IPv4 (RFC 6733
+;; section 4.3.1), and the sibling IP-Address is IPv4 or IPv6 (section
+;; 4.1.7.2's `ip-address`).
 ; Type: Interpreted Constraints
 ; Id: ip-address-mask-width
 ; AVP: IP-Mask-Bit-Mask-Width
@@ -164,7 +166,7 @@
 ; Section: 4.1.7.6
 > The bit-width MUST be valid for the type of IP address.
     range 0..128
-    partial
+    range 0..32 if IP-Address in starts hex "0001"
 
 
 ; Type: Interpreted Constraints
@@ -500,8 +502,8 @@
 ;; "2: mark", which the corpus does not read as a table, written as
 ;; numbers; which QoS information AVPs the QoS-Parameters holds, "such as"
 ;; RFC 5624's, is the profile's, the Filter-Rule's QoS-Profile-Template or
-;; its default, and only its presence is read: that it holds one at all no
-;; kind says, a `members` rule naming members and its body * [ AVP ] alone.
+;; its default, and its presence and that it holds an AVP at all are read
+;; (`members total`, its body * [ AVP ] alone), not which.
 ; Type: Interpreted Constraints
 ; Id: filter-rule-shape-and-mark-qos-parameters
 ; AVP: QoS-Parameters
@@ -511,10 +513,12 @@
 > information AVPs, such as the TMOD-1 and Bandwidth AVPs [RFC5624], that
 > indicate how to shape the traffic described by the condition part of the rule.
     present-if Treatment-Action = 1
+    members total 1..* if Treatment-Action = 1
     partial
 > When the action is set to 'mark', the QoS-Parameters AVP SHALL contain QoS
 > information AVPs, such as the PHB-Class AVP [RFC5624], that indicate the
 > Diffserv marking to be applied to the traffic described by the condition part
 > of the rule.
     present-if Treatment-Action = 2
+    members total 1..* if Treatment-Action = 2
     partial
