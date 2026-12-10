@@ -114,8 +114,9 @@
 
 ;; The bootstrapping AVPs, those section 5.1 adds to RFC 4072's body, in
 ;; no DEA of the EAP method's rounds: one with DIAMETER_MULTI_ROUND_AUTH
-;; is no last DEA. Whether another DEA carries the EAP Success, which the
-;; EAP-Payload's code says, no condition reads, so a failure's is not read.
+;; is no last DEA. A failure's DEA, its EAP-Payload an EAP Failure (Code
+;; 4, RFC 3748 section 4), is neither the last DEA of a success nor another
+;; round's, and the sentence says nothing of it, so it is not read.
 ; Type: Interpreted Constraints
 ; Id: dea-mip-mobile-node-address-not-multi-round
 ; AVP: MIP-Mobile-Node-Address

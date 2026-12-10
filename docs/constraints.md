@@ -3701,8 +3701,9 @@ QoS-Capability. "The other DEA messages required by the used EAP-method
 do not include any" (section 5.1.2), with no MUST, says where they are
 sent, as the NASREQ documents' "is only present when" does, and is read
 of a DEA with DIAMETER_MULTI_ROUND_AUTH, which is no last DEA; a failure's
-DEA, whose EAP Failure only the EAP-Payload's code tells from the
-success's EAP Success, is not read. Their place in the first DER alone
+DEA, its EAP-Payload an EAP Failure, is neither the last DEA of a success
+nor another round's, and the sentence says nothing of it, so it is not
+read. Their place in the first DER alone
 (section 5.1.1) is text-only, which DER is the first no message showing.
 The MIA's User-Name "if it is present in the MIR" (section 5.2.2) is read
 on the request, which prints `{ User-Name }`: no vector breaks it, as no
