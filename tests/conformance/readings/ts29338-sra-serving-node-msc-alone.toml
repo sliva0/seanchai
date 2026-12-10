@@ -8,7 +8,7 @@ quote = [
     TS 29.338 5.3.3.6: The following combinations are allowed: ... d) \
     MSC-Number ... e) MSC-Number & MME-Name & MME-Realm""",
 ]
-pin = "{PIN}"
+pin = "TS29.338"
 
 [message]
 header = { code = 8388647, application = 16777312, flags = "P" }

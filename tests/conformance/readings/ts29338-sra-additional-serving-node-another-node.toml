@@ -8,7 +8,7 @@ quote = [
     TS 29.338 5.2.1.1: It shall not contain information delivered in the \
     Serving Node information element.""",
 ]
-pin = "{PIN}"
+pin = "TS29.338"
 
 [message]
 header = { code = 8388647, application = 16777312, flags = "P" }
