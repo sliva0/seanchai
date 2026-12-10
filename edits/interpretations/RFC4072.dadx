@@ -6,8 +6,8 @@
 ;; print shares, RFC 5778's and TS 29.273's among them; a block with no
 ;; scope holds wherever a document reading the AVP reads it
 ;; (docs/constraints.md, Precedence). What the server decides, the EAP
-;; packet inside the EAP-Payload and an earlier message are not read, so a
-;; rule resting on them is `text-only`.
+;; packet inside the EAP-Payload but its Code, the first octet, and an
+;; earlier message are not read, so a rule resting on them is `text-only`.
 
 
 ;; Whether an error is fatal is the server's, by the EAP Type it did not
@@ -25,9 +25,10 @@
 
 ;; The non-fatal error's answer is the one with DIAMETER_MULTI_ROUND_AUTH
 ;; and no EAP-Payload, as the paragraph after it reads it; every other
-;; round's answer carries its EAP Request. That the EAP-Reissued-Payload
-;; holds the server's previous EAP Request is an earlier DEA's, which no
-;; rule compares.
+;; round's answer carries its EAP Request. The EAP-Reissued-Payload holds an
+;; EAP Request, Code 1 its first octet (RFC 3748 section 4), the AVP's one
+;; use (section 4.1.2); that it is the server's previous one is an earlier
+;; DEA's, which no rule compares.
 ; Type: Interpreted Constraints
 ; Id: dea-non-fatal-error-reissued-payload
 ; AVP: EAP-Reissued-Payload
@@ -41,6 +42,7 @@
 > EAP-Reissued-Payload AVP encapsulating the previous EAP Request sent by the
 > server.
     present-if Result-Code = DIAMETER_MULTI_ROUND_AUTH and not EAP-Payload
+    values starts hex "01"
     partial
 
 
@@ -60,15 +62,17 @@
     text-only
 
 
+;; An EAP packet's first octet is its Code, 3 Success and 4 Failure (RFC
+;; 3748 section 4): read on the EAP-Payload, beside the Result-Code.
 ; Type: Interpreted Constraints
 ; Id: dea-eap-result-not-multi-round
-; AVP: Result-Code
+; AVP: EAP-Payload
 ; Command: Diameter-EAP-Answer
 ; Section: 2.8.2
 > A Diameter-EAP-Answer message containing an EAP-Payload of type EAP-Success or
 > EAP-Failure MUST NOT have the Result-Code AVP set to
 > DIAMETER_MULTI_ROUND_AUTH.
-    text-only
+    exclude starts hex "03", starts hex "04" if Result-Code = DIAMETER_MULTI_ROUND_AUTH
 
 
 ;; The answer's: the request always holds an EAP-Payload, and table 5.1
@@ -84,7 +88,8 @@
     partial
 
 
-;; As section 2.8.2's: the EAP packet's Code.
+;; As section 2.8.2's: the EAP packet's Code, 1 a Request. The server's
+;; half is the DEA's, below.
 ; Type: Interpreted Constraints
 ; Id: der-eap-payload-no-eap-request
 ; AVP: EAP-Payload
@@ -93,7 +98,22 @@
 > A Diameter client MUST NOT send a Diameter-EAP-Request encapsulating an EAP
 > Request packet, and a Diameter server receiving such a packet MUST respond
 > with a failure Result-Code.
-    text-only
+    exclude starts hex "01"
+
+
+;; The answer to a DER holding an EAP Request: a failure is a Result-Code
+;; of neither the informational 1xxx nor the success 2xxx class (RFC 6733
+;; section 7.1, which handles a class it does not define as a permanent
+;; failure).
+; Type: Interpreted Constraints
+; Id: dea-failure-after-eap-request
+; AVP: Result-Code
+; Command: Diameter-EAP-Answer
+; Section: 2.8.4
+> A Diameter client MUST NOT send a Diameter-EAP-Request encapsulating an EAP
+> Request packet, and a Diameter server receiving such a packet MUST respond
+> with a failure Result-Code.
+    values 0..999, 3000..* if request/EAP-Payload in starts hex "01"
 
 
 ;; The State AVPs of the answer before, an earlier message.

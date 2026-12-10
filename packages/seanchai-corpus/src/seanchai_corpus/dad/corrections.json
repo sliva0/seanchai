@@ -28447,6 +28447,10 @@
      "kind": "interpret",
      "reason": "interpreted from clause 2.8.2: 'A Diameter-EAP-Answer message containing an EAP-Payload of type EAP-Success or EAP-Failure MUST NOT have the Result-Code AVP set to DIAMETER_MULTI_ROUND_AUTH.'"
     },
+    "RFC4072.dadx#dea-failure-after-eap-request": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 2.8.4: 'A Diameter client MUST NOT send a Diameter-EAP-Request encapsulating an EAP Request packet, and a Diameter server receiving such a packet MUST respond with a failure Result-Code.'"
+    },
     "RFC4072.dadx#dea-fatal-error-eap-failure": {
      "kind": "interpret",
      "reason": "interpreted from clause 2.4: 'A Diameter server determining that a fatal error has occurred MUST send a Diameter-EAP-Answer with a failure Result-Code and an EAP-Payload AVP encapsulating an EAP Failure packet.'"

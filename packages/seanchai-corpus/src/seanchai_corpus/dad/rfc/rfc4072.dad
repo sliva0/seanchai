@@ -36,6 +36,7 @@
 > EAP-Reissued-Payload AVP encapsulating the previous EAP Request sent by the
 > server.
     present-if Result-Code = DIAMETER_MULTI_ROUND_AUTH and not EAP-Payload
+    values starts hex "01"
     partial
 
 
@@ -53,14 +54,14 @@
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4072.dadx#dea-eap-result-not-multi-round)
-; AVP: Result-Code
+; AVP: EAP-Payload
 ; Command: Diameter-EAP-Answer
 ; Section: 2.8.2
 ; Page: 13
 > A Diameter-EAP-Answer message containing an EAP-Payload of type EAP-Success or
 > EAP-Failure MUST NOT have the Result-Code AVP set to
 > DIAMETER_MULTI_ROUND_AUTH.
-    text-only
+    exclude starts hex "03", starts hex "04" if Result-Code = DIAMETER_MULTI_ROUND_AUTH
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4072.dadx#dea-reply-message-without-eap-payload)
@@ -82,7 +83,18 @@
 > A Diameter client MUST NOT send a Diameter-EAP-Request encapsulating an EAP
 > Request packet, and a Diameter server receiving such a packet MUST respond
 > with a failure Result-Code.
-    text-only
+    exclude starts hex "01"
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4072.dadx#dea-failure-after-eap-request)
+; AVP: Result-Code
+; Command: Diameter-EAP-Answer
+; Section: 2.8.4
+; Page: 14
+> A Diameter client MUST NOT send a Diameter-EAP-Request encapsulating an EAP
+> Request packet, and a Diameter server receiving such a packet MUST respond
+> with a failure Result-Code.
+    values 0..999, 3000..* if request/EAP-Payload in starts hex "01"
 
 
 ; Type: Message

@@ -1,0 +1,40 @@
+# RFC 4072 section 2.8.4: a server receiving a Diameter-EAP-Request that
+# encapsulates an EAP Request packet (Code 1) answers with a failure
+# Result-Code. Here it answers DIAMETER_AUTHENTICATION_REJECTED (4001), a
+# transient failure (RFC 6733 section 7.1.4): nothing reported.
+[case]
+id = "rfc4072-dea-failure-after-a-der-eap-request"
+quote = [
+  """\
+    RFC 4072 2.8.4: A Diameter client MUST NOT send a Diameter-EAP-Request \
+    encapsulating an EAP Request packet, and a Diameter server receiving \
+    such a packet MUST respond with a failure Result-Code.""",
+]
+pin = "RFC4072"
+
+[message]
+header = { code = 268, application = 5, flags = "P" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "nas.example.com;1;1" },
+  { name = "Auth-Application-Id", code = 258, u32 = 5 },
+  { name = "Auth-Request-Type", code = 274, u32 = 3 },
+  { name = "Result-Code", code = 268, u32 = 4001 },
+  { name = "Origin-Host", code = 264, utf8 = "aaa.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+]
+
+[request]
+header = { code = 268, application = 5, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "nas.example.com;1;1" },
+  { name = "Auth-Application-Id", code = 258, u32 = 5 },
+  { name = "Origin-Host", code = 264, utf8 = "nas.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Auth-Request-Type", code = 274, u32 = 3 },
+  { name = "EAP-Payload", code = 462, flags = "", hex = "0101000501" },
+]
+
+[expect]
+print = { document = "RFC4072", section = "3.2" }
+findings = []
