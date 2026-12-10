@@ -856,8 +856,8 @@ def test_a_grouped_avps_block_reads_a_member_a_body_admits(lua, tmp_path):
 
 def test_vectors_keep_every_instance_of_a_unique_member_apart(tmp_path):
     # Each Pa-Qop of a Pa-Inner a value no other holds, so that the maximal
-    # message holds the rule and its negative breaks it once, as both Luas
-    # read every instance.
+    # message holds the rule and its negative breaks it once, as every Lua
+    # reads every instance.
     document = _UNIQUE.replace(
         "Pa-Inner ::= < AVP header: 2 10415 >\n        [ Pa-Qop ]",
         "Pa-Inner ::= < AVP header: 2 10415 >\n        *[ Pa-Qop ]",

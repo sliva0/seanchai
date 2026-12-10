@@ -1,0 +1,76 @@
+name: Luas
+description: >-
+  The Luas the plugin's core is held under (docs/development.md#tests):
+  lua5.1 and lua5.4 from the distribution, lua5.5 built from lua.org's
+  source, its version and checksum pinned here.
+
+# Debian 12, the Forgejo runner's node22 image, packages no lua5.5, nor does
+# Ubuntu before 26.04, and 26.04's is 5.5.0: built from source, it is the
+# 5.5.1 Wireshark 5.0's official builds pin, alike on every runner. The build
+# takes seconds with the C compiler both images hold; the cache keeps lua.org
+# out of most runs. A host without a cache server builds it each time.
+inputs:
+  cache:
+    description: Whether to keep the built lua5.5 between runs
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    # GitHub's runner has sudo, Forgejo's container runs as root. Tried three
+    # times: a runner's package index has come back without Ubuntu's archive,
+    # lua5.1 then not found.
+    - shell: bash
+      run: |
+        for attempt in 1 2 3; do
+          $(command -v sudo) apt-get update &&
+            $(command -v sudo) apt-get install -y --no-install-recommends lua5.1 lua5.4 &&
+            break
+          [ "$attempt" = 3 ] && exit 1
+          sleep 15
+        done
+        echo "$(nproc) cores"
+    # The one place the version is named; the checksum is lua.org's for it.
+    - id: where
+      shell: bash
+      env:
+        VERSION: 5.5.1
+      run: |
+        . /etc/os-release
+        echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+        echo "dir=$HOME/.cache/seanchai-lua/$VERSION" >> "$GITHUB_OUTPUT"
+        echo "key=lua-$VERSION-$ID-$VERSION_ID-$(uname -m)" >> "$GITHUB_OUTPUT"
+    - id: cache
+      if: inputs.cache == 'true'
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{ steps.where.outputs.dir }}
+        key: ${{ steps.where.outputs.key }}
+    - if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        VERSION: ${{ steps.where.outputs.version }}
+        SHA256: 1c4b4068d67061f2a2231ad2b5422e77acea1487ea9890f6320af614f4373dce
+        DIR: ${{ steps.where.outputs.dir }}
+      run: |
+        work=$(mktemp -d)
+        curl -fsSL --retry 3 -o "$work/lua.tar.gz" "https://www.lua.org/ftp/lua-$VERSION.tar.gz"
+        echo "$SHA256  $work/lua.tar.gz" | sha256sum -c -
+        tar -xzf "$work/lua.tar.gz" -C "$work"
+        make -C "$work/lua-$VERSION" -j "$(nproc)" linux > "$work/build.log" ||
+          { cat "$work/build.log"; exit 1; }
+        mkdir -p "$DIR/bin"
+        cp "$work/lua-$VERSION/src/lua" "$DIR/bin/lua5.5"
+    # Saved by a step of its own rather than at the job's end. Shares
+    # building at once race to save it; the losers' failure to is a warning.
+    - if: inputs.cache == 'true' && steps.cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: ${{ steps.where.outputs.dir }}
+        key: ${{ steps.where.outputs.key }}
+    - shell: bash
+      env:
+        DIR: ${{ steps.where.outputs.dir }}
+      run: |
+        echo "$DIR/bin" >> "$GITHUB_PATH"
+        "$DIR/bin/lua5.5" -v

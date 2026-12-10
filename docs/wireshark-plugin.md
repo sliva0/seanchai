@@ -2,8 +2,9 @@
 
 A Wireshark plugin that checks every Diameter message in a capture against the
 documents in the corpus. It reports each breach in a subtree under the PDU, as
-expert info, and as fields to filter on. It runs in Wireshark 4.2 (Lua 5.2)
-and later, and in tshark.
+expert info, and as fields to filter on. It runs in Wireshark 4.2 and later,
+and in tshark, under the Lua each embeds: 5.2 in 4.2, 5.4 in 4.4 and 4.6,
+and 5.5 in 5.0's official builds (a distribution's package may link another).
 
 ## Generating and running
 
@@ -332,9 +333,9 @@ so too ([constraints.md](constraints.md#the-block)).
   one.
 - At most 100,000 requests are kept, and at most 64 MiB: each costs the
   octets kept of it and 1 KiB for the records indexing it, an estimate
-  erring high (Lua 5.1 and 5.4 take about 0.6 KiB). The oldest are dropped
-  first; a request costing more than 64 MiB alone is not kept. The store is
-  cleared with each capture.
+  erring high (Lua 5.1 takes about 0.6 KiB, 5.4 and 5.5 less). The oldest
+  are dropped first; a request costing more than 64 MiB alone is not kept.
+  The store is cleared with each capture.
 - An answer Wireshark pairs with no request, as one whose request the capture
   does not hold, or whose request was dropped or not kept, or was kept for
   another application's answers (two relayed messages), leaves its rules on
@@ -643,7 +644,7 @@ The findings are expert info too ([Findings](#findings)).
 ## Testing
 
 `tests/test_wireshark_validator.py` runs `core.lua` under each of `lua5.1` to
-`lua5.4` found on PATH, over messages it encodes, and the generated plugin under
+`lua5.5` found on PATH, over messages it encodes, and the generated plugin under
 `tshark` over a capture of them, with the preference set and the marked line
 rewritten, holding each finding's numbered path to its instance and its octets,
 and its expert info's, to the AVP Wireshark's own Diameter tree draws.
@@ -669,5 +670,5 @@ what is not read. `tests/test_conformance.py` holds the core to cases whose
 verdicts a person wrote from the specifications' text
 (`tests/conformance/README.md`), and `tests/test_metamorphic.py` to properties
 relating its own judgements ([development](development.md)). All skip what is
-not installed, but CI and a release require `lua5.1` and `lua5.4`
+not installed, but CI and a release require `lua5.1`, `lua5.4` and `lua5.5`
 ([development](development.md#releases)).

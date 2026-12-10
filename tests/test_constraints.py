@@ -21,7 +21,11 @@ from seanchai.dad.ast import Codec, DataType
 CORE = Path(wireshark.__file__).parent / "core.lua"
 
 
-LUAS = [name for name in ("lua5.1", "lua5.2", "lua5.3", "lua5.4") if shutil.which(name)]
+LUAS = [
+    name
+    for name in ("lua5.1", "lua5.2", "lua5.3", "lua5.4", "lua5.5")
+    if shutil.which(name)
+]
 
 # (codec, payload, whether the layout holds)
 VECTORS = [

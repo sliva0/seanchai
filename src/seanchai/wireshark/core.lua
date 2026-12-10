@@ -1,9 +1,10 @@
 -- Seanchaí Diameter validation: the checks, over one PDU's bytes.
 --
--- Plain Lua that runs on 5.1 through 5.4, and nothing of Wireshark's: no
+-- Plain Lua that runs on 5.1 through 5.5, and nothing of Wireshark's: no
 -- bitwise operators, no `string.unpack`, no `utf8` library, no `goto`, since
--- Wireshark 4.2 (Ubuntu 24.04) embeds Lua 5.2 and 4.4 onwards 5.4. The plugin
--- glue hands `validate` a PDU as a string and draws what comes back.
+-- Wireshark 4.2 (Ubuntu 24.04) embeds Lua 5.2, 4.4 and 4.6 Lua 5.4, and 5.0's
+-- official builds Lua 5.5. The plugin glue hands `validate` a PDU as a string
+-- and draws what comes back.
 --
 -- `rules` is the table `seanchai wireshark-plugin` writes from the corpus:
 --   rs              the resolved rule set (`seanchai.ruleset`, written by

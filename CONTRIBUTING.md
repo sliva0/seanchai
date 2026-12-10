@@ -29,10 +29,10 @@ peak near 7 GB together; with less memory, give fewer (`-n 2`) or drop it.
 `--dist loadgroup` keeps the tests sharing a fixture that takes minutes to
 build on one worker (docs/development.md#ci).
 
-CI installs `lua5.1` and `lua5.4` first and sets
-`SEANCHAI_REQUIRE_LUA="lua5.1 lua5.4"`, so that the tests holding the
-Wireshark plugin's core fail rather than skip without them; with both on
-PATH, set it too.
+CI installs `lua5.1` and `lua5.4` and builds `lua5.5` first, and sets
+`SEANCHAI_REQUIRE_LUA="lua5.1 lua5.4 lua5.5"`, so that the tests holding the
+Wireshark plugin's core fail rather than skip without them; with all three
+on PATH, set it too.
 
 Every command must pass. Fix a failure; do not suppress it, and do not push
 while any of them is red. CI then smoke-tests the built wheels

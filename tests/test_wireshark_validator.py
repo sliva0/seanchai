@@ -2,9 +2,9 @@
 every Lua found here, and the whole plugin under tshark, over messages encoded
 below.
 
-The core is plain Lua for Wireshark 4.2's Lua 5.2 and 4.4's 5.4 alike; each
-interpreter on PATH runs it (5.1 standing in for the oldest), and a test is
-skipped where none is. The tshark tests run the generated plugin over a pcap
+The core is plain Lua for Wireshark 4.2's Lua 5.2, 4.4's 5.4 and 5.0's 5.5
+alike; each interpreter on PATH runs it (5.1 standing in for the oldest), and
+a test is skipped where none is. The tshark tests run the generated plugin over a pcap
 of the same messages, skipped without tshark.
 """
 
@@ -26,7 +26,11 @@ from seanchai.wireshark import _engine
 from seanchai.wireshark import _rules as generator
 
 CORE = Path(wireshark.__file__).parent / "core.lua"
-LUAS = [name for name in ("lua5.1", "lua5.2", "lua5.3", "lua5.4") if shutil.which(name)]
+LUAS = [
+    name
+    for name in ("lua5.1", "lua5.2", "lua5.3", "lua5.4", "lua5.5")
+    if shutil.which(name)
+]
 CX = 16777216
 RX = 16777236
 GX = 16777238

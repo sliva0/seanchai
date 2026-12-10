@@ -37,18 +37,21 @@ by side: `test`, the tests without sources on Python 3.14, and `floor`, the
 same on Python 3.12 in a throwaway environment, each in three shares
 (`--shard K/3`), and `lint-build`, the linters, the type checkers, the
 build and the wheels' smoke tests. The test jobs install `lua5.1` and
-`lua5.4` and set `SEANCHAI_REQUIRE_LUA` to name them ([Tests](#tests)),
-since the tests holding every Lua to the same findings compare them only
-where both are on PATH. Each runs pytest over four pytest-xdist workers at
-most (`-n auto --maxprocesses 4`) with `--dist loadgroup`: each test is a
-unit of work but for the tests sharing a module fixture that takes a minute
-or more to build (`_ONE_WORKER` in `tests/conftest.py`: the vectors read
-against the plugin, the properties, the export), which go to one worker,
-first. pytest-xdist 3.8's own `xdist_group` marks do nothing under pytest
-9, so the groups are named by node id there. `--shard K/N` keeps the K-th
-of N shares: each group whole in a share of its own, every other test
-dealt in collection order, so that the shares hold every module alike and
-together every test once.
+`lua5.4`, build `lua5.5` and set `SEANCHAI_REQUIRE_LUA` to name them
+([Tests](#tests)), since the tests holding every Lua to the same findings
+compare them only where they are on PATH. `.github/actions/luas` builds
+`lua5.5` from lua.org's source on every runner, since Debian 12, the
+Forgejo image's, packages none: the 5.5.1 Wireshark 5.0's official builds
+pin, its checksum pinned beside it, cached per runner image. Each runs
+pytest over four pytest-xdist workers at most (`-n auto --maxprocesses 4`)
+with `--dist loadgroup`: each test is a unit of work but for the tests
+sharing a module fixture that takes a minute or more to build
+(`_ONE_WORKER` in `tests/conftest.py`: the vectors read against the plugin,
+the properties, the export), which go to one worker, first. pytest-xdist
+3.8's own `xdist_group` marks do nothing under pytest 9, so the groups are
+named by node id there. `--shard K/N` keeps the K-th of N shares: each group
+whole in a share of its own, every other test dealt in collection order, so
+that the shares hold every module alike and together every test once.
 
 Run serially in one job, the two test runs took 32 and 41 minutes and the
 whole workflow 75. Over four workers in one job each, they took 22 and 27
@@ -69,8 +72,10 @@ runs on GitHub and on Forgejo, which reads `.github/workflows/` while
   label when `github.server_url` is not GitHub's.
 - `DEFAULT_ACTIONS_URL` under `[actions]` reaching every action the workflow
   names. The default, `https://data.forgejo.org`, mirrors them.
+- A C compiler, `make` and `curl` in the image, and `www.lua.org` reachable,
+  for `lua5.5`; `node:22-bookworm` holds them.
 - Optionally `cache.enabled: true` in the runner's config, to keep the cache
-  between runs. Without it each run starts cold.
+  between runs. Without it each run starts cold, and builds `lua5.5` again.
 
 ## Tests
 
@@ -104,7 +109,7 @@ runs on GitHub and on Forgejo, which reads `.github/workflows/` while
   why the dev group holds it. `tests/test_python_diameter_validate.py` runs
   the validator against a fake library tree.
 - `tests/test_wireshark_validator.py` runs the Wireshark plugin's
-  `core.lua` (`src/seanchai/wireshark/`) under each of `lua5.1` to `lua5.4`
+  `core.lua` (`src/seanchai/wireshark/`) under each of `lua5.1` to `lua5.5`
   and the plugin `seanchai wireshark-plugin` writes under `tshark`.
   Interpreters not on PATH are skipped.
 - `tests/test_conformance.py` holds the core to the cases of
@@ -127,10 +132,11 @@ runs on GitHub and on Forgejo, which reads `.github/workflows/` while
   plugin's release gates
   ([Releases](#releases)). They need a Lua on PATH and skip without one;
   `SEANCHAI_REQUIRE_LUA`, naming the Luas that must be there
-  (`lua5.1 lua5.4` in CI and the release workflow), makes a missing one a
-  usage error instead. With both Luas, run serially, the conformance cases
-  take about twenty seconds, the properties a minute and a half and the
-  vectors seven and a half minutes.
+  (`lua5.1 lua5.4 lua5.5` in CI and the release workflow), makes a missing
+  one a usage error instead. With `lua5.1` and `lua5.4`, run serially, the
+  conformance cases take about twenty seconds, the properties a minute and a
+  half and the vectors seven and a half minutes; each Lua more adds about
+  half as much again.
 - `tests/test_ruleset.py` holds the resolved rule set
   (`src/seanchai/ruleset/`), which the plugin's rules and the vectors' flags
   are read from, and nothing else. It checks the registry of what tables do
@@ -502,10 +508,11 @@ A library release is the same with `uv version --package seanchai 0.2.0`, the
 tag `seanchai-v0.2.0` and `-f publish=seanchai`.
 
 `.github/workflows/release.yml` runs only when started by hand; on Forgejo its
-jobs are skipped. It installs `lua5.1` and `lua5.4` and runs the tests without
-sources on Python 3.14 and on 3.12, as `test` and `floor` do, with
+jobs are skipped. It installs `lua5.1` and `lua5.4`, builds `lua5.5` from its
+pinned source without the cache, and runs the tests without sources on
+Python 3.14 and on 3.12, as `test` and `floor` do, with
 `SEANCHAI_REQUIRE_LUA` set, so that the conformance cases, the properties
-and the vectors run rather than skip under both Luas, builds both packages,
+and the vectors run rather than skip under every Lua, builds both packages,
 checks that the tag names the built version, and smoke-tests the wheels. It
 publishes only when run on a package's tag with `publish` naming that
 package, through PyPI trusted publishing: each PyPI project trusts the

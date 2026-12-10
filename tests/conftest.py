@@ -346,7 +346,7 @@ def pytest_addoption(parser):
 
 def pytest_configure(config):
     """With `SEANCHAI_REQUIRE_LUA` naming Lua interpreters, as a release's
-    checks set it ("lua5.1 lua5.4"), each must be on PATH: the suites
+    checks set it ("lua5.1 lua5.4 lua5.5"), each must be on PATH: the suites
     holding the plugin's core (the conformance cases, the properties, the
     vectors) skip without a Lua, and a release does not pass on a skip
     (docs/development.md#releases)."""
