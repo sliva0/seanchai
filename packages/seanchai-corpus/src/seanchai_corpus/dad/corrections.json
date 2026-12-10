@@ -1584,7 +1584,7 @@
     },
     "TS29.128.dadx#service-selection-labels": {
      "kind": "interpret",
-     "reason": "interpreted from clause 6.4.20: 'The contents of the Service-Selection AVP shall be formatted as a character string composed of one or more labels separated by dots (\".\").'"
+     "reason": "interpreted from clause 6.4.20: 'This AVP shall contain the APN Network Identifier as specified in'; 'The contents of the Service-Selection AVP shall be formatted as a character string composed of one or more labels separated by dots (\".\").'"
     },
     "TS29.128.dadx#sm-cause-coding": {
      "kind": "interpret",
@@ -2152,7 +2152,7 @@
     },
     "TS29.128.dadx#service-selection-labels": {
      "kind": "interpret",
-     "reason": "interpreted from clause 6.4.20: 'The contents of the Service-Selection AVP shall be formatted as a character string composed of one or more labels separated by dots (\".\").'"
+     "reason": "interpreted from clause 6.4.20: 'This AVP shall contain the APN Network Identifier as specified in'; 'The contents of the Service-Selection AVP shall be formatted as a character string composed of one or more labels separated by dots (\".\").'"
     },
     "TS29.128.dadx#sm-cause-coding": {
      "kind": "interpret",

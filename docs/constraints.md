@@ -2195,11 +2195,11 @@ holds of both, as an establishment's AVPs, which the SCEF never requests.
 | procedure clauses (5.2.2.0 to 5.2.2.8, 5.2.3, 5.6.3, 5.7.2) | 11 blocks |
 | clause 6.1.4's sessions, 6.1.6's routing, 6.1.9's Supported-Features, 6.2.2's commands, 6.3.3's result codes | 30, 5, 10, 10, 5 blocks |
 | blocks | 123 in the file, V19.2.0 holding 122 and V18.0.0 121: 100 within a command, 10 within a grouped AVP, 13 on an AVP wherever read |
-| readings | 123 |
+| readings | 124 |
 
 | Rules | |
 |---|---|
-| `encoding`, a codec | 1: `labels` (Service-Selection) |
+| `encoding`, a codec | 2: `apn-ni` and `labels` (Service-Selection, "the APN Network Identifier as specified in TS 23.003 [24] clause 9.1", as TS 29.336's identical sentence is read) |
 | `encoding element` | 10, naming 10 entries of the registry; 5 rules checked, 5 not ([above](#elements)) |
 | `range` | 10: Auth-Session-State NO_STATE_MAINTAINED in each of the 10 commands |
 | `exclude` | 7: Uplink-Rate-Limit and Downlink-Rate-Limit 1 to 9, each answer's Result-Code none of the codes clause 6.3.3 lists but 5001 |

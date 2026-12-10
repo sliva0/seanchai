@@ -1,0 +1,122 @@
+# TS 29.128 6.4.20: the control of
+# ts29128-cmr-service-selection-with-operator-identifier, the APN
+# Network Identifier alone: nothing.
+[case]
+id = "ts29128-cmr-service-selection-network-identifier"
+quote = [
+  """\
+    TS 29.128 6.4.20: This AVP shall contain the APN Network Identifier \
+    as specified in TS 23.003 [24] clause 9.1.""",
+]
+pin = "TS29.128"
+
+[message]
+header = { code = 8388732, application = 16777346, flags = "RP" }
+avps = [
+  { code = 263, flags = "M", hex = """\
+    6161612e6578616d706c652e636f6d3b313837363534333231303b3532\
+    33""", name = """\
+    Session-Id""" },
+  { code = 3102, vendor = 10415, flags = "VM", name = """\
+    User-Identifier""", avps = [
+    { name = "User-Name", code = 1, flags = "M", hex = "313233343536" },
+    { code = 701, vendor = 10415, flags = "VM", hex = "2143658709", name = """\
+      MSISDN""" },
+    { code = 3111, vendor = 10415, flags = "VM", hex = """\
+      7365616e63686169""", name = """\
+      External-Identifier""" },
+    { code = 2400, vendor = 10415, flags = "VM", hex = "00001234", name = """\
+      LMSI""" },
+  ] },
+  { code = 1020, vendor = 10415, flags = "VM", hex = """\
+    7365616e63686169""", name = """\
+    Bearer-Identifier""" },
+  { name = "DRMP", code = 301, flags = "", hex = "0000000f" },
+  { name = "Auth-Session-State", code = 277, flags = "M", hex = "00000001" },
+  { code = 264, flags = "M", hex = """\
+    686f73742e6578616d706c652e636f6d""", name = """\
+    Origin-Host""" },
+  { code = 296, flags = "M", hex = """\
+    686f73742e6578616d706c652e636f6d""", name = """\
+    Origin-Realm""" },
+  { code = 293, flags = "M", hex = """\
+    686f73742e6578616d706c652e636f6d""", name = """\
+    Destination-Host""" },
+  { code = 283, flags = "M", hex = """\
+    686f73742e6578616d706c652e636f6d""", name = """\
+    Destination-Realm""" },
+  { name = "OC-Supported-Features", code = 621, flags = "", avps = [
+    { code = 622, flags = "", hex = "0000000000000001", name = """\
+      OC-Feature-Vector""" },
+  ] },
+  { code = 4317, vendor = 10415, flags = "VM", hex = "00000000", name = """\
+    CMR-Flags""" },
+  { code = 3329, vendor = 10415, flags = "V", hex = "00000000", name = """\
+    Maximum-UE-Availability-Time""" },
+  { code = 628, vendor = 10415, flags = "V", name = """\
+    Supported-Features""", avps = [
+    { name = "Vendor-Id", code = 266, flags = "M", hex = "000028af" },
+    { code = 629, vendor = 10415, flags = "V", hex = "00000000", name = """\
+      Feature-List-ID""" },
+    { code = 630, vendor = 10415, flags = "V", hex = "00000000", name = """\
+      Feature-List""" },
+  ] },
+  { code = 628, vendor = 10415, flags = "V", name = """\
+    Supported-Features""", avps = [
+    { name = "Vendor-Id", code = 266, flags = "M", hex = "000028af" },
+    { code = 629, vendor = 10415, flags = "V", hex = "00000000", name = """\
+      Feature-List-ID""" },
+    { code = 630, vendor = 10415, flags = "V", hex = "00000000", name = """\
+      Feature-List""" },
+  ] },
+  { code = 4314, vendor = 10415, flags = "VM", hex = "00000000", name = """\
+    Connection-Action""" },
+  { name = "Service-Selection", code = 493, flags = "M", hex = "6e696464" },
+  { code = 4310, vendor = 10415, flags = "VM", name = """\
+    Serving-PLMN-Rate-Control""", avps = [
+    { code = 4311, vendor = 10415, flags = "VM", hex = "00000000", name = """\
+      Uplink-Rate-Limit""" },
+    { code = 4312, vendor = 10415, flags = "VM", hex = "00000000", name = """\
+      Downlink-Rate-Limit""" },
+  ] },
+  { code = 4313, vendor = 10415, flags = "VM", hex = "80000d00", name = """\
+    Extended-PCO""" },
+  { code = 13, vendor = 10415, flags = "V", hex = "30383030", name = """\
+    3GPP-Charging-Characteristics""" },
+  { code = 1032, vendor = 10415, flags = "V", hex = "00000000", name = """\
+    RAT-Type""" },
+  { code = 1401, vendor = 10415, flags = "VM", name = """\
+    Terminal-Information""", avps = [
+    { code = 1402, vendor = 10415, flags = "VM", hex = """\
+      3132333435363738393031323334""", name = """\
+      IMEI""" },
+    { code = 1403, vendor = 10415, flags = "VM", hex = "3132", name = """\
+      Software-Version""" },
+  ] },
+  { code = 1407, vendor = 10415, flags = "VM", hex = "21f354", name = """\
+    Visited-PLMN-Id""" },
+  { code = 4326, vendor = 10415, flags = "V", hex = "", name = """\
+    APN-Rate-Control-Status""" },
+  { name = "Proxy-Info", code = 284, flags = "M", avps = [
+    { code = 280, flags = "M", hex = """\
+      686f73742e6578616d706c652e636f6d""", name = """\
+      Proxy-Host""" },
+    { name = "Proxy-State", code = 33, flags = "M", hex = "7365616e63686169" },
+  ] },
+  { name = "Proxy-Info", code = 284, flags = "M", avps = [
+    { code = 280, flags = "M", hex = """\
+      686f73742e6578616d706c652e636f6d""", name = """\
+      Proxy-Host""" },
+    { name = "Proxy-State", code = 33, flags = "M", hex = "7365616e63686169" },
+  ] },
+  { code = 282, flags = "M", hex = """\
+    686f73742e6578616d706c652e636f6d""", name = """\
+    Route-Record""" },
+  { code = 282, flags = "M", hex = """\
+    686f73742e6578616d706c652e636f6d""", name = """\
+    Route-Record""" },
+]
+
+[expect]
+print = { document = "TS29.128" }
+findings = []

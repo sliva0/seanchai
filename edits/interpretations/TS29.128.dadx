@@ -1585,6 +1585,8 @@
 ; AVP: Service-Selection
 ; Section: 6.4.20
 ; Versions: 18.0.0..19.2.0
+> This AVP shall contain the APN Network Identifier as specified in
+    encoding apn-ni
 > The contents of the Service-Selection AVP shall be formatted as a character
 > string composed of one or more labels separated by dots (".").
     encoding labels
