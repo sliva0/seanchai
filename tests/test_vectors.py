@@ -1424,7 +1424,9 @@ def test_the_core_reads_an_answer_against_its_request(lua, asked):
         ), vector.id
 
 
-def _shown(plugin: Path, capture: Path, *fields: str) -> list[list[str]]:
+def _shown(
+    plugin: Path, capture: Path, *fields: str, passes: tuple[str, ...] = ()
+) -> list[list[str]]:
     shown = subprocess.run(
         [
             "tshark",
@@ -1433,6 +1435,7 @@ def _shown(plugin: Path, capture: Path, *fields: str) -> list[list[str]]:
             str(capture),
             "-X",
             f"lua_script:{plugin}",
+            *passes,
             "-T",
             "fields",
             *(arg for field in fields for arg in ("-e", field)),
@@ -1460,6 +1463,15 @@ def test_the_plugin_pairs_an_answer_with_its_request_in_the_capture(asked, tmp_p
         "seanchai.rule",
     )
     assert len(rows) == len(answers)
+    # Two passes pair them alike, with a display filter, as here, or a read
+    # filter: before Wireshark 5.0.0 the first pass of `tshark -2` builds no
+    # tree without one, and no request would be kept
+    # (docs/wireshark-plugin.md#requests).
+    fields = ("frame.number", "seanchai.request_frame", "seanchai.request_missing")
+    once = [row[:3] for row in rows]
+    for passes in (("-2",), ("-2", "-R", "diameter")):
+        twice = _shown(work / "plugin.lua", work / "v.pcap", *fields, passes=passes)
+        assert twice == once, passes
     for vector, (frame, request, missing, rules) in zip(answers, rows, strict=True):
         assert sorted(filter(None, rules.split(","))) == sorted(
             e.rule for e in vector.expected

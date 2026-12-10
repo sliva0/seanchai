@@ -331,6 +331,12 @@ so too ([constraints.md](constraints.md#the-block)).
   request, finds its request. A request retransmitted with the T bit, or
   seen twice on two links, is kept once per frame; Wireshark's pairing picks
   one.
+- Before Wireshark 5.0.0, `tshark -2` with no read or display filter builds
+  no tree on its first pass, so the plugin sees no Diameter PDU there, keeps
+  no request and pairs no answer: each answer's rules on its request go
+  unchecked (`seanchai.request_missing`). Give it a filter, `-R diameter` or
+  any `-Y`, or read in one pass. Wireshark 5.0.0 builds the fields a Lua
+  post-dissector reads on the first pass too (upstream commit e57e6128).
 - At most 100,000 requests are kept, and at most 64 MiB: each costs the
   octets kept of it and 1 KiB for the records indexing it, an estimate
   erring high (Lua 5.1 takes about 0.6 KiB, 5.4 and 5.5 less). The oldest
