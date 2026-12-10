@@ -2017,7 +2017,7 @@ information-element tables of clauses 5.2.1.1, 5.2.2.1, 5.2.3.1, 6.2.1.1,
 6.2.2.1 and 6.2.3.1 and the M and O rows stating a condition, the commands'
 clauses 5.3.2.2 and 6.3.2.2, the routing clause 5.3.1.1.2, clause 7's
 result codes, and the procedure clauses for what they state of one
-message. Release 18's copy, V18.2.0, holds 144 of the 155 blocks V19.3.0
+message. Release 18's copy, V18.2.0, holds 145 of the 157 blocks V19.3.0
 holds and one of its own: it prints no MPS-Priority sentences in clauses
 5.2.1.3, 6.2.1.2 and 6.2.2.3, no Serving-Node Alert rows or their NOTE in
 table 5.2.3.1-2 and no failed-delivery rows in table 5.2.3.1-1, and its
@@ -2033,10 +2033,10 @@ S6c's application (clause 6.3.2.2), so the tables of clauses 5.2.2.1 and
 | with something to declare | 22, in 39 blocks |
 | with nothing to declare | 35 |
 | information-element C rows | 40, of which 35 state a condition |
-| the tables' blocks (clauses 5.2.1.1 to 6.2.3.1), M and O rows and each answer's Result among them | 55 |
+| the tables' blocks (clauses 5.2.1.1 to 6.2.3.1), M and O rows and each answer's Result among them | 57 |
 | clause 4's common aspects (4.5, 4.9), 5.2.1.3's HSS, 5.3.1.1.2's routing, 5.3.2.2's and 6.3.2.2's commands, 6.2.1.2's and 6.2.2.3's MPS, 7.3.1's result codes | 30, 10, 3, 2, 10, 2, 5 blocks |
-| blocks | 156 in the file, V19.3.0 holding 155 and V18.2.0 145: 116 within a command, 19 within a grouped AVP, 21 on an AVP wherever read |
-| readings | 167 |
+| blocks | 158 in the file, V19.3.0 holding 157 and V18.2.0 146: 118 within a command, 19 within a grouped AVP, 21 on an AVP wherever read |
+| readings | 169 |
 
 | Rules | |
 |---|---|
@@ -2050,11 +2050,12 @@ S6c's application (clause 6.3.2.2), so the tables of clauses 5.2.2.1 and
 | `absent` | 20: Authorization-Lifetime and Session-Timeout in each of the 10 commands |
 | reading the request | 3: the SRA's Serving-Node in a success's answer to a request without SM-Delivery-Not-Intended, the TFA's Requested-Retransmission-Time only after a Maximum-Retransmission-Time and no later than it |
 | `at-most` | 1: the TFA's Requested-Retransmission-Time, the TFR's Maximum-Retransmission-Time at most (table 6.2.2.1/2) |
+| `differs` | 4: Additional-Serving-Node's SGSN-Number and MSC-Number, the Serving-Node's not repeated, in the SRA and the RDA |
 | `bits` | 7: `only` 6 (a flags AVP's NOTE that undefined bits are cleared, MWD-Status's once per release), `at-least-one` (the SGd ALR's SMS-GMSC-Alert-Event) |
 | `members` | 2: `at-least-one`, Serving-Node's and Additional-Serving-Node's numbers |
 | `present` | 2: the TFR's SM-Delivery-Timer and SM-Delivery-Start-Time, which "should be included" |
-| `text-only` | 60, 10 of them Vendor-Specific-Application-Id's in each command and 10 the Supported-Features Vendor-Id |
-| `partial` | 14 |
+| `text-only` | 58, 10 of them Vendor-Specific-Application-Id's in each command and 10 the Supported-Features Vendor-Id |
+| `partial` | 18 |
 
 Clause 4.5's "shall include ... the Auth-Session-State AVP set to the value
 NO_STATE_MAINTAINED (1)" and "Neither the Authorization-Lifetime AVP nor the
@@ -2124,10 +2125,13 @@ answer the SRA does not tell apart. The routing clause's Destination-Host
 address/name" of the HSS, the MPS-Priority of an OFR or TFR after an earlier
 IDR, ULA or SRA, and the RDR's failed nodes "as previously provided" in an
 earlier SRA are text-only.
-The rest a single message could show but no rule reads: two grouped AVPs'
-contents differing (an Additional-Serving-Node not repeating the
-Serving-Node), `differs` comparing no grouped AVP; the RDA's Alert MSISDN,
-the one the HSS stores, is the HSS's. The Requested-Retransmission-Time is
+An Additional-Serving-Node not repeating the Serving-Node (tables
+5.2.1.1-2 and 5.2.3.1-2) is read a member at a time, its SGSN-Number and
+its MSC-Number differing from the Serving-Node's, an SGSN or an MSC
+serving once; `partial`, since the MME's fields may carry an SMSF
+registered for either access (clause 5.3.3.7, c), one SMSF for both, and
+the names and realms are not read. The RDA's Alert MSISDN, the one the HSS
+stores, is the HSS's. The Requested-Retransmission-Time is
 within the request's Maximum-Retransmission-Time, `at-most`, two Times
 compared by era.
 SM-Delivery-Timer's and SM-Delivery-Start-Time's "should be included" in

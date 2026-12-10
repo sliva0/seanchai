@@ -1,0 +1,30 @@
+# TS 29.338 5.3.3.6: the control of
+# ts29338-sra-serving-node-msc-beside-an-ip-sm-gw, the MSC-Number
+# alone, combination d: nothing.
+[case]
+id = "ts29338-sra-serving-node-msc-alone"
+quote = [
+  """\
+    TS 29.338 5.3.3.6: The following combinations are allowed: ... d) \
+    MSC-Number ... e) MSC-Number & MME-Name & MME-Realm""",
+]
+pin = "{PIN}"
+
+[message]
+header = { code = 8388647, application = 16777312, flags = "P" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "gmsc.example.com;1;1" },
+  { name = "Result-Code", code = 268, u32 = 2001 },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "hss.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "User-Name", code = 1, utf8 = "001010123456789" },
+  { name = "Serving-Node", code = 2401, vendor = 10415, avps = [
+    { name = "MSC-Number", code = 2403, vendor = 10415, hex = "51551000" },
+  ] },
+]
+
+[expect]
+print = { document = "TS29.338" }
+unchecked = { request = 4 }
+findings = []

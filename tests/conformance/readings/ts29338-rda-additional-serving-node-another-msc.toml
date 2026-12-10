@@ -1,0 +1,32 @@
+# TS 29.338 5.2.3.1: the control of
+# ts29338-rda-additional-serving-node-repeats-the-msc, the SGSN serving
+# and the MSC additional, its number another: nothing.
+[case]
+id = "ts29338-rda-additional-serving-node-another-msc"
+quote = [
+  """\
+    TS 29.338 5.2.3.1: It shall not contain information delivered in the \
+    Serving Node Alert information element.""",
+]
+pin = "{PIN}"
+
+[message]
+header = { code = 8388649, application = 16777312, flags = "P" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "gmsc.example.com;1;1" },
+  { name = "Result-Code", code = 268, u32 = 2001 },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "hss.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Serving-Node", code = 2401, vendor = 10415, avps = [
+    { name = "SGSN-Number", code = 1489, vendor = 10415, hex = "51552010" },
+  ] },
+  { name = "Additional-Serving-Node", code = 2406, vendor = 10415, avps = [
+    { name = "MSC-Number", code = 2403, vendor = 10415, hex = "51551010" },
+  ] },
+]
+
+[expect]
+print = { document = "TS29.338" }
+unchecked = { request = 3 }
+findings = []

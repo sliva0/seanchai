@@ -52,14 +52,14 @@
   },
   "omitted": {
     "default": 85,
-    "text-only": 943,
+    "text-only": 941,
     "unresolved-name": 1
   },
   "prints": 500,
   "prints with flag entries": 500,
   "readings": 3136,
   "rules": {
-    "attached": 2795,
+    "attached": 2799,
     "carried": 309,
     "format": 407
   },

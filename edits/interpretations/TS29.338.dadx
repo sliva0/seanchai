@@ -620,18 +620,40 @@
     text-only
 
 
-;; Two grouped AVPs' contents differing: `differs` compares values, not
-;; grouped AVPs' members.
+;; Read a member at a time: an SGSN or an MSC serves once, so its number
+;; in both says the same node twice. The MME's fields may carry an SMSF
+;; registered for either access (clause 5.3.3.7, c), which one SMSF may be
+;; for both, so they are not read.
 ; Type: Interpreted Constraints
-; Id: sra-additional-serving-node
-; AVP: Additional-Serving-Node
+; Id: sra-additional-serving-node-sgsn-number
+; AVP: SGSN-Number
 ; Command: Send-Routing-info-for-SM-Answer
+; Within: Additional-Serving-Node
 ; Section: 5.2.1.1
 ; Table: 5.2.1.1-2
 ; Versions: 18.2.0..19.3.0
 > It shall not contain information delivered in the Serving Node information
 > element.
-    text-only
+    differs @message/Serving-Node/SGSN-Number
+    partial
+
+
+;; Read a member at a time: an SGSN or an MSC serves once, so its number
+;; in both says the same node twice. The MME's fields may carry an SMSF
+;; registered for either access (clause 5.3.3.7, c), which one SMSF may be
+;; for both, so they are not read.
+; Type: Interpreted Constraints
+; Id: sra-additional-serving-node-msc-number
+; AVP: MSC-Number
+; Command: Send-Routing-info-for-SM-Answer
+; Within: Additional-Serving-Node
+; Section: 5.2.1.1
+; Table: 5.2.1.1-2
+; Versions: 18.2.0..19.3.0
+> It shall not contain information delivered in the Serving Node information
+> element.
+    differs @message/Serving-Node/MSC-Number
+    partial
 
 
 ;; What the HSS stores.
@@ -994,18 +1016,40 @@
     text-only
 
 
-;; Two grouped AVPs' contents differing: `differs` compares values, not
-;; grouped AVPs' members.
+;; Read a member at a time: an SGSN or an MSC serves once, so its number
+;; in both says the same node twice. The MME's fields may carry an SMSF
+;; registered for either access (clause 5.3.3.7, c), which one SMSF may be
+;; for both, so they are not read.
 ; Type: Interpreted Constraints
-; Id: rda-additional-serving-node
-; AVP: Additional-Serving-Node
+; Id: rda-additional-serving-node-sgsn-number
+; AVP: SGSN-Number
 ; Command: Report-SM-Delivery-Status-Answer
+; Within: Additional-Serving-Node
 ; Section: 5.2.3.1
 ; Table: 5.2.3.1-2
 ; Versions: 19.3.0
 > It shall not contain information delivered in the Serving Node Alert
 > information element.
-    text-only
+    differs @message/Serving-Node/SGSN-Number
+    partial
+
+
+;; Read a member at a time: an SGSN or an MSC serves once, so its number
+;; in both says the same node twice. The MME's fields may carry an SMSF
+;; registered for either access (clause 5.3.3.7, c), which one SMSF may be
+;; for both, so they are not read.
+; Type: Interpreted Constraints
+; Id: rda-additional-serving-node-msc-number
+; AVP: MSC-Number
+; Command: Report-SM-Delivery-Status-Answer
+; Within: Additional-Serving-Node
+; Section: 5.2.3.1
+; Table: 5.2.3.1-2
+; Versions: 19.3.0
+> It shall not contain information delivered in the Serving Node Alert
+> information element.
+    differs @message/Serving-Node/MSC-Number
+    partial
 
 
 ;; The SMS-GMSC's support of a feature.

@@ -21204,7 +21204,11 @@
      "kind": "interpret",
      "reason": "interpreted from clause 5.3.3.30: 'This AVP contains an SMSF-Non-3GPP-Number in international number format as described in ITU-T Rec E.164 [13] and shall be encoded as a TBCD-string.'; 'This AVP shall not include leading indicators for the nature of address and the numbering plan; it shall contain only the TBCD-encoded digits of the address.'"
     },
-    "TS29.338.dadx#sra-additional-serving-node": {
+    "TS29.338.dadx#sra-additional-serving-node-msc-number": {
+     "kind": "interpret",
+     "reason": "interpreted from table 5.2.1.1-2: 'It shall not contain information delivered in the Serving Node information element.'"
+    },
+    "TS29.338.dadx#sra-additional-serving-node-sgsn-number": {
      "kind": "interpret",
      "reason": "interpreted from table 5.2.1.1-2: 'It shall not contain information delivered in the Serving Node information element.'"
     },
@@ -21440,7 +21444,7 @@
      "targets": [
       [
        "sections",
-       115
+       116
       ]
      ]
     },
@@ -21660,7 +21664,11 @@
      "kind": "interpret",
      "reason": "interpreted from clause 4.9: 'On the all reference points as specified in this specification, the Supported-Features AVP is used to identify features that have been defined by 3GPP and hence, for features defined in this document, the Vendor-Id AVP shall contain the vendor ID of 3GPP (10415).'"
     },
-    "TS29.338.dadx#rda-additional-serving-node": {
+    "TS29.338.dadx#rda-additional-serving-node-msc-number": {
+     "kind": "interpret",
+     "reason": "interpreted from table 5.2.3.1-2: 'It shall not contain information delivered in the Serving Node Alert information element.'"
+    },
+    "TS29.338.dadx#rda-additional-serving-node-sgsn-number": {
      "kind": "interpret",
      "reason": "interpreted from table 5.2.3.1-2: 'It shall not contain information delivered in the Serving Node Alert information element.'"
     },
@@ -21856,7 +21864,11 @@
      "kind": "interpret",
      "reason": "interpreted from clause 5.3.3.30: 'This AVP contains an SMSF-Non-3GPP-Number in international number format as described in ITU-T Rec E.164 [13] and shall be encoded as a TBCD-string.'; 'This AVP shall not include leading indicators for the nature of address and the numbering plan; it shall contain only the TBCD-encoded digits of the address.'"
     },
-    "TS29.338.dadx#sra-additional-serving-node": {
+    "TS29.338.dadx#sra-additional-serving-node-msc-number": {
+     "kind": "interpret",
+     "reason": "interpreted from table 5.2.1.1-2: 'It shall not contain information delivered in the Serving Node information element.'"
+    },
+    "TS29.338.dadx#sra-additional-serving-node-sgsn-number": {
      "kind": "interpret",
      "reason": "interpreted from table 5.2.1.1-2: 'It shall not contain information delivered in the Serving Node information element.'"
     },
@@ -22100,7 +22112,7 @@
      "targets": [
       [
        "sections",
-       123
+       125
       ]
      ]
     },

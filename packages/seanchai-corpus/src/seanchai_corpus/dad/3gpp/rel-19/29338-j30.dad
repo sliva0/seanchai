@@ -1018,16 +1018,32 @@ LMSI                                        LMSI                                
     text-only
 
 
-; Type: Interpreted Constraints ;; interpreted: (TS29.338.dadx#sra-additional-serving-node)
-; AVP: Additional-Serving-Node
+; Type: Interpreted Constraints ;; interpreted: (TS29.338.dadx#sra-additional-serving-node-sgsn-number)
+; AVP: SGSN-Number
 ; Command: Send-Routing-info-for-SM-Answer
+; Within: Additional-Serving-Node
 ; Section: 5.2.1.1
 ; Table: 5.2.1.1-2
 ; Page: 12
 ; Versions: 18.2.0..19.3.0
 > It shall not contain information delivered in the Serving Node information
 > element.
-    text-only
+    differs @message/Serving-Node/SGSN-Number
+    partial
+
+
+; Type: Interpreted Constraints ;; interpreted: (TS29.338.dadx#sra-additional-serving-node-msc-number)
+; AVP: MSC-Number
+; Command: Send-Routing-info-for-SM-Answer
+; Within: Additional-Serving-Node
+; Section: 5.2.1.1
+; Table: 5.2.1.1-2
+; Page: 12
+; Versions: 18.2.0..19.3.0
+> It shall not contain information delivered in the Serving Node information
+> element.
+    differs @message/Serving-Node/MSC-Number
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.338.dadx#sra-user-identifier)
@@ -1419,16 +1435,32 @@ Result                            Result-Code/Experimental-Result   M
     text-only
 
 
-; Type: Interpreted Constraints ;; interpreted: (TS29.338.dadx#rda-additional-serving-node)
-; AVP: Additional-Serving-Node
+; Type: Interpreted Constraints ;; interpreted: (TS29.338.dadx#rda-additional-serving-node-sgsn-number)
+; AVP: SGSN-Number
 ; Command: Report-SM-Delivery-Status-Answer
+; Within: Additional-Serving-Node
 ; Section: 5.2.3.1
 ; Table: 5.2.3.1-2
 ; Page: 20
 ; Versions: 19.3.0
 > It shall not contain information delivered in the Serving Node Alert
 > information element.
-    text-only
+    differs @message/Serving-Node/SGSN-Number
+    partial
+
+
+; Type: Interpreted Constraints ;; interpreted: (TS29.338.dadx#rda-additional-serving-node-msc-number)
+; AVP: MSC-Number
+; Command: Report-SM-Delivery-Status-Answer
+; Within: Additional-Serving-Node
+; Section: 5.2.3.1
+; Table: 5.2.3.1-2
+; Page: 20
+; Versions: 19.3.0
+> It shall not contain information delivered in the Serving Node Alert
+> information element.
+    differs @message/Serving-Node/MSC-Number
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.338.dadx#rda-smsf-3gpp-address)
