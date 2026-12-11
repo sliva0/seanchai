@@ -26,15 +26,20 @@ avps = [
   { name = "Auth-Session-State", code = 277, u32 = 1 },
   { name = "Origin-Host", code = 264, utf8 = "hss.example.com" },
   { name = "Origin-Realm", code = 296, utf8 = "example.com" },
-  { name = "Supported-Features", code = 628, vendor = 10415, flags = "V", avps = [
+  { code = 628, vendor = 10415, flags = "V", name = """\
+    Supported-Features""", avps = [
     { name = "Vendor-Id", code = 266, u32 = 10415 },
-    { name = "Feature-List-ID", code = 629, vendor = 10415, flags = "V", u32 = 1 },
+    { code = 629, vendor = 10415, flags = "V", u32 = 1, name = """\
+      Feature-List-ID""" },
     { name = "Feature-List", code = 630, vendor = 10415, flags = "V", u32 = 1 },
   ] },
   { name = "IMSI-Group-Id", code = 1675, vendor = 10415, flags = "V", avps = [
-    { name = "Group-Service-Id", code = 1676, vendor = 10415, flags = "V", u32 = 1 },
-    { name = "Group-PLMN-Id", code = 1677, vendor = 10415, flags = "V", hex = "00f110" },
-    { name = "Local-Group-Id", code = 1678, vendor = 10415, flags = "V", hex = "01" },
+    { code = 1676, vendor = 10415, flags = "V", u32 = 1, name = """\
+      Group-Service-Id""" },
+    { code = 1677, vendor = 10415, flags = "V", hex = "00f110", name = """\
+      Group-PLMN-Id""" },
+    { code = 1678, vendor = 10415, flags = "V", hex = "01", name = """\
+      Local-Group-Id""" },
   ] },
 ]
 
@@ -49,14 +54,18 @@ avps = [
   { name = "User-Identifier", code = 3102, vendor = 10415, avps = [
     { name = "User-Name", code = 1, utf8 = "001010123456789" },
   ] },
-  { name = "Supported-Features", code = 628, vendor = 10415, flags = "V", avps = [
+  { code = 628, vendor = 10415, flags = "V", name = """\
+    Supported-Features""", avps = [
     { name = "Vendor-Id", code = 266, u32 = 10415 },
-    { name = "Feature-List-ID", code = 629, vendor = 10415, flags = "V", u32 = 1 },
+    { code = 629, vendor = 10415, flags = "V", u32 = 1, name = """\
+      Feature-List-ID""" },
     { name = "Feature-List", code = 630, vendor = 10415, flags = "V", u32 = 1 },
   ] },
-  { name = "Monitoring-Event-Configuration", code = 3122, vendor = 10415, avps = [
+  { code = 3122, vendor = 10415, name = """\
+    Monitoring-Event-Configuration""", avps = [
     { name = "SCEF-Reference-ID", code = 3124, vendor = 10415, u32 = 1 },
-    { name = "SCEF-ID", code = 3125, vendor = 10415, utf8 = "scef.example.com" },
+    { code = 3125, vendor = 10415, utf8 = "scef.example.com", name = """\
+      SCEF-ID""" },
     { name = "Monitoring-Type", code = 3127, vendor = 10415, u32 = 1 },
   ] },
   { name = "CIR-Flags", code = 3145, vendor = 10415, u32 = 4 },

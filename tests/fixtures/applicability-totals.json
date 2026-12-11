@@ -52,7 +52,7 @@
   },
   "omitted": {
     "default": 85,
-    "text-only": 937,
+    "text-only": 936,
     "unresolved-name": 1
   },
   "prints": 500,
@@ -60,8 +60,8 @@
   "readings": 3136,
   "rules": {
     "attached": 2802,
-    "carried": 311,
-    "format": 408
+    "carried": 312,
+    "format": 410
   },
   "rules reading the request": 846,
   "rules with an application": 504,

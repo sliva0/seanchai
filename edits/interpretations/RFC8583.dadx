@@ -59,16 +59,14 @@
 ;; The strip is the agent's role, and the answer it received. The note's
 ;; one PEER report is at most one: section 6.1.2 has the agent report only
 ;; in sufficient answers, so an answer it sends may hold none. Whether the
-;; sender is an agent the answer does not show, but none puts two, so an
-;; answer's PEER Loads are one at most, `count(@message/Load[Load-Type =
-;; PEER]) in 0..1`; not read, an `@message/` path holding this file's
-;; reading of Load in every application's dictionary beside the
-;; application's own, whose flags may differ (TS 29.272's), where the
-;; dictionary holds one only where a body admits it through its `* [ AVP ]`
-;; alone (docs/consumers.md).
+;; sender is an agent the answer does not show, but an endpoint reports
+;; HOST (section 6.1.1) and an agent strips every PEER report before adding
+;; its own, so that none puts two: an answer's PEER Loads are one at most,
+;; each Load-Type PEER where the answer holds two such Loads breaking it.
 ; Type: Interpreted Constraints
 ; Id: load-peer-reports-stripped
-; AVP: Load
+; AVP: Load-Type
+; Within: Load
 ; Section: 6.2
 > In all cases, a Diameter Agent MUST strip all load reports of type "PEER"
 > received in answer messages.
@@ -76,7 +74,7 @@
 > This ensures that there will be precisely one load report of type "PEER",
 > e.g., that of the Diameter node sending the message, in any answer messages
 > sent by the Diameter Agent.
-    text-only
+    exclude PEER if not @header/R and count(@message/Load[Load-Type = PEER]) in 2..*
 
 
 ; Type: Interpreted Constraints

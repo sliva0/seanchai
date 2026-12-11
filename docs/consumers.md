@@ -311,11 +311,12 @@ conflicts[]        vendor_id, code, defining, fields, obsolete,
   OC-OLR admits through its `* [ AVP ]`. So is an AVP a rule is on or reads
   that a body admits only so, an `<answer-message>`'s among them, a command's
   document's reading or a grouped AVP's block's own (RFC 6733's
-  Redirect-Host-Usage, which its rules on every answer read), the one a
-  `@message/` path starts at too, and the rules on each such AVP and its
-  members. A dictionary of some applications holds what their commands reach
-  alone: the Wireshark plugin of an application is written from the whole
-  corpus's.
+  Redirect-Host-Usage, which its rules on every answer read), those a
+  `@message/` path names too, where a command reaching the block admits
+  them so, its own reading kept where it names them, and the rules on each
+  such AVP and its members. A dictionary of some applications holds what
+  their commands reach alone: the Wireshark plugin of an application is
+  written from the whole corpus's.
   A command's constraint with both `command` and `within` holds on a path
   within it: `within_path` names the grouped AVPs from the command's top
   level down to `within`, the last, and `avp_ids` the AVP's readings as a

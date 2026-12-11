@@ -580,3 +580,90 @@ def test_an_extensions_member_a_block_names_is_held(s6a_and_cx):
         each.avp == "OC-Maximum-Rate" and each.within == "OC-OLR"
         for each in s6a_and_cx.constraints
     )
+
+
+_MARK_RULES = """\
+; Specification: Private ACME-Rules
+; Vendor-ID: 99999
+; Bases: RFC6733
+
+; Type: AVP Table
+; Section: 1
+; Columns: Name Code Type Must May S.not M.not
+ACME-Mark 10 Unsigned32 V - - -
+ACME-Item 11 Unsigned32 V - - -
+
+; Type: Interpreted Constraints
+; AVP: ACME-Item
+; Section: 1
+> Only beside the message's mark.
+    requires @message/ACME-Mark
+"""
+
+_MARK_NAMED = """\
+; Specification: Private ACME-App
+; Vendor-ID: 99999
+; Bases: RFC6733
+
+; Type: Message
+; Name: ACME-Named-Request, ANR
+; Section: 1
+<ACME-Named-Request> ::= < Diameter Header: 9990, REQ, 4250 >
+        < Session-Id >
+        [ ACME-Item ]
+        [ ACME-Mark ]
+
+; Type: AVP Table
+; Section: 2
+; Columns: Name Code Type Must May S.not M.not
+ACME-Mark 10 Unsigned32 V,M - - -
+
+; Type: Reused AVPs
+; Section: 2
+; Columns: Name From
+ACME-Item Private-ACME-Rules
+"""
+
+_MARK_OPEN = """\
+; Specification: Private ACME-Open
+; Vendor-ID: 99999
+; Bases: RFC6733
+
+; Type: Message
+; Name: ACME-Open-Request, AOR
+; Section: 1
+<ACME-Open-Request> ::= < Diameter Header: 9991, REQ, 4251 >
+        < Session-Id >
+        [ ACME-Item ]
+        *[ AVP ]
+
+; Type: Reused AVPs
+; Section: 1
+; Columns: Name From
+ACME-Item Private-ACME-Rules
+"""
+
+
+def test_a_message_path_adds_a_reading_only_where_a_body_admits_it_alone(tmp_path):
+    """A block with no scope reading `@message/ACME-Mark` holds the block's
+    document's reading of ACME-Mark where a command reaching the block admits
+    it through its `* [ AVP ]` alone, and none where the command names it,
+    its own reading the one the dictionary holds (docs/consumers.md): no
+    second reading of the AVP to conflict with it (Review L)."""
+    withs = []
+    for name, text in (
+        ("rules", _MARK_RULES),
+        ("named", _MARK_NAMED),
+        ("open", _MARK_OPEN),
+    ):
+        path = tmp_path / f"{name}.dad"
+        path.write_text(text, encoding="utf-8")
+        withs += ["--with", str(path)]
+
+    named = _written(tmp_path, *withs, "--application", "4250")
+    marks = [avp for avp in named["avps"] if avp["name"] == "ACME-Mark"]
+    assert [avp["defined_in"] for avp in marks] == ["Private-ACME-App"]
+    assert named["conflicts"] == []
+    opened = _written(tmp_path, *withs, "--application", "4251")
+    marks = [avp for avp in opened["avps"] if avp["name"] == "ACME-Mark"]
+    assert [avp["defined_in"] for avp in marks] == ["Private-ACME-Rules"]

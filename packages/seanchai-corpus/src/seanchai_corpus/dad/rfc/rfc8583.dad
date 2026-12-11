@@ -46,7 +46,8 @@
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC8583.dadx#load-peer-reports-stripped)
-; AVP: Load
+; AVP: Load-Type
+; Within: Load
 ; Section: 6.2
 ; Page: 13
 > In all cases, a Diameter Agent MUST strip all load reports of type "PEER"
@@ -55,7 +56,7 @@
 > This ensures that there will be precisely one load report of type "PEER",
 > e.g., that of the Diameter node sending the message, in any answer messages
 > sent by the Diameter Agent.
-    text-only
+    exclude PEER if not @header/R and count(@message/Load[Load-Type = PEER]) in 2..*
 
 
 ; Type: AVP Table

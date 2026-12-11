@@ -27,7 +27,8 @@ avps = [
   { name = "Re-Auth-Request-Type", code = 285, u32 = 0 },
   { name = """\
     MBMS-StartStop-Indication""", code = 902, vendor = 10415, u32 = 2 },
-  { name = "MBMS-Session-Duration", code = 904, vendor = 10415, hex = "070800" },
+  { code = 904, vendor = 10415, hex = "070800", name = """\
+    MBMS-Session-Duration""" },
   { name = """\
     MBMS-Time-To-Data-Transfer""", code = 911, vendor = 10415, hex = "00" },
 ]

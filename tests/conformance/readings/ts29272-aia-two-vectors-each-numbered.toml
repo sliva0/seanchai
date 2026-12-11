@@ -62,8 +62,10 @@ avps = [
   { name = "Destination-Realm", code = 283, utf8 = "example.com" },
   { name = "User-Name", code = 1, utf8 = "001010123456789" },
   { name = "Visited-PLMN-Id", code = 1407, vendor = 10415, hex = "21f354" },
-  { name = "Requested-EUTRAN-Authentication-Info", code = 1408, vendor = 10415, avps = [
-    { name = "Number-Of-Requested-Vectors", code = 1410, vendor = 10415, u32 = 2 },
+  { code = 1408, vendor = 10415, name = """\
+    Requested-EUTRAN-Authentication-Info""", avps = [
+    { code = 1410, vendor = 10415, u32 = 2, name = """\
+      Number-Of-Requested-Vectors""" },
   ] },
 ]
 

@@ -31,7 +31,8 @@ avps = [
     { code = 2400, vendor = 10415, flags = "VM", hex = "00001234", name = """\
       LMSI""" },
   ] },
-  { name = "Bearer-Identifier", code = 1020, vendor = 10415, flags = "VM", hex = "05" },
+  { code = 1020, vendor = 10415, flags = "VM", hex = "05", name = """\
+    Bearer-Identifier""" },
   { name = "DRMP", code = 301, flags = "", hex = "0000000f" },
   { name = "Auth-Session-State", code = 277, flags = "M", hex = "00000001" },
   { code = 264, flags = "M", hex = """\
@@ -98,11 +99,17 @@ avps = [
   ] },
   { code = 1407, vendor = 10415, flags = "VM", hex = "21f354", name = """\
     Visited-PLMN-Id""" },
-  { name = "APN-Rate-Control-Status", code = 4326, vendor = 10415, flags = "V", avps = [
-    { name = "Uplink-Number-Of-Packets-Allowed", code = 4327, vendor = 10415, flags = "V", u32 = 10 },
-    { name = "Number-Of-Additional-Exception-Reports", code = 4328, vendor = 10415, flags = "V", u32 = 1 },
-    { name = "Downlink-Number-Of-Packets-Allowed", code = 4329, vendor = 10415, flags = "V", u32 = 10 },
-    { name = "APN-Rate-Control-Status-Validity-Time", code = 4330, vendor = 10415, flags = "V", hex = "eb9a2b8000000000" },
+  { code = 4326, vendor = 10415, flags = "V", name = """\
+    APN-Rate-Control-Status""", avps = [
+    { code = 4327, vendor = 10415, flags = "V", u32 = 10, name = """\
+      Uplink-Number-Of-Packets-Allowed""" },
+    { code = 4328, vendor = 10415, flags = "V", u32 = 1, name = """\
+      Number-Of-Additional-Exception-Reports""" },
+    { code = 4329, vendor = 10415, flags = "V", u32 = 10, name = """\
+      Downlink-Number-Of-Packets-Allowed""" },
+    { code = 4330, vendor = 10415, flags = "V", hex = """\
+      eb9a2b8000000000""", name = """\
+      APN-Rate-Control-Status-Validity-Time""" },
   ] },
   { name = "Proxy-Info", code = 284, flags = "M", avps = [
     { code = 280, flags = "M", hex = """\

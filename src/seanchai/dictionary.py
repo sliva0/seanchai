@@ -14,7 +14,7 @@ from __future__ import annotations
 import contextlib
 import dataclasses
 import re
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from typing import TYPE_CHECKING, Annotated, Any, Literal, Protocol, cast
 
 import pydantic
@@ -1241,15 +1241,22 @@ def _admitted_by_answer(
 
 
 def _admitted_elsewhere(
-    built: model.Model, constraint: model.Constraint, readings: Iterable[model.Avp]
+    built: model.Model,
+    constraint: model.Constraint,
+    readings: Iterable[model.Avp],
+    tops: Callable[[], Sequence[_Top]],
 ) -> list[model.Avp]:
     """What the rules of a block scoped to no command read beyond the bodies
     of `readings`, those it holds on: its own AVP and the steps of its paths
     that a body admits only through its `* [ AVP ]`, from the AVP itself with
     no scope, from each grouped AVP's members within one (TS 29.173's rules
-    within Serving-Node, in TS 29.337's print of it), and the AVP a
-    `@message/` path starts at, as the block's document means it, which the
-    message may admit alone."""
+    within Serving-Node, in TS 29.337's print of it), and those of a
+    `@message/` path from the top level of each of `tops` reaching one of
+    `readings`, as its document and the block's mean them, so that one the
+    message names adds nothing; where none of `tops` reaches them (a
+    document's tables, read with no application), the AVP the path starts
+    at, as the block's document means it."""
+    readings = list(readings)
     documents = [(constraint.reference, constraint.version)]
     found: list[model.Avp] = []
     bodies: list[tuple[Sequence[model.Member], model.Avp | None]] = []
@@ -1269,8 +1276,15 @@ def _admitted_elsewhere(
     for rule in constraint.rules:
         for reference in ast.references_of(rule):
             if reference.root is ast.Root.MESSAGE:
+                reaching = [
+                    each for each in tops() if not each.reaches.isdisjoint(readings)
+                ]
+                for each in reaching:
+                    found += _admitted_steps(
+                        built, [*each.documents, *documents], each.members, reference
+                    )
                 top = admitted_avp(built, reference.path[0], documents)
-                if top is not None:
+                if not reaching and top is not None:
                     found.append(top)
                     found += _admitted_steps(built, documents, (), reference, top)
             elif reference.root is None:
@@ -1279,6 +1293,35 @@ def _admitted_elsewhere(
                         built, documents, members, reference, first
                     )
     return list(dict.fromkeys(found))
+
+
+@dataclasses.dataclass(frozen=True)
+class _Top:
+    """A command's or an error answer's top level, as its document means the
+    names a `* [ AVP ]` admits, with the readings its body reaches at any
+    depth."""
+
+    documents: tuple[tuple[str, str | None], ...]
+    members: tuple[model.Member, ...]
+    reaches: frozenset[model.Avp]
+
+
+def _top(
+    documents: tuple[tuple[str, str | None], ...], members: Sequence[model.Member]
+) -> _Top:
+    reaches: set[model.Avp] = set()
+    seen: set[int] = set()
+    left = list(members)
+    while left:
+        member = left.pop()
+        avp = member.avp
+        if avp is None or id(avp) in seen:
+            continue
+        seen.add(id(avp))
+        reaches.add(avp)
+        if isinstance(avp, model.Grouped):
+            left.extend(avp.members)
+    return _Top(documents, tuple(members), frozenset(reaches))
 
 
 def _is_cut(member: model.Member) -> bool:
@@ -1946,6 +1989,23 @@ def build(
     # 6.5), and the readings the paths of blocks scoped to no command name (a
     # `; Messages:` block's, each command's, above), with the rules on all of
     # them and on their members.
+    met_tops: list[_Top] = []
+
+    def tops() -> Sequence[_Top]:
+        """The top levels of the selection's commands and the error answers
+        they take, read once, where a block's `@message/` path asks."""
+        if not met_tops:
+            met_tops.extend(
+                _top(((message.defined_in, message.version),), message.avps)
+                for application in applications
+                for message in application.messages
+            )
+            met_tops.extend(
+                _top(((answer.read_through, answer.version),), answer.avps)
+                for answer in taken.values()
+            )
+        return met_tops
+
     read: dict[model.Avp, None] = {}
     done: dict[model.Constraint, int] = {}
     while True:
@@ -1966,7 +2026,7 @@ def build(
                 own = built.resolve(each.reference, each.avp, version=each.version)
                 operands += [] if own is None else [own]
             if each.command is None and each.messages is None:
-                operands += _admitted_elsewhere(built, each, list(readings))
+                operands += _admitted_elsewhere(built, each, list(readings), tops)
             builder.hold(operands)
             for avp in operands:
                 for table in avp.value_tables:

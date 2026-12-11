@@ -24,12 +24,15 @@ avps = [
   { name = "Auth-Session-State", code = 277, u32 = 1 },
   { name = "Origin-Host", code = 264, utf8 = "hss.example.com" },
   { name = "Origin-Realm", code = 296, utf8 = "example.com" },
-  { name = "Supported-Features", code = 628, vendor = 10415, flags = "V", avps = [
+  { code = 628, vendor = 10415, flags = "V", name = """\
+    Supported-Features""", avps = [
     { name = "Vendor-Id", code = 266, u32 = 10415 },
-    { name = "Feature-List-ID", code = 629, vendor = 10415, flags = "V", u32 = 1 },
+    { code = 629, vendor = 10415, flags = "V", u32 = 1, name = """\
+      Feature-List-ID""" },
     { name = "Feature-List", code = 630, vendor = 10415, flags = "V", u32 = 1 },
   ] },
-  { name = "Monitoring-Event-Config-Status", code = 3142, vendor = 10415, avps = [
+  { code = 3142, vendor = 10415, name = """\
+    Monitoring-Event-Config-Status""", avps = [
     { name = "SCEF-Reference-ID", code = 3124, vendor = 10415, u32 = 1 },
   ] },
   { name = "Supported-Services", code = 3143, vendor = 10415, avps = [
@@ -49,14 +52,18 @@ avps = [
   { name = "User-Identifier", code = 3102, vendor = 10415, avps = [
     { name = "User-Name", code = 1, utf8 = "001010123456789" },
   ] },
-  { name = "Supported-Features", code = 628, vendor = 10415, flags = "V", avps = [
+  { code = 628, vendor = 10415, flags = "V", name = """\
+    Supported-Features""", avps = [
     { name = "Vendor-Id", code = 266, u32 = 10415 },
-    { name = "Feature-List-ID", code = 629, vendor = 10415, flags = "V", u32 = 1 },
+    { code = 629, vendor = 10415, flags = "V", u32 = 1, name = """\
+      Feature-List-ID""" },
     { name = "Feature-List", code = 630, vendor = 10415, flags = "V", u32 = 1 },
   ] },
-  { name = "Monitoring-Event-Configuration", code = 3122, vendor = 10415, avps = [
+  { code = 3122, vendor = 10415, name = """\
+    Monitoring-Event-Configuration""", avps = [
     { name = "SCEF-Reference-ID", code = 3124, vendor = 10415, u32 = 1 },
-    { name = "SCEF-ID", code = 3125, vendor = 10415, utf8 = "scef.example.com" },
+    { code = 3125, vendor = 10415, utf8 = "scef.example.com", name = """\
+      SCEF-ID""" },
     { name = "Monitoring-Type", code = 3127, vendor = 10415, u32 = 1 },
   ] },
 ]

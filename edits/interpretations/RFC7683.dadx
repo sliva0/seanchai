@@ -169,13 +169,14 @@
 ;; The loss algorithm's, which the answer's OC-Supported-Features selects
 ;; outside the OC-OLR: its vector's bit 0, the single algorithm selected
 ;; (section 5.1.2), or no vector (section 7.2), in a host's or a realm's
-;; report. Not read: within the OC-OLR the answer's OC-Supported-Features
-;; is an `@message/` path, which holds this file's reading of it in every
-;; application reading the OC-OLR, beside the application's own, whose
-;; flags may differ (TS 29.272's M bit); and a rate report (RFC 8582), its
-;; OC-Maximum-Rate no AVP this file names, could not be set aside, so that
-;; every OC-OLR the vector builder makes of RFC 8582's rules, under the
-;; default vector of the loss algorithm, would break this rule too.
+;; report in an answer, `present-if not @header/R and OC-Report-Type in
+;; HOST_REPORT, REALM_REPORT and @message/OC-Supported-Features/
+;; OC-Feature-Vector bit OLR_DEFAULT_ALGO or ...`, a rate report (RFC 8582)
+;; being one whose answer selects the rate algorithm instead. Not read: the
+;; vector builder keeps an answer's vector at the loss algorithm's, so that
+;; RFC 8582's OC-OLR holding two OC-Maximum-Rate, and no
+;; OC-Reduction-Percentage, which OC-Maximum-Rate excludes, would break
+;; this rule too and be left out (its `occurs 0..1`'s every negative).
 ; Type: Interpreted Constraints
 ; Id: oc-olr-loss-reduction-percentage
 ; AVP: OC-Reduction-Percentage

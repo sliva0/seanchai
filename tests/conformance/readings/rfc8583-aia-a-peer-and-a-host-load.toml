@@ -1,0 +1,55 @@
+# RFC 8583 section 6.2: the control of rfc8583-aia-two-peer-loads, the
+# agent's PEER report beside the HSS's HOST report: nothing.
+[case]
+id = "rfc8583-aia-a-peer-and-a-host-load"
+quote = [
+  """\
+    RFC 8583 6.2: In all cases, a Diameter Agent MUST strip all load \
+    reports of type "PEER" received in answer messages.""",
+  """\
+    RFC 8583 6.2: This ensures that there will be precisely one load \
+    report of type "PEER", e.g., that of the Diameter node sending the \
+    message, in any answer messages sent by the Diameter Agent.""",
+]
+pin = "RFC8583"
+
+[message]
+header = { code = 318, application = 16777251, flags = "P" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "mme.example.com;1;1" },
+  { name = "Result-Code", code = 268, u32 = 2001 },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "hss.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Load", code = 650, flags = "", avps = [
+    { name = "Load-Type", code = 651, flags = "", u32 = 0 },
+    { name = "Load-Value", code = 652, flags = "", u64 = 100 },
+    { name = "SourceID", code = 649, flags = "", utf8 = "hss.example.com" },
+  ] },
+  { name = "Load", code = 650, flags = "", avps = [
+    { name = "Load-Type", code = 651, flags = "", u32 = 1 },
+    { name = "Load-Value", code = 652, flags = "", u64 = 100 },
+    { name = "SourceID", code = 649, flags = "", utf8 = "agent1.example.com" },
+  ] },
+]
+
+[request]
+header = { code = 318, application = 16777251, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "mme.example.com;1;1" },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "mme.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "User-Name", code = 1, utf8 = "001010123456789" },
+  { name = "Visited-PLMN-Id", code = 1407, vendor = 10415, hex = "21f354" },
+  { code = 1408, vendor = 10415, name = """\
+    Requested-EUTRAN-Authentication-Info""", avps = [
+    { code = 1410, vendor = 10415, u32 = 2, name = """\
+      Number-Of-Requested-Vectors""" },
+  ] },
+]
+
+[expect]
+print = { document = "TS29.272", section = "7.2.6" }
+findings = []

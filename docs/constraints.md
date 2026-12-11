@@ -3542,18 +3542,18 @@ has one edition, so no block names `; Versions:`.
 | | RFC 7683 | RFC 8581 | RFC 8583 | RFC 7944 |
 |---|---|---|---|---|
 | sections read | 5 to 8 | 2, 6 and 7 | 6 and 7 | 8 and 9 |
-| blocks | 15: 12 on an AVP wherever read, 3 within a grouped AVP | 11: 9 within a grouped AVP, 2 on an AVP wherever read | 4, on an AVP wherever read | 1, on an AVP wherever read |
+| blocks | 15: 12 on an AVP wherever read, 3 within a grouped AVP | 11: 9 within a grouped AVP, 2 on an AVP wherever read | 4: 3 on an AVP wherever read, 1 within a grouped AVP | 1, on an AVP wherever read |
 | readings | 28 | 14 | 11 | 5 |
 
 | Rules | |
 |---|---|
 | `range` | 3: OC-Validity-Duration at most 86,400 seconds, OC-Reduction-Percentage at most 100 (RFC 7683 sections 7.5, 7.7), Load-Value at most 65535 (RFC 8583 section 7.3) |
-| `exclude` | 2: OC-Feature-Vector's reserved 0 (RFC 7683 section 7.2), OC-Peer-Algo's (RFC 8581 section 7.1.2) |
+| `exclude` | 3: OC-Feature-Vector's reserved 0 (RFC 7683 section 7.2), OC-Peer-Algo's (RFC 8581 section 7.1.2), a Load's Load-Type PEER in an answer holding two PEER Loads (RFC 8583 section 6.2) |
 | `default` | 2: OC-Validity-Duration 30 (RFC 7683 section 7.5), OC-Feature-Vector 1, the loss algorithm alone (section 7.2) |
 | `bits` | 1: `set`, a request's OC-Feature-Vector indicating the loss algorithm, its bit 0 (RFC 7683 section 5.1.1) |
 | `present-if` | 2: a peer report's SourceID, within an OC-OLR whose OC-Report-Type is PEER_REPORT (RFC 8581 sections 6.2.4, 7.2) |
 | `members` | 3: a Load's SourceID, Load-Type and Load-Value, which an endpoint's report and an agent's carry alike (RFC 8583 section 6.1.1, section 6.1.2's same sentences of an agent's recorded `text-only` beside them) |
-| `text-only` | 45: RFC 7683's 22, RFC 8581's 11, RFC 8583's 7, RFC 7944's 5 |
+| `text-only` | 44: RFC 7683's 22, RFC 8581's 11, RFC 8583's 6, RFC 7944's 5 |
 | `partial` | 4: RFC 8581's 2, RFC 8583's 2 |
 
 A receiver reads an OC-Validity-Duration above the maximum as the default
@@ -3595,10 +3595,10 @@ entry's sequence number 0, the OC-Validity-Duration 0 ending an overload
 occurrence, all SHOULDs) and the reports' sequence numbers against earlier
 reports; a report type the reacting node advertised; the
 OC-Reduction-Percentage of the loss algorithm, which the answer's
-OC-Supported-Features selects outside the OC-OLR, an `@message/` path
-holding RFC 7683's reading of it in every application beside the
-application's own, and a rate report not set aside, RFC 8582's
-OC-Maximum-Rate being no AVP RFC 7683's file names; and RFC 7944's DRMP in a
+OC-Supported-Features selects outside the OC-OLR, a rule the vector builder,
+keeping an answer's vector at the loss algorithm's, would leave RFC 8582's
+OC-OLR with two OC-Maximum-Rate and no OC-Reduction-Percentage breaking too,
+so that its `occurs 0..1` kept no negative; and RFC 7944's DRMP in a
 request where routing priority information is available, the priority
 applied to an answer, its own DRMP's or else its request's, and the default
 priority of a message with no DRMP, PRIORITY_10 recommended, which a node's
@@ -3622,13 +3622,14 @@ RFC 8583 disagrees with itself: section 6.2's note has the strip leave
 "precisely one" PEER load report in any answer an agent sends,
 where section 6.1.2 has the agent report only in "sufficient answer
 messages" and lets it leave the report out while its Load value holds, so
-an answer may carry none; the note is read as at most one, which
-`count(@message/Load[Load-Type = PEER]) in 0..1` would express, but an
-`@message/` path holds RFC 8583's reading of Load in every application's
-dictionary beside the application's own, whose flags may differ (TS
-29.272's), where the dictionary holds one only where a body admits it
-through its `* [ AVP ]` alone
-([consumers.md](consumers.md#the-dictionary)), so it is `text-only`.
+an answer may carry none; the note is read as at most one, an endpoint
+reporting HOST and an agent stripping every PEER report before adding its
+own: `exclude PEER if not @header/R and count(@message/Load[Load-Type =
+PEER]) in 2..*` on Load-Type within Load. Its `@message/` path holds RFC
+8583's reading of Load only in a dictionary whose commands reaching the
+block admit Load through their `* [ AVP ]` alone, an application naming
+Load keeping its own reading, whose flags may differ (TS 29.272's)
+([consumers.md](consumers.md#the-dictionary)).
 
 ## RFC 8582
 
