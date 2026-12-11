@@ -10,6 +10,9 @@ description: >-
 # takes seconds with the C compiler both images hold; the cache keeps lua.org
 # out of most runs. A host without a cache server builds it each time.
 inputs:
+  lua55:
+    description: Whether to build lua5.5 too
+    default: "true"
   cache:
     description: Whether to keep the built lua5.5 between runs
     default: "true"
@@ -32,6 +35,7 @@ runs:
         echo "$(nproc) cores"
     # The one place the version is named; the checksum is lua.org's for it.
     - id: where
+      if: inputs.lua55 == 'true'
       shell: bash
       env:
         LUA_VERSION: 5.5.1
@@ -42,12 +46,12 @@ runs:
         echo "dir=$HOME/.cache/seanchai-lua/$LUA_VERSION" >> "$GITHUB_OUTPUT"
         echo "key=lua-$LUA_VERSION-$image-$(uname -m)" >> "$GITHUB_OUTPUT"
     - id: cache
-      if: inputs.cache == 'true'
+      if: inputs.lua55 == 'true' && inputs.cache == 'true'
       uses: actions/cache/restore@v6
       with:
         path: ${{ steps.where.outputs.dir }}
         key: ${{ steps.where.outputs.key }}
-    - if: steps.cache.outputs.cache-hit != 'true'
+    - if: inputs.lua55 == 'true' && steps.cache.outputs.cache-hit != 'true'
       shell: bash
       env:
         LUA_VERSION: ${{ steps.where.outputs.version }}
@@ -65,12 +69,15 @@ runs:
         cp "$work/lua-$LUA_VERSION/src/lua" "$DIR/bin/lua5.5"
     # Saved by a step of its own rather than at the job's end. Shares
     # building at once race to save it; the losers' failure to is a warning.
-    - if: inputs.cache == 'true' && steps.cache.outputs.cache-hit != 'true'
+    - if: >-
+        inputs.lua55 == 'true' && inputs.cache == 'true'
+        && steps.cache.outputs.cache-hit != 'true'
       uses: actions/cache/save@v6
       with:
         path: ${{ steps.where.outputs.dir }}
         key: ${{ steps.where.outputs.key }}
-    - shell: bash
+    - if: inputs.lua55 == 'true'
+      shell: bash
       env:
         DIR: ${{ steps.where.outputs.dir }}
       run: |

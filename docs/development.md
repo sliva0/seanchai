@@ -37,12 +37,14 @@ by side: `test`, the tests without sources on Python 3.14, and `floor`, the
 same on Python 3.12 in a throwaway environment, each in three shares
 (`--shard K/3`), and `lint-build`, the linters, the type checkers, the
 build and the wheels' smoke tests. The test jobs install `lua5.1` and
-`lua5.4`, build `lua5.5` and set `SEANCHAI_REQUIRE_LUA` to name them
-([Tests](#tests)), since the tests holding every Lua to the same findings
-compare them only where they are on PATH. `.github/actions/luas` builds
-`lua5.5` from lua.org's source on every runner, since Debian 12, the
-Forgejo image's, packages none: the 5.5.1 Wireshark 5.0's official builds
-pin, its checksum pinned beside it, cached per runner image. Each runs
+`lua5.4`, `test` builds `lua5.5` too, and each sets `SEANCHAI_REQUIRE_LUA`
+to name its Luas ([Tests](#tests)), since the tests holding every Lua to the
+same findings compare them only where they are on PATH. `floor` leaves
+`lua5.5` out: the core reads alike what any Python writes, and a third Lua
+there added time, not coverage. `.github/actions/luas` builds `lua5.5`
+from lua.org's source on every runner, since Debian 12, the Forgejo
+image's, packages none: the 5.5.1 Wireshark 5.0's official builds pin, its
+checksum pinned beside it, cached per runner image. Each runs
 pytest over four pytest-xdist workers at most (`-n auto --maxprocesses 4`)
 with `--dist loadgroup`: each test is a unit of work but for the tests
 sharing a module fixture that takes a minute or more to build
@@ -132,11 +134,11 @@ runs on GitHub and on Forgejo, which reads `.github/workflows/` while
   plugin's release gates
   ([Releases](#releases)). They need a Lua on PATH and skip without one;
   `SEANCHAI_REQUIRE_LUA`, naming the Luas that must be there
-  (`lua5.1 lua5.4 lua5.5` in CI and the release workflow), makes a missing
-  one a usage error instead. With `lua5.1` and `lua5.4`, run serially, the
-  conformance cases take about twenty seconds, the properties a minute and a
-  half and the vectors seven and a half minutes; each Lua more adds about
-  half as much again.
+  (`lua5.1 lua5.4 lua5.5` in CI's `test` and the release workflow), makes a
+  missing one a usage error instead. With `lua5.1` and `lua5.4`, run
+  serially, the conformance cases took about twenty seconds, the properties
+  a minute and a half and the vectors seven and a half minutes, before
+  `lua5.5` joined them.
 - `tests/test_ruleset.py` holds the resolved rule set
   (`src/seanchai/ruleset/`), which the plugin's rules and the vectors' flags
   are read from, and nothing else. It checks the registry of what tables do
