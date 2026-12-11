@@ -131,6 +131,12 @@
     range 1
 
 
+;; Read where it is an IMSI's root NAI (TS 23.003 clause 19.3.2), a user
+;; part of digits at nai.epc.mnc<MNC>.mcc<MCC>.3gppnetwork.org in any case:
+;; the user part, the IMSI, begins with the realm's MCC and MNC, its three
+;; MNC digits or, where the first is the 0 clause 19.2 pads a two-digit MNC
+;; with, its last two. Another realm, a decorated NAI and an Emergency NAI
+;; are not read.
 ; Type: Interpreted Constraints
 ; Id: swa-dea-mobile-node-identifier
 ; AVP: Mobile-Node-Identifier
@@ -148,7 +154,8 @@
     requires request/Transport-Access-Type = BBF
 > This IE shall not include the leading digit prepended in front of the IMSI
 > used to differentiate between authentication schemes.
-    text-only
+    encoding imsi-root-nai
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -589,6 +596,12 @@
     partial
 
 
+;; Read where it is an IMSI's root NAI (TS 23.003 clause 19.3.2), a user
+;; part of digits at nai.epc.mnc<MNC>.mcc<MCC>.3gppnetwork.org in any case:
+;; the user part, the IMSI, begins with the realm's MCC and MNC, its three
+;; MNC digits or, where the first is the 0 clause 19.2 pads a two-digit MNC
+;; with, its last two. Another realm, a decorated NAI and an Emergency NAI
+;; are not read.
 ; Type: Interpreted Constraints
 ; Id: sta-dea-mobile-node-identifier
 ; AVP: Mobile-Node-Identifier
@@ -605,7 +618,8 @@
 > If this IE contains an identity based on IMSI, this IE shall not include the
 > leading digit prepended in front of the IMSI used to differentiate between
 > authentication schemes.
-    text-only
+    encoding imsi-root-nai
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -1031,6 +1045,12 @@
     partial
 
 
+;; Read where it is an IMSI's root NAI (TS 23.003 clause 19.3.2), a user
+;; part of digits at nai.epc.mnc<MNC>.mcc<MCC>.3gppnetwork.org in any case:
+;; the user part, the IMSI, begins with the realm's MCC and MNC, its three
+;; MNC digits or, where the first is the 0 clause 19.2 pads a two-digit MNC
+;; with, its last two. Another realm, a decorated NAI and an Emergency NAI
+;; are not read.
 ; Type: Interpreted Constraints
 ; Id: swd-dea-mobile-node-identifier
 ; AVP: Mobile-Node-Identifier
@@ -1044,6 +1064,11 @@
 > either: - DIAMETER_SUCCESS or - DIAMETER_MULTI_ROUND_AUTH, and
 > TWAN-S2a-Connectivity-Indicator is set in DEA-Flags.
     requires Result-Code = DIAMETER_SUCCESS or Result-Code = DIAMETER_MULTI_ROUND_AUTH and DEA-Flags bit TWAN-S2a-Connectivity-Indicator
+> If this IE contains an identity based on IMSI, this IE shall not include the
+> leading digit prepended in front of the IMSI used to differentiate between
+> authentication schemes.
+    encoding imsi-root-nai
+    partial
 
 
 ; Type: Interpreted Constraints
@@ -2470,6 +2495,12 @@
     partial
 
 
+;; Read where it is an IMSI's root NAI (TS 23.003 clause 19.3.2), a user
+;; part of digits at nai.epc.mnc<MNC>.mcc<MCC>.3gppnetwork.org in any case:
+;; the user part, the IMSI, begins with the realm's MCC and MNC, its three
+;; MNC digits or, where the first is the 0 clause 19.2 pads a two-digit MNC
+;; with, its last two. Another realm, a decorated NAI and an Emergency NAI
+;; are not read.
 ; Type: Interpreted Constraints
 ; Id: swm-dea-mobile-node-identifier
 ; AVP: Mobile-Node-Identifier
@@ -2483,7 +2514,8 @@
 > If this IE contains an identity based on IMSI, this IE shall not include the
 > leading digit prepended in front of the IMSI used to differentiate between
 > authentication schemes.
-    text-only
+    encoding imsi-root-nai
+    partial
 
 
 ;; "should", and clauses 7.1.2.1.2 and 7.1.2.2.2 forward the WLAN
@@ -4048,6 +4080,12 @@
     bits clear 40 44
 
 
+;; Read where it is an IMSI's root NAI (TS 23.003 clause 19.3.2), a user
+;; part of digits at nai.epc.mnc<MNC>.mcc<MCC>.3gppnetwork.org in any case:
+;; the user part, the IMSI, begins with the realm's MCC and MNC, its three
+;; MNC digits or, where the first is the 0 clause 19.2 pads a two-digit MNC
+;; with, its last two. Another realm, a decorated NAI and an Emergency NAI
+;; are not read.
 ; Type: Interpreted Constraints
 ; Id: s6b-dea-mobile-node-identifier
 ; AVP: Mobile-Node-Identifier
@@ -4061,7 +4099,8 @@
     requires Result-Code = DIAMETER_SUCCESS
 > This IE shall not include the leading digit prepended in front of the IMSI
 > used to differentiate between authentication schemes.
-    text-only
+    encoding imsi-root-nai
+    partial
 
 
 ; Type: Interpreted Constraints

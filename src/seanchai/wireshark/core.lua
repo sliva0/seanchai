@@ -800,6 +800,19 @@ local function codec_problem(codec, s, f)
     if not s:lower():match("^epc%.mnc%d%d%d?%.mcc%d%d%d%.3gppnetwork%.org$") then
       return "not epc.mnc<MNC>.mcc<MCC>.3gppnetwork.org"
     end
+  elseif codec == "imsi-root-nai" then
+    -- TS 23.003 clauses 19.2 and 19.3.2: <IMSI>@nai.epc.mnc<MNC>.mcc<MCC>.
+    -- 3gppnetwork.org; a two-digit MNC is padded with a leading 0 there, so
+    -- either reading of such a realm's MNC is taken. Any other NAI is not
+    -- read.
+    local user, mnc, mcc = s:lower():match(
+      "^(%d+)@nai%.epc%.mnc(%d%d%d)%.mcc(%d%d%d)%.3gppnetwork%.org$")
+    if user and user:sub(1, 6) ~= mcc .. mnc
+        and not (mnc:sub(1, 1) == "0" and user:sub(1, 5) == mcc .. mnc:sub(2)) then
+      return string.format(
+        "the user part does not begin with the realm's MCC %s and MNC %s:"
+        .. " not the IMSI alone", mcc, mnc)
+    end
   elseif codec == "time-zone" then
     if not s:match("^[+-]%d+$") then
       return "not a sign and a number of 15 minutes"

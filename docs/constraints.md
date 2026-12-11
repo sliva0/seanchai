@@ -403,6 +403,7 @@ name. A layout no clause states is not here.
 | `ip-address` | an Address of family 1 (IPv4, 4 octets) or 2 (IPv6, 16) | RFC 6733 clause 4.3.1, as TS 29.272 clauses 7.3.98 and 7.3.109 restrict it |
 | `ip-address-ipv6-prefix` | an `ip-address` whose IPv6 address is a prefix, its lower 64 bits zero (octets 11 to 18 of the Address); an IPv4 address any | TS 29.272 clause 7.3.35 and TS 29.336 clause 8.4.77, "For the IPv6 prefix, the lower 64 bits of the address shall be set to zero" |
 | `ip-address-ipv6-interface-id` | an `ip-address` whose IPv6 address is an interface identifier, its higher 64 bits zero (octets 3 to 10 of the Address); an IPv4 address any | TS 29.273 clause 5.2.3.26, "For the IPv6 interface identifier, the higher 64 bits of the address shall be set to zero" |
+| `imsi-root-nai` | where the text is an IMSI's root NAI, a user part of decimal digits at `nai.epc.mnc<MNC>.mcc<MCC>.3gppnetwork.org` (MNC and MCC 3 digits), in any case, the user part begins with the realm's MCC and MNC, the MNC's three digits or, where the first is the `0` a two-digit MNC is padded with, its last two: the IMSI alone, without the leading digit an EAP method prepends (`0` or `6`); any other text is not read | TS 29.273 clauses 4.1.2.1.1, 5.1.2.1.1, 7.1.2.1.1 and 9.1.2.1.1, "shall not include the leading digit prepended in front of the IMSI", after TS 23.003 clauses 19.2 and 19.3.2 |
 | `time-zone` | a sign and decimal digits, the offset from UTC in 15 minutes: `+8`, a zero offset `+0`, never `-0` | TS 29.272 clause 7.3.163 |
 | `mac-address` | a 6-octet MAC address as text, each octet two upper-case hexadecimal digits, joined by dashes: `00-10-A4-23-19-C0` | TS 29.273 clauses 5.2.3.23 and 5.2.3.30 |
 | `mac-address-any-case` | a `mac-address` whose hexadecimal digits are of either case: `00-10-a4-23-19-c0` | IEEE Std 802's canonical format, which RFC 3580 section 3.21 names as its verified erratum 1503 corrects it, as RFC 4006 and RFC 8506 section 8.50 name it |
@@ -1457,11 +1458,11 @@ from the value.
 | result codes (10.3.1) | 26 blocks, one per answer |
 | Annex D.2 | 1 block, DRMP |
 | blocks | 368: 39 on an AVP wherever read, 35 within a grouped AVP, 294 within a command |
-| readings | 403 |
+| readings | 404 |
 
 | Rules | |
 |---|---|
-| `encoding`, a codec | 16: `digits` 7 (the IMSI in MAR, MAA, SAR, SAA, RTR and PPR, the reset PPR's IMSI series), `plmn-domain` 3 (S6b's requests), `mac-address` 2 (HESSID, TWAG-UP-Address), `ip-address` (TWAG-CP-Address), `ip-address-ipv6-interface-id` (TWAN-Connectivity-Parameters' Served-Party-IP-Address), `labels` (Service-Selection), `apn-ni` (the SWx SAR's Service-Selection, "the Network Identifier part of the APN") |
+| `encoding`, a codec | 21: `digits` 7 (the IMSI in MAR, MAA, SAR, SAA, RTR and PPR, the reset PPR's IMSI series), `imsi-root-nai` 5 (Mobile-Node-Identifier in the SWa, STa, SWd, SWm and S6b DEA), `plmn-domain` 3 (S6b's requests), `mac-address` 2 (HESSID, TWAG-UP-Address), `ip-address` (TWAG-CP-Address), `ip-address-ipv6-interface-id` (TWAN-Connectivity-Parameters' Served-Party-IP-Address), `labels` (Service-Selection), `apn-ni` (the SWx SAR's Service-Selection, "the Network Identifier part of the APN") |
 | `encoding element` | 11, naming 11 entries of the registry; 9 rules checked, 2 not ([above](#elements)) |
 | `length` | 13: 7 in octets (SSID, HESSID, TWAG-UP-Address, SIP-Authenticate, S6b's Visited-Network-Identifier thrice), 6 in digits |
 | `range` | 32: Auth-Request-Type in 18 commands, Re-Auth-Request-Type in 3 RARs, Auth-Session-State NO_STATE_MAINTAINED in SWx's 8, SWa's AN-Trusted UNTRUSTED, PDN-Type in TWAN-Connectivity-Parameters, Server-Assignment-Type |
@@ -1475,8 +1476,8 @@ from the value.
 | `bits` | 27: `only` 14 (a flags AVP's NOTE that undefined bits are cleared, and the selected TWAN-Connection-Mode SCM or MCM in STa's and SWd's answer), `at-most-one` 3 and `at-least-one` 3 (the selected mode one of the two, RAR-Flags' P-CSCF restoration alone, S6b's AA-Request's PMIP6_SUPPORTED or GTPv2_SUPPORTED), `set` 6 (SWx SAR's Emergency-Indication, STa's AA-Request's and AA-Answer's MIP6-Feature-Vector PMIP6_SUPPORTED and OPTIMIZED_IDLE_MODE_MOBILITY, S6b's MIPv4 AA-Answer's MIP4_SUPPORTED, S6b's AA-Answer's PMIP6_SUPPORTED or GTPv2_SUPPORTED as the request's) and `clear` 1 (S6b's DEA's PMIP6_SUPPORTED and MIP4_SUPPORTED) |
 | `members` | 18: `only` 7 (Trace-Info in an answer), `at-least-one` 11 (Trace-Info, Access-Network-Info's SSID, IMEI in STa's and SWd's Terminal-Information, the requested connectivity's Connectivity-Flags and PDN-Type, a PGW identity's address or host name) |
 | `unique` | 1: WLAN-Identifier in TWAN-Access-Info, octet for octet |
-| `text-only` | 106 |
-| `partial` | 92 |
+| `text-only` | 102 |
+| `partial` | 97 |
 
 Clause 5.2.3.24's Location-Information, Location-Data and Operator-Name
 are RFC 5580's, its entries of the element registry wherever the document
@@ -1508,7 +1509,17 @@ message could show but the format cannot say: a text value (ANID's
 (SIP-Authorization's XRES in the answer and RAND and AUTS in the
 synchronization failure's request). An IPv6 Served-Party-IP-Address in
 TWAN-Connectivity-Parameters, an interface identifier, has its higher 64
-bits zero, `ip-address-ipv6-interface-id`. MIP6-Feature-Vector's flags
+bits zero, `ip-address-ipv6-interface-id`. A DEA's Mobile-Node-Identifier
+"shall not include the leading digit prepended in front of the IMSI"
+(tables 4.1.2.1/2, 5.1.2.1/2, which SWd's DEA takes too, 7.1.2.1.1/2 and
+9.1.2.1/2), `imsi-root-nai`, `partial`: an IMSI's root NAI of the EPC realm
+(TS 23.003 clause 19.3.2) begins with the realm's MCC and MNC, so a
+prepended `0` or `6` shows; a two-digit MNC is padded with a `0` in the
+realm (clause 19.2), and a realm's MNC beginning with `0` is read either
+way. A NAI of another realm (an Emergency NAI's `sos.` among them), a
+decorated NAI and a user part not all digits are not read: the reading
+checks the root NAI alone, which the tables say the identity is.
+MIP6-Feature-Vector's flags
 clause 5.2.3.3 lists each with its mask (MIP6_INTEGRATED bit 0,
 PMIP6_SUPPORTED 40, ASSIGN_LOCAL_IP 43, MIP4_SUPPORTED 44,
 OPTIMIZED_IDLE_MODE_MOBILITY 45, GTPv2_SUPPORTED 46), and

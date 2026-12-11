@@ -201,6 +201,8 @@ _CODEC = {
     ast.Codec.PLMN_DOMAIN: b"mnc045.mcc123.3gppnetwork.org",
     ast.Codec.EPC_PLMN_DOMAIN: b"epc.mnc045.mcc123.3gppnetwork.org",
     ast.Codec.TIME_ZONE: b"+8",
+    # TS 23.003 clause 19.3.2's example IMSI, MCC 234 and MNC 15.
+    ast.Codec.IMSI_ROOT_NAI: b"234150999999999@nai.epc.mnc015.mcc234.3gppnetwork.org",
     ast.Codec.MAC_ADDRESS: b"00-10-A4-23-19-C0",
     ast.Codec.MAC_ADDRESS_ANY_CASE: b"00-10-a4-23-19-c0",
     ast.Codec.BASE64: b"c2VhbmNoYWk=",
@@ -249,6 +251,8 @@ _BROKEN_CODEC = {
     ast.Codec.PLMN_DOMAIN: lambda good: b"x" * len(good),
     ast.Codec.EPC_PLMN_DOMAIN: lambda good: b"x" * len(good),
     ast.Codec.TIME_ZONE: lambda good: b"x" * len(good),
+    # EAP-AKA's leading digit in place of the MCC's first.
+    ast.Codec.IMSI_ROOT_NAI: lambda good: b"0" + good[1:],
     ast.Codec.MAC_ADDRESS: lambda good: good.lower(),
     ast.Codec.MAC_ADDRESS_ANY_CASE: lambda good: good.replace(b"-", b":"),
     ast.Codec.BASE64: lambda good: b"!" + good[1:],

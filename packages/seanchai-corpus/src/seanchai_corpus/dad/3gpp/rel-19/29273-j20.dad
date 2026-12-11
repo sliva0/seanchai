@@ -1711,7 +1711,8 @@ Equipment-Status       TS29.272   -
     requires request/Transport-Access-Type = BBF
 > This IE shall not include the leading digit prepended in front of the IMSI
 > used to differentiate between authentication schemes.
-    text-only
+    encoding imsi-root-nai
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.273.dadx#swa-dea-mps-priority)
@@ -2264,7 +2265,8 @@ MSISDN                                      Subscription-Id                     
 > If this IE contains an identity based on IMSI, this IE shall not include the
 > leading digit prepended in front of the IMSI used to differentiate between
 > authentication schemes.
-    text-only
+    encoding imsi-root-nai
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.273.dadx#sta-dea-redirect-host)
@@ -2686,6 +2688,11 @@ MSISDN                                      Subscription-Id                     
 > either: - DIAMETER_SUCCESS or - DIAMETER_MULTI_ROUND_AUTH, and
 > TWAN-S2a-Connectivity-Indicator is set in DEA-Flags.
     requires Result-Code = DIAMETER_SUCCESS or Result-Code = DIAMETER_MULTI_ROUND_AUTH and DEA-Flags bit TWAN-S2a-Connectivity-Indicator
+> If this IE contains an identity based on IMSI, this IE shall not include the
+> leading digit prepended in front of the IMSI used to differentiate between
+> authentication schemes.
+    encoding imsi-root-nai
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.273.dadx#swd-dea-redirect-host)
@@ -4517,7 +4524,8 @@ MSISDN                                      Subscription-Id                     
 > If this IE contains an identity based on IMSI, this IE shall not include the
 > leading digit prepended in front of the IMSI used to differentiate between
 > authentication schemes.
-    text-only
+    encoding imsi-root-nai
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.273.dadx#swm-dea-user-location-info-time)
@@ -6591,7 +6599,8 @@ APN                                         Service-Selection            O
     requires Result-Code = DIAMETER_SUCCESS
 > This IE shall not include the leading digit prepended in front of the IMSI
 > used to differentiate between authentication schemes.
-    text-only
+    encoding imsi-root-nai
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.273.dadx#s6b-dea-apn-configuration)

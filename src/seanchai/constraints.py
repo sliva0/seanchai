@@ -72,6 +72,9 @@ CODEC_TYPES: dict[ast.Codec, frozenset[ast.DataType]] = {
     ast.Codec.PLMN_DOMAIN: _TEXT,
     ast.Codec.EPC_PLMN_DOMAIN: _TEXT,
     ast.Codec.TIME_ZONE: _TEXT,
+    ast.Codec.IMSI_ROOT_NAI: frozenset(
+        {ast.DataType.OCTET_STRING, ast.DataType.UTF8_STRING}
+    ),
     ast.Codec.MAC_ADDRESS: _TEXT,
     ast.Codec.MAC_ADDRESS_ANY_CASE: _TEXT,
     ast.Codec.SESSION_ID: _TEXT,
@@ -177,6 +180,12 @@ _APN_NI = re.compile(rf"{_APN_LABEL}(?:\.{_APN_LABEL})*")
 _PLMN_DOMAIN = re.compile(r"mnc[0-9]{2,3}\.mcc[0-9]{3}\.3gppnetwork\.org", re.I)
 _EPC_PLMN_DOMAIN = re.compile(r"epc\." + _PLMN_DOMAIN.pattern, re.I)
 # Zero offset is positive: "ahead of or equal to UTC" takes "+".
+# An IMSI's root NAI (TS 23.003 clauses 19.2 and 19.3.2), in any case: the
+# user part, then the realm's MNC and MCC, three digits each.
+_IMSI_ROOT_NAI = re.compile(
+    r"([0-9]+)@nai\.epc\.mnc([0-9]{3})\.mcc([0-9]{3})\.3gppnetwork\.org",
+    re.IGNORECASE,
+)
 _TIME_ZONE = re.compile(r"\+[0-9]+|-0*[1-9][0-9]*")
 # RFC 4648 clause 4: groups of four, the last padded with "=".
 _BASE64 = re.compile(r"(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?")
@@ -298,6 +307,26 @@ def _ip_filter_problem(text: str, restrictions: ast.IpFilter | None) -> str | No
     return None
 
 
+def _imsi_root_nai_problem(text: str) -> str | None:
+    """Why `text`, read as an IMSI's root NAI of the EPC realm, carries more
+    than the IMSI before the realm (TS 29.273's "shall not include the
+    leading digit prepended in front of the IMSI"), or None: the IMSI begins
+    with the realm's MCC and MNC, a two-digit MNC padded with a leading 0
+    there (TS 23.003 clause 19.2), so either reading of a realm's MNC
+    beginning with 0 is taken. Any other NAI is not read."""
+    found = _IMSI_ROOT_NAI.fullmatch(text)
+    if found is None:
+        return None
+    user, mnc, mcc = found.groups()
+    heads = [mcc + mnc] + ([mcc + mnc[1:]] if mnc.startswith("0") else [])
+    if any(user.startswith(head) for head in heads):
+        return None
+    return (
+        f"the user part does not begin with the realm's MCC {mcc} and MNC"
+        f" {mnc}: not the IMSI alone"
+    )
+
+
 def codec_problem(
     codec: ast.Codec, payload: bytes, restrictions: ast.IpFilter | None = None
 ) -> str | None:
@@ -364,6 +393,8 @@ def codec_problem(
         case ast.Codec.EPC_PLMN_DOMAIN:
             ok = _EPC_PLMN_DOMAIN.fullmatch(text)
             return None if ok else "not epc.mnc<MNC>.mcc<MCC>.3gppnetwork.org"
+        case ast.Codec.IMSI_ROOT_NAI:
+            return _imsi_root_nai_problem(text)
         case ast.Codec.TIME_ZONE:
             ok = _TIME_ZONE.fullmatch(text)
             if ok:

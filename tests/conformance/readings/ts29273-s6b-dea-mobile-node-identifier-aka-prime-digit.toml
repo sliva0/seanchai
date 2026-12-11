@@ -1,0 +1,65 @@
+# TS 29.273 9.1.2.1.1: a successful S6b DEA whose Mobile-Node-Identifier
+# keeps the EAP-AKA' leading digit 6 before the IMSI 234150999999999 (MCC
+# 234, MNC 15), as the DER's User-Name carries it: the encoding's note.
+# The DER answered is an EAP-AKA' Response (type 50, AKA-Challenge), the
+# DEA's MIP6-Feature-Vector MIP6_INTEGRATED, DSMIPv6's.
+[case]
+id = "ts29273-s6b-dea-mobile-node-identifier-aka-prime-digit"
+quote = [
+  """\
+    TS 29.273 table 9.1.2.1/2: Permanent User Identity, \
+    Mobile-Node-Identifier, C: This information element shall only be sent \
+    if the Result-Code AVP is set to DIAMETER_SUCCESS. This IE shall contain \
+    an AAA/HSS assigned permanent user identity (i.e. an IMSI in root NAI \
+    format as defined in clause 19 of TS 23.003 [14]). This IE shall not \
+    include the leading digit prepended in front of the IMSI used to \
+    differentiate between authentication schemes.""",
+  """\
+    TS 23.003 19.3.2: When the username part is the IMSI, the realm part of \
+    Root NAI shall be built according to the following steps: 1. Convert \
+    the leading digits of the IMSI, i.e. MNC and MCC, into a domain name, \
+    as described in clause 19.2. 2. Prefix domain name with the label of \
+    \"nai\".""",
+  """\
+    TS 23.003 19.2: If the MNC of the PLMN is 2 digits, then a zero shall \
+    be added at the beginning.""",
+]
+pin = "TS29.273"
+
+[message]
+header = { code = 268, application = 16777272, flags = "P" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "pgw.example.com;1;1" },
+  { name = "Auth-Application-Id", code = 258, u32 = 16777272 },
+  { name = "Auth-Request-Type", code = 274, u32 = 3 },
+  { name = "Result-Code", code = 268, u32 = 2001 },
+  { name = "Origin-Host", code = 264, utf8 = "aaa.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "EAP-Payload", code = 462, hex = "03010004" },
+  { name = "EAP-Master-Session-Key", code = 464, hex = """\
+    00112233445566778899aabbccddeeff""" },
+  { name = "MIP6-Feature-Vector", code = 124, u64 = 1 },
+  { name = "Mobile-Node-Identifier", code = 506, utf8 = """\
+    6234150999999999@nai.epc.mnc015.mcc234.3gppnetwork.org""" },
+]
+
+[request]
+header = { code = 268, application = 16777272, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "pgw.example.com;1;1" },
+  { name = "Auth-Application-Id", code = 258, u32 = 16777272 },
+  { name = "Origin-Host", code = 264, utf8 = "pgw.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Auth-Request-Type", code = 274, u32 = 3 },
+  { name = "User-Name", code = 1, utf8 = """\
+    6234150999999999@nai.epc.mnc015.mcc234.3gppnetwork.org""" },
+  { name = "EAP-Payload", code = 462, hex = "0201000832050000" },
+]
+
+[expect]
+print = { document = "TS29.273", section = "9.2.2.1.2" }
+findings = [
+  { severity = "note", rule = "constraint-encoding", path = """\
+    Mobile-Node-Identifier""" },
+]

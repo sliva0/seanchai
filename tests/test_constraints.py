@@ -109,6 +109,61 @@ VECTORS = [
     pytest.param(Codec.IP_ADDRESS, b"\x00\x01" + bytes(16), False, id="ipv4-long"),
     pytest.param(Codec.IP_ADDRESS, b"\x00\x08" + bytes(4), False, id="e164-family"),
     pytest.param(Codec.IP_ADDRESS, b"\x01", False, id="no-family"),
+    # An IMSI's root NAI: its user part begins with the realm's MCC and MNC,
+    # a realm's MNC beginning with 0 read as two digits or three; any other
+    # NAI is not read.
+    pytest.param(
+        Codec.IMSI_ROOT_NAI,
+        b"234150999999999@nai.epc.mnc015.mcc234.3gppnetwork.org",
+        True,
+        id="nai-two-digit-mnc",
+    ),
+    pytest.param(
+        Codec.IMSI_ROOT_NAI,
+        b"234015099999999@NAI.EPC.MNC015.MCC234.3GPPNETWORK.ORG",
+        True,
+        id="nai-three-digit-mnc-upper",
+    ),
+    pytest.param(
+        Codec.IMSI_ROOT_NAI,
+        b"310410123456789@nai.epc.mnc410.mcc310.3gppnetwork.org",
+        True,
+        id="nai-three-digit-mnc",
+    ),
+    pytest.param(
+        Codec.IMSI_ROOT_NAI,
+        b"0234150999999999@nai.epc.mnc015.mcc234.3gppnetwork.org",
+        False,
+        id="nai-aka-digit",
+    ),
+    pytest.param(
+        Codec.IMSI_ROOT_NAI,
+        b"6310410123456789@nai.epc.mnc410.mcc310.3gppnetwork.org",
+        False,
+        id="nai-aka-prime-digit",
+    ),
+    pytest.param(
+        Codec.IMSI_ROOT_NAI,
+        b"31041@nai.epc.mnc410.mcc310.3gppnetwork.org",
+        False,
+        id="nai-short",
+    ),
+    pytest.param(
+        Codec.IMSI_ROOT_NAI,
+        b"0234150999999999@sos.nai.epc.mnc015.mcc234.3gppnetwork.org",
+        True,
+        id="nai-emergency-realm",
+    ),
+    pytest.param(
+        Codec.IMSI_ROOT_NAI, b"imei219551288888888@sos.invalid", True, id="nai-imei"
+    ),
+    pytest.param(
+        Codec.IMSI_ROOT_NAI,
+        b"nai.epc.mnc015.mcc234.3gppnetwork.org!0234150999999999"
+        b"@nai.epc.mnc071.mcc610.3gppnetwork.org",
+        True,
+        id="nai-decorated",
+    ),
     # An IPv6 prefix's lower 64 bits, an interface identifier's higher 64,
     # are zero; an IPv4 address is any.
     pytest.param(

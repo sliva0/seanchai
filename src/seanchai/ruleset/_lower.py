@@ -296,6 +296,7 @@ CODECS = frozenset(
         "ip-address",
         "ip-address-ipv6-prefix",
         "ip-address-ipv6-interface-id",
+        "imsi-root-nai",
         "time-zone",
         "mac-address",
         "mac-address-any-case",

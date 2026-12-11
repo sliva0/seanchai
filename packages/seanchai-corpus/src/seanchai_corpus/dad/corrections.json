@@ -14558,7 +14558,7 @@
     },
     "TS29.273.dadx#swd-dea-mobile-node-identifier": {
      "kind": "interpret",
-     "reason": "interpreted from table 5.1.2.1/2: 'This information element shall only be sent if the Result-Code AVP is set to either: - DIAMETER_SUCCESS or - DIAMETER_MULTI_ROUND_AUTH, and TWAN-S2a-Connectivity-Indicator is set in DEA-Flags.'"
+     "reason": "interpreted from table 5.1.2.1/2: 'This information element shall only be sent if the Result-Code AVP is set to either: - DIAMETER_SUCCESS or - DIAMETER_MULTI_ROUND_AUTH, and TWAN-S2a-Connectivity-Indicator is set in DEA-Flags.'; 'If this IE contains an identity based on IMSI, this IE shall not include the leading digit prepended in front of the IMSI used to differentiate between authentication schemes.'"
     },
     "TS29.273.dadx#swd-dea-redirect-host": {
      "kind": "interpret",
@@ -16846,7 +16846,7 @@
     },
     "TS29.273.dadx#swd-dea-mobile-node-identifier": {
      "kind": "interpret",
-     "reason": "interpreted from table 5.1.2.1/2: 'This information element shall only be sent if the Result-Code AVP is set to either: - DIAMETER_SUCCESS or - DIAMETER_MULTI_ROUND_AUTH, and TWAN-S2a-Connectivity-Indicator is set in DEA-Flags.'"
+     "reason": "interpreted from table 5.1.2.1/2: 'This information element shall only be sent if the Result-Code AVP is set to either: - DIAMETER_SUCCESS or - DIAMETER_MULTI_ROUND_AUTH, and TWAN-S2a-Connectivity-Indicator is set in DEA-Flags.'; 'If this IE contains an identity based on IMSI, this IE shall not include the leading digit prepended in front of the IMSI used to differentiate between authentication schemes.'"
     },
     "TS29.273.dadx#swd-dea-redirect-host": {
      "kind": "interpret",
