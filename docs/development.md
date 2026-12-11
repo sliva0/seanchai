@@ -68,7 +68,9 @@ minutes, the shares 6 to 10 and a half: the vectors read against the
 plugin, built in 7 minutes and read in 2 on one worker, held one share
 past 9, and the work of the others filled theirs. So they are built in
 three parts, each part's on a worker of its own (on a 16-core machine 1
-and a half minutes each, side by side), in four shares.
+and a half minutes each, side by side), in four shares: the shares took 7
+to 9 minutes, the one holding the export and a part of the vectors the
+longest, and the whole run 9.
 
 The same workflow
 runs on GitHub and on Forgejo, which reads `.github/workflows/` while
