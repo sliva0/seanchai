@@ -1,6 +1,8 @@
 # TS 29.273 9.1.2.2.1: the control of
 # ts29273-s6b-aaa-pmip6-after-a-gtpv2-request, the answer's
 # MIP6-Feature-Vector setting GTPv2_SUPPORTED: nothing.
+# The AAR is the PDN GW's first for its APN, naming the APN and the PDN GW
+# (table 9.1.2.2.1/1), and the AAA gives the authorization's time.
 [case]
 id = "ts29273-s6b-aaa-gtpv2-after-a-gtpv2-request"
 quote = [
@@ -20,6 +22,7 @@ avps = [
   { name = "Result-Code", code = 268, u32 = 2001 },
   { name = "Origin-Host", code = 264, utf8 = "aaa.example.com" },
   { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Session-Timeout", code = 27, u32 = 3600 },
   { name = "MIP6-Feature-Vector", code = 124, u64 = 70368744177664 },
 ]
 
@@ -36,6 +39,13 @@ avps = [
     001010123456789@nai.epc.mnc001.mcc001.3gppnetwork.org""", name = """\
     User-Name""" },
   { name = "MIP6-Feature-Vector", code = 124, u64 = 70368744177664 },
+  { name = "MIP6-Agent-Info", code = 486, avps = [
+    { name = "MIP-Home-Agent-Host", code = 348, avps = [
+      { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+      { name = "Destination-Host", code = 293, utf8 = "pgw.example.com" },
+    ] },
+  ] },
+  { name = "Service-Selection", code = 493, utf8 = "internet" },
 ]
 
 [expect]

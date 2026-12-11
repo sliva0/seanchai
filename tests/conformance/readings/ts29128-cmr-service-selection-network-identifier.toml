@@ -1,6 +1,9 @@
 # TS 29.128 6.4.20: the control of
 # ts29128-cmr-service-selection-with-operator-identifier, the APN
 # Network Identifier alone: nothing.
+# Its Bearer-Identifier is the EPS bearer identity 5 (clause 6.4.17), and
+# its APN-Rate-Control-Status holds the four members clauses 6.4.37 to
+# 6.4.40 lay out from figure 8.38-10 of TS 29.274.
 [case]
 id = "ts29128-cmr-service-selection-network-identifier"
 quote = [
@@ -28,9 +31,7 @@ avps = [
     { code = 2400, vendor = 10415, flags = "VM", hex = "00001234", name = """\
       LMSI""" },
   ] },
-  { code = 1020, vendor = 10415, flags = "VM", hex = """\
-    7365616e63686169""", name = """\
-    Bearer-Identifier""" },
+  { name = "Bearer-Identifier", code = 1020, vendor = 10415, flags = "VM", hex = "05" },
   { name = "DRMP", code = 301, flags = "", hex = "0000000f" },
   { name = "Auth-Session-State", code = 277, flags = "M", hex = "00000001" },
   { code = 264, flags = "M", hex = """\
@@ -95,8 +96,12 @@ avps = [
   ] },
   { code = 1407, vendor = 10415, flags = "VM", hex = "21f354", name = """\
     Visited-PLMN-Id""" },
-  { code = 4326, vendor = 10415, flags = "V", hex = "", name = """\
-    APN-Rate-Control-Status""" },
+  { name = "APN-Rate-Control-Status", code = 4326, vendor = 10415, flags = "V", avps = [
+    { name = "Uplink-Number-Of-Packets-Allowed", code = 4327, vendor = 10415, flags = "V", u32 = 10 },
+    { name = "Number-Of-Additional-Exception-Reports", code = 4328, vendor = 10415, flags = "V", u32 = 1 },
+    { name = "Downlink-Number-Of-Packets-Allowed", code = 4329, vendor = 10415, flags = "V", u32 = 10 },
+    { name = "APN-Rate-Control-Status-Validity-Time", code = 4330, vendor = 10415, flags = "V", hex = "eb9a2b8000000000" },
+  ] },
   { name = "Proxy-Info", code = 284, flags = "M", avps = [
     { code = 280, flags = "M", hex = """\
       686f73742e6578616d706c652e636f6d""", name = """\

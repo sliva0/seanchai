@@ -1,7 +1,9 @@
 # RFC 4072 section 2.8.4: a server receiving a Diameter-EAP-Request that
 # encapsulates an EAP Request packet (Code 1) answers with a failure
 # Result-Code. Here it answers DIAMETER_AUTHENTICATION_REJECTED (4001), a
-# transient failure (RFC 6733 section 7.1.4): nothing reported.
+# transient failure (RFC 6733 section 7.1.4), with an EAP Failure (Code 4,
+# its Identifier the Request's) as section 2.4 has a fatal error answered:
+# nothing reported.
 [case]
 id = "rfc4072-dea-failure-after-a-der-eap-request"
 quote = [
@@ -21,6 +23,7 @@ avps = [
   { name = "Result-Code", code = 268, u32 = 4001 },
   { name = "Origin-Host", code = 264, utf8 = "aaa.example.com" },
   { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "EAP-Payload", code = 462, flags = "", hex = "04010004" },
 ]
 
 [request]
