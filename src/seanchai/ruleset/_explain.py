@@ -171,8 +171,7 @@ def totals(rules: RuleSet) -> dict[str, Any]:
                 stance[f"{bit} {row.cells[bit]}"] += 1
     # Each bit's undecided requirements, and P's undecided permissions,
     # counted apart, none dropped where zero: a P cell requiring nothing may
-    # still leave its permission undecided, a P bit set there unchecked
-    # (REVIEW-J).
+    # still leave its permission undecided, a P bit set there unchecked.
     entries: Counter[str] = Counter(
         dict.fromkeys(("M undecided", "P undecided", "P permitted undecided"), 0)
     )

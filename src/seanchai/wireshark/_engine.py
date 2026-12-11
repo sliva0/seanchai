@@ -1,4 +1,4 @@
-"""The rule set the plugin judges by (APPLICABILITY-2): the compiled rule
+"""The rule set the plugin judges by: the compiled rule
 set (`seanchai.ruleset`) as plain data beside the corpus's readings
 (`_rules.rules_chunk`), which `core.lua` reads.
 

@@ -77,7 +77,7 @@ def authority(
     own value is and its conditions reading nothing but the AVP
     (`constraints.general`); a `flag` rule never is, nor a `unique` rule,
     which compares the instances beside the grouped AVP, nor one reading
-    the request, the header or the message's top level (REVIEW-B B3: the
+    the request, the header or the message's top level (the
     linter refuses all of these under `; Holds: format`).
     CARRIED: every other rule, which holds where a listing adopts the
     occurrence."""

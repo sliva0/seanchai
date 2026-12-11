@@ -157,8 +157,7 @@ def _read_with(
     books: corpus.Corpus, also: Sequence[ast.Specification]
 ) -> list[ast.Specification]:
     """The corpus's newest copies and `also`, the file linted: a name its
-    own tables give is one the corpus would give it once it is added
-    (REVIEW-K S3)."""
+    own tables give is one the corpus would give it once it is added."""
     return [*(entry.spec for entry in books.newest()), *also]
 
 

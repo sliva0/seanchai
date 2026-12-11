@@ -1,9 +1,8 @@
 """The resolved rule set's plain data: what the compiler (`_compile`) makes of
 the model, before anything is written for the core to read.
 
-Nothing here is the dictionary format or the export schema; it is internal,
-and step 2 of the applicability migration builds it in shadow: no generator
-reads it yet (docs/development.md)."""
+Nothing here is the dictionary format or the export schema; it is
+internal, read by the plugin's generator and the vectors."""
 
 from __future__ import annotations
 
@@ -160,7 +159,7 @@ class Undecided:
 
 @dataclass(frozen=True)
 class Preferred:
-    """A cell no text decides, held by precedence (FLAGPREC tier 2): inside
+    """A cell no text decides, held by precedence: inside
     a grouped AVP another document defines, the print's document and the
     group's state the bit differently and no text says which governs, so
     the bit is held to the more directly applicable one, the print's (its
@@ -282,9 +281,9 @@ class Print:
     # one the model reads for it (`model.Message.application_id`).
     effective_application: int | None = None
     # An answer's flag entries over its E-bit form, the error form
-    # (`error_form`, else `RuleSet.base_error_form`) placed in this print
-    # (REVIEW-E B1): what the print's document and the defining rows say of
-    # the AVPs that form lists.
+    # (`error_form`, else `RuleSet.base_error_form`) placed in this print:
+    # what the print's document and the defining rows say of the AVPs that
+    # form lists.
     error_flags: Mapping[Identity, tuple[FlagEntry, ...]] = field(default_factory=dict)
 
 
@@ -292,7 +291,7 @@ class Print:
 class ErrorForm:
     """A document's `<answer-message>`: the body an E-bit answer of the
     document's commands is held to, and the rules its blocks attach to it
-    (`Where.forms`), apart from every print's (REVIEW-B B2)."""
+    (`Where.forms`), apart from every print's."""
 
     id: int
     document: str
@@ -301,8 +300,7 @@ class ErrorForm:
     rules: tuple[int, ...]
     # The flag entries of the AVPs the form lists, read in no print: the
     # defining documents' rows at each listed position (BUILD-D ruling 1).
-    # An E-bit answer of a code no print defines is held to these
-    # (REVIEW-E B1).
+    # An E-bit answer of a code no print defines is held to these.
     flags: Mapping[Identity, tuple[FlagEntry, ...]] = field(default_factory=dict)
 
 
@@ -391,7 +389,7 @@ class Rule:
     # Each path the rule reads, as it is written (`H1/X`, `request/Origin-Host`,
     # `G[A]` for a selector's test of A, `Subject/M` for a `members` rule's
     # member), and the identity of each of its steps: names bound per path,
-    # never one spelling for the whole rule (REVIEW-B S1, S2).
+    # never one spelling for the whole rule.
     paths: Mapping[str, tuple[Identity, ...]] = field(default_factory=dict)
     # The clause of the request a rule reading `@request/` reads, as the
     # model pairs it (`model.Constraint.request_section`).
@@ -400,7 +398,7 @@ class Rule:
     # a lowering.
     check: Check | None = None
     # The body of the request the rule's `@request/` paths were bound in: the
-    # engine reads the request as that print lists it (REVIEW-C S1).
+    # engine reads the request as that print lists it.
     request_body: int | None = None
 
 

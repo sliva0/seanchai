@@ -2,10 +2,9 @@
 compiled once from the model, with the flag cells' provenance and the
 registry of what tables do not state (`sources.toml`).
 
-Step 2 of the applicability migration builds it in shadow: no generator
-reads it, and the plugin's output does not depend on it. Its tests and
-`python -m seanchai.ruleset` (a developer's dump, no public command) are its
-only readers."""
+The Wireshark plugin (`seanchai.wireshark`) judges messages by it and
+`seanchai.vectors` builds on it; `python -m seanchai.ruleset` dumps it for a
+developer (no public command)."""
 
 from ._applies import applies
 from ._classify import block_key

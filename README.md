@@ -50,9 +50,10 @@ Where two documents read one AVP differently, the file lists the conflict and
 where each reading is met.
 
 The corpus holds 3GPP Releases 18 and 19 whole, each document at its
-release's last version. Every command reads the newest unless `--release`
-names the other ([releases][releases]); `seanchai diff --release 18 --release
-19` says what a stack gains between them.
+release's last version. The commands read the newest unless `--release`
+names the other ([releases][releases]), the Wireshark plugin each document's
+newest; `seanchai diff --release 18 --release 19` says what a stack gains
+between them.
 
 `--strict` refuses a selection reaching what the corpus cannot complete. TS
 29.154's Nta names `External-Group-Identifier`, which no document defines;
@@ -89,8 +90,9 @@ model.resolve("TS29.229", "Public-Identity")
 
 Read the installed corpus, with no checkout and no downloads; `show`,
 `commands` and `dictionary` read another with `--corpus DIR` and your own
-`.dad` files beside it with `--with FILE`, and the readers of the model
-another release it holds with `--release N`:
+`.dad` files beside it with `--with FILE`, and `show`, `commands`,
+`dictionary`, `vectors` and `diff` another release it holds with
+`--release N`:
 
 ```sh
 seanchai show NAME_OR_IDENTITY [--json] # one AVP and its other readings

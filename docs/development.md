@@ -54,25 +54,13 @@ of N shares: each group whole in a share of its own, every other test dealt
 in collection order, so that the shares hold every module alike and
 together every test once.
 
-Run serially in one job, the two test runs took 32 and 41 minutes and the
-whole workflow 75. Over four workers in one job each, they took 22 and 27
-minutes on GitHub, its runner about half as quick per worker as a 16-core
-machine's, where they take 12 and 10. In three shares, each job on a
-4-core runner, the shares took 5 to 8 minutes on 3.14 and 6 to 11 on 3.12,
-the one holding the properties the longest on 3.12 and the one holding the
-vectors read against the plugin on 3.14, and the whole run 11 (four to five
-minutes a share on 3.14 on the 16-core machine). Four workers peak near
-7 GB, a share's near 4 to 5. With `lua5.5` beside `lua5.1` and `lua5.4` in
-all six shares the run took 13 minutes, the share holding the vectors read
-against the plugin the last; with it in the 3.14 shares alone, 9 and a
-half. On 3.12 and `lua5.1` alone, in three shares, the run took 11
-minutes, the shares 6 to 10 and a half: the vectors read against the
-plugin, built in 7 minutes and read in 2 on one worker, held one share
-past 9, and the work of the others filled theirs. So they are built in
-three parts, each part's on a worker of its own (on a 16-core machine 1
-and a half minutes each, side by side), in four shares: the shares took 7
-to 9 minutes, the one holding the export and a part of the vectors the
-longest, and the whole run 9.
+On GitHub, each share on a 4-core runner, the shares take 7 to 9 minutes,
+the one holding the export and a part of the vectors the longest, and the
+whole run 9; run serially in one job, the workflow took 75. The vectors
+read against the plugin are built in three parts, each part's on a worker
+of its own: built whole on one worker, in 7 minutes and read in 2, they
+held one share past 9 minutes while the others had finished. Four workers
+peak near 7 GB, a share's near 4 to 5.
 
 The same workflow
 runs on GitHub and on Forgejo, which reads `.github/workflows/` while
@@ -152,9 +140,8 @@ runs on GitHub and on Forgejo, which reads `.github/workflows/` while
   `SEANCHAI_REQUIRE_LUA`, naming the Luas that must be there
   (`lua5.1` in CI, `lua5.1 lua5.5` before a release and in the release
   workflow), makes a missing one a usage error instead. With `lua5.1` and
-  `lua5.4`, run serially, the conformance cases took about twenty seconds,
-  the properties a minute and a half and the vectors seven and a half
-  minutes.
+  `lua5.5`, run serially, the conformance cases took about twenty seconds,
+  the properties a minute and three quarters and the vectors ten minutes.
 - `tests/test_ruleset.py` holds the resolved rule set
   (`src/seanchai/ruleset/`), which the plugin's rules and the vectors' flags
   are read from, and nothing else. It checks the registry of what tables do

@@ -1,5 +1,5 @@
 """Operators: each interpreted rule lowered to the one check the core
-evaluates (APPLICABILITY-2 3.3), its paths to the identities they step
+evaluates, its paths to the identities they step
 through and the types they read, its literals typed (`IKey`, octets) and its
 words for the findings, once, at compile time.
 

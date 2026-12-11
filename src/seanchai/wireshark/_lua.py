@@ -1,5 +1,5 @@
 """Plain data as Lua, mechanically and byte for byte: what the rule set's
-core reads (APPLICABILITY-2 3.4).
+core reads.
 
 Nothing here knows a rule kind. A value is written by its type alone:
 `IKey`, an integer the core compares, as its 9-octet key; `bytes` as octets,
@@ -25,8 +25,8 @@ from typing import Any
 from ..ruleset._lower import IKey, Wire
 from ._rules import integer_key, lua_bytes, lua_string
 
-# The integers every Lua reads exactly as a number: Lua 5.1's are doubles
-# (REVIEW-C S5). A wider one is an `IKey`, written as its 9-octet key.
+# The integers every Lua reads exactly as a number: Lua 5.1's are doubles.
+# A wider one is an `IKey`, written as its 9-octet key.
 EXACT = 2**53
 
 

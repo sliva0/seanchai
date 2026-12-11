@@ -754,8 +754,7 @@ local function codec_problem(codec, s, f)
   elseif codec == "ip-address" or codec == "ip-address-ipv6-prefix"
       or codec == "ip-address-ipv6-interface-id" then
     -- An Address of no family, or of an IP family not holding its
-    -- address's octets, is no value to read: its format finding reports it
-    -- (REVIEW-N B3).
+    -- address's octets, is no value to read: its format finding reports it.
     if #s < 2 then
       return nil, "unreadable"
     end
@@ -783,7 +782,7 @@ local function codec_problem(codec, s, f)
   end
   if not valid_utf8(s, 1, #s) then
     if codec == "imsi-root-nai" then
-      -- No text, no NAI to read (REVIEW-N B3).
+      -- No text, no NAI to read.
       return nil, "unreadable"
     end
     return "not UTF-8"
@@ -817,7 +816,7 @@ local function codec_problem(codec, s, f)
     -- read.
     -- The digit prepended in front of the IMSI alone is read: a user part
     -- whose digits after its first begin with the realm's MCC and MNC, its
-    -- own not; any other disagreeing with its realm is not (REVIEW-N B2).
+    -- own not; any other disagreeing with its realm is not.
     local user, mnc, mcc = s:lower():match(
       "^(%d+)@nai%.epc%.mnc(%d%d%d)%.mcc(%d%d%d)%.3gppnetwork%.org$")
     local function begun(digits)
@@ -1763,8 +1762,8 @@ local function members(ctx, node)
   end
   local reading = info.reading
   if reading and info.sure and reading.ty ~= "Grouped" then
-    -- A scalar's data is no AVPs, an empty one's no more than another's
-    -- (REVIEW-E B2): a rule counting or naming its members is not read.
+    -- A scalar's data is no AVPs, an empty one's no more than another's: a
+    -- rule counting or naming its members is not read.
     return { items = {}, complete = false, why = "unreadable" }
   end
   if node.size == 0 then
@@ -1810,7 +1809,7 @@ local function may_group(rs, id)
 end
 
 -- Whether a grouped AVP frames to full depth, every member typed; false
--- and why not where it does not (REVIEW-C S3: the reason a member's read
+-- and why not where it does not (the reason a member's read
 -- gives, never folded into `unreadable`). A member of no settled reading
 -- that no reading types Grouped is octets whatever its type: it frames; one
 -- no document defines may be Grouped, and is untyped.
@@ -1819,8 +1818,7 @@ local function frames(ctx, node)
   if not run.complete then
     return false, run.why
   end
-  -- Every member is read, the reason ranked first kept whatever their order
-  -- (REVIEW-E S2).
+  -- Every member is read, the reason ranked first kept whatever their order.
   local why = nil
   for _, kid in ipairs(run.items) do
     local info = info_of(ctx, kid)
@@ -1892,7 +1890,7 @@ end
 -- The request's top level as the rule being evaluated reads it: as the
 -- request print it was bound in lists it (`rule.rqb`, its body), each AVP
 -- settled against that body, so that a listed grouped AVP is read as the
--- request's print types it (REVIEW-C S1); else as read, each AVP held to
+-- request's print types it; else as read, each AVP held to
 -- the answer's print's meaning of it.
 local function request_run(ctx)
   local request = ctx.request
@@ -1917,7 +1915,7 @@ end
 -- The instances a path names: {items}, complete, why. With `interval`, a
 -- fourth value: the possible matches of the last step's selector, which
 -- leave a complete read complete, its count the interval [#items, #items +
--- possible] (APPLICABILITY-2 3.3, REVIEW-C S4); otherwise, and on any step
+-- possible]; otherwise, and on any step
 -- before the last, a possible match leaves the read incomplete.
 local function read_path(ctx, env, path, interval)
   local steps = path.s
@@ -1993,7 +1991,7 @@ local function unread(ctx, node, kind, data)
 end
 
 -- Why two operands cannot be compared, where one is not typed or their
--- types differ: the reason ranked first of what either says (REVIEW-F S4),
+-- types differ: the reason ranked first of what either says,
 -- else `untyped`.
 local function apart(ctx, a, kind, data, b, other, theirs)
   return pick(pick(unread(ctx, a, kind, data), unread(ctx, b, other, theirs)), "untyped")
@@ -2035,7 +2033,7 @@ end
 
 -- Why a path reading the request reads one held in part (its capture cut
 -- short, or its AVPs not framing): `request-incomplete`. What such a
--- request holds proves no condition on it (REVIEW-L B2): the request is
+-- request holds proves no condition on it: the request is
 -- not the message checked, and a rule reading it is checked on the whole
 -- request alone, as a relation is. nil for any other path.
 local function held_in_part(ctx, path)
@@ -2095,7 +2093,7 @@ eval_cond = function(ctx, env, c)
   local v, why = path_test(ctx, env, c)
   if v ~= nil then
     -- What a request held in part holds proves no condition on it, true or
-    -- false (REVIEW-L B2, REVIEW-M B6): not known.
+    -- false: not known.
     local cut = pick(held_in_part(ctx, c.p), c.q and held_in_part(ctx, c.q))
     if cut then
       return nil, cut
@@ -2419,7 +2417,7 @@ end
 -- or not walked at all (the request's), those its reading carries where
 -- they apply, and beside them, `unsure`, each other `encoding` rule a
 -- block in the application holds on its identity, which a scope not read
--- here may hold on it (REVIEW-M B4), and false.
+-- here may hold on it, and false.
 local function operand_rules(ctx, node)
   if ctx.on_node[node] then
     return on_node(ctx, node), true
@@ -2444,13 +2442,13 @@ end
 
 -- Why an AVP's value is no value to compare or test: an `encoding` rule
 -- held on it breaks, a TBCD number of no digits, an Address of no address,
--- an EAP packet of no header (REVIEW-L B1, B3), which that rule's finding
+-- an EAP packet of no header, which that rule's finding
 -- reports: `unreadable`; or whether one breaks is not known, its guard not
 -- read: the guard's reason. nil where none breaks. Once per AVP.
 malformed = function(ctx, node)
   -- An encoding's own guard reads its own AVP's value as it is: which
   -- encoding holds is not asked of an encoding (`raw`, that AVP); any
-  -- other it reads is read as every operand is (REVIEW-M B5).
+  -- other it reads is read as every operand is.
   if ctx.raw == node then
     return nil
   end
@@ -2477,11 +2475,11 @@ malformed = function(ctx, node)
         problem = entry and element_problem(entry, data, kind)
       end
       if unread then
-        -- No value the codec reads, whatever its condition (REVIEW-N B3).
+        -- No value the codec reads, whatever its condition.
         why = pick(why, unread)
       elseif problem and held.unsure then
         -- A scope not read here may hold it, its guard read there: not
-        -- known to be a value (REVIEW-M B4).
+        -- known to be a value.
         why = pick(why, "unreadable")
       elseif problem then
         local asking, raw = ctx.asking, ctx.raw
@@ -2527,7 +2525,7 @@ local function value_problem(ctx, check, node)
         return false, "not UTF-8 text"
       end
     else
-      -- Digits are counted of a value its encodings hold alone (REVIEW-M):
+      -- Digits are counted of a value its encodings hold alone:
       -- the codec counted with breaking, its digits are none to count.
       local bad = malformed(ctx, node)
       if bad then
@@ -2650,8 +2648,7 @@ local function eval_flag(ctx, rule, node, path, name)
   if info.reading and (info.sure and info.reading.ty ~= "Grouped"
       or not info.sure and not may_group(ctx.rs, node.id)) then
     -- A known scalar holds no AVP whose bit to read, nor one no reading
-    -- types Grouped (as `frames` reads it): done once its own bit is
-    -- (REVIEW-E S1, REVIEW-F M3).
+    -- types Grouped (as `frames` reads it): done once its own bit is.
     return v, why
   end
   local run = members(ctx, node)
@@ -2677,7 +2674,7 @@ end
 
 -- The members a rule counting or naming them reads: those `members` gives,
 -- but of an AVP with no octets whose type is not settled none known, an
--- empty string being as like as an empty group (REVIEW-F B1). A path
+-- empty string being as like as an empty group. A path
 -- stepping into it finds no AVP whatever its type, and reads `members`.
 local function counted(ctx, node)
   local info = info_of(ctx, node)
@@ -2751,7 +2748,7 @@ end
 -- A relation is checked on no message the capture holds in part, nor read
 -- through a path not read whole (a request held in part, a grouped AVP not
 -- framing, a selector not settled): whatever the octets read hold, it is
--- not checked there, a target, header number or count alike (REVIEW-K B2).
+-- not checked there, a target, header number or count alike.
 local function eval_relation(ctx, rule, env, node, path)
   local check = rule.c
   local top, run = ctx.top, env.run
@@ -2810,7 +2807,7 @@ local function eval_on(ctx, rule, env, node, path)
   end
   -- Under a guard not known, what the checker finds is held back: a rule
   -- whose guard is not known yields a finding nowhere, an unchecked entry
-  -- unless its consequence holds (REVIEW-C B1).
+  -- unless its consequence holds.
   local published = ctx.findings
   if g == nil then
     ctx.findings = {}
@@ -2914,8 +2911,7 @@ local function eval_presence(ctx, rule, run, anchor, here, path_of)
     if c == false then
       return true
     elseif c == nil then
-      -- What the run lacks is one more reason, ranked with the condition's
-      -- (REVIEW-F B2).
+      -- What the run lacks is one more reason, ranked with the condition's.
       return nil, pick(w, run.why)
     elseif not run.complete then
       return nil, run.why
@@ -2954,10 +2950,9 @@ local function eval_presence(ctx, rule, run, anchor, here, path_of)
     end
   end
   if verdict ~= false and not run.complete then
-    -- A run that may hold more may hold an instance not read (REVIEW-F
-    -- B2). With none read, the rule holds of one where the condition
-    -- settles it: false for `absent-if` and `excludes`, true for
-    -- `requires`. Where the condition reads each instance, one not read is
+    -- A run that may hold more may hold an instance not read. With none
+    -- read, the rule holds of one where the condition settles it: false
+    -- for `absent-if` and `excludes`, true for `requires`. Where the condition reads each instance, one not read is
     -- not known whatever those read say.
     if #subjects == 0 then
       local c, w = eval_cond(ctx, { run = run }, check.c)
@@ -3025,7 +3020,7 @@ local M_AND_P = { "M", "P" }
 
 local BIT_OF = { M = AVP_M, V = AVP_V, P = AVP_P }
 
--- A cell no text decides, held by precedence alone (FLAGPREC tier 2): the
+-- A cell no text decides, held by precedence alone: the
 -- document defining the interface the print belongs to is preferred to the
 -- one the AVP or the grouped AVP holding it is taken from, which says
 -- otherwise. Its breach is a note, `preferred`, naming both.
@@ -3117,7 +3112,7 @@ local walk, scope_rules
 
 -- The rules a grouped AVP's body holds on its run, where the run cannot be
 -- read (it does not frame, or lies beyond MAX_DEPTH): each that applies is
--- unchecked for that reason, none inspecting a member (REVIEW-C S2). Its
+-- unchecked for that reason, none inspecting a member. Its
 -- `unique` rules are the parent run's (`check_unique`).
 local function blocked(ctx, node, body, chain, why)
   chain[#chain + 1] = node.id
@@ -3129,7 +3124,7 @@ local function blocked(ctx, node, body, chain, why)
   local listed = info ~= nil and info.listed
   local done = {}
   for _, slot in ipairs(body.s) do
-    -- Each rule once, by the identity's first slot (REVIEW-F S3).
+    -- Each rule once, by the identity's first slot.
     if slot.i and slot.r and not done[slot.i] then
       done[slot.i] = true
       for _, id in ipairs(ctx.rs.readings[slot.r].r or {}) do
@@ -3387,7 +3382,7 @@ local function check_unique(ctx, run, chain, place_of_node)
   for _, rule in ipairs(order) do
     local check = rule.c
     -- Every reason a comparison is not complete is folded by rank, whatever
-    -- the wire order (REVIEW-C S3); a run cut short leaves the comparison
+    -- the wire order; a run cut short leaves the comparison
     -- over it incomplete (S2); a duplicate read is a finding still.
     local seen, broken, why = {}, false, nil
     if not run.complete then
@@ -3493,7 +3488,7 @@ walk = function(ctx, run, body, holder, path, depth, chain, anchor, owner, old)
   local counts, by_id = {}, {}
   local unlisted = 0
   -- An unscoped `absent` on the AVP is read once on the run, at its first
-  -- instance, as a scoped one is (REVIEW-F M3).
+  -- instance, as a scoped one is.
   local absent_read = {}
   for _, node in ipairs(avps) do
     local info = ctx.info[node]
@@ -3530,7 +3525,7 @@ walk = function(ctx, run, body, holder, path, depth, chain, anchor, owner, old)
     end
     if reading then
       check_flags(ctx, node, info, place)
-      -- What the data is is read only of a settled reading (REVIEW-C B2):
+      -- What the data is is read only of a settled reading:
       -- a wildcard step of a contested identity has none, its header and
       -- flags alone being what the wire says.
       if info.sure then
@@ -3595,9 +3590,9 @@ walk = function(ctx, run, body, holder, path, depth, chain, anchor, owner, old)
   end
   -- A listed AVP's own presence rules (an unscoped `present-if` on it) on
   -- the run that lists it, where it is not there: its absence is read on
-  -- the holder's run, not on an occurrence (REVIEW-C B4). A body listing
+  -- the holder's run, not on an occurrence. A body listing
   -- the identity twice holds each rule once, by its first slot, the one
-  -- every AVP of it is settled by (REVIEW-F S3).
+  -- every AVP of it is settled by.
   local listed_here = holder == nil or (ctx.info[holder] ~= nil and ctx.info[holder].listed)
   local done = {}
   for _, slot in ipairs(body.s) do
@@ -3660,7 +3655,7 @@ walk = function(ctx, run, body, holder, path, depth, chain, anchor, owner, old)
         anchor[1], anchor[2], here, cite, cite_name)
     end
   end
-  -- Fixed positions (REVIEW-C B5): the fixed slots the body lists before
+  -- Fixed positions: the fixed slots the body lists before
   -- any other lead the run, in order, each as many times as it occurs up to
   -- its bound (`2*2< Session-Id >` holds two), and those after every other
   -- end it likewise.
@@ -3732,8 +3727,7 @@ local function run_form(rules, prefs, pdu, top, header_findings, form, anchor, r
     request = request,
     print = form.print,
     -- The flag entries of the form's positions: the print's, or for an
-    -- error form, those the print places it with, else the form's own
-    -- (REVIEW-E B1).
+    -- error form, those the print places it with, else the form's own.
     flags = form.flags,
     form_id = form.form_id,
     form_rules = form.rules,
@@ -3921,7 +3915,7 @@ end
 
 -- The prints a pin keeps: `prefs.pin`, documents by reference (comma or
 -- space separated), and with `prefs.section` the print of that clause alone
--- (a test vector pins its print, APPLICABILITY-2 Q8). A pin keeping none
+-- (a test vector pins its print). A pin keeping none
 -- keeps every candidate, as the plugin's preference may name a document
 -- printing no such command.
 local function pinned(prefs, prints)

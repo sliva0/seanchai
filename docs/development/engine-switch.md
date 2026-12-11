@@ -8,7 +8,7 @@ the old dictionary's applicability (`dictionary.rule_applications`) and the
 rules `_rules.py` wrote from it. This page compares the default plugin's
 output at 3635690, the last revision with the old applicability, with this
 revision's (the switch, a88d171, with RFC 4005's Framed-IPX-Network type
-corrected after it, and REVIEW-E's fixes), over the corpus's vectors, and
+corrected after it, and 8db9ab3's fixes), over the corpus's vectors, and
 classes every difference by which side the specification's text bears out.
 
 ## Method
@@ -207,10 +207,10 @@ and MIP-HA-to-FA-MSA in RFC 4004's AMR, AMA, HAR and HAA, 6; RFC 4005 section
 beside CHAP-Algorithm in a NASREQ AAA). Each is a negative built to break the
 `absent` rule on an AVP its print admits through `* [ AVP ]` alone, and the
 rule the old core reports is carried: it holds only where every step down to
-its AVP is listed (APPLICABILITY-2 2.2), which neither these AVPs nor their
-members are. The vectors built before REVIEW-E's B3 held such AVPs to those
-rules all the same, so neither side said anything of them; built now as the
-rule set holds them, they hold what the carried rules no longer ask there.
+its AVP is listed, which neither these AVPs nor their members are. The
+vectors built before 8db9ab3 held such AVPs to those rules all the same, so
+neither side said anything of them; built now as the rule set holds them,
+they hold what the carried rules no longer ask there.
 Both sides report the `absent` finding each vector expects.
 
 ## Unchecked only

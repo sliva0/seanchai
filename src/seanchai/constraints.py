@@ -317,7 +317,7 @@ def _imsi_root_nai_problem(text: str) -> str | None:
     a two-digit MNC padded with a leading 0 there (TS 23.003 clause 19.2),
     so either reading of a realm's MNC beginning with 0 is taken. Any other
     NAI, a user part disagreeing with its realm otherwise among them, is not
-    read (REVIEW-N B2)."""
+    read."""
     found = _IMSI_ROOT_NAI.fullmatch(text)
     if found is None:
         return None
@@ -335,7 +335,7 @@ def _imsi_root_nai_problem(text: str) -> str | None:
 
 def codec_unreadable(codec: ast.Codec, payload: bytes) -> bool:
     """Whether `payload` is no value for `codec` to read, which a format
-    finding of its type reports (REVIEW-N B3): an Address of no 2-octet
+    finding of its type reports: an Address of no 2-octet
     family, or of family 1 or 2 not holding 4 or 16 octets after it, for the
     IP address codecs; text not UTF-8 for `imsi-root-nai`. Such a payload is
     not checked, and `codec_problem` gives None of it."""

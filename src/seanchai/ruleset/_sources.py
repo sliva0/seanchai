@@ -439,7 +439,7 @@ def parse(text: str) -> Registry:
         if kind not in ("override", "default", "adoption"):
             raise RegistryError(f"{entry!r}: kind {kind!r}")
         # An override or a default holds where the document's own rows do,
-        # at their positions (REVIEW-B S3); an adoption is a row of its own.
+        # at their positions; an adoption is a row of its own.
         position = None
         if kind == "adoption":
             position = _text(entry, "position")

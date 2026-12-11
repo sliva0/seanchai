@@ -46,9 +46,16 @@ jobs:
       # The Luas the plugin's core is held under (docs/development.md#tests):
       # the conformance cases, the properties and the vectors skip without
       # one, and SEANCHAI_REQUIRE_LUA turns that skip into a failure.
+      # Tried three times, as in ci.yml: a runner's package index has come
+      # back without Ubuntu's archive, lua5.1 then not found.
       - run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends lua5.1
+          for attempt in 1 2 3; do
+            sudo apt-get update &&
+              sudo apt-get install -y --no-install-recommends lua5.1 &&
+              break
+            [ "$attempt" = 3 ] && exit 1
+            sleep 15
+          done
       # Lua 5.5 from lua.org's source, its version and checksum pinned: the
       # 5.5.1 Wireshark 5.0's official builds pin, which the image's packages
       # need not hold.

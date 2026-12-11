@@ -1524,7 +1524,7 @@ def _constraints(
         # re-used AVP, the file linted alone) or the block is linted alone
         # and its command's document is not read.
         # Every kind taking conditions, a predicate's or one after `if`
-        # (REVIEW-K: a `flag` rule's too), of the block (`rules` names a flag
+        # (a `flag` rule's too), of the block (`rules` names a flag
         # rule's AVPs' flag rules above).
         for rule in block.rules:
             if isinstance(

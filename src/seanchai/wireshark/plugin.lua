@@ -332,7 +332,7 @@ end
 -- Whether two FieldInfos lie in one data source. FieldInfo's `<=` refuses
 -- two of different sources (wslua_field.c, FieldInfo__le, comparing the
 -- sources themselves), where a source's Tvb `==` compares its bytes alone,
--- and a byte-for-byte copy of the frame passes as it (REVIEW-M B3).
+-- and a byte-for-byte copy of the frame passes as it.
 local function same_source(a, b)
   return (pcall(function()
     return a <= b
@@ -358,7 +358,7 @@ end
 -- The one item drawn for the PDU `info` anywhere in the tree: of the same
 -- data source, offset and length (FieldInfo's `==`). Nil where none is, or
 -- several are, a PDU drawn twice (at the top and inside a tunnel) being no
--- one item (REVIEW-M B3).
+-- one item.
 local function item_for(index, info)
   local match
   for _, each in ipairs(index[info.offset .. ":" .. info.len] or {}) do

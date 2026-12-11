@@ -1,4 +1,4 @@
-"""Flag cells as evidence per bit and per position (APPLICABILITY-2 2.3).
+"""Flag cells as evidence per bit and per position.
 
 Rows are read from the AST with their provenance: which table, which
 section, which edition, what each says of each bit (`Stance`), and where
@@ -90,7 +90,7 @@ class PrintPlace:
     unadopted: Mapping[Identity, Mapping[Position, str]] = field(default_factory=dict)
 
 
-# The causes FLAGPREC leaves undecided for the notes a preference would draw
+# The causes left undecided for the notes a preference would draw
 # on valid traffic, by the print's document and the identity: TS 29.273
 # defines a Visited-Network-Identifier of its own, M set (9.2.3.1.2), where
 # TS 29.272's APN-Configuration and Specific-APN-Info hold TS 29.229's, "Must
@@ -401,7 +401,7 @@ class _Reader:
         for column in table.marks:
             meaning = self.registry.columns.get((table.document, column))
             if meaning is not None and meaning.edition != table.version:
-                # Read in another edition: not applied (REVIEW-B S4).
+                # Read in another edition: not applied.
                 meaning = None
             if meaning is None:
                 for place in covered.prints:
@@ -435,7 +435,7 @@ class _Reader:
                             continue
                         if anchor not in place.listed:
                             # The print lists no use below the anchor: the
-                            # column says nothing of it (REVIEW-B S6).
+                            # column says nothing of it.
                             continue
                         position = Position("below", anchor)
                     cell = marks.get(column.column)
@@ -621,7 +621,7 @@ class _Reader:
         clears the M bit of 3GPP-GGSN-Address, which S9 re-uses from it);
         and those a row of another table of those documents states, for
         another interface, which leave the bit undecided there, each with
-        why (REVIEW-J: TS 29.212's Gxx default and its Gx and Sd tables). An
+        why (TS 29.212's Gxx default and its Gx and Sd tables). An
         override yields to no statement."""
         if entry.kind != "default":
             return frozenset(), {}
@@ -710,8 +710,8 @@ class _Reader:
                     # covers the print with a row of it (TS 29.215's S9, which
                     # prints no table of re-used AVPs): the document re-uses
                     # it by naming it in a command. A row whose marks leave
-                    # the print out keeps the entry from it (TS 32.299's CCA,
-                    # REVIEW-A S1).
+                    # the print out keeps the entry from it (TS 32.299's
+                    # CCA).
                     tabled = self.rows.tabled.get((entry.document, identity), set())
                     listed = frozenset(
                         (place.id, USES)
@@ -831,7 +831,7 @@ class _Open:
 def _combined(found: list[_Said]) -> _Said:
     """What rows of one tier say together: their cell where they agree,
     undecided where one states a cell and another another or is silent on
-    the bit (REVIEW-B B1), nothing where every one is silent or says
+    the bit, nothing where every one is silent or says
     nothing."""
     cells: list[tuple[Cell | None, tuple[RowRef, ...]]] = []
     for each in found:
@@ -967,8 +967,7 @@ class Resolver:
                     if each.ref.kind == "avp-table"
                 ],
                 bit,
-                # The copy is visited: a delegation back to it is a cycle
-                # (REVIEW-B minor 4).
+                # The copy is visited: a delegation back to it is a cycle.
                 (*seen, (row.ref.document, row.ref.version)),
             )
         else:
@@ -1140,7 +1139,7 @@ class Resolver:
         print's where the body's documents state no one cell; where both
         state cells that differ, the print's where a precedence it states
         reaches the other (`settled`), else the print's held by precedence
-        alone (`Preferred`, FLAGPREC tier 2); at a listed position where
+        alone (`Preferred`); at a listed position where
         neither says anything, the AVP's defining document's rows (ruling
         1). An occurrence `* [ AVP ]` admits is held to the print's alone. A
         row of the print's document the registry cannot place here decides
@@ -1242,7 +1241,7 @@ class Resolver:
             # `theirs` overridden only where it is the referenced
             # specification's statement: it rests on that copy's rows (TS
             # 29.336's, which TS 29.272's row names), not one the group's
-            # document makes of its own that comes to the same (REVIEW-J).
+            # document makes of its own that comes to the same.
             if (
                 referenced is None
                 or isinstance(referenced, Undecided)

@@ -262,7 +262,7 @@ _BROKEN_CODEC = {
     ast.Codec.EPC_PLMN_DOMAIN: lambda good: b"x" * len(good),
     ast.Codec.TIME_ZONE: lambda good: b"x" * len(good),
     # EAP-AKA's leading digit 0 prepended in front of the IMSI, what TS
-    # 29.273 bans (REVIEW-N).
+    # 29.273 bans.
     ast.Codec.IMSI_ROOT_NAI: lambda good: b"0" + good,
     ast.Codec.MAC_ADDRESS: lambda good: good.lower(),
     ast.Codec.MAC_ADDRESS_ANY_CASE: lambda good: good.replace(b"-", b":"),
@@ -728,7 +728,7 @@ class _Avp:
     # it (`_Held`); None where nothing is required.
     cells: tuple[ruleset.Cell | None, ruleset.Cell | None] = (None, None)
     # Whether every step down to it is a member its holder's body lists,
-    # where the rules a reading carries hold (APPLICABILITY-2 2.2).
+    # where the rules a reading carries hold.
     listed: bool = False
 
     def data(self) -> bytes:
@@ -833,7 +833,7 @@ def _entry(
 
 class _Held:
     """The M and P bits the rule set holds each AVP of a message to, by the
-    print the message is of (APPLICABILITY-2 step 5): the flag entry of the
+    print the message is of: the flag entry of the
     AVP's position, its reading the print's slot's, else the one `* [ AVP ]`
     admits."""
 
@@ -904,7 +904,7 @@ class _Held:
             if form is None:
                 return
             body = rules.bodies[rules.error_forms[form].body]
-            # The form's positions as the print places it (REVIEW-E B1).
+            # The form's positions as the print places it.
             flags = print_.error_flags
         spared = {id(node) for node in kept}
 
@@ -1355,7 +1355,7 @@ class _Builder:
         """Whether the rule set holds the `index`-th rule of the block `each`
         on an occurrence, `listed` where every step from the print's top
         level down to it is a slot its holder's body lists: the one place
-        the generator asks it (APPLICABILITY-2 2.2, REVIEW-F B3). An attached
+        the generator asks it. An attached
         rule holds where the model attaches its block, which the command
         that carries it says; a format rule wherever the AVP is; a carried
         rule, and one the rule set compiles nowhere, on a listed path alone.
@@ -1431,8 +1431,7 @@ class _Builder:
         where `chain` names the grouped AVPs from the command's top level
         down to it, the command's on that path (`paths`). Where a step down
         to it is not `listed`, or its body lists not the member, the rules
-        its reading carries for the member do not hold (APPLICABILITY-2
-        2.2, REVIEW-E B3): format ones alone."""
+        its reading carries for the member do not hold: format ones alone."""
         members = {m.name for m in avp.members if m.avp is not None}
         rules = {
             name: kept
@@ -1836,7 +1835,7 @@ class _Builder:
         tests (`Packet-Filter-Operation = DELETION`) another value its own
         rules keep, where no predicate of the run breaks that did not.
         Whether they fail now. A value is kept only where every value rule
-        after `if` of the run holding there holds too (REVIEW-K S1: Fl-Op's
+        after `if` of the run holding there holds too (Fl-Op's
         `range 0 if Fl-Info`), as the predicates are."""
         before = {(n, k) for n, k, _ in self.broken(scope, nodes, request)}
         values = self.values_broken(scope, nodes, request)
@@ -2134,7 +2133,7 @@ class _Builder:
         and one IPv6 value where it repeats, a PDN's addresses being one of
         each (TS 29.272 clause 7.3.35, TS 29.273 clause 5.2.3.26), and a
         PDN-Type beside them the type they make, where its rules keep it and
-        no predicate of `nodes` breaks that did not (REVIEW-N): two IPv6
+        no predicate of `nodes` breaks that did not: two IPv6
         prefixes beside an IPv4 PDN-Type are no PDN's."""
         for name in dict.fromkeys(n.avp.name for n in nodes):
             instances = [n for n in nodes if n.avp.name == name]
@@ -3770,8 +3769,8 @@ class _Generator:
         self.builder.top = top
         self.held.place(message, message.kept)
         if message.request is not None:
-            # The request an answer is sent with as its own print holds it
-            # (REVIEW-E B4): under its header, its top level and its rules.
+            # The request an answer is sent with as its own print holds it:
+            # under its header, its top level and its rules.
             builder = self.builder
             saved = {name: getattr(builder, name) for name in _ENTERED}
             self.enter(message.request.command)
@@ -3900,7 +3899,7 @@ class _Negatives:
     chains: dict[int, tuple[str, ...]] = dataclasses.field(default_factory=dict)
     # The rules each vector's `what` names, in the order met: a block's
     # second rule of a kind on an AVP is told from its first by `/2`
-    # (REVIEW-G S3, TS 32.299's Variable-Part-Value lengths by type).
+    # (TS 32.299's Variable-Part-Value lengths by type).
     whats: dict[str, list[str]] = dataclasses.field(default_factory=dict)
     # Whether the constraints' negatives are being built again from another
     # shape of the full message (`shaped`): what none is built of there is
@@ -4398,7 +4397,7 @@ class _Negatives:
     ) -> bool:
         """Whether `payload` keeps `node`'s value rules: with `run`, the
         node's siblings, those holding there, a rule after `if` whose
-        conditions fail there left out (REVIEW-G S4); else every one."""
+        conditions fail there left out; else every one."""
         rules = _value_rules(
             self.builder.rules_for(
                 node.avp, scope, node.member.name if node.member else node.avp.name
@@ -4722,7 +4721,7 @@ class _Negatives:
                             # sibling may be left out: TS 29.228's
                             # SIP-Authorization, in the MAR's
                             # SIP-Auth-Data-Item, requires the IMS-AKA scheme
-                            # another scheme breaks (REVIEW-G S2).
+                            # another scheme breaks.
                             self.shed(siblings, inner, name)
                         if (
                             self.builder.broken(self.scope, trial.nodes, trial.asked)
@@ -4772,8 +4771,7 @@ class _Negatives:
         (RFC 8506's Subscription-Id-IMSI, Subscription-Id-Extension holding
         exactly one member, sections 8.58 and 8.60). The AVP is placed in
         one instance of the scope, the scope's other optional members left
-        out one at a time where its rules ask, and its value broken
-        (REVIEW-G S3)."""
+        out one at a time where its rules ask, and its value broken."""
         full = self.full()
         holders: list[tuple[int | None, _Scope, list[_Avp]]] = [
             (None, self.scope, full.nodes)
@@ -5411,7 +5409,7 @@ class _Negatives:
             # Emptied, it may break the AVP's other `members total` rules
             # too, a note of each expected: RFC 8506's
             # Subscription-Id-Extension, one member at least and exactly one
-            # (section 8.58; REVIEW-G S3).
+            # (section 8.58).
             if self.builder.broken(outer, run) or any(
                 kept.kind != "members-total" or not beside for kept in broken
             ):
@@ -5604,7 +5602,7 @@ class _Negatives:
             # one other alone, each tried (TS 29.212's Flow-Information with
             # no Flow-Direction, clause 5.3.53, holding a
             # Packet-Filter-Usage, where a Flow-Description would want the
-            # direction; REVIEW-G S3).
+            # direction).
             named = [c for c in children if c.member and c.member.name in rule.members]
             for other in [c for c in children if c not in named]:
                 kept = [c for c in children if c in named or c is other]
@@ -6030,7 +6028,7 @@ class _Negatives:
         twins = 0
         if rule.kind == "absent":
             # Within a grouped AVP too: TS 32.299's Quota-Holding-Time in a
-            # CCR's Multiple-Services-Credit-Control (REVIEW-G S3).
+            # CCR's Multiple-Services-Credit-Control.
             if not self.add_absent(message, name, each, nodes, scope):
                 return "the AVP it keeps out cannot be added breaking nothing else"
         elif rule.kind == "occurs":
@@ -6845,8 +6843,7 @@ class _Negatives:
             if rule.kind == "flag":
                 # The answer's AVP holding the M flag the rule wants, and
                 # the other way in the negative: TS 29.212's initial CCA
-                # answering a CCR holding Supported-Features (clause 5.4.1,
-                # REVIEW-G S3).
+                # answering a CCR holding Supported-Features (clause 5.4.1).
                 subject = present(valid)
                 if subject is None:
                     return unmet
@@ -7256,8 +7253,7 @@ class _Negatives:
         if condition.values:
             # One of the list's values, a later one each time a list is met,
             # so that the vectors cover more than its first; the others, and
-            # a range's other numbers, after it where its own rules refuse it
-            # (REVIEW-G S4).
+            # a range's other numbers, after it where its own rules refuse it.
             turn = self._turn % len(condition.values)
             self._turn += 1
             numbers = []

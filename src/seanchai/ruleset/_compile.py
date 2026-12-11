@@ -1,7 +1,7 @@
 """The model compiled to a `RuleSet`: documents, prints, readings, bodies,
 every interpreted rule's binding and class, the rules left out and why, and
-the flag entries of each print (APPLICABILITY-2 3.1). Step 2 builds it in
-shadow: nothing reads it but its tests and the explain dump."""
+the flag entries of each print, which the plugin (`seanchai.wireshark`)
+and the vectors read."""
 
 from __future__ import annotations
 
@@ -221,8 +221,8 @@ class _Compiler:
                     self.omit_at(locator, missed.reason)
                     continue
             # One rule per effective check: two contexts binding a rule's
-            # names to readings whose types or values differ give two
-            # (REVIEW-C B3), the lowered check carrying both.
+            # names to readings whose types or values differ give two, the
+            # lowered check carrying both.
             key = (
                 locator,
                 subject,
@@ -446,7 +446,7 @@ def _attached(
     """The ids of `message`'s rules, bound in its body and recorded as
     attached to print `at`; the path rules apart, with their paths. A rule
     reading the request is bound in the request its block names
-    (`; Request-Section:`, REVIEW-B S7), else in `paired`, the one request
+    (`; Request-Section:`), else in `paired`, the one request
     the answer's document prints for its code and application. A block whose
     `; Within:` path the body does not resolve is omitted there."""
     top, pathed = [], []
@@ -589,7 +589,7 @@ def build(
         )
         drafts.append((application, message, top, pathed))
     # The error forms, each with the rules its blocks attach to it: apart
-    # from the prints' (REVIEW-B B2), held on an E-bit answer alone.
+    # from the prints', held on an E-bit answer alone.
     forms: dict[tuple[str, str, str], int] = {}
     error_forms: list[ErrorForm] = []
     for key, answer in answers.items():
@@ -617,7 +617,7 @@ def build(
         )
     rows = _flags.read_rows(books, resolved, places, registry)
     resolver = _flags.Resolver(rows, resolved, books, registry)
-    # Each error form's flag entries, in no print (REVIEW-E B1): what the
+    # Each error form's flag entries, in no print: what the
     # defining rows say of the AVPs it lists.
     form_avps = {forms[key]: answer.avps for key, answer in answers.items()}
     error_forms = [

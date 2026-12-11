@@ -868,10 +868,9 @@ them (TS 29.272 clauses 7.3.35 and 5.2.2.2.1):
   rule (which compares the instances beside its grouped AVP), and no path
   from `request/`, `@header/` or `@message/`: it reads nothing past the AVP,
   or past its `; Within:` grouped AVP. The linter refuses it otherwise
-  (`holds-format-reads-outside`). The applicability migration's rule set holds
+  (`holds-format-reads-outside`). The rule set the plugin judges by holds
   such rules on every occurrence of a reading carrying them, one a
-  `* [ AVP ]` admits too ([constraints.md](constraints.md#the-block)); the
-  plugin does not read the mark yet.
+  `* [ AVP ]` admits too ([constraints.md](constraints.md#the-block)).
 - After `; Command:` and its lines, `; Within:` names a path from the
   command's top level, the grouped AVPs one name a level, `/` between two
   (`; Within: SIP-Auth-Data-Item/SIP-Digest-Authenticate`), each a member,
