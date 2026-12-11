@@ -784,9 +784,8 @@
 
 
 ;; Clause 17.6.5: a session update's RAR, its MBMS-StartStop-Indication
-;; UPDATE. The Time to MBMS Data Transfer's value 0 is an OctetString's,
-;; which no rule holds under a condition: its octet's bits clear in an
-;; update alone, a start's time being any.
+;; UPDATE. The Time to MBMS Data Transfer's value 0 is its one octet 00 in
+;; an update alone, a start's time being any.
 ; Type: Interpreted Constraints
 ; Id: gmb-rar-update-service-area
 ; AVP: MBMS-Service-Area
@@ -846,7 +845,8 @@
 ;; MCC and MNC sit turns on whether the AVP carries the element's IEI and
 ;; length octets, which neither document says (the registry's entry):
 ;; with the MCC and MNC the TMGI is 6 octets bare, 7 with the length
-;; octet and 8 with the IEI too; without them it is at most 5.
+;; octet and 8 with the IEI too; without them it is at most 5. That
+;; length leaves room for them, not that they are there: partial.
 ; Type: Interpreted Constraints
 ; Id: tmgi-element
 ; AVP: TMGI
@@ -858,6 +858,7 @@
 > When allocating the TMGI, BM-SC shall always include the MCC and MNC in the
 > TMGI.
     length 6..8 octets
+    partial
 
 
 ; Type: Interpreted Constraints

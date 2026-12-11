@@ -2397,7 +2397,10 @@ group's required SCEF-Reference-ID is a placeholder. A successful CIA to a
 CIR holding a Monitoring-Event-Configuration, and asking no IMSI Group Id
 retrieval, holds Supported-Services where the CIR's feature list 1 of the
 3GPP vendor and the CIA's both set MONTE, bit 0 (clause 7.2.1.2), the
-Supported-Monitoring-Events within it not read. The
+Supported-Monitoring-Events within it not read; the list is read as 1 by
+assumption, clause 8.4.23.1 and table 8.4.23-1 giving S6t's one list no
+number, so that a pair numbering it otherwise leaves the rule unchecked.
+The
 blocks with no scope, or within a grouped AVP, hold where TS 29.128 and TS
 29.272 read the AVPs, which they re-use from this document
 ([Precedence](#precedence)): Monitoring-Event-Configuration's reference IDs
@@ -2511,7 +2514,7 @@ prints do.
 | `bits` | 2, each `only`: MBMS-Flags, Diagnostic-Info |
 | `members` | 1: `only` under a condition, a session start's QoS-Information, its four members applicable to the MBMS bearer service, in SGmb's RAR with MBMS-StartStop-Indication START (clause 20.4.1) |
 | `text-only` | 26, 2 of them SGmb's Supported-Features Vendor-Id |
-| `partial` | 25 |
+| `partial` | 26, TMGI's length of 6 to 8 octets among them, room for an MCC and MNC rather than proof of them |
 
 The sub-attributes' blocks with no scope hold wherever a document reads
 the AVP, TS 29.212's, 29.214's and 32.299's among them, but where a

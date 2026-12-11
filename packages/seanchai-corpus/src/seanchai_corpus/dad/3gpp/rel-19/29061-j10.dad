@@ -1657,6 +1657,7 @@ DIAMETER_PDP_CONTEXT_DELETION_INDICATION = 2021
 > When allocating the TMGI, BM-SC shall always include the MCC and MNC in the
 > TMGI.
     length 6..8 octets
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.061.dadx#required-bearer-capabilities-element)

@@ -1,0 +1,68 @@
+# TS 29.336 7.2.1.2: a CIR configuring a monitoring event, its SCEF's 3GPP
+# feature list 1 showing MONTE (bit 0, table 8.4.23-1), answered with
+# success by an HSS whose list shows MONTE too, without Supported-Services.
+# The list is numbered 1 by assumption: the table, the one list S6t
+# defines, gives no number.
+[case]
+id = "ts29336-cia-monte-without-supported-services"
+quote = [
+  """\
+    TS 29.336 7.2.1.2: If the SCEF indicates the support of Monitoring \
+    event feature to the HSS and the HSS supports Monitoring. The HSS shall \
+    include the Supported-Services AVP with the Supported-Monitoring-Events \
+    AVP indicating the authorized monitoring events for the requesting SCEF \
+    in the CIA command.""",
+  """\
+    TS 29.336 8.4.23.1: For the S6t application, the meaning of the bits \
+    shall be as defined in table 8.4.23-1 for the Feature-List-ID.""",
+]
+pin = "TS29.336"
+
+[message]
+header = { code = 8388718, application = 16777345, flags = "P" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "scef.example.com;1;1" },
+  { name = "Result-Code", code = 268, u32 = 2001 },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "hss.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Supported-Features", code = 628, vendor = 10415, flags = "V", avps = [
+    { name = "Vendor-Id", code = 266, u32 = 10415 },
+    { name = "Feature-List-ID", code = 629, vendor = 10415, flags = "V", u32 = 1 },
+    { name = "Feature-List", code = 630, vendor = 10415, flags = "V", u32 = 1 },
+  ] },
+  { name = "Monitoring-Event-Config-Status", code = 3142, vendor = 10415, avps = [
+    { name = "SCEF-Reference-ID", code = 3124, vendor = 10415, u32 = 1 },
+  ] },
+]
+
+[request]
+header = { code = 8388718, application = 16777345, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "scef.example.com;1;1" },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "scef.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "User-Identifier", code = 3102, vendor = 10415, avps = [
+    { name = "User-Name", code = 1, utf8 = "001010123456789" },
+  ] },
+  { name = "Supported-Features", code = 628, vendor = 10415, flags = "V", avps = [
+    { name = "Vendor-Id", code = 266, u32 = 10415 },
+    { name = "Feature-List-ID", code = 629, vendor = 10415, flags = "V", u32 = 1 },
+    { name = "Feature-List", code = 630, vendor = 10415, flags = "V", u32 = 1 },
+  ] },
+  { name = "Monitoring-Event-Configuration", code = 3122, vendor = 10415, avps = [
+    { name = "SCEF-Reference-ID", code = 3124, vendor = 10415, u32 = 1 },
+    { name = "SCEF-ID", code = 3125, vendor = 10415, utf8 = "scef.example.com" },
+    { name = "Monitoring-Type", code = 3127, vendor = 10415, u32 = 1 },
+  ] },
+]
+
+[expect]
+print = { document = "TS29.336" }
+
+[[expect.findings]]
+severity = "note"
+rule = "constraint-present-if"
+path = "CIA"
