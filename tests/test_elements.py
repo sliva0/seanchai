@@ -79,8 +79,8 @@ def _type_of(entry: elements.Element) -> DataType:
 
 
 def _cases() -> list[tuple[elements.Element, bytes, DataType, bool]]:
-    """Each checking entry's sample, which holds, and each payload breaking
-    it, which does not."""
+    """Each checking entry's sample and its other payloads, which hold, and
+    each payload breaking the sample, which does not."""
     cases = []
     for entry in elements.REGISTRY:
         if not entry.checks:
@@ -89,6 +89,7 @@ def _cases() -> list[tuple[elements.Element, bytes, DataType, bool]]:
         good = elements.sample(entry, data_type)
         assert good is not None, entry.cited()
         cases.append((entry, good, data_type, True))
+        cases += [(entry, each, data_type, True) for each in entry.others]
         broken = elements.breaking(entry, good, data_type)
         assert broken, entry.cited()
         cases += [(entry, each, data_type, False) for each in broken]
@@ -150,75 +151,93 @@ def test_an_element_the_registry_checks_nothing_of_has_no_problem(
     assert constraints.element_problem(rule, b"\x00", DataType.OCTET_STRING) is None
 
 
-@pytest.mark.parametrize(
-    ("entry", "payload", "problem"),
-    [
-        (
-            "GeographicalInformation",
-            "3000000100000105",
-            "octet 1 bits 8-5 (type of shape) 0011, not 0001",
-        ),
-        (
-            "GeodeticInformation",
-            "0381000001000001057f",
-            "octet 10 bits 7-1 (confidence) 1111111, not 0 to 100",
-        ),
-        (
-            "PDP-Type",
-            "f18d",
-            "octet 1 bit 4 to octet 2 bit 1 (PDP type organisation and number)"
-            " 0x18d, not PPP (0x001), Non-IP (0x002), IPv4 (0x121) or IPv6"
-            " (0x157)",
-        ),
-        ("AddressString", "912143f5f6", "octet 4: '1111' filler before the last digit"),
-        (
-            "Measurement Quantity",
-            "05",
-            "bits 3 and 1 of octet 1 set, at most one may be",
-        ),
-        (
-            "SS-Code",
-            "1a",
-            "octet 1 (SS-Code) 00011010, not a code clause 17.7.5 defines",
-        ),
-        (
-            "EAP packet",
-            "0101000901",
-            "octets 3 to 4 (Length) 9, more than the 5 octets held",
-        ),
-        ("EAP packet", "01010002", "octets 3 to 4 (Length) 2, less than 4"),
-        ("EAP packet", "01", "1 octets, not at least 4"),
-        (
-            "MBMS-Service-Area",
-            "0200010002",
-            "octet 1 counts 3 MBMS service area codes, 6 octets, where 4 follow",
-        ),
-        (
-            "MBMS-Service-Area",
-            "0100010001",
-            "MBMS service area code 2 repeats MBMS service area code 1",
-        ),
-        (
-            "MBMS-Cell-List",
-            "000021f3540000000121f35400000002",
-            "octets 1 to 2 counts 1 ECGI, 7 octets, where 14 follow",
-        ),
-        (
-            "MBMS-Cell-List",
-            "000121f3540000000121fa5400000002",
-            "ECGI 2: PLMN identity: an MCC or MNC digit is no decimal digit",
-        ),
-        (
-            "3GPP-IPv6-DNS-Servers",
-            "20010db80000000000000000000000350a",
-            "17 octets of IPv6 addresses, not a whole number of 16",
-        ),
-    ],
-)
-def test_a_problem_says_where_the_layout_breaks(entry, payload, problem):
-    found = next(each for each in elements.REGISTRY if each.name == entry)
+# Each a payload and its problem, None where it holds; the plugin reads
+# each as Python does (`test_the_plugin_reads_each_element_as_python_does`).
+_PROBLEMS = [
+    (
+        "GeographicalInformation",
+        "3000000100000105",
+        "octet 1 bits 8-5 (type of shape) 0011, not 0001",
+    ),
+    (
+        "GeodeticInformation",
+        "0381000001000001057f",
+        "octet 10 bits 7-1 (confidence) 1111111, not 0 to 100",
+    ),
+    (
+        "PDP-Type",
+        "f18d",
+        "octet 1 bit 4 to octet 2 bit 1 (PDP type organisation and number)"
+        " 0x18d, not PPP (0x001), Non-IP (0x002), IPv4 (0x121) or IPv6"
+        " (0x157)",
+    ),
+    ("AddressString", "912143f5f6", "octet 4: '1111' filler before the last digit"),
+    (
+        "Measurement Quantity",
+        "05",
+        "bits 3 and 1 of octet 1 set, at most one may be",
+    ),
+    (
+        "SS-Code",
+        "1a",
+        "octet 1 (SS-Code) 00011010, not a code clause 17.7.5 defines",
+    ),
+    (
+        "EAP packet",
+        "0101000901",
+        "octets 3 to 4 (Length) 9, more than the 5 octets held",
+    ),
+    ("EAP packet", "01010002", "octets 3 to 4 (Length) 2, less than 4"),
+    ("EAP packet", "01", "1 octets, not at least 4"),
+    (
+        "MBMS-Service-Area",
+        "0200010002",
+        "octet 1 counts 3 MBMS service area codes, 6 octets, where 4 follow",
+    ),
+    (
+        "MBMS-Service-Area",
+        "0100010001",
+        "MBMS service area code 2 repeats MBMS service area code 1",
+    ),
+    (
+        "MBMS-Cell-List",
+        "000021f3540000000121f35400000002",
+        "octets 1 to 2 counts 1 ECGI, 7 octets, where 14 follow",
+    ),
+    (
+        "MBMS-Cell-List",
+        "000121f3540000000121fa5400000002",
+        "ECGI 2: PLMN identity: an MCC or MNC digit is no decimal digit",
+    ),
+    (
+        "3GPP-IPv6-DNS-Servers",
+        "20010db80000000000000000000000350a",
+        "17 octets of IPv6 addresses, not a whole number of 16",
+    ),
+    (
+        "EAP packet",
+        "01010004",
+        "octets 3 to 4 (Length) 4, not at least 5 where octet 1 (Code) is 1",
+    ),
+    (
+        "EAP packet",
+        "03010005ff",
+        "octets 3 to 4 (Length) 5, not 4 where octet 1 (Code) is 3",
+    ),
+    # RFC 4072 section 3.1's EAP-Start; RFC 3748 section 4's padding.
+    ("EAP packet", "", None),
+    ("EAP packet", "0301000400", None),
+    ("EAP packet", "0501000400", None),
+]
 
-    assert elements.problem(found, bytes.fromhex(payload)) == problem
+
+@pytest.mark.parametrize(("entry", "payload", "problem"), _PROBLEMS)
+def test_a_problem_says_where_the_layout_breaks(entry, payload, problem):
+    assert elements.problem(_entry(entry), bytes.fromhex(payload)) == problem
+
+
+def _entry(name: str) -> elements.Element:
+    return next(each for each in elements.REGISTRY if each.name == name)
 
 
 def test_an_fqdn_reads_its_templates_in_any_case():
@@ -261,10 +280,14 @@ def test_the_plugin_reads_each_element_as_python_does(lua, tmp_path):
     runner = tmp_path / "runner.lua"
     runner.write_text("\n".join(lines) + "\n", "utf-8")
     cases = tmp_path / "cases.txt"
+    table = [
+        (_entry(name), bytes.fromhex(payload), DataType.OCTET_STRING, None)
+        for name, payload, _ in _PROBLEMS
+    ]
     cases.write_text(
         "".join(
             f"{numbered[entry]} {data_type.value} {payload.hex()}\n"
-            for entry, payload, data_type, _ in CASES
+            for entry, payload, data_type, _ in CASES + table
         ),
         "utf-8",
     )
@@ -274,7 +297,7 @@ def test_the_plugin_reads_each_element_as_python_does(lua, tmp_path):
 
     assert done.stdout.splitlines() == [
         elements.problem(entry, payload, data_type) or "ok"
-        for entry, payload, data_type, _ in CASES
+        for entry, payload, data_type, _ in CASES + table
     ]
 
 

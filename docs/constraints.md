@@ -445,12 +445,12 @@ built from a closed set of declarative shapes, so that no file carries code:
 
 | Shape | Holds when |
 |---|---|
-| `Octets` | the payload has so many octets, or a range of them |
+| `Octets` | the payload has so many octets, or a range of them; where the element says so, none, read no further (RFC 4072's empty EAP-Payload, an EAP-Start) |
 | `Plmn` | three octets from a given one are a PLMN identity, as `plmn-id` |
 | `Field` | bits of an octet, or running across octets, numbered 8 to 1 as the documents number them, take one of a set or range of values; a spare field takes the value it is coded with |
 | `OneBit` | at most one bit of an octet is set |
 | `Integer` | an integer-typed payload's value is within bounds |
-| `Length` | octets giving the element's own length count at least so many octets and no more than the payload holds, any beyond it padding |
+| `Length` | octets giving the element's own length count at least so many octets and no more than the payload holds, any beyond it padding; where the element says so, within bounds a key octet's value gives (an EAP Request's or Response's at least 5, counting its Type, a Success's or Failure's 4) |
 | `Items` | the octets from a given one to the end are a list of items of one size: as many as a count field gives (its value plus a bias, 1 where 0 counts one), or a whole number of them where none counts; where the element says so, each holds a PLMN identity at a given octet, and no two are alike |
 | `Tbcd` | the octets from a given one are TBCD digits, "1111" filling only the last octet's bits 8-5 |
 | `Fqdn` | the text is one of a few templates of literal text and fields of hexadecimal or decimal digits, in any case: a domain name, `mmec<MMEC:hex:2>.mmegi<MMEGI:hex:4>.mme.epc...`, or TS 29.061's hexadecimal text, `<MCC:digit:3><MNC:digit:2><LAC:hex:4><RAC:hex:2>` |
@@ -720,7 +720,7 @@ which EAP-Payload and EAP-Reissued-Payload carry:
 
 | AVP | Element | Read | Checked | Depth | Not checked |
 |---|---|---|---|---|---|
-| EAP-Payload, EAP-Reissued-Payload | RFC 3748 4 EAP packet | RFC 3748 (June 2004) 4 | at least 4 octets; octets 3 to 4 (Length) at least 4 and at most the octets held | partial | the Code is not refused, RFC 5296 having added Codes 5 and 6 to RFC 3748's 1 to 4, nor is the Type a Request or Response begins its Data with read, the Data's layout being the Code's and the Type's |
+| EAP-Payload, EAP-Reissued-Payload | RFC 3748 4 EAP packet | RFC 3748 (June 2004) 4, 4.1, 4.2; RFC 4072 (August 2005) 3.1 | at least 4 octets, or none; octets 3 to 4 (Length) at least 4 and at most the octets held; at least 5 where octet 1 (Code) is 1 or 2, 4 where it is 3 or 4 | partial | a payload of no octets is RFC 4072's EAP-Start and is not read; the Code is not refused, RFC 5296 having added Codes 5 and 6 to RFC 3748's 1 to 4, whose Length is not bounded further, nor is the Type a Request or Response begins its Data with read, the Data's layout being the Code's and the Type's |
 
 ## Reading them
 

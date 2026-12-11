@@ -1372,13 +1372,17 @@ def _held(packet: ElementTree.Element) -> list[tuple[ElementTree.Element, str]]:
     ]
 
 
-def _pdml(plugin: Path, capture: Path, *options: str) -> ElementTree.Element:
+def _pdml(
+    plugin: Path, capture: Path, *options: str, before: tuple[Path, ...] = ()
+) -> ElementTree.Element:
+    """The capture's PDML through `plugin`, after the scripts `before`."""
     done = subprocess.run(
         [
             "tshark",
             "-n",
             "-r",
             str(capture),
+            *(arg for each in before for arg in ("-X", f"lua_script:{each}")),
             "-X",
             f"lua_script:{plugin}",
             # The cut message is dissected as it stands, not held back for
@@ -1583,6 +1587,110 @@ def test_tshark_puts_expert_info_on_wiresharks_own_items(plugin, navigable, tmp_
 
     assert subtree(shown) == subtree(flat)
     assert len(subtree(shown)) == 3
+
+
+# A post-dissector loaded before the plugin's, drawing beneath each Diameter
+# message item the AVPs of a byte-for-byte copy of the frame, from the octet
+# OFFSET, of LENGTH octets: AVP items of another data source at the octets
+# of the frame's own.
+_GRAFT = """\
+local graft = Proto("seanchai_test_graft", "A copy of the frame's AVPs")
+local avps = Dissector.get("diameter_avps")
+function graft.dissector(tvb, pinfo, tree)
+  for item in tree:children("diameter") do
+    local copy = tvb():bytes():tvb("A copy of the frame")
+    avps:call(copy(OFFSET, LENGTH):tvb(), pinfo, item)
+  end
+end
+register_postdissector(graft)
+"""
+
+# A dissector of TCP port 3868 drawing each message twice, at the top of the
+# tree and beneath an item of its own, as a tunnel's would: two Diameter
+# message items of one data source, offset and length.
+_TWICE = """\
+local twice = Proto("seanchai_test_twice", "A message drawn twice")
+local diameter = Dissector.get("diameter")
+function twice.dissector(tvb, pinfo, tree)
+  local node = tree:add(twice, tvb())
+  local pdu = tvb(0, tvb(1, 3):uint()):tvb()
+  diameter:call(pdu, pinfo, tree)
+  diameter:call(pdu, pinfo, node)
+end
+DissectorTable.get("tcp.port"):set(3868, twice)
+"""
+
+
+@pytest.mark.skipif(shutil.which("tshark") is None, reason=_NO_TSHARK)
+def test_tshark_keeps_an_expert_off_an_item_of_another_data_source(
+    plugin, navigable, tmp_path
+):
+    """REVIEW-M B3: an AVP Wireshark's dictionary draws no item for (a member
+    of MDT-Configuration-NR, Event-Threshold-SINR, 128 beyond its 0 to 127),
+    beside an item another dissector drew at its octets of a byte-for-byte
+    copy of the frame, keeps its expert info on its line: an item of another
+    data source is none of the message's, whatever its bytes."""
+    if not navigable:
+        pytest.skip("the tshark on PATH cannot walk the tree (before Wireshark 4.7)")
+    sinr = avp(1721, u32(128), vendor=TGPP, flags=0)
+    trace = avp(1458, avp(1720, sinr, vendor=TGPP, flags=0), vendor=TGPP)
+    ula = message(
+        316,
+        P,
+        S6A,
+        avp(263, b"peer.example;1;2"),
+        avp(268, u32(2001)),
+        avp(264, b"peer.example"),
+        avp(296, b"example.com"),
+        avp(277, u32(1)),
+        avp(1400, trace, vendor=TGPP, flags=0),
+    )
+    capture = tmp_path / "copy.pcap"
+    capture.write_bytes(_pcap([ula]))
+    # The ULA's octets begin after the 54 of Ethernet, IPv4 and TCP.
+    offset = 54 + ula.index(sinr)
+    graft = tmp_path / "graft.lua"
+    graft.write_text(
+        _GRAFT.replace("OFFSET", str(offset)).replace("LENGTH", str(len(sinr))),
+        "utf-8",
+    )
+    (packet,) = _pdml(plugin, capture, before=(graft,)).iter("packet")
+
+    drawn = [
+        each
+        for each in packet.iter("field")
+        if each.get("name") == "diameter.avp"
+        and (each.get("pos"), each.get("size")) == (str(offset), str(len(sinr)))
+    ]
+    assert len(drawn) == 1, "the copy's AVP is drawn, the frame's is not"
+    (holder,) = [
+        item for item, said in _held(packet) if "Event-Threshold-SINR: 128" in said
+    ]
+    assert holder.get("name") == "seanchai.finding"
+
+
+@pytest.mark.skipif(shutil.which("tshark") is None, reason=_NO_TSHARK)
+def test_tshark_keeps_the_experts_of_a_message_drawn_twice_on_the_lines(
+    plugin, navigable, tmp_path
+):
+    """REVIEW-M B3: a message drawn twice, at the top of the tree and inside
+    a tunnel's item, is no one item: each finding's expert info, both
+    readings', stays on its line, none on the top level's message item."""
+    if not navigable:
+        pytest.skip("the tshark on PATH cannot walk the tree (before Wireshark 4.7)")
+    capture = tmp_path / "twice.pcap"
+    capture.write_bytes(_pcap([message(280, R, 0, avp(264, b"peer.example.com"))]))
+    twice = tmp_path / "twice.lua"
+    twice.write_text(_TWICE, "utf-8")
+    (packet,) = _pdml(plugin, capture, before=(twice,)).iter("packet")
+
+    assert (
+        len([each for each in packet.iter("proto") if each.get("name") == "diameter"])
+        == 2
+    )
+    held = _held(packet)
+    assert [said for _, said in held if "missing Origin-Realm" in said]
+    assert {item.get("name") for item, _ in held} == {"seanchai.finding"}
 
 
 @pytest.mark.skipif(shutil.which("tshark") is None, reason=_NO_TSHARK)

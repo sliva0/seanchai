@@ -1117,6 +1117,15 @@ end
 -- from its octet `pl` where given, no two alike where `d`) and `fqdn` (text
 -- matching one of the patterns `p`, lowercased; `t` what it is not).
 local function element_problem(entry, s, kind)
+  if #s == 0 then
+    -- A payload of none, where an octets check allows it, is read no
+    -- further (RFC 4072 section 3.1's EAP-Start).
+    for _, check in ipairs(entry.c) do
+      if check.s == "octets" and check.e then
+        return nil
+      end
+    end
+  end
   for _, check in ipairs(entry.c) do
     local shape = check.s
     if shape == "octets" then
@@ -1178,6 +1187,15 @@ local function element_problem(entry, s, kind)
         elseif number > #s then
           return string.format("%s %d, more than the %d octets held", check.p, number,
             #s)
+        elseif check.k and #s >= check.k then
+          -- The key octet's own bounds (an EAP Code's, RFC 3748 4.1, 4.2).
+          local key = string.byte(s, check.k)
+          for _, each in ipairs(check.kb) do
+            if each.v == key and (number < each.lo or (each.hi and number > each.hi)) then
+              return string.format("%s %d, not %s where %s is %d", check.p, number,
+                each.t, check.kp, key)
+            end
+          end
         end
       end
     elseif shape == "items" then
@@ -2059,9 +2077,9 @@ eval_cond = function(ctx, env, c)
     return key_in(c.v, c.f == "app" and header.application or header.code)
   end
   local v, why = path_test(ctx, env, c)
-  if v then
-    -- What a request held in part holds proves no condition on it
-    -- (REVIEW-L B2): not known.
+  if v ~= nil then
+    -- What a request held in part holds proves no condition on it, true or
+    -- false (REVIEW-L B2, REVIEW-M B6): not known.
     local cut = pick(held_in_part(ctx, c.p), c.q and held_in_part(ctx, c.q))
     if cut then
       return nil, cut
@@ -2343,7 +2361,7 @@ local function codec_of(ctx, node)
     local check = held.rule.c
     if check.t == "value" and check.k == "encoding" and DIGIT_CODECS[check.codec] then
       local asking, raw = ctx.asking, ctx.raw
-      ctx.asking, ctx.raw = held.rule.rqb, true
+      ctx.asking, ctx.raw = held.rule.rqb, node
       local v, w = guard(ctx, held.env, check)
       ctx.asking, ctx.raw = asking, raw
       if v == nil then
@@ -2361,23 +2379,51 @@ local function codec_of(ctx, node)
   return codec
 end
 
+-- The `encoding` and `encoding element` rules on each identity, made
+-- once: every block's, scoped or not.
+local function encodings_on(rs, id)
+  local by = rs._encodings
+  if not by then
+    by = {}
+    for _, rule in pairs(rs.rules) do
+      local check = rule.c
+      if rule.an == "subject" and check.t == "value"
+        and (check.k == "encoding" or check.k == "element") then
+        by[rule.on] = by[rule.on] or {}
+        table.insert(by[rule.on], rule)
+      end
+    end
+    rs._encodings = by
+  end
+  return by[id] or {}
+end
+
 -- The rules held on an AVP whose encoding an operand is read with: those
--- the walk listed on it (`on_node`), else, for one not walked yet or not
--- walked at all (the request's), those its reading carries where they apply.
+-- the walk listed on it (`on_node`), and true; else, for one not walked yet
+-- or not walked at all (the request's), those its reading carries where
+-- they apply, and beside them, `unsure`, each other `encoding` rule a
+-- block in the application holds on its identity, which a scope not read
+-- here may hold on it (REVIEW-M B4), and false.
 local function operand_rules(ctx, node)
   if ctx.on_node[node] then
-    return on_node(ctx, node)
+    return on_node(ctx, node), true
   end
   local info = info_of(ctx, node)
-  local list = {}
+  local list, mine = {}, {}
   for _, id in ipairs(info.reading and info.reading.r or {}) do
     local rule = ctx.rs.rules[id]
+    mine[rule] = true
     if rule.an == "subject" and applies(ctx, rule, info.listed) then
       list[#list + 1] = { rule = rule, env = { run = { items = { node },
         complete = true }, bound = node } }
     end
   end
-  return list
+  for _, rule in ipairs(encodings_on(ctx.rs, node.id)) do
+    if not mine[rule] and (not rule.w.app or rule.w.app == ctx.application) then
+      list[#list + 1] = { rule = rule, unsure = true }
+    end
+  end
+  return list, false
 end
 
 -- Why an AVP's value is no value to compare or test: an `encoding` rule
@@ -2386,19 +2432,24 @@ end
 -- reports: `unreadable`; or whether one breaks is not known, its guard not
 -- read: the guard's reason. nil where none breaks. Once per AVP.
 malformed = function(ctx, node)
-  -- An encoding's own guard reads values as they are: which encoding holds
-  -- is not asked of an encoding (`raw`).
-  if ctx.raw then
+  -- An encoding's own guard reads its own AVP's value as it is: which
+  -- encoding holds is not asked of an encoding (`raw`, that AVP); any
+  -- other it reads is read as every operand is (REVIEW-M B5).
+  if ctx.raw == node then
     return nil
   end
-  local cache = ctx.malformed
+  -- Read with the rules the walk listed on it, where it has; else with
+  -- those its reading carries and those a scope may, each held apart, so
+  -- that what was read before the walk reached it is not kept after.
+  local held_rules, walked = operand_rules(ctx, node)
+  local cache = walked and ctx.malformed or ctx.malformed_unsure
   local found = cache[node]
   if found ~= nil then
     return found or nil
   end
   cache[node] = false
   local why = nil
-  for _, held in ipairs(operand_rules(ctx, node)) do
+  for _, held in ipairs(held_rules) do
     local check = held.rule.c
     if check.t == "value" and (check.k == "encoding" or check.k == "element") then
       local kind, data = value_of(ctx, node, check.ty)
@@ -2409,9 +2460,13 @@ malformed = function(ctx, node)
         local entry = ctx.rules.elements[check.e]
         problem = entry and element_problem(entry, data, kind)
       end
-      if problem then
+      if problem and held.unsure then
+        -- A scope not read here may hold it, its guard read there: not
+        -- known to be a value (REVIEW-M B4).
+        why = pick(why, "unreadable")
+      elseif problem then
         local asking, raw = ctx.asking, ctx.raw
-        ctx.asking, ctx.raw = held.rule.rqb, true
+        ctx.asking, ctx.raw = held.rule.rqb, node
         local v, w = guard(ctx, held.env, check)
         ctx.asking, ctx.raw = asking, raw
         if v then
@@ -2453,6 +2508,12 @@ local function value_problem(ctx, check, node)
         return false, "not UTF-8 text"
       end
     else
+      -- Digits are counted of a value its encodings hold alone (REVIEW-M):
+      -- the codec counted with breaking, its digits are none to count.
+      local bad = malformed(ctx, node)
+      if bad then
+        return nil, bad
+      end
       local codec, why = codec_of(ctx, node)
       if not codec then
         return nil, why
@@ -2529,7 +2590,7 @@ end
 local function eval_value(ctx, rule, env, node, path)
   local check = rule.c
   local raw = ctx.raw
-  ctx.raw = check.k == "encoding" or check.k == "element" or nil
+  ctx.raw = (check.k == "encoding" or check.k == "element") and node or nil
   local g, gw = guard(ctx, env, check)
   ctx.raw = raw
   if g == false then
@@ -3667,6 +3728,7 @@ local function run_form(rules, prefs, pdu, top, header_findings, form, anchor, r
     info = {},
     on_node = {},
     malformed = {},
+    malformed_unsure = {},
     frames = frames_cache,
     unchecked = {},
     unchecked_rules = {},

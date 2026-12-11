@@ -554,6 +554,7 @@ def _element(entry: elements.Element) -> str:
             case elements.Octets():
                 shapes.append(
                     f"{{s='octets',lo={shape.low}{_bound('hi', shape.high)},"
+                    f"{'e=true,' if shape.empty else ''}"
                     f"t={lua_string(shape.bounds_text())}}}"
                 )
             case elements.Plmn():
@@ -576,9 +577,19 @@ def _element(entry: elements.Element) -> str:
                     f"t={lua_string(shape.bounds_text())}}}"
                 )
             case elements.Length():
+                keyed = "".join(
+                    f",{{v={value},lo={low}{_bound('hi', high)},"
+                    f"t={lua_string(shape.bounds_text(low, high))}}}"
+                    for value, low, high in shape.keyed
+                )
+                key = (
+                    f",k={shape.key},kp={lua_string(shape.key_place())},kb={{{keyed[1:]}}}"
+                    if shape.key is not None
+                    else ""
+                )
                 shapes.append(
                     f"{{s='length',o={shape.octet},l={shape.last},lo={shape.low},"
-                    f"p={lua_string(shape.place())}}}"
+                    f"p={lua_string(shape.place())}{key}}}"
                 )
             case elements.Items():
                 count = (

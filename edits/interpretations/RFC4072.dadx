@@ -145,7 +145,9 @@
 
 ;; RFC 3748 section 4's header, read by the element registry: the Code,
 ;; the Identifier and a Length of at least 4 octets and at most those the
-;; payload holds, any beyond it padding.
+;; payload holds, any beyond it padding, a Request's or Response's counting
+;; its Type (section 4.1), a Success's or Failure's 4 (section 4.2). An
+;; empty payload, section 3.1's EAP-Start, is no packet and none is asked.
 ; Type: Interpreted Constraints
 ; Id: eap-payload-eap-packet
 ; AVP: EAP-Payload

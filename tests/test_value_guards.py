@@ -562,3 +562,157 @@ def test_the_plugin_reads_a_guarded_exclusions_names(lua, tmp_path):
         [("constraint-exclude", "Gv-Enum", "1 is excluded")],
         [],
     ]
+
+
+# REVIEW-M B4 to B6 and its digit length: _DOCUMENT with an answer, a
+# grouped Gv-Other whose Gv-Nested a block within it reads as TBCD, and
+# rules whose conditions read an operand that is no value (its encoding
+# breaking where a scope not walked yet, or the request's command, holds
+# it) or a request cut short.
+_NO_VALUE_DOCUMENT = (
+    _DOCUMENT.replace(
+        "; Type: Grouped AVP",
+        """; Type: Message
+; Name: Guard-Answer, GVA
+; Section: 6.1.2
+<Guard-Answer> ::= < Diameter Header: 9, PXY, 16777990 >
+        < Session-Id >
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        { Result-Code }
+        [ Gv-Ex ]
+        *[ AVP ]
+
+
+; Type: Grouped AVP""",
+        1,
+    )
+    .replace("        [ Gv-Width ]", "        [ Gv-Width ]\n        [ Gv-Nested ]")
+    .replace("        *[ Gv-Group ]", "        *[ Gv-Group ]\n        [ Gv-Other ]")
+    .replace(
+        "; Type: AVP Table",
+        """; Type: Grouped AVP
+; Name: Gv-Other
+; Section: 6.2.12
+Gv-Other ::= < AVP header: 12 10415 >
+        [ Gv-Nested ]
+
+
+; Type: AVP Table""",
+        1,
+    )
+    + "Gv-Other          12     6.2.12    Grouped       V      M\n"
+    + "Gv-Nested         11     6.2.11    OctetString   V      M\n"
+    + """
+
+; Type: Interpreted Constraints
+; AVP: Gv-Nested
+; Within: Gv-Other
+; Section: 6.2.12
+; Versions: 19.0.0
+> The nested number is TBCD.
+    encoding e164-tbcd
+
+
+; Type: Interpreted Constraints
+; AVP: Gv-Width
+; Within: Gv-Group
+; Section: 6.2.7
+; Versions: 19.0.0
+> A guard reads a member of another grouped AVP.
+    exclude 9 if @message/Gv-Other/Gv-Nested = hex "ff"
+
+
+; Type: Interpreted Constraints
+; AVP: Gv-Ex
+; Command: Guard-Answer
+; Section: 6.1.2
+; Versions: 19.0.0
+> A guard reads the request's data.
+    exclude 3 if request/Gv-Data = hex "ff"
+> Another counts the request's types.
+    exclude 4 if not count(request/Gv-Type) in 0..1
+
+
+; Type: Interpreted Constraints
+; AVP: Gv-Copy
+; Command: Guard-Request
+; Section: 6.1.1
+; Versions: 19.0.0
+> An encoding's guard reads another AVP held to an encoding.
+    encoding digits if Gv-Data = hex "ff"
+"""
+)
+
+
+def _gva(*avps: bytes) -> bytes:
+    return plugin_rules.message(
+        9, plugin_rules.P, 16777990, *plugin_rules.base(realm=False), *avps
+    )
+
+
+_TBCD_NOTE = "not TBCD digits, '1111' filling only the end"
+_NESTED = _avp(12, _avp(11, b"\xff"))
+_WIDTH = _avp(7, _avp(9, _u32(9)))
+_COUNTED = _gvr(_type(0), _type(0), _avp(2, b"\x11"))
+
+# Each message, or (answer, request), the notes it draws and the rules it
+# leaves unchecked by reason.
+_NO_VALUE_CASES = [
+    # B4: Gv-Nested, ff, is no TBCD number within Gv-Other, walked after
+    # Gv-Group or before it: Gv-Width's guard comparing it is not known.
+    (
+        _gvr(_WIDTH, _NESTED),
+        [("constraint-encoding", "Gv-Other > Gv-Nested", _TBCD_NOTE)],
+        {"unreadable": 1},
+    ),
+    (
+        _gvr(_NESTED, _WIDTH),
+        [("constraint-encoding", "Gv-Other > Gv-Nested", _TBCD_NOTE)],
+        {"unreadable": 1},
+    ),
+    # B4: the request's Gv-Data, ff, is no TBCD number in the request's
+    # command (Gv-Type 0): the answer's guard comparing it is not known.
+    ((_gva(_avp(5, _u32(3))), _gvr(_type(0), _avp(2, b"\xff"))), [], {"unreadable": 1}),
+    # B6: a request cut inside its Gv-Data after two Gv-Types: the count
+    # proves nothing of it, nor does the other guard's read.
+    ((_gva(_avp(5, _u32(4))), _COUNTED[:-6]), [], {"request-incomplete": 3}),
+    # B5: Gv-Copy's encoding guard reads Gv-Data, no TBCD number: not known
+    # whether Gv-Copy is held to digits.
+    (
+        _gvr(_type(0), _avp(2, b"\xff"), _avp(6, b"abc")),
+        [("constraint-encoding", "Gv-Data", _TBCD_NOTE)],
+        {"unreadable": 2},
+    ),
+    # Should-fix: 16 TBCD digits, no E.164 number: its digits are not
+    # counted against the 15 asked.
+    (
+        _gvr(_type(0), _avp(2, bytes.fromhex("1122334455667788"))),
+        [
+            (
+                "constraint-encoding",
+                "Gv-Data",
+                "16 digits, an E.164 number is at most 15",
+            )
+        ],
+        {"unreadable": 1},
+    ),
+]
+
+
+@pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", plugin_rules.LUAS)
+@pytest.mark.parametrize(
+    ("message", "notes", "reasons"),
+    _NO_VALUE_CASES,
+    ids=["b4-member-after", "b4-member-before", "b4-request", "b6", "b5", "digits"],
+)
+def test_an_operand_of_no_value_or_a_cut_request_proves_nothing(
+    lua, tmp_path, message, notes, reasons
+):
+    rules = plugin_rules.write_rules(tmp_path, _NO_VALUE_DOCUMENT)
+    (found,) = plugin_rules.judge(lua, rules, tmp_path, [message])
+
+    assert found.notes() == notes, found.findings
+    assert found.reasons == reasons

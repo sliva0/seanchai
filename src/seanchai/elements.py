@@ -117,17 +117,21 @@ def _bounds(low: int | None, high: int | None) -> str:
 
 @dataclasses.dataclass(frozen=True)
 class Octets:
-    """The payload has `low` to `high` octets; `high` None for no bound."""
+    """The payload has `low` to `high` octets; `high` None for no bound.
+    With `empty`, a payload of none is also one, and no other check reads
+    it (RFC 4072 section 3.1's empty EAP-Payload, an EAP-Start)."""
 
     low: int
     high: int | None
+    empty: bool = False
 
     def bounds_text(self) -> str:
         return _bounds(self.low, self.high)
 
     def said(self) -> str:
         single = self.low == 1 and self.high in (1, None)
-        return f"{self.bounds_text()} octet{'' if single else 's'}"
+        text = f"{self.bounds_text()} octet{'' if single else 's'}"
+        return f"{text}, or none" if self.empty else text
 
 
 @dataclasses.dataclass(frozen=True)
@@ -240,12 +244,38 @@ class Length:
     octet: int
     last: int
     low: int
+    key: int | None = None
+    key_name: str = ""
+    keyed: tuple[tuple[int, int, int | None], ...] = ()
+    """With `key`, the octet whose value (`key_name`) bounds the length
+    further: `keyed` gives each value's least and most, the most None for
+    none (RFC 3748 sections 4.1 and 4.2: a Request's or Response's Length
+    counts its Type, a Success's or Failure's is 4)."""
 
     def place(self) -> str:
         return f"octets {self.octet} to {self.last} ({self.name})"
 
+    def key_place(self) -> str:
+        return f"octet {self.key} ({self.key_name})"
+
+    @staticmethod
+    def bounds_text(low: int, high: int | None) -> str:
+        return _bounds(low, high)
+
     def said(self) -> str:
-        return f"{self.place()} at least {self.low} and at most the octets held"
+        text = f"{self.place()} at least {self.low} and at most the octets held"
+        groups: list[tuple[str, list[int]]] = []
+        for value, low, high in self.keyed:
+            bounds = self.bounds_text(low, high)
+            if groups and groups[-1][0] == bounds:
+                groups[-1][1].append(value)
+            else:
+                groups.append((bounds, [value]))
+        for index, (bounds, values) in enumerate(groups):
+            named = " or ".join(map(str, values))
+            where = self.key_place() if index == 0 else "it"
+            text += f"{';' if index == 0 else ','} {bounds} where {where} is {named}"
+        return text
 
     def read(self, payload: bytes) -> int | None:
         """The length the field gives, or None where the payload is too
@@ -253,6 +283,18 @@ class Length:
         if len(payload) < self.last:
             return None
         return int.from_bytes(payload[self.octet - 1 : self.last], "big")
+
+    def bounds_for(self, payload: bytes) -> tuple[int, int | None, int] | None:
+        """The least and most the key octet's value gives the length, and
+        that value, or None where there is no key, the payload holds no key
+        octet, or the value is not one `keyed` bounds."""
+        if self.key is None or len(payload) < self.key:
+            return None
+        found = payload[self.key - 1]
+        for value, low, high in self.keyed:
+            if value == found:
+                return low, high, found
+        return None
 
 
 @dataclasses.dataclass(frozen=True)
@@ -417,7 +459,10 @@ class Element:
     checks because every value is one the document defines, what says so in
     their place. `example` is a payload laid out
     as the element, for test messages; an integer element has none, its
-    payload being its AVP's type."""
+    payload being its AVP's type. `others` are more such payloads, each
+    begun otherwise, which a test message lays a rule's literal over where
+    the example's layout does not hold it (an EAP Success's, whose Length
+    is 4, under a Code of 3)."""
 
     document: str
     clause: str | None
@@ -429,6 +474,7 @@ class Element:
     unchecked: str | None = None
     example: bytes | None = None
     valid: str | None = None
+    others: tuple[bytes, ...] = ()
 
     @property
     def key(self) -> tuple[str, str | None, str | None]:
@@ -462,7 +508,9 @@ def _shape_problem(
     shape: Shape, payload: bytes, data_type: ast.DataType | None
 ) -> str | None:
     match shape:
-        case Octets(low=low, high=high):
+        case Octets(low=low, high=high, empty=empty):
+            if empty and not payload:
+                return None
             if len(payload) < low or (high is not None and len(payload) > high):
                 return f"{len(payload)} octets, not {shape.bounds_text()}"
             return None
@@ -513,6 +561,14 @@ def _shape_problem(
                 return (
                     f"{shape.place()} {value}, more than the {len(payload)} octets held"
                 )
+            keyed = shape.bounds_for(payload)
+            if keyed is not None:
+                least, most, key = keyed
+                if value < least or (most is not None and value > most):
+                    return (
+                        f"{shape.place()} {value}, not {_bounds(least, most)}"
+                        f" where {shape.key_place()} is {key}"
+                    )
             return None
         case Items():
             return _items_problem(shape, payload)
@@ -569,7 +625,12 @@ def problem(
     element: Element, payload: bytes, data_type: ast.DataType | None = None
 ) -> str | None:
     """Why `payload`, an AVP's data of `data_type`, is not laid out as
-    `element` says, or None if it is. The first check broken answers."""
+    `element` says, or None if it is. The first check broken answers; a
+    payload of none where an `Octets` check allows it answers None."""
+    if not payload and any(
+        isinstance(shape, Octets) and shape.empty for shape in element.checks
+    ):
+        return None
     for shape in element.checks:
         found = _shape_problem(shape, payload, data_type)
         if found is not None:
@@ -677,7 +738,15 @@ def breaking(element: Element, good: bytes, data_type: ast.DataType) -> list[byt
             case Length(octet=octet, last=last, low=low):
                 if len(good) < last:
                     continue
-                for value in (len(good) + 1, low - 1):
+                values = [len(good) + 1, low - 1]
+                keyed = shape.bounds_for(good)
+                if keyed is not None:
+                    # The key's least less one, its most and one more.
+                    if keyed[0] - 1 >= low:
+                        values.append(keyed[0] - 1)
+                    if keyed[1] is not None and keyed[1] + 1 <= len(good):
+                        values.append(keyed[1] + 1)
+                for value in values:
                     if 0 <= value < 1 << 8 * (last - octet + 1):
                         span = value.to_bytes(last - octet + 1, "big")
                         found.append(good[: octet - 1] + span + good[last:])
@@ -3310,13 +3379,50 @@ REGISTRY: tuple[Element, ...] = (
                 " value larger than the number of received octets MUST be"
                 " silently discarded'",
             ),
+            Source(
+                "RFC3748",
+                "(June 2004)",
+                "4.1",
+                "a Request's or Response's Length 'including the Code,"
+                " Identifier, Length, Type, and Type-Data fields', 'The Type"
+                " field is one octet', 'A single Type MUST be specified for each"
+                " EAP Request or Response'",
+            ),
+            Source(
+                "RFC3748",
+                "(June 2004)",
+                "4.2",
+                "'Success and Failure packets MUST NOT contain additional data',"
+                " Length '4'",
+            ),
+            Source(
+                "RFC4072",
+                "(August 2005)",
+                "3.1",
+                "'a Diameter-EAP-Request message with an empty EAP-Payload AVP"
+                " to the Diameter server, signifying an EAP-Start'",
+            ),
         ),
-        (Octets(4, None), Length("Length", 3, 4, 4)),
+        (
+            Octets(4, None, empty=True),
+            Length(
+                "Length",
+                3,
+                4,
+                4,
+                key=1,
+                key_name="Code",
+                keyed=((1, 5, None), (2, 5, None), (3, 4, 4), (4, 4, 4)),
+            ),
+        ),
         Depth.PARTIAL,
-        "the Code is not refused, RFC 5296 having added Codes 5 and 6 to"
-        " RFC 3748's 1 to 4, nor is the Type a Request or Response begins its"
-        " Data with read, the Data's layout being the Code's and the Type's",
+        "a payload of no octets is RFC 4072's EAP-Start and is not read; the"
+        " Code is not refused, RFC 5296 having added Codes 5 and 6 to RFC"
+        " 3748's 1 to 4, whose Length is not bounded further, nor is the Type"
+        " a Request or Response begins its Data with read, the Data's layout"
+        " being the Code's and the Type's",
         example=b"\x02\x01\x00\x05\x01",
+        others=(b"\x03\x01\x00\x04", b"\x04\x01\x00\x04"),
     ),
     Element(
         "RFC5580",

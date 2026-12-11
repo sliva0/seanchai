@@ -329,27 +329,44 @@ local function show(parent, range, each, request, as)
   return item
 end
 
--- The Diameter message items among `tree`'s children, or its descendants
--- where `deep`.
-local function message_items(tree, deep)
-  local found = {}
-  for item in tree:children("diameter", deep) do
-    found[#found + 1] = item
-  end
-  return found
+-- Whether two FieldInfos lie in one data source. FieldInfo's `<=` refuses
+-- two of different sources (wslua_field.c, FieldInfo__le, comparing the
+-- sources themselves), where a source's Tvb `==` compares its bytes alone,
+-- and a byte-for-byte copy of the frame passes as it (REVIEW-M B3).
+local function same_source(a, b)
+  return (pcall(function()
+    return a <= b
+  end))
 end
 
--- The one item of `items` drawn for the PDU `info`: of the same data source,
--- offset and length (FieldInfo's `==`). Nil where none is, or several are.
-local function item_for(items, info)
-  local match
-  for _, item in ipairs(items) do
+-- The Diameter message items of the whole tree, every level's, by their
+-- offset and length: made once a packet, for the first PDU with findings.
+local function message_index(tree)
+  local by = {}
+  for item in tree:children("diameter", true) do
     local fi = item:get_field_info()
-    if fi and fi == info then
+    if fi then
+      local key = fi.offset .. ":" .. fi.len
+      local list = by[key] or {}
+      list[#list + 1] = { item = item, fi = fi }
+      by[key] = list
+    end
+  end
+  return by
+end
+
+-- The one item drawn for the PDU `info` anywhere in the tree: of the same
+-- data source, offset and length (FieldInfo's `==`). Nil where none is, or
+-- several are, a PDU drawn twice (at the top and inside a tunnel) being no
+-- one item (REVIEW-M B3).
+local function item_for(index, info)
+  local match
+  for _, each in ipairs(index[info.offset .. ":" .. info.len] or {}) do
+    if each.fi == info then
       if match then
         return nil
       end
-      match = item
+      match = each.item
     end
   end
   return match
@@ -360,8 +377,10 @@ end
 -- for none but the finding's own line. The message's item takes what is
 -- about the whole message or within its 20-octet header; an AVP's item what
 -- spans that AVP's octets exactly, the item found beneath `message` alone,
--- of the PDU's data source, and the only one there spanning them. The AVP
--- items are walked once, for the first finding needing them.
+-- of the PDU's data source, and the only one of that source there spanning
+-- them; an item of another source is none of the PDU's, a copy of the
+-- frame's bytes among them. The AVP items are walked once, for the first
+-- finding needing them.
 local function placer(message, info, size)
   local rows
   return function(each)
@@ -376,18 +395,14 @@ local function placer(message, info, size)
       local found = {}
       for item in message:children("diameter.avp", true) do
         local fi = item:get_field_info()
-        if fi then
+        if fi and same_source(fi, info) then
           local key = (fi.offset - info.offset) .. ":" .. fi.len
-          found[key] = found[key] == nil and { item = item, fi = fi } or false
+          found[key] = found[key] == nil and item or false
         end
       end
       rows = found
     end
-    local row = rows and rows[each.offset .. ":" .. each.length]
-    if row and row.fi.source and info.source and row.fi.source == info.source then
-      return row.item
-    end
-    return nil
+    return rows and rows[each.offset .. ":" .. each.length] or nil
   end
 end
 
@@ -396,17 +411,11 @@ function proto.dissector(tvb, pinfo, tree)
   if #pdus == 0 then
     return
   end
-  -- The packet's Diameter message items, its top level's, then, for a PDU
-  -- not among them, every level's: each found once.
-  local top, every
+  -- The packet's Diameter message items, every level's, found once.
+  local index
   local function drawn(info)
-    top = top or message_items(tree, false)
-    local found = item_for(top, info)
-    if not found then
-      every = every or message_items(tree, true)
-      found = item_for(every, info)
-    end
-    return found
+    index = index or message_index(tree)
+    return item_for(index, info)
   end
   local prefs = {
     pin = proto.prefs.pin,

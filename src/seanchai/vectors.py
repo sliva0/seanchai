@@ -5819,11 +5819,24 @@ class _Negatives:
             # Each shorter one laid over the good payload's first octets, last:
             # a literal begins a payload laid out otherwise too (an EAP
             # packet's Code, RFC 4072's `starts hex "01"`), which its octets
-            # alone are not.
+            # alone are not; then over each other payload an element held on
+            # the AVP gives, where the good one's layout is the literal's
+            # no more (an EAP Success's Length, 4, RFC 3748 section 4.2).
+            bases = [
+                good,
+                *(
+                    other
+                    for each in rules
+                    if each.kind == "encoding"
+                    and (entry := _element_of(each)) is not None
+                    for other in entry.others
+                ),
+            ]
             candidates += [
-                each + good[len(each) :]
+                each + base[len(each) :]
+                for base in bases
                 for each in list(candidates)
-                if 0 < len(each) < len(good)
+                if 0 < len(each) < len(base)
             ]
         # A rule word for word another block's is broken with it
         # (`value_twins`).
