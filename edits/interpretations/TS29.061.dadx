@@ -243,9 +243,10 @@
     length 16 octets
 
 
-;; One or more 16-octet addresses: the lower bound, the line's "n >= 1 and
-;; n <= 15" printed in the symbol font the extraction drops, and no kind
-;; saying a length is a multiple of 16.
+;; One to fifteen 16-octet addresses, an entry of the element registry:
+;; the line's "n >= 1 and n <= 15", printed in the symbol font the
+;; extraction drops and so not quoted here, is the entry's, read from the
+;; clause.
 ; Type: Interpreted Constraints
 ; Id: ipv6-dns-servers-octets
 ; AVP: 3GPP-IPv6-DNS-Servers
@@ -258,7 +259,7 @@
 > The 3GPP- IPv6-DNS-Servers sub-attribute provides a list of one or more (‘n’)
 > IPv6 addresses of Domain Name Server (DNS) servers for an APN.
     length 16..* octets
-    partial
+    encoding element TS29.061 16.4.7.2 "3GPP-IPv6-DNS-Servers"
 
 
 ; Type: Interpreted Constraints
@@ -872,9 +873,8 @@
     partial
 
 
-;; A count octet, 0 for one code to 255 for 256, and two octets a code:
-;; whether the count matches the codes, and that no code repeats, no kind
-;; reads.
+;; A count octet, 0 for one code to 255 for 256, and two octets a code, no
+;; code twice: an entry of the element registry.
 ; Type: Interpreted Constraints
 ; Id: mbms-service-area-octets
 ; AVP: MBMS-Service-Area
@@ -886,10 +886,10 @@
 > binary value is '11111111'
 >
 > A consecutive list of N MBMS service area codes
-    length 3..513 octets
-    partial
+>
 > Each MBMS service area code shall only be present once in the list.
-    text-only
+    length 3..513 octets
+    encoding element TS29.061 17.7.6 "MBMS-Service-Area"
 
 
 ;; The seconds' and days' maxima, fields of the three octets, are an entry
@@ -1426,8 +1426,7 @@
 
 ;; Two octets counting the cells, 0 for one to 4095 for 4096, then a 7-octet
 ;; ECGI a cell, an entry of the element registry: the count's four high
-;; bits clear and the first cell's PLMN identity; whether the count matches
-;; the cells no shape reads.
+;; bits clear, the cells as many as it counts, each with a PLMN identity.
 ; Type: Interpreted Constraints
 ; Id: mbms-cell-list-octets
 ; AVP: MBMS-Cell-List
@@ -1444,7 +1443,6 @@
 > of 3GPP TS 29.274 [81].
     length 9..28674 octets
     encoding element TS29.061 20.5a.12 "MBMS-Cell-List"
-    partial
 
 
 ;; Clause 20.6: SGmb answers with clause 17.8's codes but 5122, its RAA

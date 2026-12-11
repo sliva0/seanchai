@@ -451,6 +451,7 @@ built from a closed set of declarative shapes, so that no file carries code:
 | `OneBit` | at most one bit of an octet is set |
 | `Integer` | an integer-typed payload's value is within bounds |
 | `Length` | octets giving the element's own length count at least so many octets and no more than the payload holds, any beyond it padding |
+| `Items` | the octets from a given one to the end are a list of items of one size: as many as a count field gives (its value plus a bias, 1 where 0 counts one), or a whole number of them where none counts; where the element says so, each holds a PLMN identity at a given octet, and no two are alike |
 | `Tbcd` | the octets from a given one are TBCD digits, "1111" filling only the last octet's bits 8-5 |
 | `Fqdn` | the text is one of a few templates of literal text and fields of hexadecimal or decimal digits, in any case: a domain name, `mmec<MMEC:hex:2>.mmegi<MMEGI:hex:4>.mme.epc...`, or TS 29.061's hexadecimal text, `<MCC:digit:3><MNC:digit:2><LAC:hex:4><RAC:hex:2>` |
 
@@ -648,7 +649,7 @@ RFC 8506's 4 name 4 entries, of which 2 check something:
 | User-Equipment-Info-ModifiedEUI64 | RFC 4291 2.5.1 Modified EUI-64 | RFC 4291 (February 2006) 2.5.1 | 8 octets | full | the identifier takes any value, its 'u' bit set or not |
 | User-Equipment-Info-IMEI | TS 23.003 6.2.1 IMEI | TS 23.003 V19.8.0 6.2.1 | nothing | none | the clause gives the IMEI as 15 decimal digits, and neither it nor RFC 8506 clause 8.57 says how an OctetString carries them, as 15 characters or packed two to an octet |
 
-TS 29.061's 19 name 17 entries, of which 14 check something; 11 are the
+TS 29.061's 21 name 19 entries, of which 16 check something; 13 are the
 document's own layouts, clause 16.4.7.2's sub-attributes' value fields and
 Gmb's and SGmb's AVPs, three of them (3GPP-RAT-Type, 3GPP-User-Location-Info
 and 3GPP-Secondary-RAT-Usage) named only in the document's own NASREQ
@@ -664,10 +665,12 @@ not apply for the present specification:
 | 3GPP-Packet-Filter | TS 29.061 16.4.7.2 3GPP-Packet-Filter | TS 29.061 V19.1.0 16.4.7.2 | at least 4 octets; octet 4 (Direction) 0 to 2 | partial | the contents are not checked: no shape walks a list of typed components, nor ties octet 3's length to the octets after it |
 | 3GPP-Secondary-RAT-Usage (the document's own Accounting-Request) | TS 29.061 16.4.7.2 3GPP-Secondary-RAT-Usage | TS 29.061 V19.1.0 16.4.7.2 | at least 1 octet; octet 1 bits 4-1 (RAT) 0000 or 0100 to 1111; octet 1 bit 5 (SESS) 0 | partial | the usage data report after octet 1 is not checked: the clause's 'Length=28' and TS 29.274 clause 8.132's report disagree by an octet; the RAT values 5 to 15 and bits 6 to 8, spare and reserved, are not refused, since the clause does not say they are not sent |
 | 3GPP-UE-Local-IP-Address | TS 29.061 16.4.7.2 3GPP-UE-Local-IP-Address | TS 29.061 V19.1.0 16.4.7.2 | 5 to 17 octets; octet 1 (IP Type) 1 or 2 | partial | that the address takes 4 octets with IP Type 1 and 16 with IP Type 2, and no length between, is not checked: no shape ties a length to a field's value |
+| 3GPP-IPv6-DNS-Servers | TS 29.061 16.4.7.2 3GPP-IPv6-DNS-Servers | TS 29.061 V19.1.0 16.4.7.2 | 16 to 240 octets; octets 1 on IPv6 addresses of 16 octets each | full | the addresses take any value |
 | 3GPP-UE-Source-Port | TS 29.061 16.4.7.2 3GPP-UE-Source-Port | TS 29.061 V19.1.0 16.4.7.2 | 3 octets; octet 1 (Source Port Type) 1 or 2 | full | the port number takes any value |
+| MBMS-Service-Area | TS 29.061 17.7.6 MBMS-Service-Area | TS 29.061 V19.1.0 17.7.6; TS 23.003 V19.8.0 15.3 | octets 2 on MBMS service area codes of 2 octets each, as many as the number in octet 1 plus 1, no two alike | full | the codes take any value, 0 the whole PLMN |
 | MBMS-Session-Duration | TS 29.061 17.7.7 MBMS-Session-Duration | TS 29.061 V19.1.0 17.7.7 | 3 octets; octet 1 bit 8 to octet 3 bit 8 (seconds) 0 to 86400; octet 3 bits 7-1 (days) 0 to 18 | full | all zeros, an indefinite duration, is among the values |
 | RAI | TS 29.061 17.7.12 RAI | TS 29.061 V19.1.0 17.7.12 | `<MCC><MNC><LAC><RAC>` (MCC 3 digits, MNC 2 or 3 digits, LAC 4 hexadecimal digits, RAC 2 hexadecimal digits), in any case | full | the codes take any value |
-| MBMS-Cell-List | TS 29.061 20.5a.12 MBMS-Cell-List | TS 29.061 V19.1.0 20.5a.12; TS 29.274 V19.6.0 8.21.5 | 9 to 28674 octets; octet 1 bits 8-5 (Number of ECGI codes) 0000; a PLMN identity in octets 3 to 5 | partial | that the count matches the cells, and the PLMN identities of the cells after the first, are not checked: no shape ties a length to a field or walks a list; each ECGI's spare bits are the ones TS 29.274 clause 8.1 says are sent as 0 and not evaluated by the receiver |
+| MBMS-Cell-List | TS 29.061 20.5a.12 MBMS-Cell-List | TS 29.061 V19.1.0 20.5a.12; TS 29.274 V19.6.0 8.21.5 | 9 to 28674 octets; octet 1 bits 8-5 (Number of ECGI codes) 0000; octets 3 on ECGIs of 7 octets each, as many as the number in octets 1 to 2 plus 1, each a PLMN identity in its octets 1 to 3 | full | each ECGI's spare bits are the ones TS 29.274 clause 8.1 says are sent as 0 and not evaluated by the receiver; the E-UTRAN cell identities take any value |
 | 3GPP-CAMEL-Charging-Info | TS 29.060 7.7.54 CAMEL Charging Information Container | TS 29.060 V19.0.0 7.7.54 | nothing | none | the container holds TS 32.298's CAMELInformationPDP in its ASN.1 encoding, tag and length included, which no shape of the registry decodes |
 | TWAN-Identifier | TS 29.274 8.100 TWAN Identifier | TS 29.274 V19.6.0 8.100 | at least 2 octets; octet 2 (SSID Length) 00000000 to 00100000 | partial | the fields the flags make present, and that the lengths add up to the payload's, are not checked: no shape reads a length or a flag from a field; the spare bits of octet 5, the payload's first, are the ones TS 29.274 clause 8.1 says are sent as 0 and not evaluated by the receiver |
 | TMGI | TS 24.008 10.5.6.13 Temporary Mobile Group Identity | TS 24.008 V19.5.0 10.5.6.13 | nothing | none | the element is a type 4 information element of 5 to 8 octets, and neither it nor TS 29.061 clause 17.7.2 says whether the AVP carries its IEI and length octets or its contents alone |
@@ -2517,12 +2520,12 @@ prints do.
 | with something to declare | 6, in 6 blocks |
 | procedure, command and result code clauses (16a.2, 16a.3.1, 16a.6, 17, 17.6.1 to 17.6.5, 17.7.15, 17.8.2, 19.3, 20.1, 20.3.4, 20.4.1, 20.4.2, 20.6, 20.7) | 42 blocks |
 | blocks | 99: 51 within a command, 48 on an AVP wherever read |
-| readings | 116 |
+| readings | 115 |
 
 | Rules | |
 |---|---|
 | `encoding`, a codec | 6: `digits` (3GPP-IMSI, 3GPP-IMSI-MCC-MNC, 3GPP-GGSN-MCC-MNC, 3GPP-SGSN-MCC-MNC, 3GPP-Selection-Mode, 3GPP-IMEISV) |
-| `encoding element` | 19, naming 17 entries of the registry; 16 rules checked, 3 not ([above](#elements)) |
+| `encoding element` | 21, naming 19 entries of the registry; 18 rules checked, 3 not ([above](#elements)) |
 | `length` | 37: 6 in digits, the six codecs' (IMSI at most 15, MCC and MNC 5 or 6, IMEI(SV) 14 to 16), 31 in octets, 17 of the sub-attributes' values (an address 4 or 16, 3GPP-Charging-Id 4, 3GPP-MS-TimeZone 2, 3GPP-IPv6-DNS-Servers at least 16) and 14 of Gmb's and SGmb's AVPs (MBMS-Session-Duration 3, RAI 11 or 12, MBMS-Service-Area 3 to 513, MBMS-Cell-List 9 to 28674, TMGI 6 to 8) |
 | `range` | 8: Auth-Application-Id 16777223 in Gmb's 5 commands printing it and 16777292 in SGmb's 3 (clauses 17, 20.1) |
 | `exclude` | 2: 3GPP-PDP-Type's Unstructured and Ethernet in the document's own AA-Request and Accounting-Request |
@@ -2532,8 +2535,8 @@ prints do.
 | `values` | 3: the heartbeat RAA's MBMS-StartStop-Indication HEARTBEAT, a session update's MBMS-Time-To-Data-Transfer 0 in Gmb's and SGmb's RAR |
 | `bits` | 2, each `only`: MBMS-Flags, Diagnostic-Info |
 | `members` | 1: `only` under a condition, a session start's QoS-Information, its four members applicable to the MBMS bearer service, in SGmb's RAR with MBMS-StartStop-Indication START (clause 20.4.1) |
-| `text-only` | 26, 2 of them SGmb's Supported-Features Vendor-Id |
-| `partial` | 26, TMGI's length of 6 to 8 octets among them, room for an MCC and MNC rather than proof of them |
+| `text-only` | 25, 2 of them SGmb's Supported-Features Vendor-Id |
+| `partial` | 23, TMGI's length of 6 to 8 octets among them, room for an MCC and MNC rather than proof of them |
 
 The sub-attributes' blocks with no scope hold wherever a document reads
 the AVP, TS 29.212's, 29.214's and 32.299's among them, but where a
@@ -2553,8 +2556,12 @@ specification"), and 3GPP-Secondary-RAT-Usage's RAT values 1 to 3 and SESS
 bit; a NASREQ message holding one is held to RFC 7155's print too, which
 breaks none of them. 3GPP-UE-Local-IP-Address's IP Type and 5 or 17 octets
 are read as the type's two values and the bounds, no shape tying the two
-lengths to the type, and 3GPP-IPv6-DNS-Servers' one or more addresses as at
-least 16 octets, no kind saying a length is a multiple of 16. Gmb's AAR
+lengths to the type. 3GPP-IPv6-DNS-Servers' one to fifteen addresses,
+MBMS-Service-Area's count and codes, each present once, and
+MBMS-Cell-List's count and cells are the registry's entries, `Items` lists
+whose count, where one is given, is the number plus 1 the clauses code (0
+for one); the DNS list's bound of 15, on a line whose symbols the
+extraction drops, is the entry's alone. Gmb's AAR
 carrying Additional-MBMS-Trace-Info activates a trace session, since an
 AAR for any other purpose carries none (clause 17.6.1): it holds none of
 the AVPs the clause forbids then, and its AAA none of the Gmb specific AVPs
@@ -2601,11 +2608,10 @@ hexadecimal octets, its GBR and non-GBR layouts and its Release 15 format,
 first octet, MBMS-Required-QoS's octets in a UTF8String, where TMGI's MCC
 and MNC sit in an element whose header octets the AVP may or may not carry,
 their presence read as the 6 to 8 octets they make it (6 bare, 7 with the
-length octet, 8 with the IEI too, at most 5 without them), and
-MBMS-Service-Area's codes each present once. An update's RAR holding
-an MBMS-Cell-List is not held to its MBMS-Service-Area: the clause has "the
-other bold marked AVPs", the cell list among them, included as the session
-start gave them, so an update may repeat an unchanged list.
+length octet, 8 with the IEI too, at most 5 without them). An update's RAR
+holding an MBMS-Cell-List is not held to its MBMS-Service-Area: the clause
+has "the other bold marked AVPs", the cell list among them, included as the
+session start gave them, so an update may repeat an unchanged list.
 
 The document is wrong in places the corpus reads around: clause 16.4.7.2
 prints 3GPP-Secondary-RAT-Usage with "Length=28" and its Usage Data UL in

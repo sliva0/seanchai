@@ -1059,6 +1059,51 @@ local function field_text(value, width)
   return table.concat(digits)
 end
 
+-- Why `s` does not hold the list an `items` check (element_problem) says,
+-- or nil.
+local function items_problem(check, s)
+  local held = #s - (check.f - 1)
+  if held < 0 then
+    return nil
+  end
+  if check.n then
+    if #s < check.nl then
+      return nil
+    end
+    local counted = 0
+    for i = check.n, check.nl do
+      counted = counted * 256 + string.byte(s, i)
+    end
+    counted = counted + check.b
+    if held ~= counted * check.z then
+      return string.format("%s counts %d %s, %d octets, where %d follow", check.np,
+        counted, counted == 1 and check.t or check.ts, counted * check.z, held)
+    end
+  elseif held % check.z ~= 0 then
+    return string.format("%d octets of %s, not a whole number of %d", held, check.ts,
+      check.z)
+  end
+  local seen, index = {}, 0
+  for at = check.f, #s - check.z + 1, check.z do
+    index = index + 1
+    local item = s:sub(at, at + check.z - 1)
+    if check.pl then
+      local problem = plmn_problem(item:sub(check.pl, check.pl + 2))
+      if problem then
+        return string.format("%s %d: PLMN identity: %s", check.t, index, problem)
+      end
+    end
+    if check.d then
+      if seen[item] then
+        return string.format("%s %d repeats %s %d", check.t, index, check.t,
+          seen[item])
+      end
+      seen[item] = index
+    end
+  end
+  return nil
+end
+
 -- Why `s`, an AVP's data of `kind`, is not laid out as the element registry's
 -- entry `entry` says (seanchai.elements), or nil: the first check broken.
 -- Each check is {s=shape, ...}: `octets` (`lo`, `hi`, `t` the bounds in
@@ -1066,8 +1111,11 @@ end
 -- `o` to bit `lo` of octet `l`, `w` bits wide, a value in one of the ranges
 -- `a`; `p` its place and `t` the values in words), `onebit` (at most one bit
 -- of octet `o`), `integer` (`lo`, `hi`, `t`), `tbcd` (TBCD digits from octet
--- `o`) and `fqdn` (text matching one of the patterns `p`, lowercased; `t`
--- what it is not).
+-- `o`), `items` (items of `z` octets from octet `f` to the end, one a `t`
+-- and more `ts`: as many as octets `n` to `nl` count plus `b`, `np` their
+-- place, where `n` is given, a whole number otherwise; each a PLMN identity
+-- from its octet `pl` where given, no two alike where `d`) and `fqdn` (text
+-- matching one of the patterns `p`, lowercased; `t` what it is not).
 local function element_problem(entry, s, kind)
   for _, check in ipairs(entry.c) do
     local shape = check.s
@@ -1131,6 +1179,11 @@ local function element_problem(entry, s, kind)
           return string.format("%s %d, more than the %d octets held", check.p, number,
             #s)
         end
+      end
+    elseif shape == "items" then
+      local problem = items_problem(check, s)
+      if problem then
+        return problem
       end
     elseif shape == "tbcd" then
       for i = check.o, #s do

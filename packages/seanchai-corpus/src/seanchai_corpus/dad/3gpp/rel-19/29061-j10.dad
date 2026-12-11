@@ -223,7 +223,7 @@
 > The 3GPP- IPv6-DNS-Servers sub-attribute provides a list of one or more (‘n’)
 > IPv6 addresses of Domain Name Server (DNS) servers for an APN.
     length 16..* octets
-    partial
+    encoding element TS29.061 16.4.7.2 "3GPP-IPv6-DNS-Servers"
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.061.dadx#sgsn-mcc-mnc-digits)
@@ -1693,10 +1693,10 @@ MBMS-StartStop-Indication ::= < Enumerated AVP header: 902 10415 >
 > binary value is '11111111'
 >
 > A consecutive list of N MBMS service area codes
-    length 3..513 octets
-    partial
+>
 > Each MBMS service area code shall only be present once in the list.
-    text-only
+    length 3..513 octets
+    encoding element TS29.061 17.7.6 "MBMS-Service-Area"
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.061.dadx#mbms-session-duration-octets)
@@ -2324,7 +2324,6 @@ UPFAIL = 0
 > of 3GPP TS 29.274 [81].
     length 9..28674 octets
     encoding element TS29.061 20.5a.12 "MBMS-Cell-List"
-    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.061.dadx#sgmb-raa-unknown-bearer-service)

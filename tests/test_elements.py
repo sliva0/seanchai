@@ -188,6 +188,31 @@ def test_an_element_the_registry_checks_nothing_of_has_no_problem(
         ),
         ("EAP packet", "01010002", "octets 3 to 4 (Length) 2, less than 4"),
         ("EAP packet", "01", "1 octets, not at least 4"),
+        (
+            "MBMS-Service-Area",
+            "0200010002",
+            "octet 1 counts 3 MBMS service area codes, 6 octets, where 4 follow",
+        ),
+        (
+            "MBMS-Service-Area",
+            "0100010001",
+            "MBMS service area code 2 repeats MBMS service area code 1",
+        ),
+        (
+            "MBMS-Cell-List",
+            "000021f3540000000121f35400000002",
+            "octets 1 to 2 counts 1 ECGI, 7 octets, where 14 follow",
+        ),
+        (
+            "MBMS-Cell-List",
+            "000121f3540000000121fa5400000002",
+            "ECGI 2: PLMN identity: an MCC or MNC digit is no decimal digit",
+        ),
+        (
+            "3GPP-IPv6-DNS-Servers",
+            "20010db80000000000000000000000350a",
+            "17 octets of IPv6 addresses, not a whole number of 16",
+        ),
     ],
 )
 def test_a_problem_says_where_the_layout_breaks(entry, payload, problem):

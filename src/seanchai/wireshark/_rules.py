@@ -580,6 +580,20 @@ def _element(entry: elements.Element) -> str:
                     f"{{s='length',o={shape.octet},l={shape.last},lo={shape.low},"
                     f"p={lua_string(shape.place())}}}"
                 )
+            case elements.Items():
+                count = (
+                    ""
+                    if shape.count is None
+                    else f",n={shape.count[0]},nl={shape.count[1]},b={shape.bias},"
+                    f"np={lua_string(shape.count_place())}"
+                )
+                plmn = "" if shape.plmn is None else f",pl={shape.plmn}"
+                distinct = ",d=true" if shape.distinct else ""
+                shapes.append(
+                    f"{{s='items',f={shape.first},z={shape.size},"
+                    f"t={lua_string(shape.name)},ts={lua_string(shape.plural)}"
+                    f"{count}{plmn}{distinct}}}"
+                )
             case elements.Tbcd():
                 shapes.append(f"{{s='tbcd',o={shape.first}}}")
             case elements.Fqdn():

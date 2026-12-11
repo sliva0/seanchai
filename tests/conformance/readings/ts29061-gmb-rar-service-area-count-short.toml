@@ -1,0 +1,41 @@
+# TS 29.061 17.7.6: a Gmb session update's RAR whose MBMS-Service-Area
+# counts three codes (octet 1, 02) and holds two: the element's note.
+[case]
+id = "ts29061-gmb-rar-service-area-count-short"
+quote = [
+  """\
+    TS 29.061 17.7.6: The AVP consists of the following parts: Octet 1, \
+    Number N of MBMS service area codes coded as: 1 binary value is \
+    '00000000' ... 256 binary value is '11111111'; Octets 2-(2N+1), A \
+    consecutive list of N MBMS service area codes. ... The length of an \
+    MBMS service area code is 2 octets. Each MBMS service area code shall \
+    only be present once in the list.""",
+]
+pin = "TS29.061"
+
+[message]
+header = { code = 258, application = 16777223, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "bmsc.example.com;1;1" },
+  { name = "Origin-Host", code = 264, utf8 = "bmsc.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Destination-Host", code = 293, utf8 = "gw.example.com" },
+  { name = "Auth-Application-Id", code = 258, u32 = 16777223 },
+  { name = "Re-Auth-Request-Type", code = 285, u32 = 0 },
+  { name = """\
+    MBMS-StartStop-Indication""", code = 902, vendor = 10415, u32 = 2 },
+  { name = "MBMS-Service-Area", code = 903, vendor = 10415, hex = """\
+    0200010002""" },
+  { code = 904, vendor = 10415, hex = "070800", name = """\
+    MBMS-Session-Duration""" },
+  { name = """\
+    MBMS-Time-To-Data-Transfer""", code = 911, vendor = 10415, hex = "00" },
+]
+
+[expect]
+print = { document = "TS29.061" }
+findings = [
+  { severity = "note", rule = "constraint-element", path = """\
+    MBMS-Service-Area""" },
+]

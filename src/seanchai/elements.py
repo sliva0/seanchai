@@ -16,6 +16,9 @@ declarative shapes:
 - `Integer`: an integer-typed payload's value within bounds.
 - `Length`: octets giving the element's own length in octets, no fewer than
   a least and no more than the payload holds.
+- `Items`: a list of items of one size to the payload's end, as many as a
+  count field gives or a whole number of them, each holding a PLMN
+  identity, no two alike, where the element says so.
 - `Tbcd`: octets of TBCD digits.
 - `Fqdn`: text of one of a few domain-name templates.
 
@@ -46,6 +49,7 @@ __all__ = [
     "Field",
     "Fqdn",
     "Integer",
+    "Items",
     "Length",
     "Octets",
     "OneBit",
@@ -252,6 +256,64 @@ class Length:
 
 
 @dataclasses.dataclass(frozen=True)
+class Items:
+    """From octet `first` to the payload's end, a list of `size` octets
+    each, one a `name` and more `names` (its plural, `name` and an "s"
+    unless given): as many as the octets `count` spans (its first and last)
+    give, read as one big-endian number plus `bias` (1 where 0 counts one),
+    where `count` is given, a whole number of them otherwise; with `plmn`,
+    each holding a PLMN identity from its own octet `plmn`, as `Plmn` reads
+    one; with `distinct`, no two alike."""
+
+    name: str
+    first: int
+    size: int
+    count: tuple[int, int] | None = None
+    names: str = ""
+    bias: int = 0
+    plmn: int | None = None
+    distinct: bool = False
+
+    @property
+    def plural(self) -> str:
+        return self.names or self.name + "s"
+
+    def count_place(self) -> str:
+        if self.count is None:
+            return ""
+        low, high = self.count
+        return f"octet {low}" if low == high else f"octets {low} to {high}"
+
+    def counted(self, payload: bytes) -> int | None:
+        """The items the count gives, or None with no count or a payload
+        too short to hold it."""
+        if self.count is None or len(payload) < self.count[1]:
+            return None
+        low, high = self.count
+        return int.from_bytes(payload[low - 1 : high], "big") + self.bias
+
+    def items(self, payload: bytes) -> list[bytes]:
+        """The whole items the payload holds from octet `first`."""
+        return [
+            payload[at : at + self.size]
+            for at in range(self.first - 1, len(payload) - self.size + 1, self.size)
+        ]
+
+    def said(self) -> str:
+        parts = [f"octets {self.first} on {self.plural} of {self.size} octets each"]
+        if self.count is not None:
+            plus = f" plus {self.bias}" if self.bias else ""
+            parts.append(f"as many as the number in {self.count_place()}{plus}")
+        if self.plmn is not None:
+            parts.append(
+                f"each a PLMN identity in its octets {self.plmn} to {self.plmn + 2}"
+            )
+        if self.distinct:
+            parts.append("no two alike")
+        return ", ".join(parts)
+
+
+@dataclasses.dataclass(frozen=True)
 class Tbcd:
     """Octets `first` on are TBCD digits (TS 29.002 clause 17.7.8's
     TBCD-STRING): 0 to 9, *, #, a, b and c coded 0000 to 1110, the first of
@@ -342,7 +404,7 @@ def _lua_literal(text: str) -> str:
     return "".join(f"%{char}" if not char.isalnum() else char for char in text.lower())
 
 
-type Shape = Octets | Plmn | Field | OneBit | Integer | Length | Tbcd | Fqdn
+type Shape = Octets | Plmn | Field | OneBit | Integer | Length | Items | Tbcd | Fqdn
 
 
 @dataclasses.dataclass(frozen=True)
@@ -452,6 +514,8 @@ def _shape_problem(
                     f"{shape.place()} {value}, more than the {len(payload)} octets held"
                 )
             return None
+        case Items():
+            return _items_problem(shape, payload)
         case Tbcd(first=first):
             digits = payload[first - 1 :]
             for index, octet in enumerate(digits):
@@ -469,6 +533,36 @@ def _shape_problem(
                 return None
             return "not " + shape.forms()
     raise AssertionError(shape)
+
+
+def _items_problem(shape: Items, payload: bytes) -> str | None:
+    held = len(payload) - (shape.first - 1)
+    if held < 0:
+        return None
+    if shape.count is not None:
+        counted = shape.counted(payload)
+        if counted is None:
+            return None
+        if held != counted * shape.size:
+            return (
+                f"{shape.count_place()} counts {counted}"
+                f" {shape.name if counted == 1 else shape.plural},"
+                f" {counted * shape.size} octets, where {held} follow"
+            )
+    elif held % shape.size:
+        return f"{held} octets of {shape.plural}, not a whole number of {shape.size}"
+    seen: dict[bytes, int] = {}
+    for index, item in enumerate(shape.items(payload), 1):
+        if shape.plmn is not None:
+            part = item[shape.plmn - 1 : shape.plmn + 2]
+            found = constraints.codec_problem(ast.Codec.PLMN_ID, part)
+            if found is not None:
+                return f"{shape.name} {index}: PLMN identity: {found}"
+        if shape.distinct:
+            if item in seen:
+                return f"{shape.name} {index} repeats {shape.name} {seen[item]}"
+            seen[item] = index
+    return None
 
 
 def problem(
@@ -503,6 +597,31 @@ def sample(element: Element, data_type: ast.DataType) -> bytes | None:
         if isinstance(shape, Fqdn):
             return shape.example()
     return None
+
+
+def _items_breaking(shape: Items, good: bytes) -> list[bytes]:
+    """Payloads like `good` breaking `shape` once each: its count one more,
+    or, where none counts, its last octet left out; the second item's PLMN
+    identity; and the second item the first's."""
+    found: list[bytes] = []
+    items = shape.items(good)
+    counted = shape.counted(good)
+    if shape.count is not None and counted is not None:
+        low, high = shape.count
+        value = counted - shape.bias + 1
+        if value < 1 << 8 * (high - low + 1):
+            span = value.to_bytes(high - low + 1, "big")
+            found.append(good[: low - 1] + span + good[high:])
+    elif shape.count is None and len(items) > 1:
+        found.append(good[:-1])
+    if len(items) > 1:
+        second = shape.first - 1 + shape.size
+        if shape.plmn is not None:
+            at = second + shape.plmn - 1
+            found.append(good[:at] + b"\xaa" + good[at + 1 :])
+        if shape.distinct:
+            found.append(good[:second] + items[0] + good[second + shape.size :])
+    return found
 
 
 def breaking(element: Element, good: bytes, data_type: ast.DataType) -> list[bytes]:
@@ -562,6 +681,8 @@ def breaking(element: Element, good: bytes, data_type: ast.DataType) -> list[byt
                     if 0 <= value < 1 << 8 * (last - octet + 1):
                         span = value.to_bytes(last - octet + 1, "big")
                         found.append(good[: octet - 1] + span + good[last:])
+            case Items():
+                found.extend(_items_breaking(shape, good))
             case Tbcd(first=first):
                 if len(good) > first:
                     found.append(good[: first - 1] + b"\xff" + good[first:])
@@ -2321,14 +2442,63 @@ REGISTRY: tuple[Element, ...] = (
         (
             Octets(9, 28674),
             Field("Number of ECGI codes", 1, 8, 5, _SPARE_ZERO),
-            Plmn(3),
+            Items("ECGI", 3, 7, count=(1, 2), bias=1, plmn=1),
         ),
-        Depth.PARTIAL,
-        "that the count matches the cells, and the PLMN identities of the cells"
-        " after the first, are not checked: no shape ties a length to a field"
-        " or walks a list; each ECGI's spare bits are the ones TS 29.274"
-        " clause 8.1 says are sent as 0 and not evaluated by the receiver",
-        example=b"\x00\x00\x21\xf3\x54\x00\x00\x00\x01",
+        Depth.FULL,
+        "each ECGI's spare bits are the ones TS 29.274 clause 8.1 says are"
+        " sent as 0 and not evaluated by the receiver; the E-UTRAN cell"
+        " identities take any value",
+        example=bytes.fromhex("000121f3540000000121f35400000002"),
+    ),
+    Element(
+        "TS29.061",
+        "16.4.7.2",
+        "3GPP-IPv6-DNS-Servers",
+        "a list of one to fifteen IPv6 addresses of DNS servers, 16 octets each",
+        (
+            _source(
+                _GI,
+                "16.4.7.2",
+                "17 - 3GPP-IPv6-DNS-Servers, 'Length: m = n x 16 + 2; n >= 1 and"
+                " n <= 15', the value of m - 2 octets, 'IPv6 DNS Server value:"
+                " IPv6 Address'",
+            ),
+        ),
+        (Octets(16, 240), Items("IPv6 address", 1, 16, names="IPv6 addresses")),
+        Depth.FULL,
+        "the addresses take any value",
+        example=bytes.fromhex(
+            "20010db800000000000000000000003520010db8000000000000000000000053"
+        ),
+    ),
+    Element(
+        "TS29.061",
+        "17.7.6",
+        "MBMS-Service-Area",
+        "a count of MBMS service area codes, 0 for one to 255 for 256, then"
+        " a 2-octet code each, no code twice",
+        (
+            _source(
+                _GI,
+                "17.7.6",
+                "octet 1 'Number N of MBMS service area codes coded as: 1 binary"
+                " value is '00000000' 256 binary value is '11111111'', octets"
+                " 2-(2N+1) 'A consecutive list of N MBMS service area codes',"
+                " 'The length of an MBMS service area code is 2 octets', 'Each"
+                " MBMS service area code shall only be present once in the"
+                " list'",
+            ),
+            _source(
+                _NUMBERING,
+                "15.3",
+                "'The MBMS SAI shall be a decimal number between 0 and 65,535"
+                " (inclusive)', 0 the whole PLMN",
+            ),
+        ),
+        (Items("MBMS service area code", 2, 2, count=(1, 1), bias=1, distinct=True),),
+        Depth.FULL,
+        "the codes take any value, 0 the whole PLMN",
+        example=bytes.fromhex("0100010002"),
     ),
     Element(
         "TS23.003",
