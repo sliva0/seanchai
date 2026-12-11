@@ -43,7 +43,7 @@ jobs:
       # wheels built from source are kept. A host without a cache server
       # starts cold. Forgejo's job token means nothing to github.com, the
       # action's fallback for downloading uv, so it is withheld.
-      - uses: astral-sh/setup-uv@v10.3.3
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           github-token: ${{ github.server_url == 'https://github.com' && github.token || '' }}
           enable-cache: true
@@ -80,7 +80,7 @@ jobs:
     runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-latest' || 'node22' }}
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.3.3
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           github-token: ${{ github.server_url == 'https://github.com' && github.token || '' }}
           enable-cache: true

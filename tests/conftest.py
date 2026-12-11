@@ -207,12 +207,12 @@ def _outlined_pdf(path, cover):
     for _ in range(7):
         writer.add_blank_page(width=612, height=792)
     _write_cover(writer, cover)
-    writer.add_outline_item("6.1 Messages", 1)
-    parent = writer.add_outline_item("6.3 AVP definitions", 2)
-    writer.add_outline_item("6.3.1 Example-Group", 3, parent=parent)
-    writer.add_outline_item("6.3.2 Example-Mode", 4, parent=parent)
-    writer.add_outline_item("6.4 Result-Code AVP values", 5)
-    writer.add_outline_item("7.1 General", 6)
+    writer.add_outline_item(title="6.1 Messages", page_number=1)
+    parent = writer.add_outline_item(title="6.3 AVP definitions", page_number=2)
+    writer.add_outline_item(title="6.3.1 Example-Group", page_number=3, parent=parent)
+    writer.add_outline_item(title="6.3.2 Example-Mode", page_number=4, parent=parent)
+    writer.add_outline_item(title="6.4 Result-Code AVP values", page_number=5)
+    writer.add_outline_item(title="7.1 General", page_number=6)
     with path.open("wb") as stream:
         writer.write(stream)
     return path
@@ -399,10 +399,9 @@ def pytest_runtest_teardown(item, nextitem):
 # each worker reaching one of the tests, and the tests comparing what each
 # Lua reported of it (`_OUTPUTS` of the vectors, P4 of the properties) see
 # every Lua's. A fixture built in parts (test_vectors.py's `checked`, its
-# ids `part0` on) makes a group of each part's tests. pytest-xdist 3.8's own
-# groups (`xdist_group`) name the group in `item._nodeid`, which pytest 9 no
-# longer reads, so its scheduler sees none; this one reads the node ids
-# alone.
+# ids `part0` on) makes a group of each part's tests. The groups are read
+# from the node ids alone, not from pytest-xdist's `xdist_group` marks, so
+# that `--shard` deals them by the same names and a part needs no mark.
 _ONE_WORKER = {
     "tests/test_metamorphic.py::": "metamorphic",
     "tests/test_export.py::": "export",

@@ -38,7 +38,7 @@ jobs:
         with:
           persist-credentials: false
       # No cache: what is published is built from nothing a previous run left.
-      - uses: astral-sh/setup-uv@v10.3.3
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: false
       # No source documents here either: nothing is published that fails these.

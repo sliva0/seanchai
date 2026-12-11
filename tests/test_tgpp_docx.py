@@ -252,10 +252,14 @@ def test_an_annex_and_a_clause_the_outline_leaves_out_are_paged(tmp_path):
     write_page(writer, 5, "8.1.2.2.2.2 Twice, continued")
     write_page(writer, 6, "8.1.3 Next")
     write_page(writer, 7, "8.1.2.2.2.3 Outside")
-    writer.add_outline_item("8.1.2.2.2 Answer", 2)
-    writer.add_outline_item("8.1.3 Next", 6)
-    annex = writer.add_outline_item("Annex A (normative): Nta application", 6)
-    writer.add_outline_item("A.6.3.2 Access-Network-Reports AVP", 7, parent=annex)
+    writer.add_outline_item(title="8.1.2.2.2 Answer", page_number=2)
+    writer.add_outline_item(title="8.1.3 Next", page_number=6)
+    annex = writer.add_outline_item(
+        title="Annex A (normative): Nta application", page_number=6
+    )
+    writer.add_outline_item(
+        title="A.6.3.2 Access-Network-Reports AVP", page_number=7, parent=annex
+    )
     pdf = tmp_path / "annex.pdf"
     with pdf.open("wb") as stream:
         writer.write(stream)

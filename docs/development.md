@@ -46,11 +46,13 @@ with `--dist loadgroup`: each test is a unit of work but for the tests
 sharing a module fixture that takes a minute or more to build
 (`_ONE_WORKER` in `tests/conftest.py`: the vectors read against the plugin,
 in three parts of the applications, each its own group, the properties, the
-export), which go to one worker, first. pytest-xdist
-3.8's own `xdist_group` marks do nothing under pytest 9, so the groups are
-named by node id there. `--shard K/N` keeps the K-th of N shares: each group
-whole in a share of its own, every other test dealt in collection order, so
-that the shares hold every module alike and together every test once.
+export), which go to one worker, first. The groups are named by node id
+in `tests/conftest.py`'s own scheduler, not by pytest-xdist's
+`xdist_group` marks, so that `--shard` deals them by the same names and a
+part of the vectors needs no mark of its own. `--shard K/N` keeps the K-th
+of N shares: each group whole in a share of its own, every other test dealt
+in collection order, so that the shares hold every module alike and
+together every test once.
 
 Run serially in one job, the two test runs took 32 and 41 minutes and the
 whole workflow 75. Over four workers in one job each, they took 22 and 27
