@@ -36,7 +36,8 @@ def _rule(line: str, scope: str = "; Command: Example-Request\n") -> ast.Constra
 @pytest.mark.parametrize(
     ("line", "scope"),
     [
-        # Section 12's lines, and section 13.8's conversions.
+        # The selectors' lines, and conversions of the corpus's readings to
+        # them.
         (
             "requires Supported-Features[Vendor-Id = 10415 and Feature-List-ID = 1]"
             "/Feature-List bit IMSRestorationInd",

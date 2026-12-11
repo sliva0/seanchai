@@ -1,10 +1,9 @@
-# REVIEW-K blocker 2: RFC 6733 6.9's ACR of a header holding 3 and an
-# Acct-Application-Id holding 4, as in
-# rfc6733-acct-application-id-not-the-headers-in-acr, with an
-# Origin-State-Id after it, in a capture that ends before that AVP:
-# no relation is checked on a message the capture holds in part, so the
-# `equals @header/Application-ID` rule is not checked (`truncated`), and
-# the header's length is the one finding.
+# RFC 6733 6.9's ACR of a header holding 3 and an Acct-Application-Id holding 4,
+# as in rfc6733-acct-application-id-not-the-headers-in-acr, with an
+# Origin-State-Id after it, in a capture that ends before that AVP: no relation
+# is checked on a message the capture holds in part, so the
+# `equals @header/Application-ID` rule is not checked (`truncated`), and the
+# header's length is the one finding.
 [case]
 id = "rfc6733-acct-application-id-not-the-headers-in-a-cut-acr"
 quote = [

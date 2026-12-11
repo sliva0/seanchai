@@ -162,7 +162,7 @@ class Precedence:
 @dataclass(frozen=True)
 class Values:
     """The values of the Enumerated AVP `avp` that `document` defines, as
-    the texts state them (BUILD-D ruling 4): the definition's own, plus those
+    the texts state them: the definition's own, plus those
     the documents `extended_by` add to it, which a reading of the definition
     lacks; `open` where the text leaves the enumeration open (new values
     assigned in a registry), so a value none of them lists is no finding.

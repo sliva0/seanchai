@@ -1,7 +1,6 @@
-# REVIEW-N B3: a ULA's APN-Configuration holding an IPv6
-# Served-Party-IP-Address of 8 octets, no IPv6 address: the type's finding
-# says so, and the encoding's rule is not checked (`unreadable`), where it
-# reported no IPv4 or IPv6 address.
+# A ULA's APN-Configuration holding an IPv6 Served-Party-IP-Address of 8 octets,
+# no IPv6 address: the type's finding says so, and the encoding's rule is not
+# checked (`unreadable`), where it reported no IPv4 or IPv6 address.
 # The ULR is an MME's over S6a; the PDN type IPv6 (1).
 [case]
 id = "ts29272-ula-served-party-ipv6-of-eight-octets"

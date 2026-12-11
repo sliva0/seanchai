@@ -1,13 +1,12 @@
-# FLAGPREC tier 2, the more directly applicable document: Service-Selection
-# inside an APN-Configuration, a group TS 29.272 defines, in TS 29.273's STa
-# DEA, with the P bit set. TS 29.273's STa table asks it clear ("Must not");
-# TS 29.272, whose group holds it, takes it from RFC 5778 in its table of
-# re-used AVPs with no setting of its own, and RFC 5778 section 6's table
-# puts P in its May column. No text says which of the two governs here: the
-# DEA is held to TS 29.273, the document defining the STa interface, as a
-# note naming TS 29.272's table and the RFC 5778 section it takes the AVP
-# from (REVIEW-J), not an error. The EAP-Payload is an EAP Success (RFC 3748
-# 4.2: Code 3, no data).
+# The more directly applicable document: Service-Selection inside an
+# APN-Configuration, a group TS 29.272 defines, in TS 29.273's STa DEA, with the
+# P bit set. TS 29.273's STa table asks it clear ("Must not"); TS 29.272, whose
+# group holds it, takes it from RFC 5778 in its table of re-used AVPs with no
+# setting of its own, and RFC 5778 section 6's table puts P in its May column.
+# No text says which of the two governs here: the DEA is held to TS 29.273, the
+# document defining the STa interface, as a note naming TS 29.272's table and
+# the RFC 5778 section it takes the AVP from, not an error. The EAP-Payload is
+# an EAP Success (RFC 3748 4.2: Code 3, no data).
 [case]
 id = "preferred-service-selection-inside-apn-configuration-in-sta-dea-p-set"
 quote = [

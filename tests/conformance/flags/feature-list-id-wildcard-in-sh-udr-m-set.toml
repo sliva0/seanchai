@@ -1,5 +1,5 @@
-# RECHECK-6's TS 29.329 sample: Sh's own table rules on Feature-List-ID in
-# every Sh command, a Supported-Features member here sent as an extension.
+# A TS 29.329 sample: Sh's own table rules on Feature-List-ID in every Sh
+# command, a Supported-Features member here sent as an extension.
 [case]
 id = "feature-list-id-wildcard-in-sh-udr-m-set"
 quote = [

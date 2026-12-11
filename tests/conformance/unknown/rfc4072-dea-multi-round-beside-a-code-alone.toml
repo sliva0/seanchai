@@ -1,0 +1,50 @@
+# A DEA of DIAMETER_MULTI_ROUND_AUTH whose EAP-Payload is the octet 03 alone, no
+# EAP packet (RFC 3748 section 4) and so no EAP Success: the payload breaks its
+# encoding, and section 2.8.2's rule is not checked (`unreadable`), where it
+# reported an EAP Success beside 1001. Read with the DER that the round answers,
+# an EAP Response.
+[case]
+id = "rfc4072-dea-multi-round-beside-a-code-alone"
+quote = [
+  """\
+    RFC 4072 2.8.2: A Diameter-EAP-Answer message containing an \
+    EAP-Payload of type EAP-Success or EAP-Failure MUST NOT have the \
+    Result-Code AVP set to DIAMETER_MULTI_ROUND_AUTH.""",
+  """\
+    RFC 3748 4: A message with the Length field set to a value larger than \
+    the number of received octets MUST be silently discarded.""",
+]
+pin = "RFC4072"
+
+[message]
+header = { code = 268, application = 5, flags = "P" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "nas.example.com;1;1" },
+  { name = "Auth-Application-Id", code = 258, u32 = 5 },
+  { name = "Auth-Request-Type", code = 274, u32 = 3 },
+  { name = "Result-Code", code = 268, u32 = 1001 },
+  { name = "Origin-Host", code = 264, utf8 = "aaa.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "EAP-Payload", code = 462, flags = "", hex = "03" },
+]
+
+[request]
+header = { code = 268, application = 5, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "nas.example.com;1;1" },
+  { name = "Auth-Application-Id", code = 258, u32 = 5 },
+  { name = "Origin-Host", code = 264, utf8 = "nas.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Auth-Request-Type", code = 274, u32 = 3 },
+  { name = "EAP-Payload", code = 462, flags = "", hex = "0201000501" },
+]
+
+[expect]
+print = { document = "RFC4072", section = "3.2" }
+unchecked = { unreadable = 1 }
+
+[[expect.findings]]
+severity = "note"
+rule = "constraint-element"
+path = "EAP-Payload"

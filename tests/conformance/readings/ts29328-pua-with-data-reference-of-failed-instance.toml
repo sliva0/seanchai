@@ -1,13 +1,12 @@
-# TS 29.328 table 6.1.2.2: where the HSS and the AS support
-# Update-Eff-Enhance and a PUR with several Data-References fails, the PUA
-# names the Data-Reference of the instance that failed. Here the PUR holds
-# two, RepositoryData's and DSAI's, its Supported-Features names
-# Update-Eff-Enhance, the PUA's does too. Its User-Data holds a
-# RepositoryData of Service Indication "seanchai" with Sequence Number 7,
-# and the HSS, holding that service's data at Sequence Number 3, takes it
-# to step 6 (REVIEW-K S2), whose second premise fails:
-# DIAMETER_ERROR_TRANSPARENT_DATA_OUT_OF_SYNC, the PUA
-# naming the RepositoryData reference that failed: nothing reported.
+# TS 29.328 table 6.1.2.2: where the HSS and the AS support Update-Eff-Enhance
+# and a PUR with several Data-References fails, the PUA names the Data-Reference
+# of the instance that failed. Here the PUR holds two, RepositoryData's and
+# DSAI's, its Supported-Features names Update-Eff-Enhance, the PUA's does too.
+# Its User-Data holds a RepositoryData of Service Indication "seanchai" with
+# Sequence Number 7, and the HSS, holding that service's data at Sequence Number
+# 3, takes it to step 6, whose second premise fails:
+# DIAMETER_ERROR_TRANSPARENT_DATA_OUT_OF_SYNC, the PUA naming the RepositoryData
+# reference that failed: nothing reported.
 [case]
 id = "ts29328-pua-with-data-reference-of-failed-instance"
 quote = [

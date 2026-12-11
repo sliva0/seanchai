@@ -43,7 +43,8 @@ _APPLICATION_ID = (
 @pytest.mark.parametrize(
     "line",
     [
-        # Section 11.1's lines, and section 13.7's conversions.
+        # The relations' lines, and conversions of the corpus's readings to
+        # them.
         "equals count(SIP-Auth-Data-Item)",
         "at-most request/Maximum-Retransmission-Time",
         "at-least @message/Authorization-Lifetime if not MIP-MSA-Lifetime = 0",
@@ -756,7 +757,7 @@ def test_a_request_the_capture_holds_in_part_proves_nothing_it_lacks(lua, tmp_pa
         ],
     )
     # A value read in what it holds proves nothing either: no relation is
-    # checked through a request the capture holds in part (REVIEW-K B2).
+    # checked through a request the capture holds in part.
     document = _DOCUMENT.replace("count(request/Rl-Item)", "request/Rl-G/Rl-V")
     other = _g(_U32.pack(2))
     whole = _rlr(other, group)
@@ -797,7 +798,7 @@ def test_a_group_that_does_not_frame_gives_no_member_to_a_path(lua, tmp_path):
                 {"unframed": 1},
             ),
             # Another Rl-G, framed, breaking it: a relation is checked
-            # through no path not read whole (REVIEW-K B2).
+            # through no path not read whole.
             (
                 _rlr(
                     _u32(14, 2),
@@ -871,8 +872,8 @@ def test_a_merged_block_reads_header_fields_and_inherited_top_level_avps():
         assert line in " ".join(merged.split())
 
 
-# Section 11.3's line on RFC 6733's Auth-Application-Id, the lead's ruling,
-# which the corpus holds at the top level of every request
+# RFC 6733's reading of Auth-Application-Id, a relayed message's header
+# exempt, which the corpus holds at the top level of every request
 # (`request-auth-application-id-the-headers`, section 6.8), held by the
 # plugin to the messages of its vectors: a relayed AAR is exempt.
 _BASE_CASES = [
@@ -1430,7 +1431,7 @@ def test_a_flag_negative_another_flag_rule_sets_back_is_skipped(tmp_path):
         ("present", "A", "N", None),
         ("occurs 1", "A", "N", None),
         # A relation is checked in no message held in part, whatever is
-        # read (REVIEW-K B2).
+        # read.
         ("equals Rl-A", "NA", "I", None),
         # What is read proves a rule broken whatever they hold.
         ("absent-if Rl-A", "NA", "I", "not allowed with Rl-A"),
@@ -1477,7 +1478,7 @@ def test_a_message_path_reads_a_message_held_in_part_as_such(lua, tmp_path):
     for line, problem in (
         ("excludes not @message/Rl-Item", None),
         ("equals count(@message/Rl-Item)", None),
-        # A relation: not checked in a message held in part (REVIEW-K B2).
+        # A relation: not checked in a message held in part.
         ("equals @message/Rl-A", None),
     ):
         document = _UNIQUE.replace("    unique\n", f"    {line}\n")
@@ -1989,7 +1990,7 @@ def test_a_first_name_a_grouped_avps_body_admits_alone_is_read(lua, tmp_path):
     # block's own AVP, admitted through it, compared as its own type. A rule
     # on an AVP the `* [ AVP ]` alone admits holds there where its block says
     # it holds wherever the AVP goes (`; Holds: format`; a carried one holds
-    # where its AVP is listed, APPLICABILITY-2).
+    # where its AVP is listed).
     open_g = _DOCUMENT.replace(
         "        [ Rl-V ]\n", "        [ Rl-V ]\n        *[ AVP ]\n"
     )

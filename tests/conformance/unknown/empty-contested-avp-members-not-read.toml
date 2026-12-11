@@ -1,0 +1,108 @@
+# TS 29.990 types Ow-A Grouped and says each Ow-A holds an Ow-B and at least one
+# member (`; Holds: format`); TS 29.991 types the same identity UTF8String, so
+# the corpus reads it two ways. Home-Own-Request admits Ow-A by `* [ AVP ]`
+# alone, where neither reading is settled: an empty Ow-A may be an empty group
+# or an empty string, and neither members rule is read (`untyped`), as for an
+# Ow-A of three octets; never a finding.
+[case]
+id = "empty-contested-avp-members-not-read"
+quote = [
+  """\
+    TS 29.990 (synthetic) 6.11: Ow-A (Grouped, < AVP header: 2 10415 > [ Ow-B \
+    ]): members at-least-one Ow-B; members total 1..*""",
+  "TS 29.991 (synthetic) 6.2: Ow-A 2 UTF8String",
+  "RFC 6733 4.4: Grouped: The Data field is specified as a sequence of AVPs.",
+  """\
+    RFC 6733 4.3.1: UTF8String: ... the octet string MAY be empty (zero \
+    length)""",
+]
+corpus = "documents"
+pin = "TS29.990"
+
+[[document]]
+file = "29990-j00.dad"
+text = '''
+; Specification: 3GPP TS 29.990
+; Version: 19.0.0
+; Vendor-ID: 10415
+; Bases: RFC6733
+
+
+; Type: Message
+; Name: Home-Own-Request, HOR
+; Section: 6.1.1
+<Home-Own-Request> ::= < Diameter Header: 9, REQ, PXY, 16777990 >
+        < Session-Id >
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        { Destination-Realm }
+        *[ AVP ]
+
+
+; Type: Grouped AVP
+; Name: Ow-A
+; Section: 6.2.1
+Ow-A ::= < AVP header: 2 10415 >
+        [ Ow-B ]
+
+
+; Type: AVP Table
+; Section: 6.2
+; Columns: Name   Code   Section   Type          Must   May   M.not
+Ow-A              2      6.2.1     Grouped       V      M     P
+Ow-B              3      6.2.2     Unsigned32    V      -     M
+
+
+; Type: Interpreted Constraints
+; AVP: Ow-A
+; Holds: format
+; Section: 6.11
+; Versions: 19.0.0
+> Synthetic clause: each Ow-A holds an Ow-B, and some member.
+    members at-least-one Ow-B
+    members total 1..*
+'''
+
+[[document]]
+file = "29991-j00.dad"
+text = '''
+; Specification: 3GPP TS 29.991
+; Version: 19.0.0
+; Vendor-ID: 10415
+; Bases: RFC6733
+
+
+; Type: Message
+; Name: Away-Own-Request, AOR
+; Section: 6.1.1
+<Away-Own-Request> ::= < Diameter Header: 11, REQ, PXY, 16777991 >
+        < Session-Id >
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        { Destination-Realm }
+        *[ AVP ]
+
+
+; Type: AVP Table
+; Section: 6.2
+; Columns: Name   Code   Section   Type          Must   May
+Ow-A              2      6.2.1     UTF8String    V      M
+'''
+
+[message]
+header = { code = 9, application = 16777990, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "client.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Ow-A", code = 2, vendor = 10415, flags = "V", hex = "" },
+]
+
+[expect]
+print = { document = "TS29.990" }
+findings = []
+unchecked = { untyped = 2 }

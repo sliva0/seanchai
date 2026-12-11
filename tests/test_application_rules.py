@@ -1,5 +1,5 @@
 """Whose messages an application's rules hold in, and of which AVPs, as the
-rule set says (APPLICABILITY-2): a rule naming its command or messages on
+rule set says: a rule naming its command or messages on
 those prints, one on what an AVP is (`; Holds: format`, or the defining
 document's unscoped value rule) wherever a `* [ AVP ]` admits it, every
 other where every step down to its AVP is listed, each on an AVP's vendor
@@ -126,7 +126,7 @@ def test_a_documents_flag_rules_hold_in_its_messages_alone(lua, tmp_path):
     # application sets it; a P bit is RFC 6733's to warn of. The defining
     # document's table holds in its own messages wherever they carry the AVP,
     # the second application's too; never at a position another document's
-    # `* [ AVP ]` alone admits (BUILD-D ruling 1).
+    # `* [ AVP ]` alone admits.
     rules = _away_rules(tmp_path, _HOME, _AWAY)
     a, b = _u32(2, 1), _u32(3, 1, _M)
     group = plugin_rules.avp(1, a + b, flags=0)
@@ -265,8 +265,8 @@ def test_which_of_an_applications_interpreted_rules_hold_in_others_messages(
     # Read for the other application, within the grouped AVP or with no
     # scope (a sentence naming an interface), whose command now lists the
     # AVPs: there, and not at home. A rule on what the AVP is holds there as
-    # it did; any other where the command lists the AVP (APPLICABILITY-2: a
-    # carried rule holds where every step down to its subject is listed).
+    # it did; any other where the command lists the AVP (a carried rule
+    # holds where every step down to its subject is listed).
     header = f"; AVP: {avp}\n{scope}"
     told = home.replace(header, f"{header}; Application-ID: {_OTHER}\n").replace(
         _command("Home-Second-Request", "6.1.2", 10, _OTHER),
@@ -319,12 +319,12 @@ def test_an_avp_of_no_application_is_optional_where_a_wildcard_admits_it(
     # TS 29.990 printing no command, as RFC 7683 and RFC 5580: what its prose
     # says of the AVP's own value holds in every message, and a rule within
     # its grouped AVP where the block says it holds wherever the AVP goes
-    # (`; Holds: format`, BUILD-D ruling 2), also where another application's
+    # (`; Holds: format`), also where another application's
     # command lists the AVP (`reached`); an unmarked one is carried, holding
     # where every step down to it is listed alone; and no M bit rule, of its
     # table or prose, is asked of an AVP a `* [ AVP ]` admits (RFC 6733
     # section 2.3), nor RFC 6733's own, unless the carrying document re-uses
-    # the AVP: its re-used row, empty, reaches TS 29.990's (BUILD-D ruling 1).
+    # the AVP: its re-used row, empty, reaches TS 29.990's.
     start = _HOME.index("\n\n; Type: Message")
     home = _HOME[:start] + _HOME[_HOME.index("\n\n; Type: Grouped AVP") :]
     home = home.replace("10415>\n        [ Ow-A ]", "10415>\n        *[ Ow-A ]")
@@ -552,7 +552,7 @@ def test_a_rule_holds_of_an_avps_code_and_vendor_never_its_name(
     )
     # The other's is as none, and beside its own nothing more. A rule
     # within Ow-G naming no command is carried: it does not reach a member
-    # Ow-G's `* [ AVP ]` alone admits (APPLICABILITY-2).
+    # Ow-G's `* [ AVP ]` alone admits.
     kind = f"constraint-{line.split()[0]}"
     assert [rule for rule, *_ in ours.notes()] == ([] if scope == "within" else [kind])
     assert both.findings == ours.findings
@@ -1011,8 +1011,8 @@ def test_a_value_rule_asks_no_flag_of_another_documents_table(
 ):
     """TS 29.991 reads a value rule for TS 29.990's Ow-A, anywhere: that says
     nothing of its M and P bits. Its re-used row does, the cells it leaves
-    empty TS 29.990's row's (BUILD-D ruling 1: a delegation reaching a
-    statement), and a `flag` rule does."""
+    empty TS 29.990's row's (a delegation reaching a statement), and a
+    `flag` rule does."""
     must, may, must_not = table.split()
     home = _HOME.replace(
         "Unsigned32    M,V    -     P", f"Unsigned32    {must}    {may}     {must_not}"
@@ -1061,7 +1061,7 @@ Ow-A              TS29.990   {}
             m_bit
         )
     # A `flag` rule is carried: it holds where the command lists Ow-A, not
-    # where the `* [ AVP ]` alone admits it (APPLICABILITY-2).
+    # where the `* [ AVP ]` alone admits it.
     rule = _block("Ow-A", "flag M set", "", "6.3")
     note = ("constraint-flag", "Ow-A")
     away = _AWAY + second + reused.format("-") + block + rule
@@ -1075,7 +1075,7 @@ Ow-A              TS29.990   {}
 @pytest.mark.skipif(not plugin_rules.LUAS, reason="no Lua interpreter on PATH")
 @pytest.mark.parametrize("lua", plugin_rules.LUAS)
 def test_a_preferred_cell_requiring_nothing_checks_nothing(lua, tmp_path):
-    # REVIEW-J: inside TS 29.990's Ow-G, which TS 29.991's command carries,
+    # Inside TS 29.990's Ow-G, which TS 29.991's command carries,
     # TS 29.990 asks Ow-A's P bit set and TS 29.991's own row of it is silent
     # on P. No text says which governs: TS 29.991's, the document defining
     # the interface, is preferred, and requires nothing, so a P bit set

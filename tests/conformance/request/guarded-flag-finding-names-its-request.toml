@@ -1,0 +1,117 @@
+# A flag rule guarded by the request, broken; the finding says it read the
+# request, so the plugin can link it.
+[case]
+id = "guarded-flag-finding-names-its-request"
+quote = [
+  """\
+    TS 29.990 (synthetic) 6.2: on Home-Own-Answer, Ow-B: flag M clear if \
+    request/Ow-A""",
+  """\
+    docs/wireshark-plugin.md: a finding of a rule that read the request is \
+    linked to the request's frame""",
+]
+corpus = "documents"
+
+[[document]]
+file = "29990-j00.dad"
+text = '''
+; Specification: 3GPP TS 29.990
+; Version: 19.0.0
+; Vendor-ID: 10415
+; Bases: RFC6733
+
+
+; Type: Message
+; Name: Home-Own-Request, HOR
+; Section: 6.1.1
+<Home-Own-Request> ::= < Diameter Header: 9, REQ, PXY, 16777990 >
+        < Session-Id >
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        { Destination-Realm }
+        *[ Ow-G ]
+        *[ Ow-A ]
+        *[ Ow-B ]
+        *[ AVP ]
+
+
+; Type: Message
+; Name: Home-Second-Request, HSR
+; Section: 6.1.2
+<Home-Second-Request> ::= < Diameter Header: 10, REQ, PXY, 16777992 >
+        < Session-Id >
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        { Destination-Realm }
+        *[ AVP ]
+
+
+; Type: Grouped AVP
+; Name: Ow-G
+; Section: 6.2.1
+Ow-G ::= < AVP header: 1 10415 >
+        [ Ow-A ]
+        [ Ow-B ]
+
+
+; Type: AVP Table
+; Section: 6.2
+; Columns: Name   Code   Section   Type          Must   May   M.not
+Ow-G              1      6.2.1     Grouped       V      M     -
+Ow-A              2      6.2.2     Unsigned32    V      M     P
+Ow-B              3      6.2.3     Unsigned32    V      M     -
+
+
+; Type: Message
+; Name: Home-Own-Answer, HOA
+; Section: 6.1.3
+<Home-Own-Answer> ::= < Diameter Header: 9, PXY, 16777990 >
+        < Session-Id >
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        { Result-Code }
+        [ Ow-B ]
+        *[ AVP ]
+
+
+; Type: Interpreted Constraints
+; AVP: Ow-B
+; Command: Home-Own-Answer
+; Section: 6.2
+; Versions: 19.0.0
+> Read.
+    flag M clear if request/Ow-A
+'''
+
+[message]
+header = { code = 9, application = 16777990, flags = "P" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "server.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Result-Code", code = 268, u32 = 2001 },
+  { name = "Ow-B", code = 3, vendor = 10415, flags = "VM", u32 = 1 },
+]
+
+[request]
+header = { code = 9, application = 16777990, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "client.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Ow-A", code = 2, vendor = 10415, flags = "V", u32 = 1 },
+]
+
+[expect]
+print = { document = "TS29.990" }
+findings = [
+  { severity = "note", rule = """\
+    constraint-flag""", path = "Ow-B", request = true },
+]
+asked = true

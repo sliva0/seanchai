@@ -1,6 +1,6 @@
-# DESIGN-REVIEW 1: a 3GPP-Charging-Id where a Ro CCR lists it, V and M set.
-# TS 32.299 sets the M flag of the 3GPP RADIUS VSAs it re-uses, where TS
-# 29.061's Gi/SGi table puts M under Must-not.
+# A 3GPP-Charging-Id where a Ro CCR lists it, V and M set. TS 32.299 sets the M
+# flag of the 3GPP RADIUS VSAs it re-uses, where TS 29.061's Gi/SGi table puts M
+# under Must-not.
 [case]
 id = "charging-id-listed-in-ro-ccr-m-set"
 quote = [

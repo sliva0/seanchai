@@ -119,7 +119,7 @@ class _Unadopted:
     def __init__(self, books: Corpus) -> None:
         registry = (Path(ruleset.__file__).parent / "sources.toml").read_text()
         # A `[[precedence]]` entry adopts nothing: it settles which of two
-        # rows a print lists holds (FLAGPREC), so the documents it names keep
+        # rows a print lists holds, so the documents it names keep
         # their probes.
         registry = re.sub(
             r"^\[\[precedence\]\]\n.*?(?=^\[\[|^# ---|\Z)",

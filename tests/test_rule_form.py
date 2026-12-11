@@ -1,4 +1,4 @@
-"""The rule set's compiled form (APPLICABILITY-2 3.3, 3.4): every
+"""The rule set's compiled form: every
 interpreted rule of the installed corpus lowered to one check of the
 operator table (`seanchai.ruleset._lower`) or omitted with its reason, and
 the writer (`seanchai.wireshark._lua`) that puts the form into Lua by type
@@ -112,7 +112,7 @@ def test_the_writer_refuses_what_it_cannot_write():
         _lua.write(IKey(2**64))
 
 
-def test_review_c_s5_the_writer_refuses_what_a_lua_would_read_otherwise():
+def test_the_writer_refuses_what_a_lua_would_read_otherwise():
     """An integer beyond 2^53, which Lua 5.1 reads as a near double, is
     refused as a value and a key; a key is an integer, an `IKey`, text or a
     `Wire`, two keys written alike refused."""

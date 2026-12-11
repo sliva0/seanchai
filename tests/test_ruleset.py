@@ -379,7 +379,7 @@ def test_every_registry_precedence_entry_names_re_used_tables_stating_its_bits(
 def test_every_registry_default_names_tables_of_the_documents_it_yields_to(built):
     """A default's `otherwise` names tables of the newest copies of their
     documents whose rows, as read, the rule set holds: a table it misspells
-    would be no statement it yields to (REVIEW-J)."""
+    would be no statement it yields to."""
     resolved, rules = built
     held = {(row.ref.document, row.ref.version, row.ref.table) for row in rules.rows}
     named = [
@@ -395,8 +395,8 @@ def test_every_registry_default_names_tables_of_the_documents_it_yields_to(built
 # --- flags: the named cases --------------------------------------------------
 
 
-def test_b1_filter_id_admitted_in_an_ro_ccr_is_held_to_nothing(rules):
-    """RECHECK-6 B1: TS 32.299 table 7.1.0.1 marks Filter-Id `-` in CCR,
+def test_filter_id_admitted_in_an_ro_ccr_is_held_to_nothing(rules):
+    """TS 32.299 table 7.1.0.1 marks Filter-Id `-` in CCR,
     "not used"; its re-used row is a correction's insertion. A wildcard
     Filter-Id in a CCR is held to no M cell and P's default."""
     ccr = _print(rules, "TS32.299", "6.4.2", True)
@@ -412,7 +412,7 @@ def test_b1_filter_id_admitted_in_an_ro_ccr_is_held_to_nothing(rules):
     }
 
 
-def test_b1_controls_filter_id_used_in_a_cca(rules):
+def test_filter_id_used_in_an_ro_cca_is_held_to_m(rules):
     """Filter-Id listed in the CCA's Final-Unit-Indication is a use: the
     table's CCA `OC` and Must `M` ask the M bit."""
     cca = _print(rules, "TS32.299", "6.4.3", False)
@@ -427,14 +427,16 @@ def test_b1_controls_filter_id_used_in_a_cca(rules):
         ("6.2.2", True, CC_INPUT_OCTETS),
     ],
 )
-def test_b1_twins_are_held_to_nothing(rules, section, is_request, identity):
+def test_the_other_wildcard_samples_are_held_to_nothing(
+    rules, section, is_request, identity
+):
     place = _print(rules, "TS32.299", section, is_request)
     m, _ = _facts(place, identity, ANY)
     assert m == NOTHING_M
 
 
-def test_b2_flows_admitted_in_an_ro_ccr(rules):
-    """RECHECK-6 B2: Flows' CCR mark is the listed use within MSCC; a
+def test_flows_admitted_in_an_ro_ccr(rules):
+    """Flows' CCR mark is the listed use within MSCC; a
     standalone Flows extension is asked no M, and TS 29.214's row, reached
     by delegation, permits P for the command."""
     ccr = _print(rules, "TS32.299", "6.4.2", True)
@@ -450,7 +452,7 @@ def test_b2_flows_admitted_in_an_ro_ccr(rules):
 
 
 def test_charging_id_in_ro_is_held_to_m_by_ts_32_299_7_2_0(rules):
-    """DESIGN-REVIEW 1: "Where 3GPP RADIUS VSAs are re-used ... the 'M' flag
+    """TS 32.299 7.2.0: "Where 3GPP RADIUS VSAs are re-used ... the 'M' flag
     shall be set" wins over TS 29.061 table 9a's `M.not M`."""
     ccr = _print(rules, "TS32.299", "6.4.2", True)
     m, _ = _facts(ccr, CHARGING_ID, USES)
@@ -506,11 +508,11 @@ def test_rfc_6733_table_covers_its_own_commands(rules):
     assert _cell(m) == "must"
 
 
-# --- flags: REVIEW-A's blockers ------------------------------------------------
+# --- flags: re-used VSAs, a document's own columns, the credit-control table --
 
 
-def test_review_a_b1_gx_holds_re_used_vsas_to_m(rules):
-    """REVIEW-A B1: TS 29.212 5.4.0, "Unless otherwise stated, 3GPP RADIUS
+def test_gx_holds_re_used_vsas_to_m(rules):
+    """TS 29.212 5.4.0, "Unless otherwise stated, 3GPP RADIUS
     VSAs re-used ... shall be translated to Diameter AVPs as described in
     TS 29.061 [12] ... with the exception that the 'M' flag shall be set and
     the 'P' flag may be set": a Gx CCR's 3GPP-SGSN-MCC-MNC is asked M set,
@@ -525,7 +527,7 @@ def test_review_a_b1_gx_holds_re_used_vsas_to_m(rules):
         assert cited.cited == "TS29.212 5.4.0 Gx re-used 3GPP RADIUS VSAs"
 
 
-def test_review_a_b1_gx_rows_stating_m_cleared_win_over_the_default(rules):
+def test_gx_rows_stating_m_cleared_win_over_the_default(rules):
     """ "Otherwise stated": table 5.4.0.1 says of 3GPP-Charging-
     Characteristics and 3GPP-Selection-Mode "This AVP shall have the 'M'
     bit cleared"."""
@@ -535,7 +537,7 @@ def test_review_a_b1_gx_rows_stating_m_cleared_win_over_the_default(rules):
         assert _cell(m) == "must_not", identity
 
 
-def test_review_a_b1_control_rx_states_sgsn_mcc_mnc_m_cleared(rules):
+def test_rx_states_sgsn_mcc_mnc_m_cleared(rules):
     """TS 29.214 table 5.4.0.1 states the M bit of 3GPP-SGSN-MCC-MNC
     cleared in Rx: the document's statement wins over its default."""
     aar = _print(rules, "TS29.214", "5.6.1", True)
@@ -543,7 +545,7 @@ def test_review_a_b1_control_rx_states_sgsn_mcc_mnc_m_cleared(rules):
     assert _cell(m) == "must_not"
 
 
-def test_review_a_b1_gx_base_protocol_avps_keep_rfc_6733s_flags(rules):
+def test_gx_base_protocol_avps_keep_rfc_6733s_flags(rules):
     """TS 29.212 5.4.0: "The AVPs from Diameter base protocol are not
     included in table 5.4.0.1, but they are re-used for the Gx reference
     point": RFC 6733's table, at the uses Gx prints."""
@@ -552,8 +554,8 @@ def test_review_a_b1_gx_base_protocol_avps_keep_rfc_6733s_flags(rules):
     assert _cell(m) == "must"
 
 
-def test_review_a_b2_a_documents_own_columns_win_over_the_origin(rules):
-    """REVIEW-A B2: ETSI ES 283 034 table 11 prints Framed-IPv6-Prefix's M
+def test_a_documents_own_columns_win_over_the_origin(rules):
+    """ETSI ES 283 034 table 11 prints Framed-IPv6-Prefix's M
     and P "in the context of the present document" blank and its M `May`
     columns as the user's: no M is asked of it, whatever RFC 7155's table
     says; AF-Application-Identifier's own `M` is asked."""
@@ -566,7 +568,7 @@ def test_review_a_b2_a_documents_own_columns_win_over_the_origin(rules):
     assert _cell(m) == "must"
 
 
-def test_review_a_b2_every_transcribed_etsi_row_is_its_documents(rules):
+def test_every_transcribed_etsi_row_is_its_documents(rules):
     """Each row of the registry's ETSI tables decides its bits by the
     document's own cells: none is handed to its origin."""
     for each in rules.rows:
@@ -575,8 +577,8 @@ def test_review_a_b2_every_transcribed_etsi_row_is_its_documents(rules):
 
 
 @pytest.mark.parametrize("document", ["RFC4006", "RFC8506"])
-def test_review_a_b3_the_credit_control_table_asks_only_what_ccr_lists(rules, document):
-    """REVIEW-A B3: RFC 4006's (and RFC 8506's) section 8 table sits apart
+def test_the_credit_control_table_asks_only_what_ccr_lists(rules, document):
+    """RFC 4006's (and RFC 8506's) section 8 table sits apart
     from its commands; it covers CC-Time where a body lists it (in
     Used-Service-Unit), not a top-level CC-Time the CCR's `* [ AVP ]` admits
     (RFC 6733 2.3: "Implementations MAY add arbitrary optional AVPs with the
@@ -589,7 +591,7 @@ def test_review_a_b3_the_credit_control_table_asks_only_what_ccr_lists(rules, do
     assert _cell(m) == "must"
 
 
-def test_review_a_b3_rfc_6733_asks_nothing_of_an_admitted_proxy_host(rules):
+def test_rfc_6733_asks_nothing_of_an_admitted_proxy_host(rules):
     """A Proxy-Host at the top level of a CER is admitted by `* [ AVP ]`,
     listed nowhere there: RFC 6733's table asks nothing of it."""
     cer = _print(rules, "RFC6733", "5.3.1", True)
@@ -599,7 +601,7 @@ def test_review_a_b3_rfc_6733_asks_nothing_of_an_admitted_proxy_host(rules):
     assert _cell(m) == "must"
 
 
-def test_review_a_s1_a_self_citing_row_reads_its_documents_own_table(rules):
+def test_a_self_citing_row_reads_its_documents_own_table(rules):
     """TS 29.212's Gxx table re-uses Event-Trigger "from" TS 29.212 itself:
     the row reads the Gx AVP table's M, not nothing."""
     rar = _print(rules, "TS29.212", "5a.6.4", True)
@@ -607,11 +609,11 @@ def test_review_a_s1_a_self_citing_row_reads_its_documents_own_table(rules):
     assert _cell(m) == "must"
 
 
-def test_review_a_s1_an_override_does_not_hold_where_the_row_is_dashed(rules):
+def test_an_override_does_not_hold_where_the_row_is_dashed(rules):
     """TS 32.299 7.2.0's VSA override is placed by the document's rows of
     each VSA: it asks nothing of 3GPP-Charging-Id in a CCA, where
     table 7.2.0.1 marks it `-`. Where the CCA lists it, the definition's
-    row holds, last (BUILD-D ruling 1): TS 29.061 table 9a's."""
+    row holds, last: TS 29.061 table 9a's."""
     cca = _print(rules, "TS32.299", "6.4.3", False)
     (entry,) = cca.flags[CHARGING_ID]
     assert entry.position == USES
@@ -619,7 +621,7 @@ def test_review_a_s1_an_override_does_not_hold_where_the_row_is_dashed(rules):
     assert [row.document for row in entry.m.requirement.via] == ["TS29.061"]
 
 
-def test_review_a_s1_a_local_row_wins_over_the_origin_it_cites(rules):
+def test_a_local_row_wins_over_the_origin_it_cites(rules):
     """TS 32.299 table 7.2.0.1 prints Supported-Features' M `M`: its own
     cell decides, no origin's row is read for it."""
     ccr = _print(rules, "TS32.299", "6.4.2", True)
@@ -629,7 +631,7 @@ def test_review_a_s1_a_local_row_wins_over_the_origin_it_cites(rules):
     assert {each.document for each in m.requirement.via} == {"TS32.299"}
 
 
-def test_review_a_sgmb_re_used_vsas_are_held_to_m(rules):
+def test_sgmb_re_used_vsas_are_held_to_m(rules):
     """TS 29.061 20.5: "Where RADIUS VSAs are re-used, they shall be
     translated ... with the exception that the 'M' flag shall be set"."""
     for place in rules.prints:
@@ -676,16 +678,16 @@ def test_a_table_given_to_no_interface_of_the_print_leaves_it_undecided(rules):
     assert isinstance(m.requirement, Undecided)
 
 
-def test_flagprec_a_re_using_documents_own_wording_decides_the_origins_tables(
+def test_a_re_using_documents_own_wording_decides_the_origins_tables(
     rules,
 ):
-    """FLAGPREC tier 1: the RADIUS VSAs TS 29.215's S9 commands name, TS
-    29.061's tables 9a and 10 differing on some, take the M bit TS 29.215
-    5.4.0 gives them through TS 29.212's ("the 'M' flag shall be set"),
-    also inside Gx's Event-Report-Indication, where TS 29.212's own 5.4.0
-    says the same; those TS 29.212's Gx table states otherwise of keep its
-    statement ("This AVP shall have the 'M' bit cleared"), S9 re-using them
-    as Gx does."""
+    """A re-using document's own wording: the RADIUS VSAs TS 29.215's S9
+    commands name, TS 29.061's tables 9a and 10 differing on some, take the
+    M bit TS 29.215 5.4.0 gives them through TS 29.212's ("the 'M' flag
+    shall be set"), also inside Gx's Event-Report-Indication, where TS
+    29.212's own 5.4.0 says the same; those TS 29.212's Gx table states
+    otherwise of keep its statement ("This AVP shall have the 'M' bit
+    cleared"), S9 re-using them as Gx does."""
     s9 = _print(rules, "TS29.215", "5.5.3", False)
     event = Position("inside", (10415, 1033))
     for identity in ((10415, 6), (10415, 18), (10415, 22)):
@@ -704,8 +706,8 @@ def test_flagprec_a_re_using_documents_own_wording_decides_the_origins_tables(
     assert _cell(m) == "must"
 
 
-def test_review_j_s9a_re_uses_no_member_its_table_leaves_out(rules):
-    """REVIEW-J blocker 1: TS 29.215 table A.7.4.1.1 names three members of
+def test_s9a_re_uses_no_member_its_table_leaves_out(rules):
+    """TS 29.215 table A.7.4.1.1 names three members of
     Event-Report-Indication applicable at S9a (UE-Local-IP-Address,
     HeNB-Local-IP-Address, UDP-Source-Port) and seven of QoS-Rule-Install,
     so A.7.4.1's M set of re-used RADIUS VSAs reaches none of the five the
@@ -741,8 +743,8 @@ def test_review_j_s9a_re_uses_no_member_its_table_leaves_out(rules):
         assert _cell(m) == "must", identity
 
 
-def test_review_j_a_default_yields_to_its_interfaces_tables_bit_by_bit(rules):
-    """REVIEW-J: a default's "unless otherwise stated" is read per bit and
+def test_a_default_yields_to_its_interfaces_tables_bit_by_bit(rules):
+    """A default's "unless otherwise stated" is read per bit and
     of the tables it names. TS 29.215's S9 re-uses Gx's AVPs "as specified
     in clauses 5.4.0 and 5a.4.0 of 3GPP TS 29.212": table 5.4.0.1 clearing
     3GPP-GGSN-Address's M bit stops the S9 default's M there and nothing
@@ -849,7 +851,8 @@ def test_the_marked_blocks_are_format(built):
     """The blocks marked `; Holds: format`: RFC 8506 8.52, 8.58 and 8.64's
     "Exactly one ... MUST be included", TS 29.336 6.4.2's "it shall not be
     empty" and TS 29.272 7.3.37's QCI values, which "cannot be sent over
-    S6a/S6d", held in S6a/S6d's messages alone; and BUILD-D ruling 2's."""
+    S6a/S6d", held in S6a/S6d's messages alone; and those whose quotes state
+    what the AVP holds wherever it appears."""
     resolved, rules = built
     assert _marked(resolved, rules) == {
         ("RFC8506", "8.52#0"),
@@ -861,8 +864,8 @@ def test_the_marked_blocks_are_format(built):
         ("RFC8506", "8.64#1"),
         ("TS29.336", "6.4.2#0"),
         ("TS29.272", "7.3.37#0"),
-        # BUILD-D ruling 2: each quote states what the AVP holds wherever it
-        # appears and reads nothing outside it.
+        # Each quote states what the AVP holds wherever it appears and reads
+        # nothing outside it.
         ("RFC8581", "6.2.4#1"),
         ("RFC8581", "7.2#0"),
         ("RFC8582", "6.5#1"),
@@ -879,8 +882,8 @@ def test_the_marked_blocks_are_format(built):
         ("TS29.273", "5.2.3.26#1"),
         ("TS29.273", "5.2.3.26#2"),
         ("TS29.336", "8.4.36#0"),
-        # Build E, on the same ruling: "the Feature-List-ID AVP value shall be
-        # set to 1 for the STa/SWa application" (and SWm's, SWx's, S6b's), the
+        # Read alike: "the Feature-List-ID AVP value shall be set to 1 for
+        # the STa/SWa application" (and SWm's, SWx's, S6b's), the
         # value wherever the application's messages carry Supported-Features.
         ("TS29.273", "5.2.3.10#0"),
         ("TS29.273", "7.2.3.2#0"),
@@ -919,7 +922,7 @@ def test_ts_29_214_5_3_16_is_carried(rules):
     assert {rule.where.authority for rule in found} == {ruleset.Authority.CARRIED}
 
 
-# --- binding (REVIEW-A S3) -------------------------------------------------------
+# --- binding ------------------------------------------------------------------
 
 
 def test_a_path_is_read_through_the_grouped_avp_it_names(built):
@@ -1085,7 +1088,7 @@ def test_every_path_rule_has_its_path(rules):
             assert path, place
 
 
-# --- REVIEW-A S6: RECHECK-6 B1 to B3 as compiled pairs -------------------------
+# --- the named flag cases as compiled pairs -----------------------------------
 
 
 def _case_rules(tmp_path: Path, case_id: str) -> ruleset.RuleSet:
@@ -1099,11 +1102,11 @@ def _case_rules(tmp_path: Path, case_id: str) -> ruleset.RuleSet:
     return ruleset.build(books, Model.build(books))
 
 
-def test_recheck_6_b3_a_foreign_within_rule_holds_where_listed_alone(tmp_path):
+def test_a_foreign_within_rule_holds_where_listed_alone(tmp_path):
     """TS 29.990's procedure on Ow-A within Ow-G, naming no command, is
     carried: TS 29.991's request, whose Ow-G's `* [ AVP ]` admits Ow-A, is
     not held to it; a body listing Ow-A down from the top level would be."""
-    built = _case_rules(tmp_path, "b3-foreign-procedure-on-wildcard-child")
+    built = _case_rules(tmp_path, "foreign-procedure-on-wildcard-child")
     (rule,) = [each for each in built.rules if each.on == (10415, 2)]
     assert rule.where.authority is ruleset.Authority.CARRIED
     (away,) = [each for each in built.prints if each.document == "TS29.991"]
@@ -1111,11 +1114,11 @@ def test_recheck_6_b3_a_foreign_within_rule_holds_where_listed_alone(tmp_path):
     assert ruleset.applies(rule.where, Occurrence(away.id, 16777991, True))
 
 
-def test_recheck_6_b3_the_own_procedure_holds_where_attached(tmp_path):
+def test_the_own_procedure_holds_where_attached(tmp_path):
     """The control: the same procedure in a block naming TS 29.990's
     command holds on that command's Ow-A within Ow-G, which a `* [ AVP ]`
     admits, and on no other print."""
-    built = _case_rules(tmp_path, "b3-own-procedure-in-own-request")
+    built = _case_rules(tmp_path, "own-procedure-in-own-request")
     (rule,) = [each for each in built.rules if each.on == (10415, 2)]
     assert rule.where.authority is ruleset.Authority.ATTACHED
     home = next(each for each in built.prints if each.name == "Home-Own-Request")
@@ -1127,16 +1130,14 @@ def test_recheck_6_b3_the_own_procedure_holds_where_attached(tmp_path):
 @pytest.mark.parametrize(
     ("identity", "dash", "listed"),
     [
-        # B1: table 7.1.0.1's `-` under CCR, its `OC` under CCA.
+        # Filter-Id: table 7.1.0.1's `-` under CCR, its `OC` under CCA.
         (FILTER_ID, ("6.4.2", True), ("6.4.3", False)),
-        # B2: Flows' P, permitted by TS 29.214 for an admitted Flows as for
+        # Flows' P, permitted by TS 29.214 for an admitted Flows as for
         # the one MSCC lists; its M asked of the listed one alone.
         (FLOWS, ("6.4.2", True), ("6.4.2", True)),
     ],
 )
-def test_recheck_6_b1_b2_a_wildcard_occurrence_and_its_listed_twin(
-    rules, identity, dash, listed
-):
+def test_a_wildcard_occurrence_and_its_listed_twin(rules, identity, dash, listed):
     """The same identity admitted by `* [ AVP ]` and listed: the table's
     cell is asked of the listed one alone."""
     wildcard, _ = _facts(_print(rules, "TS32.299", *dash), identity, ANY)
@@ -1183,7 +1184,7 @@ def test_the_explain_dump_says_why(rules):
 
 
 def test_the_dump_filters_by_the_effective_application(rules):
-    """REVIEW-A S4: Gx's commands print no application id in the header
+    """Gx's commands print no application id in the header
     line; `--application 16777238` still shows them."""
     lines = list(ruleset.explain(rules, application=16777238))
     assert any(
@@ -1199,7 +1200,7 @@ def test_the_totals_are_pinned(rules):
 
 
 def test_the_totals_count_p_requirements_and_permissions_undecided_apart(rules):
-    """REVIEW-J: P permissions are undecided beyond the P requirements (TS
+    """P permissions are undecided beyond the P requirements (TS
     29.061 16a's reference points of several, where the core leaves a P bit
     set unchecked; the requirements only S9a's members table A.7.4.1.1 leaves
     out): the totals say both, a zero kept, so that no count reads as every P
@@ -1228,8 +1229,8 @@ def test_the_plugin_and_the_vectors_alone_read_the_rule_set():
     assert importing == ["cli/_consumer.py", "vectors.py", "wireshark/__init__.py"]
 
 
-# --- REVIEW-B -------------------------------------------------------------------
-# B1: a complete row silent on a bit disagrees with one stating it.
+# --- rows, error forms, binding, the registry ---------------------------------
+# A complete row silent on a bit disagrees with one stating it.
 
 
 def _row(
@@ -1262,7 +1263,7 @@ def _resolver(*rows: FlagRow) -> _flags.Resolver:
     return _flags.Resolver(held, cast(Any, None), cast(Any, None))
 
 
-def test_review_b_b1_a_silent_row_beside_a_stating_one_is_undecided():
+def test_a_silent_row_beside_a_stating_one_is_undecided():
     """Two complete rows of one document covering a print, one stating M
     must and one silent on M: the rows disagree, and no requirement is
     imposed."""
@@ -1272,7 +1273,7 @@ def test_review_b_b1_a_silent_row_beside_a_stating_one_is_undecided():
     assert "silent" in found.why
 
 
-def test_review_b_b1_rows_alike_still_agree():
+def test_rows_alike_still_agree():
     agreeing = _resolver(
         _row(0, Stance.STATED, Cell.MUST), _row(1, Stance.STATED, Cell.MUST)
     )
@@ -1283,7 +1284,7 @@ def test_review_b_b1_rows_alike_still_agree():
     assert silent.requirement(0, "TS29.990", (10415, 10), ANY, Bit.M) is None
 
 
-def test_review_b_b1_a_delegation_to_rows_differing_by_silence_is_undecided():
+def test_a_delegation_to_rows_differing_by_silence_is_undecided():
     """A re-used row handing M to its own document's AVP-table rows
     (`origin self`), one stating M must-not and one silent on M."""
     reused = _row(0, Stance.DELEGATED, kind="reused", origin_kind="self")
@@ -1296,10 +1297,10 @@ def test_review_b_b1_a_delegation_to_rows_differing_by_silence_is_undecided():
     assert "silent" in found.why
 
 
-# B2: an error form's rules are its own, held on an E-bit answer alone.
+# An error form's rules are its own, held on an E-bit answer alone.
 
 
-def test_review_b_b2_the_base_error_forms_rules_hold_on_an_e_bit_answer(rules):
+def test_the_base_error_forms_rules_hold_on_an_e_bit_answer(rules):
     """RFC 6733's `<answer-message>` holds its rules on an E-bit answer of a
     code no print defines, where there is no print."""
     assert rules.base_error_form is not None
@@ -1312,7 +1313,7 @@ def test_review_b_b2_the_base_error_forms_rules_hold_on_an_e_bit_answer(rules):
         assert ruleset.applies(rule.where, occurrence), rule.locator
 
 
-def test_review_b_b2_an_error_form_adds_no_print_to_a_rule(rules):
+def test_an_error_form_adds_no_print_to_a_rule(rules):
     """A rule holds on a print's own body only where the model attached it
     to that print: its rules or its path rules, never because the print's
     E-bit answers take an error form holding it."""
@@ -1328,10 +1329,10 @@ def test_review_b_b2_an_error_form_adds_no_print_to_a_rule(rules):
             assert form.id in rules.rules[index].where.forms
 
 
-# S1: a members rule's names and a selector's tests are bound.
+# A members rule's names and a selector's tests are bound.
 
 
-def test_review_b_s1_a_members_rules_names_are_bound(rules):
+def test_a_members_rules_names_are_bound(rules):
     """TS 29.336 6.4.2: User-Identifier holds at least one of four
     members; each is bound in its body."""
     (rule,) = [
@@ -1368,10 +1369,10 @@ _29993 = _29992.replace(
 )
 
 
-def test_review_b_s1_s2_names_are_bound_per_path_and_selector(tmp_path):
-    """REVIEW-B S2: `H1/X` and `H2/X` read two Xs, each bound in the body
-    of the grouped AVP its path steps through, where one spelling for the
-    whole rule omitted the rule. S1: a selector's test of X reads H1's."""
+def test_names_are_bound_per_path_and_selector(tmp_path):
+    """`H1/X` and `H2/X` read two Xs, each bound in the body of the grouped
+    AVP its path steps through, where one spelling for the whole rule
+    omitted the rule. A selector's test of X reads H1's."""
     shutil.copy(CORPUS_DIR / "rfc" / "rfc6733.dad", tmp_path / "rfc6733.dad")
     for name, text in (
         ("29990-j00.dad", _29990),
@@ -1392,10 +1393,10 @@ def test_review_b_s1_s2_names_are_bound_per_path_and_selector(tmp_path):
     assert [each for each in built.omitted if each.locator.document == "TS29.992"] == []
 
 
-# S4: an entry read in another edition is not applied.
+# An entry read in another edition is not applied.
 
 
-def test_review_b_s4_no_entry_of_another_edition_is_applied(built):
+def test_no_entry_of_another_edition_is_applied(built):
     resolved, _ = built
     registry = _sources.registry()
     stale = _sources.Registry(
@@ -1412,7 +1413,7 @@ def test_review_b_s4_no_entry_of_another_edition_is_applied(built):
     assert ruleset.build(books, resolved, stale).sources_used == frozenset()
 
 
-# S5: the registry parses strictly and is read-only.
+# The registry parses strictly and is read-only.
 
 
 @pytest.mark.parametrize(
@@ -1471,21 +1472,21 @@ def test_review_b_s4_no_entry_of_another_edition_is_applied(built):
         ),
     ],
 )
-def test_review_b_s5_the_registry_refuses_what_it_does_not_read(text, said):
+def test_the_registry_refuses_what_it_does_not_read(text, said):
     with pytest.raises(_sources.RegistryError, match=said):
         _sources.parse(text)
 
 
-def test_review_b_s5_the_shared_registry_is_read_only():
+def test_the_shared_registry_is_read_only():
     registry = _sources.registry()
     with pytest.raises(TypeError):
         cast(Any, registry.columns)[("X", "Y")] = None
 
 
-# S6: a `below` column says nothing of a print listing no use below it.
+# A `below` column says nothing of a print listing no use below it.
 
 
-def test_review_b_s6_a_below_column_holds_where_the_print_lists_its_anchor(rules):
+def test_a_below_column_holds_where_the_print_lists_its_anchor(rules):
     """OMA's SI column marks uses below Service-Information; OMA's ACA lists
     no Service-Information, so no row is placed below it there, and its
     flags hold no entry the SI column gave."""
@@ -1516,10 +1517,10 @@ def test_review_b_s6_a_below_column_holds_where_the_print_lists_its_anchor(rules
     )
 
 
-# B3: a `unique` rule reads the holder's siblings, never only its AVP.
+# A `unique` rule reads the holder's siblings, never only its AVP.
 
 
-def test_review_b_b3_a_unique_rule_of_a_format_block_is_carried():
+def test_a_unique_rule_of_a_format_block_is_carried():
     from types import SimpleNamespace
 
     from seanchai.dad import ast
@@ -1540,7 +1541,7 @@ def test_review_b_b3_a_unique_rule_of_a_format_block_is_carried():
     assert ranged is ruleset.Authority.FORMAT
 
 
-# --- BUILD-D --------------------------------------------------------------------
+# --- which rows a listed or admitted AVP is held to, and its values -----------
 
 SESSION_ID = (0, 263)
 VISITED_NETWORK_IDENTIFIER = (10415, 600)
@@ -1549,8 +1550,8 @@ TERMINATION_CAUSE = (0, 295)
 FRAMED_APPLETALK_LINK = (0, 37)
 
 
-def test_build_d_r1_a_listed_avp_holds_its_definitions_row_last(rules):
-    """BUILD-D ruling 1: RFC 5866's RAR lists Session-Id and RFC 5866 states
+def test_a_listed_avp_holds_its_definitions_row_last(rules):
+    """RFC 5866's RAR lists Session-Id and RFC 5866 states
     nothing of its bits: RFC 6733's row, its definition's, holds where it is
     listed ("definition", the last tier)."""
     rar = _print(rules, "RFC5866", "5.5", True)
@@ -1561,20 +1562,20 @@ def test_build_d_r1_a_listed_avp_holds_its_definitions_row_last(rules):
     assert (row.document, row.section) == ("RFC6733", "4.5")
 
 
-def test_build_d_r1_the_definition_tier_never_holds_at_a_wildcard(rules):
+def test_the_definition_tier_never_holds_at_a_wildcard(rules):
     """An occurrence `* [ AVP ]` alone admits is asked nothing by the
     definition's row: no entry at `any` comes of it."""
     rar = _print(rules, "RFC5866", "5.5", True)
     assert all(entry.position != ANY for entry in rar.flags.get(SESSION_ID, ()))
 
 
-def test_build_d_r6_a_nested_position_two_documents_rule_on_is_undecided(rules):
-    """BUILD-D ruling 6: inside TS 29.272's Specific-APN-Info, which TS 29.273's
-    STa DEA carries, TS 29.272 table 7.3.1/2 asks Visited-Network-Identifier
-    M clear and TS 29.273 table 5.2.3.1/1 M set: the cell is undecided, while
-    at the DEA's own uses TS 29.273's row holds. FLAGPREC leaves it so: held
-    to TS 29.273 (tier 2), every valid vector of the prints carrying the
-    group drew a note (`_flags._UNPREFERRED`)."""
+def test_a_nested_position_two_documents_rule_on_is_undecided(rules):
+    """Inside TS 29.272's Specific-APN-Info, which TS 29.273's STa DEA
+    carries, TS 29.272 table 7.3.1/2 asks Visited-Network-Identifier M clear
+    and TS 29.273 table 5.2.3.1/1 M set: the cell is undecided, while at the
+    DEA's own uses TS 29.273's row holds. It is left so, not preferred: held
+    to TS 29.273, the document defining the interface, every valid vector of
+    the prints carrying the group drew a note (`_flags._UNPREFERRED`)."""
     dea = _print(rules, "TS29.273", "5.2.2.1.2", False)
     inside = Position("inside", SPECIFIC_APN_INFO)
     m, _ = _facts(dea, VISITED_NETWORK_IDENTIFIER, inside)
@@ -1585,8 +1586,8 @@ def test_build_d_r6_a_nested_position_two_documents_rule_on_is_undecided(rules):
     assert m.requirement.via[-1].document == "TS29.273"
 
 
-def test_flagprec_a_precedence_note_settles_a_nested_position(rules):
-    """FLAGPREC tier 1: inside TS 29.336's Monitoring-Event-Config-Status,
+def test_a_precedence_note_settles_a_nested_position(rules):
+    """Inside TS 29.336's Monitoring-Event-Config-Status,
     which TS 29.272's NOR carries, TS 29.272 table 7.3.1/2 asks
     SCEF-Reference-ID M "Must not set" and the group's TS 29.336 M set, as
     its definition does; the table's NOTE 1 says its M-bit
@@ -1716,10 +1717,10 @@ source = "The M-bit settings for re-used AVPs override those of the defining\
 
 
 @pytest.mark.parametrize(("m", "settled"), [("-", True), ("MUST", False)])
-def test_review_j_precedence_overrides_the_referenced_specifications_statement(
+def test_precedence_overrides_the_referenced_specifications_statement(
     tmp_path, m, settled
 ):
-    """REVIEW-J: a `[[precedence]]` entry says a document's re-used rows
+    """A `[[precedence]]` entry says a document's re-used rows
     override "the defining specifications that are referenced". Inside a
     group of another document, the row settles the bit over the group's
     document only where what the group's document says is the referenced
@@ -1749,10 +1750,10 @@ def test_review_j_precedence_overrides_the_referenced_specifications_statement(
         assert found.over[0].document == "TS29.991"
 
 
-def test_flagprec_a_cell_no_text_decides_is_preferred_to_the_carrying_document(
+def test_a_cell_no_text_decides_is_preferred_to_the_carrying_document(
     rules,
 ):
-    """FLAGPREC tier 2: inside TS 29.272's APN-Configuration, which TS
+    """Inside TS 29.272's APN-Configuration, which TS
     29.273's STa DEA carries, TS 29.273 table 5.2.3.1/1 asks Service-Selection
     P "Must not" and TS 29.272 takes it from RFC 5778, whose section 6 puts
     P in its May column; no text says which governs:
@@ -1782,7 +1783,7 @@ def test_flagprec_a_cell_no_text_decides_is_preferred_to_the_carrying_document(
     assert m.requirement.held is None
 
 
-def test_flagprec_rows_that_agree_either_way_decide_an_unplaced_row(rules):
+def test_rows_that_agree_either_way_decide_an_unplaced_row(rules):
     """A row the registry cannot place decides nothing unless what holds is
     the same with it and without it: TS 32.299's CCA leaves Logical-Access-
     ID's cell blank, and its table 7.1.0.1 row, holding or not, is what the
@@ -1793,14 +1794,14 @@ def test_flagprec_rows_that_agree_either_way_decide_an_unplaced_row(rules):
         assert _cell(m) == "must", identity
 
 
-def test_flagprec_the_engine_marks_a_preferred_cell_and_cites_the_other():
+def test_the_engine_marks_a_preferred_cell_and_cites_the_other():
     """The core's fact for a preferred cell holds its cell, `pf` and where
     the document it is preferred to writes its own (`ov`), and where that
     row takes the AVP from another document, where that one states the bit
-    (`os`, REVIEW-J: TS 29.272 table 7.3.1/2's Service-Selection, from RFC
+    (`os`: TS 29.272 table 7.3.1/2's Service-Selection, from RFC
     5778 section 6); one preferred free or silent checks nothing, and keeps
     `pf` so that the core does not hold it to RFC 6733 4.1's P default,
-    one of its two readings only (REVIEW-J)."""
+    one of its two readings only."""
     from seanchai.wireshark import _engine
 
     class Cites:
@@ -1823,8 +1824,8 @@ def test_flagprec_the_engine_marks_a_preferred_cell_and_cites_the_other():
         assert (found.cell, found.preferred, found.over) == (None, True, None)
 
 
-def test_build_d_r4_termination_cause_takes_rfc_4005s_values_and_is_open(rules):
-    """BUILD-D ruling 4: RFC 6733 8.15 leaves Termination-Cause's values to
+def test_termination_cause_takes_rfc_4005s_values_and_is_open(rules):
+    """RFC 6733 8.15 leaves Termination-Cause's values to
     the IANA registry, open to new ones (11.3.4), and RFC 4005 9.3.5
     "extends the definitions": its 11 to 32 are values of the AVP."""
     found = rules.values[TERMINATION_CAUSE]
@@ -1833,8 +1834,8 @@ def test_build_d_r4_termination_cause_takes_rfc_4005s_values_and_is_open(rules):
     assert found.cites == "11.3.4"
 
 
-def test_build_d_r7_a_wildcard_reads_the_prints_documents_meaning(rules):
-    """BUILD-D ruling 7: RFC 4072's DER admits Framed-AppleTalk-Link by
+def test_a_wildcard_reads_the_prints_documents_meaning(rules):
+    """RFC 4072's DER admits Framed-AppleTalk-Link by
     `* [ AVP ]`; RFC 4072 means it as its [NASREQ], RFC 4005, whose reading
     (and spelling) the occurrence is held to, not RFC 7155's definition."""
     der = _print(rules, "RFC4072", "3.1", True)

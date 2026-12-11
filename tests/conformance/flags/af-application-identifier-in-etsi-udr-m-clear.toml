@@ -1,0 +1,42 @@
+# The control of framed-ipv6-prefix-in-etsi-udr-m-clear: table 11 puts
+# AF-Application-Identifier's M under Must in ETSI ES 283 034's own context.
+[case]
+id = "af-application-identifier-in-etsi-udr-m-clear"
+quote = [
+  """\
+    ETSI ES 283 034 7.3: Flags values are described in the context of the \
+    present document rather than in the context of the application where they \
+    are defined.""",
+  """\
+    ETSI ES 283 034 7.3, table 11: AF-Application-Identifier 504 See TS 129 \
+    209 [5] OctetString, Must M,V.""",
+  """\
+    ETSI ES 283 034 7.1.1: <User-Data-Request> ::= ... [ \
+    AF-Application-Identifier ]""",
+]
+pin = "ETSI-ES283.034"
+
+[message]
+header = { code = 306, application = 16777231, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "af.example.com;1;1" },
+  { name = "Vendor-Specific-Application-Id", code = 260, avps = [
+    { name = "Vendor-Id", code = 266, u32 = 13019 },
+    { name = "Auth-Application-Id", code = 258, u32 = 16777231 },
+  ] },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "af.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Destination-Host", code = 293, utf8 = "racf.example.com" },
+  { name = "User-Name", code = 1, utf8 = "user@example.com" },
+  { code = 504, vendor = 10415, flags = "V", utf8 = "app", name = """\
+    AF-Application-Identifier""" },
+]
+
+[expect]
+print = { document = "ETSI-ES283.034", section = "7.1.1" }
+findings = [
+  { severity = "error", rule = "flag-must", path = """\
+    AF-Application-Identifier""" },
+]

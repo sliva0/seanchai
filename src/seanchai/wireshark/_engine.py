@@ -556,9 +556,9 @@ def _rs_lines(
             ),
         )
     )
-    # An Enumerated AVP's values as the registry reads its texts (BUILD-D
-    # ruling 4): `x` the definition's and its extensions', `open` where a
-    # value none lists is no finding.
+    # An Enumerated AVP's values as the registry reads its texts: `x` the
+    # definition's and its extensions', `open` where a value none lists is
+    # no finding.
     assignments.append(
         (
             "rs.values",

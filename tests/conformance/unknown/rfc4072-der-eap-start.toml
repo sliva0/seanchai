@@ -1,0 +1,28 @@
+# A DER whose EAP-Payload is empty, the EAP-Start RFC 4072 section 3.1 has the
+# access device send: no EAP packet, and none is asked of it. The EAP packet's
+# element reads no octets of it, where it reported 0 octets, not at least 4.
+[case]
+id = "rfc4072-der-eap-start"
+quote = [
+  """\
+    RFC 4072 3.1: Once EAP has been initiated, the access device will \
+    typically send a Diameter-EAP-Request message with an empty \
+    EAP-Payload AVP to the Diameter server, signifying an EAP-Start.""",
+]
+pin = "RFC4072"
+
+[message]
+header = { code = 268, application = 5, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "nas.example.com;1;1" },
+  { name = "Auth-Application-Id", code = 258, u32 = 5 },
+  { name = "Origin-Host", code = 264, utf8 = "nas.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Auth-Request-Type", code = 274, u32 = 3 },
+  { name = "EAP-Payload", code = 462, flags = "", hex = "" },
+]
+
+[expect]
+print = { document = "RFC4072", section = "3.1" }
+findings = []

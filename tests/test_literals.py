@@ -43,7 +43,8 @@ def _round_trip(rule: str, scope: str = "; Command: Example-Request\n") -> str:
     return formatted
 
 
-# Section 6's examples and section 13.2's fixtures, each with its tree.
+# Examples of the literal forms, and conversions of the corpus's readings to
+# them, each with its tree.
 _EXAMPLES = [
     (
         'present-if request/Framed-IP-Netmask = hex "ffffffff"',

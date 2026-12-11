@@ -534,7 +534,7 @@ def test_a_value_is_read_as_the_selected_readings_type(
         # The command's, which holds on what a `* [ AVP ]` admits (a rule
         # carried within Ow-G holds on a listed Ow-A alone).
         ("Ow-A", "unique", f"{_OWN}; Within: Ow-G\n", "GAGA"),
-        # The request's, read as its print lists it (REVIEW-C S1): what a
+        # The request's, read as its print lists it: what a
         # `* [ AVP ]` admits within a grouped AVP it lists.
         ("Ow-B", "excludes request/Ow-G/Ow-A = 1", "answer", "GA"),
     ],

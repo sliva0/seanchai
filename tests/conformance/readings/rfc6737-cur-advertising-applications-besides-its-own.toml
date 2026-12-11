@@ -1,9 +1,9 @@
-# REVIEW-K blocker 1: RFC 6733 6.8 and 6.9 hold an Auth-Application-Id and
-# an Acct-Application-Id to the header's Application Id outside CER and
-# CEA, but RFC 6737's CUR lists the sender's applications as a CER does:
-# its receiver intersects its own with every Application-Id AVP the CUR
-# holds. Here a CUR under the Capabilities Update application's 10
-# advertises NASREQ's 1 and base accounting's 3 beside it: nothing.
+# RFC 6733 6.8 and 6.9 hold an Auth-Application-Id and an Acct-Application-Id to
+# the header's Application Id outside CER and CEA, but RFC 6737's CUR lists the
+# sender's applications as a CER does: its receiver intersects its own with
+# every Application-Id AVP the CUR holds. Here a CUR under the Capabilities
+# Update application's 10 advertises NASREQ's 1 and base accounting's 3 beside
+# it: nothing.
 [case]
 id = "rfc6737-cur-advertising-applications-besides-its-own"
 quote = [

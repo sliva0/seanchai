@@ -1,7 +1,6 @@
-# REVIEW-N B3: a successful S6b DEA whose Mobile-Node-Identifier is the
-# octet ff, no UTF-8 text: the type's finding says so, and the encoding's
-# rule is not checked (`unreadable`), where it reported the payload no
-# root NAI.
+# A successful S6b DEA whose Mobile-Node-Identifier is the octet ff, no UTF-8
+# text: the type's finding says so, and the encoding's rule is not checked
+# (`unreadable`), where it reported the payload no root NAI.
 [case]
 id = "ts29273-s6b-dea-mobile-node-identifier-not-utf8"
 quote = [

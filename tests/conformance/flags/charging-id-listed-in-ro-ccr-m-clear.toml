@@ -1,5 +1,5 @@
-# DESIGN-REVIEW 1: the same 3GPP-Charging-Id with M clear, which TS 32.299
-# 7.2.0 requires set.
+# The 3GPP-Charging-Id of charging-id-listed-in-ro-ccr-m-set with M clear, which
+# TS 32.299 7.2.0 requires set.
 [case]
 id = "charging-id-listed-in-ro-ccr-m-clear"
 quote = [

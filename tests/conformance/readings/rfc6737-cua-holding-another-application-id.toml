@@ -1,8 +1,8 @@
-# REVIEW-K blocker 1: the CUA answers a CUR, which lists the sender's
-# applications as a CER does, and RFC 6737 4 holds the two "as for CER/CEA
-# messages". The rules of RFC 6733 6.8 and 6.9 leave it out as they leave
-# out a CEA: a CUA whose `* [ AVP ]` holds an Auth-Application-Id other
-# than its header's 10 is no finding (a check missed, never a false one).
+# The CUA answers a CUR, which lists the sender's applications as a CER does,
+# and RFC 6737 4 holds the two "as for CER/CEA messages". The rules of RFC 6733
+# 6.8 and 6.9 leave it out as they leave out a CEA: a CUA whose `* [ AVP ]`
+# holds an Auth-Application-Id other than its header's 10 is no finding (a check
+# missed, never a false one).
 [case]
 id = "rfc6737-cua-holding-another-application-id"
 quote = [

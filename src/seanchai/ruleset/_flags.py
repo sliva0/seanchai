@@ -75,10 +75,10 @@ class PrintPlace:
     # document defines.
     listed: Mapping[Identity, frozenset[Position]]
     # Per listed identity, the documents defining the readings listed for
-    # it: the last tier of a listed occurrence (BUILD-D ruling 1).
+    # it: the last tier of a listed occurrence.
     defining: Mapping[Identity, frozenset[str]] = field(default_factory=dict)
     # Per grouped AVP of an `inside` position, the documents defining the
-    # bodies it is listed in (BUILD-D ruling 6).
+    # bodies it is listed in.
     bodies: Mapping[Identity, frozenset[str]] = field(default_factory=dict)
     # Per grouped AVP of an `inside` position, the interface clauses of the
     # clauses defining it (`5` of TS 29.212's 5.3.30): where a prose default
@@ -1135,15 +1135,15 @@ class Resolver:
     ) -> _Said | Preferred:
         """What holds of `bit` at `at`: the print's document's statement;
         inside a grouped AVP whose body another document defines, that
-        document's where the print's says nothing (BUILD-D ruling 6), the
-        print's where the body's documents state no one cell; where both
-        state cells that differ, the print's where a precedence it states
-        reaches the other (`settled`), else the print's held by precedence
-        alone (`Preferred`); at a listed position where
-        neither says anything, the AVP's defining document's rows (ruling
-        1). An occurrence `* [ AVP ]` admits is held to the print's alone. A
-        row of the print's document the registry cannot place here decides
-        nothing unless what holds is the same with it and without it."""
+        document's where the print's says nothing, the print's where the
+        body's documents state no one cell; where both state cells that
+        differ, the print's where a precedence it states reaches the other
+        (`settled`), else the print's held by precedence alone
+        (`Preferred`); at a listed position where neither says anything, the
+        AVP's defining document's rows. An occurrence `* [ AVP ]` admits is
+        held to the print's alone. A row of the print's document the
+        registry cannot place here decides nothing unless what holds is the
+        same with it and without it."""
         found, spoke = self.own(place.id, place.document, identity, at, bit, assume)
         if isinstance(found, _Open):
             ref = found.row.ref

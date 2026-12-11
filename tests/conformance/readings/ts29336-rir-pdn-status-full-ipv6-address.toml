@@ -1,8 +1,8 @@
-# TS 29.336 8.4.77 (REVIEW-N B1): an RIR reporting a PDN connection created
-# for an IPv6 UE whose full address the MME has, 2001:db8:1:2::1, as TS
-# 23.682 clause 5.6.3.9 has it reported: nothing. The AVP does not say
-# whether an IPv6 value is a prefix, so the prefix's zero lower 64 bits are
-# not read, where they were and this drew the encoding's note.
+# TS 29.336 8.4.77: an RIR reporting a PDN connection created for an IPv6 UE
+# whose full address the MME has, 2001:db8:1:2::1, as TS 23.682 clause 5.6.3.9
+# has it reported: nothing. The AVP does not say whether an IPv6 value is a
+# prefix, so the prefix's zero lower 64 bits are not read, where they were and
+# this drew the encoding's note.
 [case]
 id = "ts29336-rir-pdn-status-full-ipv6-address"
 quote = [

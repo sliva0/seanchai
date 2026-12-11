@@ -311,7 +311,7 @@ def test_a_block_with_no_scope_may_name_its_application_and_hold_format():
         (("; Command: Example-Request",), "range 1..2", "names a command"),
         (("; Messages: answers",), "range 1..2", "names a command or messages"),
         ((), "flag M set", "holds a flag rule"),
-        # REVIEW-B B3: `unique` compares the holder's siblings, outside it.
+        # `unique` compares the holder's siblings, outside it.
         (("; Within: Example-Group",), "unique", "holds a unique rule"),
         ((), "present-if @message/Session-Id", "reads @message/Session-Id"),
         ((), "present-if @header/R", "reads @header/R"),
@@ -2682,7 +2682,7 @@ def test_a_feature_name_no_document_numbers_is_refused():
     ],
 )
 def test_a_feature_name_no_document_numbers_is_refused_after_if(rule):
-    """REVIEW-K: a rule after `if` of any kind names a feature as a
+    """A rule after `if` of any kind names a feature as a
     predicate does, and is refused alike where no document numbers it, a
     `flag` rule's too, which lint clean."""
     assert _asked("; Command: Example-Answer", f"    {rule}") == [
@@ -2736,8 +2736,8 @@ def test_a_result_code_name_no_table_gives_is_refused(code, refused):
 
 
 def test_a_result_code_the_linted_file_defines_is_its_own():
-    """REVIEW-K S3: a working copy of TS 29.328 whose own result-code table
-    gives DIAMETER_ERROR_REVIEW_K, named in its block on TS 29.329's UDA,
+    """A working copy of TS 29.328 whose own result-code table gives
+    DIAMETER_ERROR_WORKING_COPY, named in its block on TS 29.329's UDA,
     lints clean against the installed corpus, which does not hold it: once
     added to the corpus the name is the number its table gives, as the
     runtime reads it. It was refused ("no table of the corpus gives it")."""
@@ -2752,10 +2752,10 @@ def test_a_result_code_the_linted_file_defines_is_its_own():
     text = text.replace(
         rule,
         "    absent-if Experimental-Result/Experimental-Result-Code ="
-        " DIAMETER_ERROR_REVIEW_K\n",
+        " DIAMETER_ERROR_WORKING_COPY\n",
     ) + (
         "\n\n; Type: Value Table\n; AVP: Experimental-Result-Code\n"
-        "; Kind: result-codes\n; Section: 6.2\nDIAMETER_ERROR_REVIEW_K = 5991\n"
+        "; Kind: result-codes\n; Section: 6.2\nDIAMETER_ERROR_WORKING_COPY = 5991\n"
     )
     found = [
         finding.message
@@ -2766,8 +2766,8 @@ def test_a_result_code_the_linted_file_defines_is_its_own():
 
 
 def test_an_interpretation_names_a_result_code_the_copy_it_holds_in_defines():
-    """REVIEW-K S3, in an interpretations file: a block on TS 29.329's UDA
-    spanning TS 29.328 V18.2.0 alone names DIAMETER_ERROR_REVIEW_K, which
+    """In an interpretations file: a block on TS 29.329's UDA spanning TS
+    29.328 V18.2.0 alone names DIAMETER_ERROR_WORKING_COPY, which
     that copy's own result-code table gives and the newest copy does not:
     the copy the block is merged into gives it, so it is not refused,
     where only the corpus's newest copies were read; a name no copy gives
@@ -2779,7 +2779,7 @@ def test_an_interpretation_names_a_result_code_the_copy_it_holds_in_defines():
     installed = Corpus.installed()
     table = (
         "\n\n; Type: Value Table\n; AVP: Experimental-Result-Code\n"
-        "; Kind: result-codes\n; Section: 6.2\nDIAMETER_ERROR_REVIEW_K = 5991\n"
+        "; Kind: result-codes\n; Section: 6.2\nDIAMETER_ERROR_WORKING_COPY = 5991\n"
     )
     entries = [
         Entry(
@@ -2801,7 +2801,7 @@ def test_an_interpretation_names_a_result_code_the_copy_it_holds_in_defines():
     def found(name: str) -> list[str]:
         tree, declared = interpretations.parse(
             "; Interprets: 3GPP TS 29.328\n\n\n"
-            "; Type: Interpreted Constraints\n; Id: uda-review-k\n"
+            "; Type: Interpreted Constraints\n; Id: uda-working-copy\n"
             "; AVP: User-Data\n; Command: User-Data-Answer\n"
             "; Section: 6.1.1.1\n; Versions: 18.2.0\n> Q.\n"
             "    absent-if Experimental-Result/Experimental-Result-Code ="
@@ -2816,8 +2816,8 @@ def test_an_interpretation_names_a_result_code_the_copy_it_holds_in_defines():
             if finding.rule == "constraint-value-unknown"
         ]
 
-    assert found("DIAMETER_ERROR_REVIEW_K") == []
-    assert len(found("DIAMETER_ERROR_REVIEW_KX")) == 1
+    assert found("DIAMETER_ERROR_WORKING_COPY") == []
+    assert len(found("DIAMETER_ERROR_WORKING_COPYX")) == 1
 
 
 def test_a_command_path_through_a_scalar_is_refused():

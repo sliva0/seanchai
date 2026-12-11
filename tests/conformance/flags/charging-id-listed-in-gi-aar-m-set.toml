@@ -1,5 +1,5 @@
-# DESIGN-REVIEW 1's control: in TS 29.061's own Gi/SGi AA-Request, whose
-# table 9a puts the M bit of 3GPP-Charging-Id under Must-not.
+# The control of charging-id-listed-in-ro-ccr-m-set: in TS 29.061's own Gi/SGi
+# AA-Request, whose table 9a puts the M bit of 3GPP-Charging-Id under Must-not.
 [case]
 id = "charging-id-listed-in-gi-aar-m-set"
 quote = [

@@ -1,7 +1,7 @@
-# REVIEW-N B2: a successful S6b DEA whose Mobile-Node-Identifier is the IMSI
-# 234150999999999 alone, prepended with no digit, at a realm of MCC 235
-# that does not agree with it: what the sentence bans is not there, and no
-# finding is drawn, where the encoding's note cited the leading digit.
+# A successful S6b DEA whose Mobile-Node-Identifier is the IMSI 234150999999999
+# alone, prepended with no digit, at a realm of MCC 235 that does not agree with
+# it: what the sentence bans is not there, and no finding is drawn, where the
+# encoding's note cited the leading digit.
 # The DER's User-Name is the same NAI.
 [case]
 id = "ts29273-s6b-dea-mobile-node-identifier-other-realm"

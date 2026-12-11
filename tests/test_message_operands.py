@@ -36,7 +36,8 @@ def _condition(**fields) -> ast.Condition:
 _HEADER = ast.Root.HEADER
 _MESSAGE = ast.Root.MESSAGE
 
-# Section 5's examples, each with the tree it must give.
+# Examples of `@header/` and `@message/` operands, each with the tree it
+# must give.
 _EXAMPLES = [
     (
         "present-if @header/E and Result-Code = DIAMETER_REDIRECT_INDICATION",

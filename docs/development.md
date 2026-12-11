@@ -158,7 +158,7 @@ runs on GitHub and on Forgejo, which reads `.github/workflows/` while
   re-used tables stating its bits), each cited with the edition it was read
   in, which must be the corpus's newest, and the clause a finding resting on
   it cites; an Enumerated AVP's values where another document extends them or
-  the text leaves them open), the flag evidence of the cases the reviews named
+  the text leaves them open), the flag evidence of the harder cases
   (a listed AVP the carrying document states nothing of holding its
   definition's row, last; a position inside another document's grouped AVP
   read from both documents, the carrying document's row deciding where a

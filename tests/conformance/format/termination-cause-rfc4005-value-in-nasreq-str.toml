@@ -1,0 +1,33 @@
+# An AVP's values are its definition's and those another document adds to it.
+# RFC 6733 leaves Termination-Cause's values to the IANA registry, open to new
+# ones; RFC 4005 9.3.5 extends them with 11 to 32. A NASREQ STR's 11, User
+# Request, is a value of the AVP.
+[case]
+id = "termination-cause-rfc4005-value-in-nasreq-str"
+quote = [
+  """\
+    RFC 6733 8.15: The currently assigned values for this AVP can be found in \
+    the IANA registry for Termination-Cause AVP Values [IANATCV].""",
+  """\
+    RFC 6733 11.3.4: New values are available for assignment via IETF Review \
+    [RFC5226].""",
+  """\
+    RFC 4005 9.3.5: This section thus extends the definitions in the \
+    "Termination-Cause AVP" section of the Base Diameter specification. ... \
+    User Request | 1 | 11""",
+]
+
+[message]
+header = { code = 275, application = 1, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "aaa.example.com;1;1" },
+  { name = "Origin-Host", code = 264, utf8 = "nas.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Auth-Application-Id", code = 258, u32 = 1 },
+  { name = "Termination-Cause", code = 295, u32 = 11 },
+]
+
+[expect]
+print = { document = "RFC7155", section = "3.5" }
+findings = []

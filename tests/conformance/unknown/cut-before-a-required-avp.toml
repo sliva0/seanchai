@@ -34,5 +34,5 @@ findings = [
 # rules on a CCR (TS 32.299 7.2.175's on Reporting-Reason, and the
 # `excludes` of 7.2.192 on Service-Information and 7.2.236 on
 # Multiple-Services-Credit-Control, an instance of which the capture may
-# lack, REVIEW-F B2): the core leaves each unchecked.
+# lack): the core leaves each unchecked.
 unchecked = { truncated = 3 }

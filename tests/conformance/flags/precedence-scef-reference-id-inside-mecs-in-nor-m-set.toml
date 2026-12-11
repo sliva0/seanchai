@@ -1,10 +1,10 @@
-# FLAGPREC tier 1, a precedence the text states: SCEF-Reference-ID inside a
-# Monitoring-Event-Config-Status, a group TS 29.336 defines, in TS 29.272's
-# NOR, with the M bit set. TS 29.272 re-uses SCEF-Reference-ID with the M
-# bit "Must not set"; TS 29.336, which defines both the AVP and the group,
-# asks it set. Read alone the two differed and the bit was undecided; TS
-# 29.272's NOTE 1 says which governs: its setting overrides the defining
-# specification's, so M set breaks it.
+# A precedence the text states: SCEF-Reference-ID inside a
+# Monitoring-Event-Config-Status, a group TS 29.336 defines, in TS 29.272's NOR,
+# with the M bit set. TS 29.272 re-uses SCEF-Reference-ID with the M bit "Must
+# not set"; TS 29.336, which defines both the AVP and the group, asks it set.
+# Read alone the two differed and the bit was undecided; TS 29.272's NOTE 1 says
+# which governs: its setting overrides the defining specification's, so M set
+# breaks it.
 [case]
 id = "precedence-scef-reference-id-inside-mecs-in-nor-m-set"
 quote = [

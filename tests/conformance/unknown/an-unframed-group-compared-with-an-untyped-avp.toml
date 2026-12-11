@@ -1,0 +1,138 @@
+# Ow-G, listed and Grouped, holds three octets that frame no AVP; Ow-X, which
+# the corpus types two ways, is admitted by `* [ AVP ]` alone, its reading not
+# settled. Neither value is read: 6.10's `equals` with Ow-G the subject, 6.11's
+# with Ow-X the subject and 6.12's condition comparing the two are each counted
+# for the reason ranked first, `unframed`, whichever operand is not typed, where
+# they said `untyped`. Never a finding of a rule.
+[case]
+id = "an-unframed-group-compared-with-an-untyped-avp"
+quote = [
+  """\
+    TS 29.990 (synthetic) 6.10, 6.11: on Home-Own-Request, Ow-G equals Ow-X; \
+    Ow-X equals Ow-G""",
+  """\
+    TS 29.990 (synthetic) 6.12: Ow-G absent-if Ow-G = @message/Ow-X, no \
+    scope; Home-Own-Request lists [ Ow-G ]""",
+  """\
+    TS 29.990 (synthetic) 6.2: Ow-X 2 Grouped; TS 29.991 (synthetic) 6.2: \
+    Ow-X 2 OctetString""",
+  "RFC 6733 4.4: Grouped: The Data field is specified as a sequence of AVPs.",
+]
+corpus = "documents"
+pin = "TS29.990"
+
+[[document]]
+file = "29990-j00.dad"
+text = '''
+; Specification: 3GPP TS 29.990
+; Version: 19.0.0
+; Vendor-ID: 10415
+; Bases: RFC6733
+
+
+; Type: Message
+; Name: Home-Own-Request, HOR
+; Section: 6.1.1
+<Home-Own-Request> ::= < Diameter Header: 9, REQ, PXY, 16777990 >
+        < Session-Id >
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        { Destination-Realm }
+        [ Ow-G ]
+        *[ AVP ]
+
+
+; Type: Grouped AVP
+; Name: Ow-G
+; Section: 6.2.1
+Ow-G ::= < AVP header: 1 10415 >
+        *[ AVP ]
+
+
+; Type: Grouped AVP
+; Name: Ow-X
+; Section: 6.2.2
+Ow-X ::= < AVP header: 2 10415 >
+        *[ AVP ]
+
+
+; Type: AVP Table
+; Section: 6.2
+; Columns: Name   Code   Section   Type          Must   May
+Ow-G              1      6.2.1     Grouped       V      M
+Ow-X              2      6.2.2     Grouped       V      M
+
+
+; Type: Interpreted Constraints
+; AVP: Ow-G
+; Command: Home-Own-Request
+; Section: 6.10
+; Versions: 19.0.0
+> Synthetic clause: Ow-G is Ow-X.
+    equals Ow-X
+
+
+; Type: Interpreted Constraints
+; AVP: Ow-X
+; Command: Home-Own-Request
+; Section: 6.11
+; Versions: 19.0.0
+> Synthetic clause: Ow-X is Ow-G.
+    equals Ow-G
+
+
+; Type: Interpreted Constraints
+; AVP: Ow-G
+; Section: 6.12
+; Versions: 19.0.0
+> Synthetic clause: Ow-G is not sent the same as Ow-X.
+    absent-if Ow-G = @message/Ow-X
+'''
+
+[[document]]
+file = "29991-j00.dad"
+text = '''
+; Specification: 3GPP TS 29.991
+; Version: 19.0.0
+; Vendor-ID: 10415
+; Bases: RFC6733
+
+
+; Type: Message
+; Name: Away-Own-Request, AOR
+; Section: 6.1.1
+<Away-Own-Request> ::= < Diameter Header: 11, REQ, PXY, 16777991 >
+        < Session-Id >
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        { Destination-Realm }
+        [ Ow-X ]
+        *[ AVP ]
+
+
+; Type: AVP Table
+; Section: 6.2
+; Columns: Name   Code   Section   Type          Must   May
+Ow-X              2      6.2.2     OctetString   V      M
+'''
+
+[message]
+header = { code = 9, application = 16777990, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "client.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Ow-G", code = 1, vendor = 10415, flags = "V", hex = "626164" },
+  { name = "Ow-X", code = 2, vendor = 10415, flags = "V", hex = "626164" },
+]
+
+[expect]
+print = { document = "TS29.990" }
+findings = [
+  { severity = "error", rule = "avp-truncated", path = "Ow-G" },
+]
+unchecked = { unframed = 3 }

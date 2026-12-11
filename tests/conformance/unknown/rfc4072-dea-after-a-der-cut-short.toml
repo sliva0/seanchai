@@ -1,0 +1,52 @@
+# A DEA of DIAMETER_MULTI_ROUND_AUTH (1001) answering a DER whose capture ends
+# inside a Proxy-Info after its EAP-Payload, an EAP Request. What a request held
+# in part holds proves no condition on it: section 2.8.4's failure after an EAP
+# Request is not checked (`request-incomplete`), where it reported 1001, beside
+# RFC 6733 6.2's two on the request, its Session-Id and Proxy-Info.
+[case]
+id = "rfc4072-dea-after-a-der-cut-short"
+quote = [
+  """\
+    RFC 4072 2.8.4: A Diameter client MUST NOT send a Diameter-EAP-Request \
+    encapsulating an EAP Request packet, and a Diameter server receiving \
+    such a packet MUST respond with a failure Result-Code.""",
+  """\
+    RFC 6733 3: Message Length: The Message Length field is three octets \
+    and indicates the length of the Diameter message including the header \
+    fields and the padded AVPs.""",
+]
+pin = "RFC4072"
+
+[message]
+header = { code = 268, application = 5, flags = "P" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "nas.example.com;1;1" },
+  { name = "Auth-Application-Id", code = 258, u32 = 5 },
+  { name = "Auth-Request-Type", code = 274, u32 = 3 },
+  { name = "Result-Code", code = 268, u32 = 1001 },
+  { name = "Origin-Host", code = 264, utf8 = "aaa.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "EAP-Reissued-Payload", code = 463, flags = "", hex = "0101000501" },
+]
+
+[request]
+header = { code = 268, application = 5, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "nas.example.com;1;1" },
+  { name = "Auth-Application-Id", code = 258, u32 = 5 },
+  { name = "Origin-Host", code = 264, utf8 = "nas.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Auth-Request-Type", code = 274, u32 = 3 },
+  { name = "EAP-Payload", code = 462, flags = "", hex = "0101000501" },
+  { name = "Proxy-Info", code = 284, avps = [
+    { name = "Proxy-Host", code = 280, utf8 = "proxy.example.com" },
+    { name = "Proxy-State", code = 33, hex = "0102030405060708" },
+  ] },
+]
+cut = 12
+
+[expect]
+print = { document = "RFC4072", section = "3.2" }
+unchecked = { request-incomplete = 3 }
+findings = []

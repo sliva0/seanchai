@@ -1,11 +1,10 @@
-# FLAGPREC tier 1, a re-using document's own wording: TS 29.215's S9 CCR
-# lists 3GPP-User-Location-Info, a 3GPP RADIUS VSA of TS 29.061, and S9
-# prints no table of its re-used AVPs. TS 29.061 states the AVP's M in two
-# tables that differ (table 9a, Gi/SGi: M must not; table 10, Gmb: M must)
-# and neither is S9's, so the bit was undecided. TS 29.215 5.4.0 re-uses the
-# AVPs Gx re-uses "as specified in clauses 5.4.0 ... of 3GPP TS 29.212",
-# whose wording sets the M flag of a re-used 3GPP RADIUS VSA: M clear breaks
-# it.
+# A re-using document's own wording: TS 29.215's S9 CCR lists
+# 3GPP-User-Location-Info, a 3GPP RADIUS VSA of TS 29.061, and S9 prints no
+# table of its re-used AVPs. TS 29.061 states the AVP's M in two tables that
+# differ (table 9a, Gi/SGi: M must not; table 10, Gmb: M must) and neither is
+# S9's, so the bit was undecided. TS 29.215 5.4.0 re-uses the AVPs Gx re-uses
+# "as specified in clauses 5.4.0 ... of 3GPP TS 29.212", whose wording sets the
+# M flag of a re-used 3GPP RADIUS VSA: M clear breaks it.
 # The location is an ECGI (TS 29.061 16.4.7.2 type 129, TS 29.274 8.21.5:
 # MCC 001, MNC 01, ECI 1).
 [case]

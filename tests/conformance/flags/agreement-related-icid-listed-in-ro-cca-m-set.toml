@@ -2,11 +2,11 @@
 # CCA's Related-IMS-Charging-Identifier with the M bit set, as TS 32.299's
 # row asks whether or not it holds in a CCA: nothing to report, and the bit
 # no longer unchecked.
-# The message is no conformant Ro CCA (REVIEW-J): table 7.2.0.1 marks the
-# enclosing IMS-Information "-" in its CCA column, not used there, and no
-# text of the corpus says a CCA carries it. The grammar admits the path (6.4.3
-# lists Service-Information, 7.2.77 IMS-Information's members), and the case
-# holds the flag decision alone: the core reports no use-column marking.
+# The message is no conformant Ro CCA: table 7.2.0.1 marks the enclosing
+# IMS-Information "-" in its CCA column, not used there, and no text of the
+# corpus says a CCA carries it. The grammar admits the path (6.4.3 lists
+# Service-Information, 7.2.77 IMS-Information's members), and the case holds the
+# flag decision alone: the core reports no use-column marking.
 [case]
 id = "agreement-related-icid-listed-in-ro-cca-m-set"
 quote = [

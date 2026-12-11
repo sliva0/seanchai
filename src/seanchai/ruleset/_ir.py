@@ -69,7 +69,7 @@ class Position:
     identity; or a use `below` an identity on the listed path. An
     occurrence is besides `inside` the grouped AVP holding it where another
     document than the print's defines that AVP's body: the body's document
-    governs the positions inside it (BUILD-D ruling 6)."""
+    governs the positions inside it."""
 
     kind: Literal["any", "uses", "below", "inside"]
     below: Identity | None = None
@@ -299,7 +299,7 @@ class ErrorForm:
     body: int
     rules: tuple[int, ...]
     # The flag entries of the AVPs the form lists, read in no print: the
-    # defining documents' rows at each listed position (BUILD-D ruling 1).
+    # defining documents' rows at each listed position.
     # An E-bit answer of a code no print defines is held to these.
     flags: Mapping[Identity, tuple[FlagEntry, ...]] = field(default_factory=dict)
 
@@ -421,7 +421,7 @@ class Omitted:
 @dataclass(frozen=True)
 class ValueSet:
     """An Enumerated AVP's values as the registry's `[[values]]` entry `name`
-    reads its texts (BUILD-D ruling 4): the definition's and those the
+    reads its texts: the definition's and those the
     documents extending it add; `open` where a value none lists is no
     finding. `document` and `cites` the clause saying so."""
 

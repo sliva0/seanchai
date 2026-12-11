@@ -1,5 +1,5 @@
 """The plugin's core reading the compiled rule set (`seanchai.wireshark.
-_engine`, APPLICABILITY-2), over the installed corpus: the chunk every Lua
+_engine`), over the installed corpus: the chunk every Lua
 loads, what the core leaves unchecked and why, and its fields in the plugin.
 The verdicts themselves are the conformance cases' and the metamorphic
 properties'."""

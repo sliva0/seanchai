@@ -75,7 +75,7 @@ def test_each_name_a_case_gives_is_its_identitys(judged):
 
 
 def test_the_cases_cover_the_named_findings():
-    """The review findings this suite was started from each have a case."""
+    """The findings this suite was started from each have a case."""
     ids = {case.id for case in ALL}
     families = {case.family for case in ALL}
     assert {
@@ -88,25 +88,25 @@ def test_the_cases_cover_the_named_findings():
     } <= families
     assert len(ids) == len(ALL) >= 20
     assert {
-        "b1-filter-id-wildcard-in-ro-ccr-m-clear",
-        "b2-flows-wildcard-in-ro-ccr-p-set",
-        "b3-foreign-procedure-on-wildcard-child",
-        "b3-own-procedure-in-own-request",
-        "c-contested-holder-read-as-scalar",
-        "s1-subscription-id-extension-two-identifiers",
-        "s2-guarded-flag-finding-names-its-request",
+        "filter-id-wildcard-in-ro-ccr-m-clear",
+        "flows-wildcard-in-ro-ccr-p-set",
+        "foreign-procedure-on-wildcard-child",
+        "own-procedure-in-own-request",
+        "contested-holder-read-as-scalar",
+        "subscription-id-extension-two-identifiers",
+        "guarded-flag-finding-names-its-request",
         "charging-id-listed-in-ro-ccr-m-set",
-        "review-a-b1-sgsn-mcc-mnc-listed-in-gx-ccr-m-set",
-        "review-a-b1-sgsn-mcc-mnc-listed-in-gx-ccr-m-clear",
-        "review-a-b1-sgsn-mcc-mnc-listed-in-rx-aaa-m-set",
-        "review-a-b2-framed-ipv6-prefix-in-etsi-udr-m-clear",
-        "review-a-b2-af-application-identifier-in-etsi-udr-m-clear",
-        "review-a-b3-cc-time-wildcard-in-rfc8506-ccr-m-clear",
-        "review-a-b3-cc-time-listed-in-rfc8506-ccr-m-clear",
+        "sgsn-mcc-mnc-listed-in-gx-ccr-m-set",
+        "sgsn-mcc-mnc-listed-in-gx-ccr-m-clear",
+        "sgsn-mcc-mnc-listed-in-rx-aaa-m-set",
+        "framed-ipv6-prefix-in-etsi-udr-m-clear",
+        "af-application-identifier-in-etsi-udr-m-clear",
+        "cc-time-wildcard-in-rfc8506-ccr-m-clear",
+        "cc-time-listed-in-rfc8506-ccr-m-clear",
     } <= ids
 
 
-# --- REVIEW-B B4: the harness hides nothing
+# --- the harness hides nothing
 
 
 def _case_file(tmp_path, text):
@@ -227,7 +227,7 @@ def _repository_updates(path: Path) -> list[bytes]:
 
 @pytest.mark.parametrize("case", ALL, ids=[case.id for case in ALL])
 def test_a_pur_updating_repository_data_sends_it(case):
-    """REVIEW-K S2: a PUR naming RepositoryData sends the repository data
+    """A PUR naming RepositoryData sends the repository data
     it updates, the step 6 of TS 29.328 6.1.2.1 a case's PUA answers reads:
     "When data in the repository is updated ... Service-Indication and
     Sequence-Number are also sent as part of the information element
@@ -250,21 +250,21 @@ def test_a_pur_updating_repository_data_sends_it(case):
 _LOCATION_TYPES = {0, 1, 2, *range(128, 140)}
 
 
-# The cases about an EAP-Payload that is no EAP packet (REVIEW-L B1,
-# REVIEW-M B2) or one padded past its Length (REVIEW-M B2's control).
+# The cases about an EAP-Payload that is no EAP packet, or one padded past
+# its Length (the control of a Success of Length 5).
 _NO_EAP_PACKET = {
-    "review-l-b1-dea-after-a-der-payload-of-a-code-alone",
-    "review-l-b1-dea-multi-round-beside-a-code-alone",
-    "review-l-b1-der-payload-of-a-code-alone",
-    "review-m-b2-dea-multi-round-beside-a-padded-success",
-    "review-m-b2-dea-multi-round-beside-a-success-of-five",
-    "review-m-b2-der-request-of-no-type",
+    "rfc4072-dea-after-a-der-payload-of-a-code-alone",
+    "rfc4072-dea-multi-round-beside-a-code-alone",
+    "rfc4072-der-payload-of-a-code-alone",
+    "rfc4072-dea-multi-round-beside-a-padded-success",
+    "rfc4072-dea-multi-round-beside-a-success-of-five",
+    "rfc4072-der-request-of-no-type",
 }
 
 
 @pytest.mark.parametrize("case", ALL, ids=[case.id for case in ALL])
 def test_a_case_sends_well_formed_eap_packets_and_location_types(case):
-    """REVIEW-J: a case's message is valid but for what it is about. Its
+    """A case's message is valid but for what it is about. Its
     EAP-Payload is an EAP packet (RFC 3748 4.1, 4.2): its Length is its
     size, a Request or Response holds a Type, a Success or Failure nothing
     more, but in the cases about one that is not (`_NO_EAP_PACKET`), or

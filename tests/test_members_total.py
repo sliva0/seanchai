@@ -38,7 +38,7 @@ _PPR = ast.Condition(path=("PPR-Flags",), bit="P-CSCF Restoration Request")
 @pytest.mark.parametrize(
     ("line", "tree", "written"),
     [
-        # Section 9's lines, and section 13.5's conversions.
+        # The form's lines, and conversions of the corpus's readings to it.
         ("members total 1", ast.MembersTotalRule(low=1, high=1), None),
         ("members total 1..*", ast.MembersTotalRule(low=1), None),
         (

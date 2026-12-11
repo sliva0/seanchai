@@ -539,7 +539,7 @@ def gx_ccr() -> bytes:
     # 3GPP-User-Location-Info with the M bit clear: a 3GPP RADIUS VSA, which
     # TS 29.212 clause 5.4.0 has re-used on Gx "with the exception that the
     # 'M' flag shall be set", over TS 29.061 table 9a's Must not (the carrying
-    # document's own statement, BUILD-D ruling 1).
+    # document's own statement).
     return message(
         272,
         R | P,
@@ -1625,7 +1625,7 @@ DissectorTable.get("tcp.port"):set(3868, twice)
 def test_tshark_keeps_an_expert_off_an_item_of_another_data_source(
     plugin, navigable, tmp_path
 ):
-    """REVIEW-M B3: an AVP Wireshark's dictionary draws no item for (a member
+    """An AVP Wireshark's dictionary draws no item for (a member
     of MDT-Configuration-NR, Event-Threshold-SINR, 128 beyond its 0 to 127),
     beside an item another dissector drew at its octets of a byte-for-byte
     copy of the frame, keeps its expert info on its line: an item of another
@@ -1673,7 +1673,7 @@ def test_tshark_keeps_an_expert_off_an_item_of_another_data_source(
 def test_tshark_keeps_the_experts_of_a_message_drawn_twice_on_the_lines(
     plugin, navigable, tmp_path
 ):
-    """REVIEW-M B3: a message drawn twice, at the top of the tree and inside
+    """A message drawn twice, at the top of the tree and inside
     a tunnel's item, is no one item: each finding's expert info, both
     readings', stays on its line, none on the top level's message item."""
     if not navigable:
@@ -2277,14 +2277,13 @@ def test_tshark_shows_another_reading_apart_from_the_findings(plugin, tmp_path):
 
 @pytest.mark.skipif(shutil.which("tshark") is None, reason=_NO_TSHARK)
 def test_tshark_reports_a_preferred_flag_cell_as_a_note_of_its_own(plugin, tmp_path):
-    """FLAGPREC: a flag cell no text decides, held to the document defining
+    """A flag cell no text decides, held to the document defining
     the interface, broken, is a note with expert info of its own
     (`seanchai.flag_preferred`), counted among the notes and naming the
     document it is preferred to: TS 29.273's STa DEA, its
     APN-Configuration's Service-Selection with the P bit set, which TS
     29.273 asks clear and TS 29.272 takes from RFC 5778, which leaves it
-    free; the note names both TS 29.272's table and RFC 5778's section
-    (REVIEW-J)."""
+    free; the note names both TS 29.272's table and RFC 5778's section."""
     import conformance_cases as conformance
 
     case = conformance.load(

@@ -1,6 +1,6 @@
-# DESIGN-REVIEW 3: the same Acceptable-Service-Info as an extension of a Gx
-# CCR. TS 29.214 5.3.16 rules on the AA-Answer rejection use alone; it
-# reads only members, but it is a procedure, not the AVP's format.
+# The Acceptable-Service-Info of acceptable-service-info-listed-in-rx-aaa as an
+# extension of a Gx CCR. TS 29.214 5.3.16 rules on the AA-Answer rejection use
+# alone; it reads only members, but it is a procedure, not the AVP's format.
 [case]
 id = "acceptable-service-info-wildcard-in-gx-ccr"
 quote = [

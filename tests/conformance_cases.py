@@ -461,7 +461,7 @@ def mismatches(case: Case, judged: Judged) -> list[str]:
         )
     listed = Counter((each.severity, each.rule, each.path) for each in case.notes)
     held = Counter((each.severity, each.rule, each.path) for each in judged.findings)
-    # Each listed note exactly as many times as listed (REVIEW-C S6).
+    # Each listed note exactly as many times as listed.
     for key, count in listed.items():
         if 0 < held[key] != count:
             wrong.append(f"{key[1]} at {key[2]!r}: {held[key]} times, expected {count}")

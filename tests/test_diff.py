@@ -702,8 +702,8 @@ def test_a_reading_removed_beside_another_through_its_document_is_removed(whole)
         ]
 
 
-# The fixes of REVIEW-I: each reproduction the review gives, over corpora
-# built from the files below, read at the copies and releases it names.
+# Reproductions of fixed defects, each over corpora built from the files
+# below, read at the copies and releases it names.
 
 
 def _dictionary(texts, documents, rules=None, release=None):
@@ -826,7 +826,7 @@ def _ts999(version, gone="GONE = 2", flags="-  ", bases="RFC9998"):
 
 
 def test_two_readings_defined_in_two_copies_are_each_compared_with_its_own():
-    """Finding 1: the readings share the documents read through and cited
+    """The readings share the documents read through and cited
     and differ in the copy defining them; one changing is that one's
     change."""
     documents = ["TS29.998", "TS29.999"]
@@ -906,7 +906,7 @@ def _ts999_own(version, gone):
 
 
 def test_a_historical_reading_dropped_is_removed_and_not_compared():
-    """Finding 2: TS 29.998's citation of TS 29.999 is unpinned. Its reading
+    """TS 29.998's citation of TS 29.999 is unpinned. Its reading
     of V18.0.0 is gone, and its request names the defining reading; the
     defining reading, V18.1.0's, is unchanged."""
     texts = [_ts999_own("18.0.0", "GONE = 2"), _ts999_own("18.1.0", "GONE = 3"), _TS998]
@@ -953,7 +953,7 @@ def test_a_historical_reading_dropped_is_removed_and_not_compared():
 
 
 def test_an_avp_defined_in_another_document_is_removed_and_added():
-    """Finding 2: vendor 9001's Token, code 1, moves from Private Alpha to
+    """Vendor 9001's Token, code 1, moves from Private Alpha to
     Private Beta, which no Bases relate: one reading removed, one added."""
     old = _dictionary(
         [
@@ -985,7 +985,7 @@ def test_an_avp_defined_in_another_document_is_removed_and_added():
 
 
 def test_a_member_naming_another_reading_is_reported():
-    """Finding 3: TS 29.997's request names Mode at TS 29.999 V18.0.0, whose
+    """TS 29.997's request names Mode at TS 29.999 V18.0.0, whose
     ON is 1, and then at V18.1.0, whose ON is 2; both readings stay."""
 
     def ts999(version, on):
@@ -1070,7 +1070,7 @@ def _pinned_to(version):
 
 
 def test_a_rule_the_active_copy_drops_is_removed_beside_an_older_copys():
-    """Finding 4: Release 18 reads TS 29.999 V18.0.0 and, through RFC 9999's
+    """Release 18 reads TS 29.999 V18.0.0 and, through RFC 9999's
     citation, V17.0.0, each stating one rule in another clause; Release 19
     reads V19.0.0, which states none, and V17.0.0."""
     texts = [
@@ -1092,7 +1092,7 @@ def test_a_rule_the_active_copy_drops_is_removed_beside_an_older_copys():
 
 
 def test_a_copy_the_other_side_reads_again_is_compared_with_itself():
-    """Finding 4's second case: both releases read V18.0.0 with its two
+    """Unlike the case above, both releases read V18.0.0 with its two
     blocks; Release 19's active V19.0.0 states the rule once. V18.0.0 is
     unchanged, and the active copy states the rule once where twice."""
     v18 = _ts999_at("18.0.0", _stable("3.9", "18.0.0") + _stable("3.1", "18.0.0"))
@@ -1114,7 +1114,7 @@ def test_a_copy_the_other_side_reads_again_is_compared_with_itself():
 
 
 def test_a_hole_the_active_copy_closes_is_closed_beside_an_older_copys():
-    """Finding 5: V17.0.0 and V18.0.0 leave ACME-Token a hole and V19.0.0
+    """V17.0.0 and V18.0.0 leave ACME-Token a hole and V19.0.0
     gives its code; Release 19 still reads V17.0.0's hole through RFC 9999."""
     hole = "ACME-Token - OctetString M,V - - -"
     texts = [
@@ -1158,7 +1158,7 @@ def test_a_hole_the_active_copy_closes_is_closed_beside_an_older_copys():
 
 
 def test_another_documents_hole_of_the_name_hides_no_avp_removed():
-    """Finding 5: Private Acme-A's Token is removed while Private Acme-B
+    """Private Acme-A's Token is removed while Private Acme-B
     leaves its own Token a hole, unchanged."""
     b = _private("Acme-B", 9002, "Token - OctetString M,V - - -")
     old = _dictionary(
@@ -1184,7 +1184,7 @@ _ERROR = """
 
 
 def test_an_error_answers_body_and_rules_are_compared(tmp_path):
-    """Finding 6: a rule of every answer the ordinary answer's own block
+    """A rule of every answer the ordinary answer's own block
     masks holds in the `<answer-message>` alone, and the answer-message's
     body changes."""
     base = (
@@ -1229,7 +1229,7 @@ def test_an_error_answers_body_and_rules_are_compared(tmp_path):
 
 
 def test_a_hole_changing_in_place_says_what_it_misses():
-    """Finding 7: ACME-Token's row loses its type and gains its code."""
+    """ACME-Token's row loses its type and gains its code."""
     old = _dictionary(
         [
             _OLD.replace(
@@ -1269,7 +1269,7 @@ def test_a_hole_changing_in_place_says_what_it_misses():
 
 
 def test_a_command_renamed_or_renumbered_keeps_its_rules(tmp_path):
-    """Finding 8: APR's rule is unchanged; its command is renamed, or its
+    """APR's rule is unchanged; its command is renamed, or its
     print renumbered, which its block names."""
     block = _block("3.1", "exclude 1", scope=_COMMAND)
     base = Corpus.installed()
@@ -1314,7 +1314,7 @@ def _blocks(section, body):
 def test_blocks_exchanging_clauses_with_their_readings_reversed_are_unchanged(
     tmp_path,
 ):
-    """Finding 9: the readings' order within a block is not compared."""
+    """The readings' order within a block is not compared."""
     old = [
         _blocks("3.1", _readings(("A.", "exclude 1"), ("B.", "text-only"))),
         _blocks("3.2", _readings(("C.", "exclude 2"), ("D.", "text-only"))),
@@ -1327,7 +1327,7 @@ def test_blocks_exchanging_clauses_with_their_readings_reversed_are_unchanged(
 
 
 def test_renumbered_blocks_pair_so_that_they_share_the_most(tmp_path):
-    """Finding 9: old 3.2 is new 4.1 with a reading added, and old 3.1 new
+    """Old 3.2 is new 4.1 with a reading added, and old 3.1 new
     4.2 with a quote reworded; 3.1 shares as much with 4.1 as 3.2 does, and
     taking it would pair 3.2 with 4.2."""
     old = [
@@ -1359,7 +1359,7 @@ def test_renumbered_blocks_pair_so_that_they_share_the_most(tmp_path):
 
 
 def test_a_reading_added_carries_its_quotes_and_partial(tmp_path):
-    """Finding 10: the second reading's quote and `partial` are changes of
+    """The second reading's quote and `partial` are changes of
     their own beside its rule, either way."""
     one = _blocks("3.1", _readings(("A.", "exclude 1")))
     two = _blocks(
@@ -1396,7 +1396,7 @@ def test_a_reading_added_carries_its_quotes_and_partial(tmp_path):
 
 
 def test_a_rule_moved_between_readings_is_one_change(tmp_path):
-    """Finding 10: `exclude 1` moves from reading A to reading B."""
+    """`exclude 1` moves from reading A to reading B."""
     found = _diff_blocks(
         tmp_path,
         [
@@ -1450,7 +1450,7 @@ def test_a_rule_moved_between_readings_is_one_change(tmp_path):
     ],
 )
 def test_a_rules_impact_is_its_own(tmp_path, before, after, expected):
-    """Finding 11, on APR's own block."""
+    """Each rule's impact is its own, on APR's own block."""
     found = _diff_blocks(
         tmp_path,
         [_block("3.1", *before, scope=_COMMAND)],
@@ -1469,7 +1469,7 @@ def _text_diff(tmp_path, old, new):
 
 
 def test_a_value_voided_is_one_change(tmp_path):
-    """Finding 12: GONE = 2 becomes `; VOID = 2`, no range besides."""
+    """GONE = 2 becomes `; VOID = 2`, no range besides."""
     found = _text_diff(
         tmp_path, _OLD, _OLD.replace("        GONE = 2\n", "        ; VOID = 2\n")
     )
@@ -1479,7 +1479,7 @@ def test_a_value_voided_is_one_change(tmp_path):
 
 
 def test_a_values_description_and_source_are_editorial_changes(tmp_path):
-    """Finding 12: a value's description and where the values are defined."""
+    """A value's description and where the values are defined."""
     described = _text_diff(
         tmp_path / "d",
         _OLD.replace("GONE = 2\n", "GONE = 2 ; old\n"),
@@ -1510,7 +1510,7 @@ def test_a_values_description_and_source_are_editorial_changes(tmp_path):
 
 
 def test_value_tables_exchanging_clauses_keep_their_rows(tmp_path):
-    """Finding 13."""
+    """Two value tables exchanging their clauses keep their rows: no change."""
 
     def table(section, row):
         return (
@@ -1527,7 +1527,7 @@ def test_value_tables_exchanging_clauses_keep_their_rows(tmp_path):
 
 
 def test_a_result_codes_number_changing_is_reported():
-    """Finding 14: APA's table lists DIAMETER_EXAMPLE, which RFC 9998,
+    """APA's table lists DIAMETER_EXAMPLE, which RFC 9998,
     outside the selection, numbers 2001 and then 2002."""
     codes = (
         "\n\n; Type: Command Result Codes\n; Command: ACME-Probe-Answer\n"
@@ -1553,7 +1553,7 @@ def test_a_result_codes_number_changing_is_reported():
 
 
 def test_a_command_removed_or_added_reports_its_own_rules(tmp_path):
-    """Finding 15: APR and its block go, and come back."""
+    """APR and its block go, and come back."""
     without = (
         _OLD.split("; Type: Message\n; Name: ACME-Probe-Request")[0]
         + "; Type: Message\n; Name: ACME-Probe-Answer"

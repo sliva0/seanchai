@@ -44,7 +44,8 @@ _R = ((ast.Condition(root=ast.Root.HEADER, path=("R",)),),)
 @pytest.mark.parametrize(
     ("line", "tree"),
     [
-        # Section 10's lines, and section 13.6's conversions.
+        # The guards' lines, and conversions of the corpus's readings to
+        # them.
         (
             'range 0..32 if IP-Address in starts hex "0001"',
             ast.RangeRule(
@@ -564,7 +565,8 @@ def test_the_plugin_reads_a_guarded_exclusions_names(lua, tmp_path):
     ]
 
 
-# REVIEW-M B4 to B6 and its digit length: _DOCUMENT with an answer, a
+# Operands of no value, a request cut short and a digit length: _DOCUMENT
+# with an answer, a
 # grouped Gv-Other whose Gv-Nested a block within it reads as TBCD, and
 # rules whose conditions read an operand that is no value (its encoding
 # breaking where a scope not walked yet, or the request's command, holds
@@ -660,7 +662,7 @@ _COUNTED = _gvr(_type(0), _type(0), _avp(2, b"\x11"))
 # Each message, or (answer, request), the notes it draws and the rules it
 # leaves unchecked by reason.
 _NO_VALUE_CASES = [
-    # B4: Gv-Nested, ff, is no TBCD number within Gv-Other, walked after
+    # Gv-Nested, ff, is no TBCD number within Gv-Other, walked after
     # Gv-Group or before it: Gv-Width's guard comparing it is not known.
     (
         _gvr(_WIDTH, _NESTED),
@@ -672,20 +674,20 @@ _NO_VALUE_CASES = [
         [("constraint-encoding", "Gv-Other > Gv-Nested", _TBCD_NOTE)],
         {"unreadable": 1},
     ),
-    # B4: the request's Gv-Data, ff, is no TBCD number in the request's
+    # The request's Gv-Data, ff, is no TBCD number in the request's
     # command (Gv-Type 0): the answer's guard comparing it is not known.
     ((_gva(_avp(5, _u32(3))), _gvr(_type(0), _avp(2, b"\xff"))), [], {"unreadable": 1}),
-    # B6: a request cut inside its Gv-Data after two Gv-Types: the count
+    # A request cut inside its Gv-Data after two Gv-Types: the count
     # proves nothing of it, nor does the other guard's read.
     ((_gva(_avp(5, _u32(4))), _COUNTED[:-6]), [], {"request-incomplete": 3}),
-    # B5: Gv-Copy's encoding guard reads Gv-Data, no TBCD number: not known
+    # Gv-Copy's encoding guard reads Gv-Data, no TBCD number: not known
     # whether Gv-Copy is held to digits.
     (
         _gvr(_type(0), _avp(2, b"\xff"), _avp(6, b"abc")),
         [("constraint-encoding", "Gv-Data", _TBCD_NOTE)],
         {"unreadable": 2},
     ),
-    # Should-fix: 16 TBCD digits, no E.164 number: its digits are not
+    # 16 TBCD digits, no E.164 number: its digits are not
     # counted against the 15 asked.
     (
         _gvr(_type(0), _avp(2, bytes.fromhex("1122334455667788"))),
@@ -706,7 +708,14 @@ _NO_VALUE_CASES = [
 @pytest.mark.parametrize(
     ("message", "notes", "reasons"),
     _NO_VALUE_CASES,
-    ids=["b4-member-after", "b4-member-before", "b4-request", "b6", "b5", "digits"],
+    ids=[
+        "member-after",
+        "member-before",
+        "request-operand",
+        "cut-request",
+        "encoding-guard",
+        "digits",
+    ],
 )
 def test_an_operand_of_no_value_or_a_cut_request_proves_nothing(
     lua, tmp_path, message, notes, reasons

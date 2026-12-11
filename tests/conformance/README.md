@@ -18,7 +18,7 @@ each on the message its clause describes).
 ```toml
 # What the case is about, and the finding it was written for.
 [case]
-id = "b1-filter-id-wildcard-in-ro-ccr-m-clear"   # the file's name
+id = "filter-id-wildcard-in-ro-ccr-m-clear"  # the file's name
 quote = [                    # each clause the verdict rests on, quoted
   "TS 32.299 7.1.0: Those Diameter AVPs that are not used are marked ...",
 ]

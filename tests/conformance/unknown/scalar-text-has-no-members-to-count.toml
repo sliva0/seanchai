@@ -1,0 +1,137 @@
+# The control of empty-scalar-has-no-members-to-count: the
+# same Ow-A holding "abc", UTF8String as TS 29.991 types it.
+[case]
+id = "scalar-text-has-no-members-to-count"
+quote = [
+  """\
+    TS 29.990 (synthetic) 6.11: Ow-A (Grouped, < AVP header: 2 10415 > [ Ow-B \
+    ]) within Ow-G: members at-least-one Ow-B""",
+  """\
+    TS 29.991 (synthetic) 6.2: Ow-A 2 UTF8String; Ow-G ::= < AVP header: 1 \
+    10415 > [ Ow-A ], listed by Away-Own-Request""",
+  "RFC 6733 4.4: Grouped: The Data field is specified as a sequence of AVPs.",
+]
+corpus = "documents"
+pin = "TS29.991"
+
+[[document]]
+file = "29990-j00.dad"
+text = '''
+; Specification: 3GPP TS 29.990
+; Version: 19.0.0
+; Vendor-ID: 10415
+; Bases: RFC6733
+
+
+; Type: Message
+; Name: Home-Own-Request, HOR
+; Section: 6.1.1
+<Home-Own-Request> ::= < Diameter Header: 9, REQ, PXY, 16777990 >
+        < Session-Id >
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        { Destination-Realm }
+        *[ Ow-G ]
+        *[ Ow-A ]
+        *[ Ow-B ]
+        *[ AVP ]
+
+
+; Type: Message
+; Name: Home-Second-Request, HSR
+; Section: 6.1.2
+<Home-Second-Request> ::= < Diameter Header: 10, REQ, PXY, 16777992 >
+        < Session-Id >
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        { Destination-Realm }
+        *[ AVP ]
+
+
+; Type: Grouped AVP
+; Name: Ow-G
+; Section: 6.2.1
+Ow-G ::= < AVP header: 1 10415 >
+        [ Ow-A ]
+        [ Ow-B ]
+
+
+; Type: AVP Table
+; Section: 6.2
+; Columns: Name   Code   Section   Type          Must   May   M.not
+Ow-G              1      6.2.1     Grouped       V      M     -
+Ow-A              2      6.2.2     Grouped       V      M     P
+Ow-B              3      6.2.3     Unsigned32    V      -     M
+
+
+; Type: Grouped AVP
+; Name: Ow-A
+; Section: 6.2.2
+Ow-A ::= < AVP header: 2 10415 >
+        [ Ow-B ]
+
+
+; Type: Interpreted Constraints
+; AVP: Ow-A
+; Within: Ow-G
+; Section: 6.11
+; Versions: 19.0.0
+> Synthetic clause: Ow-B is in each Ow-A within Ow-G.
+    members at-least-one Ow-B
+'''
+
+[[document]]
+file = "29991-j00.dad"
+text = '''
+; Specification: 3GPP TS 29.991
+; Version: 19.0.0
+; Vendor-ID: 10415
+; Bases: TS29.990, RFC6733
+
+
+; Type: Message
+; Name: Away-Own-Request, AOR
+; Section: 6.1.1
+<Away-Own-Request> ::= < Diameter Header: 11, REQ, PXY, 16777991 >
+        < Session-Id >
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        { Destination-Realm }
+        [ Ow-G ]
+        *[ AVP ]
+
+
+; Type: AVP Table
+; Section: 6.2
+; Columns: Name Code Section Type Must May
+Ow-A 2 6.2.1 UTF8String V M
+Ow-G 1 6.2.2 Grouped V M
+
+
+; Type: Grouped AVP
+; Name: Ow-G
+; Section: 6.2.2
+Ow-G ::= < AVP header: 1 10415 >
+        [ Ow-A ]
+'''
+
+[message]
+header = { code = 11, application = 16777991, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "client.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Ow-G", code = 1, vendor = 10415, flags = "V", avps = [
+    { name = "Ow-A", code = 2, vendor = 10415, flags = "V", utf8 = "abc" },
+  ] },
+]
+
+[expect]
+print = { document = "TS29.991" }
+findings = []
+unchecked = { unreadable = 1 }

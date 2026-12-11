@@ -1,0 +1,137 @@
+# A Home-Own-Answer whose capture ends before its last AVP, an Ow-D (the message
+# breaks 6.12's `excludes`, which the capture cannot show), read with a request
+# whose capture ends before its Ow-B. Holding no Ow-A, Ow-C or Ow-D as far as it
+# is read, the answer may hold any of them in what the capture lacks: 6.11's
+# `absent-if`, 6.12's `excludes` and `requires` are not known (`truncated`),
+# where they held with no count; 6.10's `present-if` reads the cut request too
+# and is counted for the reason ranked first, `truncated`, where it said
+# `request-incomplete`, as is RFC 6733 6.2's on Proxy-Info. RFC 6733 6.2's
+# `equals request/Session-Id`, a relation, is checked on no message the capture
+# holds in part: `truncated` too, where the cut request alone left it unknown
+# (`request-incomplete`). Never a finding of a rule.
+[case]
+id = "cut-answer-presence-rules"
+quote = [
+  """\
+    RFC 6733 3: Message Length: The Message Length field is three octets and \
+    indicates the length of the Diameter message including the header fields \
+    and the padded AVPs.""",
+  """\
+    TS 29.990 (synthetic) 6.10 to 6.12: on Home-Own-Answer, Ow-A present-if \
+    request/Ow-B = 1; Ow-C absent-if Ow-B = 1; Ow-D excludes Ow-B = 1, \
+    requires Ow-A""",
+]
+corpus = "documents"
+pin = "TS29.990"
+
+[[document]]
+file = "29990-j00.dad"
+text = '''
+; Specification: 3GPP TS 29.990
+; Version: 19.0.0
+; Vendor-ID: 10415
+; Bases: RFC6733
+
+
+; Type: Message
+; Name: Home-Own-Request, HOR
+; Section: 6.1.1
+<Home-Own-Request> ::= < Diameter Header: 9, REQ, PXY, 16777990 >
+        < Session-Id >
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        { Destination-Realm }
+        [ Ow-B ]
+        *[ AVP ]
+
+
+; Type: Message
+; Name: Home-Own-Answer, HOA
+; Section: 6.1.2
+<Home-Own-Answer> ::= < Diameter Header: 9, PXY, 16777990 >
+        < Session-Id >
+        { Auth-Session-State }
+        { Origin-Host }
+        { Origin-Realm }
+        [ Ow-A ]
+        [ Ow-B ]
+        [ Ow-C ]
+        [ Ow-D ]
+        *[ AVP ]
+
+
+; Type: AVP Table
+; Section: 6.2
+; Columns: Name   Code   Section   Type          Must   May   M.not
+Ow-A              2      6.2.1     Unsigned32    V      M     P
+Ow-B              3      6.2.2     Unsigned32    V      M     P
+Ow-C              4      6.2.3     Unsigned32    V      M     P
+Ow-D              5      6.2.4     Unsigned32    V      M     P
+
+
+; Type: Interpreted Constraints
+; AVP: Ow-A
+; Command: Home-Own-Answer
+; Section: 6.10
+; Versions: 19.0.0
+> Synthetic clause: Ow-A is present where the request's Ow-B is 1.
+    present-if request/Ow-B = 1
+
+
+; Type: Interpreted Constraints
+; AVP: Ow-C
+; Command: Home-Own-Answer
+; Section: 6.11
+; Versions: 19.0.0
+> Synthetic clause: Ow-C is absent where Ow-B is 1.
+    absent-if Ow-B = 1
+
+
+; Type: Interpreted Constraints
+; AVP: Ow-D
+; Command: Home-Own-Answer
+; Section: 6.12
+; Versions: 19.0.0
+> Synthetic clause: Ow-D is not sent with an Ow-B of 1, nor without
+> an Ow-A.
+    excludes Ow-B = 1
+    requires Ow-A
+'''
+
+[message]
+header = { code = 9, application = 16777990, flags = "P" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "server.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Ow-B", code = 3, vendor = 10415, flags = "V", u32 = 1 },
+  { name = "Ow-D", code = 5, vendor = 10415, flags = "V", u32 = 1 },
+]
+cut = 16
+
+[request]
+header = { code = 9, application = 16777990, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "client.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Ow-B", code = 3, vendor = 10415, flags = "V", u32 = 1 },
+]
+cut = 16
+
+[expect]
+print = { document = "TS29.990" }
+findings = [
+  { severity = "error", rule = "header-length", path = "Header" },
+]
+# The three of 6.10 to 6.12 and 6.12's second, RFC 6733 6.2's on
+# Proxy-Info and on Session-Id, and five more of RFC 6733 on an answer's AVPs
+# the capture may hold (6.5, 6.6, 7.1.5, 7.6, 8.12): each for the cut
+# answer. RFC 6733 6.12's on Redirect-Host reads the E bit, which the
+# header, read whole, does not set: it holds.
+unchecked = { truncated = 11 }
+asked = true

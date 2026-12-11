@@ -2836,7 +2836,7 @@ end
 local function eval_presence(ctx, rule, run, anchor, here, path_of)
   local check = rule.c
   local subjects = only(run.items, rule.on)
-  -- The subject as the print binds it (BUILD-D ruling 7): an occurrence's
+  -- The subject as the print binds it: an occurrence's
   -- slot or reading, else the print's document's meaning of the identity.
   local name
   local info = subjects[1] and ctx.info[subjects[1]]
@@ -3160,7 +3160,7 @@ local function check_data(ctx, node, info, place, depth, chain)
         value = value - 4294967296
       end
       local severity, problem = enum_problem(old, value)
-      -- The values the texts give the AVP (BUILD-D ruling 4): its
+      -- The values the texts give the AVP: its
       -- definition's and those extending it add, a value none lists no
       -- finding where the enumeration is open.
       local stated = ctx.rs.values[node.id]
@@ -3383,7 +3383,7 @@ local function check_unique(ctx, run, chain, place_of_node)
     local check = rule.c
     -- Every reason a comparison is not complete is folded by rank, whatever
     -- the wire order; a run cut short leaves the comparison
-    -- over it incomplete (S2); a duplicate read is a finding still.
+    -- over it incomplete; a duplicate read is a finding still.
     local seen, broken, why = {}, false, nil
     if not run.complete then
       why = pick(why, run.why or "truncated")
@@ -3505,7 +3505,7 @@ walk = function(ctx, run, body, holder, path, depth, chain, anchor, owner, old)
       name = slot.n
     else
       -- An unlisted AVP is named as the reading it is held to names it:
-      -- the print's document's own meaning of it (BUILD-D ruling 7), else
+      -- the print's document's own meaning of it, else
       -- its definition's.
       local known = rules.avps[node.id]
       name = reading and reading.n or known and known.name

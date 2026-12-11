@@ -649,7 +649,7 @@ def test_a_message_path_adds_a_reading_only_where_a_body_admits_it_alone(tmp_pat
     document's reading of ACME-Mark where a command reaching the block admits
     it through its `* [ AVP ]` alone, and none where the command names it,
     its own reading the one the dictionary holds (docs/consumers.md): no
-    second reading of the AVP to conflict with it (Review L)."""
+    second reading of the AVP to conflict with it."""
     withs = []
     for name, text in (
         ("rules", _MARK_RULES),

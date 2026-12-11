@@ -788,7 +788,7 @@ def _admitted(
     held to where it is not the definition's: the document's own meaning of
     a name it defines, tabulates or re-uses, else of a name its commands
     list, as it resolves it through the documents it cites (RFC 4072's
-    Framed-IPX-Network is its [NASREQ]'s, RFC 4005's: BUILD-D ruling 7)."""
+    Framed-IPX-Network is its [NASREQ]'s, RFC 4005's)."""
     found: dict[str, dict[Identity, int]] = {}
 
     def differs(avp: model.Avp) -> bool:

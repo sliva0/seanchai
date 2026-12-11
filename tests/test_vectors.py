@@ -241,7 +241,7 @@ end
 
 
 # The judging runner: each finding with its path, locator and citation, so
-# that a vector is held to its rule, clause and path (REVIEW-E S3).
+# that a vector is held to its rule, clause and path.
 _JUDGE = """
 local core = dofile(arg[1])
 local rules = dofile(arg[2])
@@ -498,7 +498,7 @@ def _checking(built, work: Path, part: int) -> _Checked:
 
 
 # The forms clauses give in text of AVPs whose rules read part of them or
-# none (REVIEW-G S1), by vendor and code: TS 29.214's Codec-Data (clause
+# none, by vendor and code: TS 29.214's Codec-Data (clause
 # 5.3.7: a direction, a second line, then SDP whose first line is an "m"
 # line), TS 29.212's Routing-Rule-Identifier (5.3.71: the node type and
 # ";"), RFC 8506's Subscription-Id-E164 and Subscription-Id-SIP-URI
@@ -555,7 +555,7 @@ def _forms(v: vectors.Vector) -> list[str]:
 
 
 def test_a_valid_vectors_text_values_are_of_their_clauses_forms(checked):
-    """REVIEW-G S1: no valid vector holds a prefix where its clause asks for
+    """No valid vector holds a prefix where its clause asks for
     a whole value, nor a value its type's clause gives another form."""
     assert checked.forms == []
 
@@ -592,7 +592,7 @@ class _Found:
         """Whether it is compared exactly: every error and warning, every
         note of an interpreted rule, and every note of a flag cell held by
         precedence (`flag-*-preferred`), which no vector expects: a
-        preference no valid vector breaks (FLAGPREC)."""
+        preference no valid vector breaks."""
         return _compared(self.severity, self.rule)
 
 
@@ -623,7 +623,7 @@ def _wrong(vector: _Kept, found: list[_Found]) -> list[str]:
     interpreted rule or a preferred flag cell exactly, other notes only
     where expected; each
     expected finding of a negative at the AVP it breaks, and of an
-    interpreted rule from the clause it breaks (REVIEW-E S3)."""
+    interpreted rule from the clause it breaks."""
     reported = sorted((each.severity, each.rule) for each in found if each.compared())
     expected = sorted(
         (e.severity, e.rule) for e in vector.expected if _compared(e.severity, e.rule)
@@ -753,7 +753,7 @@ def _judged(lua: str, checked: _Checked, rules: Path, keys: Sequence[_Key]) -> _
             judged.wrong.append((vector.id, wrong))
         if vector.request:
             # The request an answer is sent with is valid as its own print
-            # reads it (REVIEW-E B4).
+            # reads it.
             chosen, _, found = _found(next(out))
             asked = [f"{e.severity} {e.rule} {e.path}" for e in found if e.compared()]
             if chosen != vector.document or not set(asked) <= set(
@@ -846,7 +846,7 @@ def _rule(avp: str, scope: str, section: str, line: str) -> str:
     )
 
 
-# REVIEW-E B3: a rule within Ow-G, which the request admits through its
+# A rule within Ow-G, which the request admits through its
 # `* [ AVP ]` alone, is carried only where every step is listed, so holds
 # on no Ow-G of it; the command's rule asking Ow-G present has it built.
 _CARRIED_HOME = (
@@ -854,7 +854,7 @@ _CARRIED_HOME = (
     + _rule("Ow-G", "; Command: Home-Own-Request\n", "6.10", "present")
     + _rule("Ow-A", "; Within: Ow-G\n", "6.11", "range 2..3")
 )
-# REVIEW-F B3: rules with no scope on Ow-G, which the request admits through
+# Rules with no scope on Ow-G, which the request admits through
 # its `* [ AVP ]` alone: a `members` and a `flag` rule are carried, so hold
 # on no Ow-G of it, the command's rule asking Ow-G present having it built.
 _UNSCOPED_HOME = (
@@ -863,7 +863,7 @@ _UNSCOPED_HOME = (
     + _rule("Ow-G", "", "6.11", "members at-least-one Ow-A")
     + _rule("Ow-G", "", "6.12", "flag M set")
 )
-# REVIEW-F B3: one clause giving Ow-A within Ow-G a rule the command attaches
+# One clause giving Ow-A within Ow-G a rule the command attaches
 # and one Ow-G carries: the carried one holds on no Ow-G the request admits
 # through its `* [ AVP ]` alone, whatever the clause also attaches.
 _MIXED_CLAUSE_HOME = (
@@ -877,7 +877,7 @@ _MIXED_CLAUSE_HOME = (
     )
     + _rule("Ow-A", "; Within: Ow-G\n", "6.11", "range 2..3")
 )
-# REVIEW-F B3: one block with no scope in Ow-A's own document, giving a value
+# One block with no scope in Ow-A's own document, giving a value
 # rule on Ow-A's own value (a format rule, holding wherever Ow-A is) and one
 # whose condition reads the message (carried): on an Ow-A the request admits
 # through its `* [ AVP ]` alone the first holds and the second does not.
@@ -886,7 +886,7 @@ _MIXED_BLOCK_HOME = (
     + _rule("Ow-A", "; Command: Home-Own-Request\n", "6.10", "present")
     + _rule("Ow-A", "", "6.11", "range 1..5\n    exclude 4 if @message/Ow-B = 1")
 )
-# REVIEW-E B4: an answer reading its request's Ow-A, which must have the P
+# An answer reading its request's Ow-A, which must have the P
 # bit set, is sent with a request whose Ow-A is placed as its own print
 # lists it.
 _ASKED_HOME = (
@@ -917,10 +917,10 @@ def test_each_vector_and_the_request_it_bundles_reports_what_it_expects(
     lua, home, tmp_path
 ):
     """The judgement of every vector above, on a corpus small enough to
-    show what REVIEW-E and REVIEW-F found the generator build wrong: a
-    negative of a rule that does not hold where it is broken (REVIEW-E B3,
-    REVIEW-F B3: whatever else its block or clause gives), and a request
-    bundled with an answer whose bits its own print does not ask (B4)."""
+    show what the generator once built wrong: a negative of a rule that
+    does not hold where it is broken (whatever else its block or clause
+    gives), and a request bundled with an answer whose bits its own print
+    does not ask."""
     corpus = tmp_path / "corpus"
     corpus.mkdir()
     shutil.copy(CORPUS_DIR / "rfc" / "rfc6733.dad", corpus / "rfc6733.dad")
@@ -2727,7 +2727,7 @@ def _number(node: vectors.Node) -> int:
 
 
 def test_a_partial_readings_guarded_rules_hold_in_the_maximal_message(credit):
-    """REVIEW-G S1: RFC 8506's CCR holds a User-Equipment-Info whose value
+    """RFC 8506's CCR holds a User-Equipment-Info whose value
     a MAC address's type reads (section 8.50), not a MAC beside an IMEISV's
     type, whose writing the reading leaves to the text; the guard-off
     control of its `encoding` is not built, no type the reading leaves out
@@ -2748,7 +2748,7 @@ def test_a_partial_readings_guarded_rules_hold_in_the_maximal_message(credit):
 
 
 def test_a_nested_value_is_broken_beside_the_siblings_it_may_leave(cx):
-    """REVIEW-G S2: Cx's SIP-Authentication-Scheme, one of TS 29.229 clause
+    """Cx's SIP-Authentication-Scheme, one of TS 29.229 clause
     6.3.9's schemes, is broken in the MAR's and the MAA's
     SIP-Auth-Data-Item, the members another scheme would break
     (SIP-Authorization, the IMS-AKA keys) left out."""
@@ -2763,7 +2763,7 @@ def test_a_nested_value_is_broken_beside_the_siblings_it_may_leave(cx):
 def test_an_avp_the_maximal_message_leaves_out_is_placed_to_break_its_rule(
     credit,
 ):
-    """REVIEW-G S3: RFC 8506's Subscription-Id-IMSI, which the maximal
+    """RFC 8506's Subscription-Id-IMSI, which the maximal
     Subscription-Id-Extension leaves out for its Subscription-Id-E164,
     exactly one member allowed (section 8.58), is placed in its stead and
     its value broken (8.60); TS 32.299's Quota-Holding-Time, absent from
@@ -2783,7 +2783,7 @@ def test_an_avp_the_maximal_message_leaves_out_is_placed_to_break_its_rule(
 
 
 def test_an_emptied_group_breaking_two_counts_expects_both(credit):
-    """REVIEW-G S3: RFC 8506's Subscription-Id-Extension holds a member,
+    """RFC 8506's Subscription-Id-Extension holds a member,
     and exactly one (section 8.58): the first rule is broken by emptying it,
     which breaks the second too, both notes expected; the second alone by a
     second member."""
@@ -2806,7 +2806,7 @@ def test_an_emptied_group_breaking_two_counts_expects_both(credit):
 
 
 def test_a_members_rule_is_broken_by_a_member_its_siblings_rules_allow(built):
-    """REVIEW-G S3: TS 29.212's Flow-Information without a Flow-Direction
+    """TS 29.212's Flow-Information without a Flow-Direction
     holds a Packet-Filter-Identifier alone (clause 5.3.53): the negative
     keeps one other member, which no other rule wants the direction
     beside, where the maximal one's would."""
@@ -2816,7 +2816,7 @@ def test_a_members_rule_is_broken_by_a_member_its_siblings_rules_allow(built):
 
 
 def test_an_answers_flag_rule_on_the_request_gets_a_pair(built):
-    """REVIEW-G S3: TS 29.212's initial CCA answering a CCR holding
+    """TS 29.212's initial CCA answering a CCR holding
     Supported-Features holds its own with the M bit clear (clause 5.4.1),
     and likewise TS 29.214's AAA: each gets a valid pair and a negative
     setting the bit."""
@@ -2940,7 +2940,7 @@ _GUARDED_OP = """
 def test_a_siblings_value_a_members_rule_is_failed_by_keeps_its_guarded_rules(
     tmp_path,
 ):
-    """REVIEW-K S1: the maximal request's Fl-Op is given a value making the
+    """The maximal request's Fl-Op is given a value making the
     `members only Fl-Id if Fl-Op = 0` fail only where Fl-Op's own rules
     after `if` keep it: with `range 0 if Fl-Info`, no Fl-Op beside an
     Fl-Info is other than 0, so the maximal request keeps the deletion and

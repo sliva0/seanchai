@@ -111,7 +111,7 @@ VECTORS = [
     # is a user part whose digits after its first begin with the realm's MCC
     # and MNC, its own not, a realm's MNC beginning with 0 read as two digits
     # or three; any other NAI is not read, a user part disagreeing with its
-    # realm otherwise among them (REVIEW-N B2).
+    # realm otherwise among them.
     pytest.param(
         Codec.IMSI_ROOT_NAI,
         b"234150999999999@nai.epc.mnc015.mcc234.3gppnetwork.org",
@@ -354,7 +354,7 @@ def test_each_codec_reads_its_layout(codec, payload, holds):
 
 
 # (codec, payload) no value for the codec to read, which a format finding of
-# its type reports: not checked (REVIEW-N B3).
+# its type reports: not checked.
 UNREADABLE = [
     pytest.param(Codec.IP_ADDRESS, b"\x00\x01" + bytes(16), id="ipv4-long"),
     pytest.param(Codec.IP_ADDRESS, b"\x01", id="no-family"),

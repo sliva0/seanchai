@@ -1,5 +1,5 @@
-# DESIGN-REVIEW 6's counter-control: an extension the wildcard admits must
-# break RFC 8506 8.68's allowlist, which counts every member.
+# An extension the wildcard admits must break RFC 8506 8.68's allowlist, which
+# counts every member.
 [case]
 id = "qos-final-unit-indication-terminate-with-extension"
 quote = [

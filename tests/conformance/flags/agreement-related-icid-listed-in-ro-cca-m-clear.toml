@@ -1,15 +1,14 @@
-# FLAGPREC, a cell the rows decide alike either way: Related-IMS-Charging-
-# Identifier inside IMS-Information in TS 32.299's Ro CCA, with the M bit
-# clear. Table 7.2.0.1 leaves the row's CCA cell blank, so whether the row
-# holds in a CCA is not said, and the bit was left unchecked; but where the
-# row holds it asks M set, and where it does not the AVP's definition, TS
-# 32.299's own row, holds of the listed AVP and asks the same: M set either
-# way, and M clear breaks it.
-# The message is no conformant Ro CCA (REVIEW-J): table 7.2.0.1 marks the
-# enclosing IMS-Information "-" in its CCA column, not used there, and no
-# text of the corpus says a CCA carries it. The grammar admits the path (6.4.3
-# lists Service-Information, 7.2.77 IMS-Information's members), and the case
-# holds the flag decision alone: the core reports no use-column marking.
+# A cell the rows decide alike either way: Related-IMS-Charging-Identifier
+# inside IMS-Information in TS 32.299's Ro CCA, with the M bit clear. Table
+# 7.2.0.1 leaves the row's CCA cell blank, so whether the row holds in a CCA is
+# not said, and the bit was left unchecked; but where the row holds it asks M
+# set, and where it does not the AVP's definition, TS 32.299's own row, holds of
+# the listed AVP and asks the same: M set either way, and M clear breaks it.
+# The message is no conformant Ro CCA: table 7.2.0.1 marks the enclosing
+# IMS-Information "-" in its CCA column, not used there, and no text of the
+# corpus says a CCA carries it. The grammar admits the path (6.4.3 lists
+# Service-Information, 7.2.77 IMS-Information's members), and the case holds the
+# flag decision alone: the core reports no use-column marking.
 [case]
 id = "agreement-related-icid-listed-in-ro-cca-m-clear"
 quote = [
