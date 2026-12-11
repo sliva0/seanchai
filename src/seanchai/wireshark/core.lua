@@ -1093,6 +1093,19 @@ local function element_problem(entry, s, kind)
       if value and not ikey_within(value, check.lo, check.hi) then
         return string.format("%s, not %s", ikey_decimal(value), check.t)
       end
+    elseif shape == "length" then
+      if #s >= check.l then
+        local number = 0
+        for i = check.o, check.l do
+          number = number * 256 + string.byte(s, i)
+        end
+        if number < check.lo then
+          return string.format("%s %d, less than %d", check.p, number, check.lo)
+        elseif number > #s then
+          return string.format("%s %d, more than the %d octets held", check.p, number,
+            #s)
+        end
+      end
     elseif shape == "tbcd" then
       for i = check.o, #s do
         local octet = string.byte(s, i)
@@ -1733,6 +1746,7 @@ end
 -- Paths and conditions ----------------------------------------------------
 
 local eval_cond
+local malformed
 
 local function only(items, id)
   local kept = {}
@@ -1879,6 +1893,10 @@ local function same_value(ctx, a, b, a_expect, b_expect)
   if not kind or not other then
     return nil, apart(ctx, a, kind, data, b, other, theirs)
   end
+  local bad = pick(malformed(ctx, a), malformed(ctx, b))
+  if bad then
+    return nil, bad
+  end
   if kind == other then
     local mine, why = readable(ctx, a, kind, data)
     local yours, how = readable(ctx, b, other, theirs)
@@ -1901,6 +1919,26 @@ local HEADER_FLAGS = { R = CMD_R, P = CMD_P, E = CMD_E, T = CMD_T }
 local function last_step(path)
   return path.s[#path.s]
 end
+
+-- Why a path reading the request reads one held in part (its capture cut
+-- short, or its AVPs not framing): `request-incomplete`. What such a
+-- request holds proves no condition on it (REVIEW-L B2): the request is
+-- not the message checked, and a rule reading it is checked on the whole
+-- request alone, as a relation is. nil for any other path.
+local function held_in_part(ctx, path)
+  local root = path.r
+  if root == "self" or root == "kids" or root == "message" or root == "scope"
+    or not ctx.request then
+    return nil
+  end
+  local run = request_run(ctx)
+  if not run.complete then
+    return run.why or "request-incomplete"
+  end
+  return nil
+end
+
+local path_test
 
 -- A condition in Strong Kleene logic: true, false, or nil and why.
 eval_cond = function(ctx, env, c)
@@ -1941,7 +1979,20 @@ eval_cond = function(ctx, env, c)
     end
     return key_in(c.v, c.f == "app" and header.application or header.code)
   end
-  -- A test on a path: existential.
+  local v, why = path_test(ctx, env, c)
+  if v then
+    -- What a request held in part holds proves no condition on it
+    -- (REVIEW-L B2): not known.
+    local cut = pick(held_in_part(ctx, c.p), c.q and held_in_part(ctx, c.q))
+    if cut then
+      return nil, cut
+    end
+  end
+  return v, why
+end
+
+-- A test on a path, existential: true, false, or nil and why.
+path_test = function(ctx, env, c)
   local op = c.o
   local items, complete, why, possible = read_path(ctx, env, c.p, op == "count")
   if op == "present" then
@@ -2000,6 +2051,8 @@ eval_cond = function(ctx, env, c)
     local met, w
     if not kind then
       met, w = nil, data
+    elseif malformed(ctx, node) then
+      met, w = nil, malformed(ctx, node)
     elseif op == "bit" then
       if integer_value(kind, data) == nil then
         met, w = nil, FIXED_SIZE[kind] and "unreadable" or "untyped"
@@ -2112,6 +2165,10 @@ local function relation_holds(ctx, check, subject, target)
     end
     return nil, data
   end
+  local bad = pick(malformed(ctx, subject), target.node and malformed(ctx, target.node))
+  if bad then
+    return nil, bad
+  end
   local mode = check.mo
   if target.key then
     local one = integer_value(kind, data)
@@ -2206,10 +2263,10 @@ local function codec_of(ctx, node)
   for _, held in ipairs(on_node(ctx, node)) do
     local check = held.rule.c
     if check.t == "value" and check.k == "encoding" and DIGIT_CODECS[check.codec] then
-      local asking = ctx.asking
-      ctx.asking = held.rule.rqb
+      local asking, raw = ctx.asking, ctx.raw
+      ctx.asking, ctx.raw = held.rule.rqb, true
       local v, w = guard(ctx, held.env, check)
-      ctx.asking = asking
+      ctx.asking, ctx.raw = asking, raw
       if v == nil then
         unsure, why = true, pick(why, w)
       elseif v and codec and codec ~= check.codec then
@@ -2225,6 +2282,75 @@ local function codec_of(ctx, node)
   return codec
 end
 
+-- The rules held on an AVP whose encoding an operand is read with: those
+-- the walk listed on it (`on_node`), else, for one not walked yet or not
+-- walked at all (the request's), those its reading carries where they apply.
+local function operand_rules(ctx, node)
+  if ctx.on_node[node] then
+    return on_node(ctx, node)
+  end
+  local info = info_of(ctx, node)
+  local list = {}
+  for _, id in ipairs(info.reading and info.reading.r or {}) do
+    local rule = ctx.rs.rules[id]
+    if rule.an == "subject" and applies(ctx, rule, info.listed) then
+      list[#list + 1] = { rule = rule, env = { run = { items = { node },
+        complete = true }, bound = node } }
+    end
+  end
+  return list
+end
+
+-- Why an AVP's value is no value to compare or test: an `encoding` rule
+-- held on it breaks, a TBCD number of no digits, an Address of no address,
+-- an EAP packet of no header (REVIEW-L B1, B3), which that rule's finding
+-- reports: `unreadable`; or whether one breaks is not known, its guard not
+-- read: the guard's reason. nil where none breaks. Once per AVP.
+malformed = function(ctx, node)
+  -- An encoding's own guard reads values as they are: which encoding holds
+  -- is not asked of an encoding (`raw`).
+  if ctx.raw then
+    return nil
+  end
+  local cache = ctx.malformed
+  local found = cache[node]
+  if found ~= nil then
+    return found or nil
+  end
+  cache[node] = false
+  local why = nil
+  for _, held in ipairs(operand_rules(ctx, node)) do
+    local check = held.rule.c
+    if check.t == "value" and (check.k == "encoding" or check.k == "element") then
+      local kind, data = value_of(ctx, node, check.ty)
+      local problem
+      if kind and check.k == "encoding" then
+        problem = codec_problem(check.codec, data, check.f)
+      elseif kind then
+        local entry = ctx.rules.elements[check.e]
+        problem = entry and element_problem(entry, data, kind)
+      end
+      if problem then
+        local asking, raw = ctx.asking, ctx.raw
+        ctx.asking, ctx.raw = held.rule.rqb, true
+        local v, w = guard(ctx, held.env, check)
+        ctx.asking, ctx.raw = asking, raw
+        if v then
+          why = pick(why, "unreadable")
+        elseif v == nil then
+          why = pick(why, w)
+        end
+      end
+    end
+  end
+  cache[node] = why or false
+  return why
+end
+
+-- The value rules reading what the value is, which an encoding breaking
+-- leaves unchecked; a length in octets or characters is read whatever it.
+local READS_VALUE = { range = true, exclude = true, values = true, bits = true }
+
 -- A value rule on one instance: true, false (its problem), or nil and why.
 local function value_problem(ctx, check, node)
   local kind, data = value_of(ctx, node, check.ty)
@@ -2232,6 +2358,12 @@ local function value_problem(ctx, check, node)
     return nil, data
   end
   local k = check.k
+  if READS_VALUE[k] then
+    local bad = malformed(ctx, node)
+    if bad then
+      return nil, bad
+    end
+  end
   if k == "length" then
     local count
     if check.u == "octets" then
@@ -2317,7 +2449,10 @@ end
 
 local function eval_value(ctx, rule, env, node, path)
   local check = rule.c
+  local raw = ctx.raw
+  ctx.raw = check.k == "encoding" or check.k == "element" or nil
   local g, gw = guard(ctx, env, check)
+  ctx.raw = raw
   if g == false then
     return true
   end
@@ -3112,6 +3247,9 @@ local function check_unique(ctx, run, chain, place_of_node)
           if kind then
             ok, how = readable(ctx, kid, kind, data)
           end
+          if ok and malformed(ctx, kid) then
+            ok, how = false, malformed(ctx, kid)
+          end
           if not ok then
             why = pick(why, how)
           else
@@ -3449,6 +3587,7 @@ local function run_form(rules, prefs, pdu, top, header_findings, form, anchor, r
     listed = 0,
     info = {},
     on_node = {},
+    malformed = {},
     frames = frames_cache,
     unchecked = {},
     unchecked_rules = {},

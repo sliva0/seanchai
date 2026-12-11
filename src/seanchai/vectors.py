@@ -632,10 +632,21 @@ def _payload(
             if required < 1 << 8 * size:
                 candidates.insert(0, required.to_bytes(size, "big"))
         candidates[:0] = laid_out
-    # A values rule's items first, where it lists any the type holds.
+    # A values rule's items first, where it lists any the type holds; an
+    # element's sample begun by an item's `starts` octets before them, an
+    # item that is but the beginning of a payload laid out as the element
+    # (RFC 4072's EAP-Reissued-Payload, an EAP packet whose Code is a
+    # Request's).
     for rule in rules:
         if _always(rule):
             candidates[:0] = _item_payloads(rule.values, avp, values)
+            candidates[:0] = [
+                each.octets + found[len(each.octets) :]
+                for each in rule.values
+                if isinstance(each, dictionary.OctetLiteral) and each.starts
+                for found in laid_out
+                if len(each.octets) < len(found)
+            ]
     if (sample := _SAMPLES.get((avp.vendor_id, avp.code))) is not None and (
         data_type not in _FIXED
     ):
@@ -5789,6 +5800,16 @@ class _Negatives:
             and good
         ):
             candidates.append(broken(good))
+        if rule.kind in ("exclude", "values") and good:
+            # Each shorter one laid over the good payload's first octets, last:
+            # a literal begins a payload laid out otherwise too (an EAP
+            # packet's Code, RFC 4072's `starts hex "01"`), which its octets
+            # alone are not.
+            candidates += [
+                each + good[len(each) :]
+                for each in list(candidates)
+                if 0 < len(each) < len(good)
+            ]
         # A rule word for word another block's is broken with it
         # (`value_twins`).
         for payload in candidates:

@@ -6,8 +6,11 @@
 ;; print shares, RFC 5778's and TS 29.273's among them; a block with no
 ;; scope holds wherever a document reading the AVP reads it
 ;; (docs/constraints.md, Precedence). What the server decides, the EAP
-;; packet inside the EAP-Payload but its Code, the first octet, and an
+;; packet inside the EAP-Payload but its header, Code, Identifier and
+;; Length (RFC 3748 section 4, the element registry's entry), and an
 ;; earlier message are not read, so a rule resting on them is `text-only`.
+;; A rule reading the Code reads it of a payload that is such a packet
+;; alone: one that is not breaks its encoding, and is not compared.
 
 
 ;; Whether an error is fatal is the server's, by the EAP Type it did not
@@ -43,6 +46,19 @@
 > server.
     present-if Result-Code = DIAMETER_MULTI_ROUND_AUTH and not EAP-Payload
     values starts hex "01"
+    partial
+
+
+;; An EAP packet, as the EAP-Payload holds one: RFC 3748 section 4's
+;; header, read by the element registry.
+; Type: Interpreted Constraints
+; Id: eap-reissued-payload-eap-packet
+; AVP: EAP-Reissued-Payload
+; Section: 2.4
+> To simplify RADIUS translation, this message MUST also include an
+> EAP-Reissued-Payload AVP encapsulating the previous EAP Request sent by the
+> server.
+    encoding element RFC3748 4 "EAP packet"
     partial
 
 
@@ -125,6 +141,20 @@
 > A subsequent DER message MUST include any State AVPs [NASREQ] that were
 > present in the DEA.
     text-only
+
+
+;; RFC 3748 section 4's header, read by the element registry: the Code,
+;; the Identifier and a Length of at least 4 octets and at most those the
+;; payload holds, any beyond it padding.
+; Type: Interpreted Constraints
+; Id: eap-payload-eap-packet
+; AVP: EAP-Payload
+; Section: 4.1.1
+> The EAP-Payload AVP (AVP Code 462) is of type OctetString and is used to
+> encapsulate the actual EAP packet that is being exchanged between the EAP
+> client and the home Diameter server.
+    encoding element RFC3748 4 "EAP packet"
+    partial
 
 
 ; Type: Interpreted Constraints

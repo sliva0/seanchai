@@ -181,6 +181,13 @@ def test_an_element_the_registry_checks_nothing_of_has_no_problem(
             "1a",
             "octet 1 (SS-Code) 00011010, not a code clause 17.7.5 defines",
         ),
+        (
+            "EAP packet",
+            "0101000901",
+            "octets 3 to 4 (Length) 9, more than the 5 octets held",
+        ),
+        ("EAP packet", "01010002", "octets 3 to 4 (Length) 2, less than 4"),
+        ("EAP packet", "01", "1 octets, not at least 4"),
     ],
 )
 def test_a_problem_says_where_the_layout_breaks(entry, payload, problem):

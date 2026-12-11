@@ -28711,6 +28711,14 @@
      "kind": "interpret",
      "reason": "interpreted from clause 3.1: 'A subsequent DER message MUST include any State AVPs [NASREQ] that were present in the DEA.'"
     },
+    "RFC4072.dadx#eap-payload-eap-packet": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 4.1.1: 'The EAP-Payload AVP (AVP Code 462) is of type OctetString and is used to encapsulate the actual EAP packet that is being exchanged between the EAP client and the home Diameter server.'"
+    },
+    "RFC4072.dadx#eap-reissued-payload-eap-packet": {
+     "kind": "interpret",
+     "reason": "interpreted from clause 2.4: 'To simplify RADIUS translation, this message MUST also include an EAP-Reissued-Payload AVP encapsulating the previous EAP Request sent by the server.'"
+    },
     "RFC4072.py#application-id": {
      "kind": "insert",
      "reason": "clause 2.1 advertises 'the Diameter EAP Application ID value of 5', and the IANA considerations (clause 7) allocate it; the DER/DEA headers print none"

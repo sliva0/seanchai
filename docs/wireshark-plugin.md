@@ -272,10 +272,10 @@ several say:
 | `deep` | what lies beyond a nesting of 32 grouped AVPs (`constraints.MAX_DEPTH`, which the rules carry as `depth`); the message's own AVPs are held by none |
 | `failed` | what is inside a Failed-AVP, which holds the AVP as received (RFC 6733 section 7.5) |
 | `untyped` | the value of an AVP whose type is not known for certain: an identity two documents type differently (`contested`) that the message's body does not list, or the request's; and the members a rule counts or names in such an AVP with no octets, as like an empty string as an empty group |
-| `unreadable` | a value whose octets are not its type's (an Unsigned32 of three octets), which a format finding reports; or a value read as what its type is not, with no format finding: the members a rule counts or names in a scalar AVP, empty or holding well-formed text alike |
+| `unreadable` | a value whose octets are not its type's (an Unsigned32 of three octets), which a format finding reports; a value breaking an `encoding` rule holding on it (a TBCD number of no digits, an Address of no address, an EAP-Payload of no EAP packet), which that rule's finding reports, compared, tested or held to a list, range or bits by no other rule, here or in the request; or a value read as what its type is not, with no format finding: the members a rule counts or names in a scalar AVP, empty or holding well-formed text alike |
 | `codec` | a `digits` length where no one digit-carrying codec applies to the value (none, or two different ones); one whose guard cannot be read leaves it for the guard's reason |
 | `request-unavailable` | the request an answer answers, not in the capture or not kept ([Requests](#requests)) |
-| `request-incomplete` | what the request held beyond what was read of it |
+| `request-incomplete` | what the request held beyond what was read of it, and any condition reading a request held in part, whatever the octets read hold |
 | `flag-scope` | an M or P cell the command's document's rows leave undecided at that place ([Optional AVPs](#optional-avps)) |
 
 `seanchai.request_missing` counts the `request-unavailable` rules and

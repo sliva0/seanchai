@@ -337,7 +337,8 @@ number and a count alike (`truncated`, `request-incomplete`). Where the
 AVP or the target is absent, the rule holds; a target value proven to
 break it is a note, whatever value else cannot be read; a value that cannot be
 read (an integer, Float or Time of another length than its type's, an
-Address shorter than its family, a Grouped AVP whose payload, or that of a
+Address shorter than its family, a value breaking an `encoding` rule
+holding on it, a Grouped AVP whose payload, or that of a
 Grouped AVP at any depth in it, does not frame as AVPs, or holds an AVP of
 unknown type, which may be one, but what a Failed-AVP holds) otherwise leaves
 it unchecked, octets compared or not. A condition
@@ -446,6 +447,7 @@ built from a closed set of declarative shapes, so that no file carries code:
 | `Field` | bits of an octet, or running across octets, numbered 8 to 1 as the documents number them, take one of a set or range of values; a spare field takes the value it is coded with |
 | `OneBit` | at most one bit of an octet is set |
 | `Integer` | an integer-typed payload's value is within bounds |
+| `Length` | octets giving the element's own length count at least so many octets and no more than the payload holds, any beyond it padding |
 | `Tbcd` | the octets from a given one are TBCD digits, "1111" filling only the last octet's bits 8-5 |
 | `Fqdn` | the text is one of a few templates of literal text and fields of hexadecimal or decimal digits, in any case: a domain name, `mmec<MMEC:hex:2>.mmegi<MMEGI:hex:4>.mme.epc...`, or TS 29.061's hexadecimal text, `<MCC:digit:3><MNC:digit:2><LAC:hex:4><RAC:hex:2>` |
 
@@ -706,6 +708,13 @@ MIP-Reg-Reply carry:
 |---|---|---|---|---|---|
 | MIP-Reg-Request | RFC 3344 3.3 Registration Request | RFC 3344 (August 2002) 3.3 | at least 24 octets; octet 1 (Type) 1 | partial | the extensions are not walked: no shape reads a list of typed extensions; the r and x bits are "Sent as zero; ignored on reception", not refused; the other fields take any value |
 | MIP-Reg-Reply | RFC 3344 3.4 Registration Reply | RFC 3344 (August 2002) 3.4 | at least 20 octets; octet 1 (Type) 3 | partial | the extensions are not walked: no shape reads a list of typed extensions; the Code is not refused, a value the section's lists do not name being one to come; the other fields take any value |
+
+RFC 4072's 2 name 1 entry, which checks something, RFC 3748's EAP packet,
+which EAP-Payload and EAP-Reissued-Payload carry:
+
+| AVP | Element | Read | Checked | Depth | Not checked |
+|---|---|---|---|---|---|
+| EAP-Payload, EAP-Reissued-Payload | RFC 3748 4 EAP packet | RFC 3748 (June 2004) 4 | at least 4 octets; octets 3 to 4 (Length) at least 4 and at most the octets held | partial | the Code is not refused, RFC 5296 having added Codes 5 and 6 to RFC 3748's 1 to 4, nor is the Type a Request or Response begins its Data with read, the Data's layout being the Code's and the Type's |
 
 ## Reading them
 
@@ -4036,20 +4045,21 @@ so no block names `; Versions:`.
 | sections read | 1 to 9, 10.1, 10.2 | 1 to 4, 5.1, 5.2 | 2 to 4, 5.1 |
 | table 10.1's or 5.1's "0" cells, each an AVP the command's body admits only through `* [ AVP ]` | 50: 34 in AA-Request, 16 in AA-Answer | 51: 34 and 17, the AA-Answer's Route-Record among them | 43: 31 in Diameter-EAP-Request, 12 in Diameter-EAP-Answer |
 | section 10.2's or 5.2's "0" cells both accounting tables give, each an AVP the command's body admits only through `* [ AVP ]` | 21: 4 in Accounting-Request, 17 in Accounting-Answer | 22: 4 and 18, the Accounting-Answer's Route-Record among them | |
-| blocks | 112: 93 within a command, 3 within a grouped AVP, 16 on an AVP wherever read | 114: 94 within a command, 3 within a grouped AVP, 17 on an AVP wherever read | 53, within a command |
-| readings | 113 | 115 | 53 |
+| blocks | 112: 93 within a command, 3 within a grouped AVP, 16 on an AVP wherever read | 114: 94 within a command, 3 within a grouped AVP, 17 on an AVP wherever read | 55: 53 within a command, 2 on an AVP wherever read |
+| readings | 113 | 115 | 55 |
 
 | Rules | |
 |---|---|
 | `length` | 15: Originating-Line-Info 2 octets, User-Password at most 128, CHAP-Ident 1, CHAP-Response 16, ARAP-Challenge-Response 8, Framed-IP-Address and Framed-IP-Netmask 4, in each NASREQ document; the DER's EAP-Key-Name empty (RFC 4072 section 4.1.4) |
 | `range` | 14: Auth-Application-Id 1 in RFC 4005's AA-Request and AA-Answer (section 1.3) and in RFC 7155's AA-Request, Re-Auth-Request, Session-Termination-Request and Abort-Session-Request (section 1.5); Framed-MTU 64 to 65535, Framed-AppleTalk-Link and -Network and Login-TCP-Port at most 65535, in each |
 | `requires`, `present-if`, `absent-if`, `excludes` | 25, 9, 2, 3: the AA-Request's CHAP-Auth with a CHAP-Challenge and its ARAP-Password without a User-Password or CHAP-Auth, the AA-Answer's Login-LAT-Service, -Node, -Group and -Port with Login-Service LAT, CHAP-Auth's CHAP-Response for CHAP with MD5, ARAP-Password and the AA-Answer's ARAP-Challenge-Response with an ARAP Framed-Protocol (RFC 4005 sections 5.9, 5.10, RFC 7155 4.3.9, 4.3.10), the Accounting-Request's octet and packet counters and Acct-Session-Time in an INTERIM_RECORD or STOP_RECORD (RFC 4005 8.1 to 8.5, RFC 7155 4.6.1 to 4.6.5), the AA-Answer's Framed-IP-Netmask, in a success, after the request's 0xFFFFFFFF (RFC 4005 6.11.2, RFC 7155 4.4.10.5.2), in each NASREQ document; RFC 4005's Accounting-Request and -Answer holding an Acct-Application-Id or a Vendor-Specific-Application-Id (sections 3.9, 3.10), the answer's each where the request held it and not otherwise; the DEA's EAP-Reissued-Payload with DIAMETER_MULTI_ROUND_AUTH and no EAP-Payload, its Reply-Message never beside an EAP-Payload, and its EAP-Key-Name only where the DER held its empty one (RFC 4072 sections 2.4, 2.8.3, 4.1.4) |
-| `exclude`, `values` | 3, 1: the DER's EAP-Payload no EAP Request, Code 1 its first octet, the DEA's Result-Code not DIAMETER_MULTI_ROUND_AUTH beside an EAP Success or Failure, Code 3 or 4, nor of the 1xxx or 2xxx classes after the DER's EAP Request, which the server answers with a failure, and its EAP-Reissued-Payload an EAP Request (RFC 4072 sections 2.8.4, 2.8.2, 2.4) |
+| `exclude`, `values` | 3, 1: the DER's EAP-Payload no EAP Request, Code 1 its first octet, the DEA's Result-Code not DIAMETER_MULTI_ROUND_AUTH beside an EAP Success or Failure, Code 3 or 4, nor of the 1xxx or 2xxx classes after the DER's EAP Request, which the server answers with a failure, and its EAP-Reissued-Payload an EAP Request (RFC 4072 sections 2.8.4, 2.8.2, 2.4), each read of a payload that is an EAP packet alone, one that is not breaking its encoding and leaving them unchecked |
 | `members`, `equals` | 1, 3: RFC 4005's Accounting-Request's Vendor-Specific-Application-Id holding an Acct-Application-Id (section 3.9), its Accounting-Answer's Session-Id and Acct-Application-Id the request's (3.10), and RFC 7155's Accounting-Answer's Session-Id (3.10) |
 | `absent` | 187: the tables' "0" cells |
 | reading the request | 11 rules, in the NASREQ documents' AA-Answer and Accounting-Answer, RFC 4005's 7, and RFC 4072's DEA, 2 |
 | `text-only` | 23: RFC 4005's 9, RFC 7155's 11, RFC 4072's 3 |
-| `partial` | 36: RFC 4005's 19, RFC 7155's 15, RFC 4072's 2 |
+| `encoding element` | 2: RFC 4072's EAP-Payload and EAP-Reissued-Payload, RFC 3748's EAP packet ([above](#elements)) |
+| `partial` | 38: RFC 4005's 19, RFC 7155's 15, RFC 4072's 4 |
 
 The text-only rules are an earlier message (the State an AA-Request or DER
 returns from the answer before, RFC 4005 section 9.3.4's State returned

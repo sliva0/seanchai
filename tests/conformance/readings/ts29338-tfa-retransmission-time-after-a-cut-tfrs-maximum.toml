@@ -4,7 +4,10 @@
 # an Origin-State-Id last, in a capture that ends before
 # that AVP: no relation reading a request the capture holds in part is
 # checked, so the `at-most` rule is not (`request-incomplete`), nor RFC
-# 6733 6.2's `equals request/Session-Id` and its rule on Proxy-Info.
+# 6733 6.2's `equals request/Session-Id` and its rule on Proxy-Info; nor,
+# what a request held in part holds proving no condition on it (REVIEW-L
+# B2), table 6.2.2.1/2's `requires` reading the TFR's
+# Maximum-Retransmission-Time.
 [case]
 id = "ts29338-tfa-retransmission-time-after-a-cut-tfrs-maximum"
 quote = [
@@ -51,4 +54,4 @@ cut = 12
 [expect]
 print = { document = "TS29.338", section = "6.3.2.6" }
 findings = []
-unchecked = { request-incomplete = 3 }
+unchecked = { request-incomplete = 4 }

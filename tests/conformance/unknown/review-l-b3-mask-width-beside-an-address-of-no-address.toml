@@ -1,0 +1,68 @@
+# REVIEW-L B3: RFC 5777 4.1.7.6's width is "valid for the type of IP
+# address", which an IP-Address of its two-octet family alone, no address,
+# does not show: the IP-Address breaks its type (an Address of no octets
+# after its family, RFC 6733 4.3.1) and its encoding (4.1.7.2), and the
+# width's rule, reading it, is not checked (`unreadable`), where it reported
+# the width 33 too.
+[case]
+id = "review-l-b3-mask-width-beside-an-address-of-no-address"
+quote = [
+  "RFC 5777 4.1.7.6: The bit-width MUST be valid for the type of IP address.",
+  """\
+    RFC 8506 8.68: QoS-Final-Unit-Indication ::= < AVP Header: 669 > { \
+    Final-Unit-Action } *[ Filter-Rule ] *[ Filter-Id ] [ \
+    Redirect-Server-Extension ] *[ AVP ]""",
+]
+pin = "RFC8506"
+
+[message]
+header = { code = 272, application = 4, flags = "P" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "client.example.com;1;1" },
+  { name = "Result-Code", code = 268, u32 = 2001 },
+  { name = "Origin-Host", code = 264, utf8 = "server.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Auth-Application-Id", code = 258, u32 = 4 },
+  { name = "CC-Request-Type", code = 416, u32 = 1 },
+  { name = "CC-Request-Number", code = 415, u32 = 0 },
+  { name = "Multiple-Services-Credit-Control", code = 456, avps = [
+    { name = "QoS-Final-Unit-Indication", code = 669, flags = "", avps = [
+      { name = "Final-Unit-Action", code = 449, u32 = 2 },
+      { name = "Filter-Rule", code = 509, flags = "", avps = [
+        { name = "Classifier", code = 511, flags = "", avps = [
+          { name = "Classifier-ID", code = 512, flags = "", hex = "01" },
+          { name = "From-Spec", code = 515, flags = "", avps = [
+            { name = "IP-Address-Mask", code = 522, flags = "", avps = [
+              { name = "IP-Address", code = 518, flags = "", hex = "0001" },
+              { name = """\
+                IP-Mask-Bit-Mask-Width""", code = 523, flags = "", u32 = 33 },
+            ] },
+          ] },
+        ] },
+      ] },
+    ] },
+  ] },
+]
+
+[expect]
+print = { document = "RFC8506", section = "3.2" }
+# Judged without its CCR: RFC 6733 6.2's three rules on the request
+# (Session-Id present and equal, Proxy-Info) and RFC 8506's three (6.1's
+# Cost-Information, 6.2 and 8.6's on Check-Balance-Result).
+unchecked = { request = 6, unreadable = 1 }
+
+[[expect.findings]]
+severity = "error"
+rule = "address"
+path = """\
+  Multiple-Services-Credit-Control > QoS-Final-Unit-Indication > \
+  Filter-Rule > Classifier > From-Spec > IP-Address-Mask > \
+  IP-Address"""
+
+[[expect.findings]]
+severity = "note"
+rule = "constraint-encoding"
+path = """\
+  Multiple-Services-Credit-Control > QoS-Final-Unit-Indication > \
+  Filter-Rule > Classifier > From-Spec > IP-Address-Mask > \
+  IP-Address"""

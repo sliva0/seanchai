@@ -40,6 +40,17 @@
     partial
 
 
+; Type: Interpreted Constraints ;; interpreted: (RFC4072.dadx#eap-reissued-payload-eap-packet)
+; AVP: EAP-Reissued-Payload
+; Section: 2.4
+; Page: 10
+> To simplify RADIUS translation, this message MUST also include an
+> EAP-Reissued-Payload AVP encapsulating the previous EAP Request sent by the
+> server.
+    encoding element RFC3748 4 "EAP packet"
+    partial
+
+
 ; Type: Interpreted Constraints ;; interpreted: (RFC4072.dadx#dea-eap-payload-framed-mtu)
 ; AVP: EAP-Payload
 ; Command: Diameter-EAP-Answer
@@ -226,6 +237,17 @@ EAP-Reissued-Payload         463    4.1.2     OctetString
 EAP-Master-Session-Key       464    4.1.3     OctetString
 EAP-Key-Name                 102    4.1.4     OctetString
 Accounting-EAP-Auth-Method   465    4.1.5     Unsigned64
+
+
+; Type: Interpreted Constraints ;; interpreted: (RFC4072.dadx#eap-payload-eap-packet)
+; AVP: EAP-Payload
+; Section: 4.1.1
+; Page: 18
+> The EAP-Payload AVP (AVP Code 462) is of type OctetString and is used to
+> encapsulate the actual EAP packet that is being exchanged between the EAP
+> client and the home Diameter server.
+    encoding element RFC3748 4 "EAP packet"
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (RFC4072.dadx#der-eap-key-name-empty)

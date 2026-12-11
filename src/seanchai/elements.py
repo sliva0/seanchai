@@ -14,6 +14,8 @@ declarative shapes:
   of values: a spare field is one taking 0.
 - `OneBit`: at most one bit of an octet set.
 - `Integer`: an integer-typed payload's value within bounds.
+- `Length`: octets giving the element's own length in octets, no fewer than
+  a least and no more than the payload holds.
 - `Tbcd`: octets of TBCD digits.
 - `Fqdn`: text of one of a few domain-name templates.
 
@@ -44,6 +46,7 @@ __all__ = [
     "Field",
     "Fqdn",
     "Integer",
+    "Length",
     "Octets",
     "OneBit",
     "Plmn",
@@ -224,6 +227,31 @@ class Integer:
 
 
 @dataclasses.dataclass(frozen=True)
+class Length:
+    """Octets `octet` to `last` count the element's own octets, read as one
+    big-endian number: at least `low`, and no more than the payload holds
+    (RFC 3748 section 4's EAP Length, octets beyond it padding)."""
+
+    name: str
+    octet: int
+    last: int
+    low: int
+
+    def place(self) -> str:
+        return f"octets {self.octet} to {self.last} ({self.name})"
+
+    def said(self) -> str:
+        return f"{self.place()} at least {self.low} and at most the octets held"
+
+    def read(self, payload: bytes) -> int | None:
+        """The length the field gives, or None where the payload is too
+        short to hold it."""
+        if len(payload) < self.last:
+            return None
+        return int.from_bytes(payload[self.octet - 1 : self.last], "big")
+
+
+@dataclasses.dataclass(frozen=True)
 class Tbcd:
     """Octets `first` on are TBCD digits (TS 29.002 clause 17.7.8's
     TBCD-STRING): 0 to 9, *, #, a, b and c coded 0000 to 1110, the first of
@@ -314,7 +342,7 @@ def _lua_literal(text: str) -> str:
     return "".join(f"%{char}" if not char.isalnum() else char for char in text.lower())
 
 
-type Shape = Octets | Plmn | Field | OneBit | Integer | Tbcd | Fqdn
+type Shape = Octets | Plmn | Field | OneBit | Integer | Length | Tbcd | Fqdn
 
 
 @dataclasses.dataclass(frozen=True)
@@ -412,6 +440,17 @@ def _shape_problem(
                 return None
             if (low is not None and value < low) or (high is not None and value > high):
                 return f"{value}, not {shape.bounds_text()}"
+            return None
+        case Length(low=low):
+            value = shape.read(payload)
+            if value is None:
+                return None
+            if value < low:
+                return f"{shape.place()} {value}, less than {low}"
+            if value > len(payload):
+                return (
+                    f"{shape.place()} {value}, more than the {len(payload)} octets held"
+                )
             return None
         case Tbcd(first=first):
             digits = payload[first - 1 :]
@@ -516,6 +555,13 @@ def breaking(element: Element, good: bytes, data_type: ast.DataType) -> list[byt
                 ):
                     if value is not None and bounds[0] <= value <= bounds[1]:
                         found.append(value.to_bytes(size, "big", signed=bounds[0] < 0))
+            case Length(octet=octet, last=last, low=low):
+                if len(good) < last:
+                    continue
+                for value in (len(good) + 1, low - 1):
+                    if 0 <= value < 1 << 8 * (last - octet + 1):
+                        span = value.to_bytes(last - octet + 1, "big")
+                        found.append(good[: octet - 1] + span + good[last:])
             case Tbcd(first=first):
                 if len(good) > first:
                     found.append(good[: first - 1] + b"\xff" + good[first:])
@@ -3075,6 +3121,32 @@ REGISTRY: tuple[Element, ...] = (
         " extensions; the Code is not refused, a value the section's lists do"
         " not name being one to come; the other fields take any value",
         example=b"\x03\x00\x07\x08" + bytes(16),
+    ),
+    Element(
+        "RFC3748",
+        "4",
+        "EAP packet",
+        "an EAP packet: its Code, Identifier, Length and Data",
+        (
+            Source(
+                "RFC3748",
+                "(June 2004)",
+                "4",
+                "Code (one octet), Identifier (one octet), Length (two octets)"
+                " 'the length, in octets, of the EAP packet including the Code,"
+                " Identifier, Length, and Data fields', 'Octets outside the"
+                " range of the Length field should be treated as Data Link"
+                " Layer padding', 'A message with the Length field set to a"
+                " value larger than the number of received octets MUST be"
+                " silently discarded'",
+            ),
+        ),
+        (Octets(4, None), Length("Length", 3, 4, 4)),
+        Depth.PARTIAL,
+        "the Code is not refused, RFC 5296 having added Codes 5 and 6 to"
+        " RFC 3748's 1 to 4, nor is the Type a Request or Response begins its"
+        " Data with read, the Data's layout being the Code's and the Type's",
+        example=b"\x02\x01\x00\x05\x01",
     ),
     Element(
         "RFC5580",

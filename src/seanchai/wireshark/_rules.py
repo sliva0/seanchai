@@ -575,6 +575,11 @@ def _element(entry: elements.Element) -> str:
                     f"{_key_bound('hi', shape.high)},"
                     f"t={lua_string(shape.bounds_text())}}}"
                 )
+            case elements.Length():
+                shapes.append(
+                    f"{{s='length',o={shape.octet},l={shape.last},lo={shape.low},"
+                    f"p={lua_string(shape.place())}}}"
+                )
             case elements.Tbcd():
                 shapes.append(f"{{s='tbcd',o={shape.first}}}")
             case elements.Fqdn():

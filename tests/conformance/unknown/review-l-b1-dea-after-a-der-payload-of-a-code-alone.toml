@@ -1,0 +1,47 @@
+# REVIEW-L B1: a DEA of DIAMETER_MULTI_ROUND_AUTH (1001), no EAP-Payload
+# and the previous EAP Request reissued, answering a DER whose EAP-Payload is
+# the octet 01 alone: a Code with no Identifier or Length, no EAP packet (RFC
+# 3748 section 4), so no EAP Request either. Section 2.8.4's failure after
+# an EAP Request is not checked (`unreadable`), where it reported 1001; the
+# DER's encoding is the DER's to report.
+[case]
+id = "review-l-b1-dea-after-a-der-payload-of-a-code-alone"
+quote = [
+  """\
+    RFC 4072 2.8.4: A Diameter client MUST NOT send a Diameter-EAP-Request \
+    encapsulating an EAP Request packet, and a Diameter server receiving \
+    such a packet MUST respond with a failure Result-Code.""",
+  """\
+    RFC 3748 4: A message with the Length field set to a value larger than \
+    the number of received octets MUST be silently discarded.""",
+]
+pin = "RFC4072"
+
+[message]
+header = { code = 268, application = 5, flags = "P" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "nas.example.com;1;1" },
+  { name = "Auth-Application-Id", code = 258, u32 = 5 },
+  { name = "Auth-Request-Type", code = 274, u32 = 3 },
+  { name = "Result-Code", code = 268, u32 = 1001 },
+  { name = "Origin-Host", code = 264, utf8 = "aaa.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "EAP-Reissued-Payload", code = 463, flags = "", hex = "0101000501" },
+]
+
+[request]
+header = { code = 268, application = 5, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "nas.example.com;1;1" },
+  { name = "Auth-Application-Id", code = 258, u32 = 5 },
+  { name = "Origin-Host", code = 264, utf8 = "nas.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Auth-Request-Type", code = 274, u32 = 3 },
+  { name = "EAP-Payload", code = 462, flags = "", hex = "01" },
+]
+
+[expect]
+print = { document = "RFC4072", section = "3.2" }
+unchecked = { unreadable = 1 }
+findings = []

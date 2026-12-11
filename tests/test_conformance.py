@@ -250,14 +250,25 @@ def test_a_pur_updating_repository_data_sends_it(case):
 _LOCATION_TYPES = {0, 1, 2, *range(128, 140)}
 
 
+# The cases about an EAP-Payload that is no EAP packet (REVIEW-L B1).
+_NO_EAP_PACKET = {
+    "review-l-b1-dea-after-a-der-payload-of-a-code-alone",
+    "review-l-b1-dea-multi-round-beside-a-code-alone",
+    "review-l-b1-der-payload-of-a-code-alone",
+}
+
+
 @pytest.mark.parametrize("case", ALL, ids=[case.id for case in ALL])
 def test_a_case_sends_well_formed_eap_packets_and_location_types(case):
     """REVIEW-J: a case's message is valid but for what it is about. Its
     EAP-Payload is an EAP packet (RFC 3748 4.1, 4.2): its Length is its
     size, a Request or Response holds a Type, a Success or Failure nothing
-    more; its 3GPP-User-Location-Info starts with a Geographic Location
-    Type TS 29.061 16.4.7.2 defines for a P-GW."""
+    more, but in the cases about one that is not (`_NO_EAP_PACKET`); its
+    3GPP-User-Location-Info starts with a Geographic Location Type TS
+    29.061 16.4.7.2 defines for a P-GW."""
     for packet in _sent(case.path, "EAP-Payload"):
+        if case.id in _NO_EAP_PACKET:
+            break
         assert len(packet) >= 4, case.id
         code, length = packet[0], int.from_bytes(packet[2:4], "big")
         assert code in (1, 2, 3, 4), case.id

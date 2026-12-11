@@ -1,0 +1,38 @@
+# REVIEW-L B1: a DER whose EAP-Payload is the octet 01 alone, a Code with
+# no Identifier or Length, no EAP packet (RFC 3748 section 4) and so no EAP
+# Request: the payload breaks its encoding, and section 2.8.4's rule on the
+# client is not checked (`unreadable`), where it reported an EAP Request.
+[case]
+id = "review-l-b1-der-payload-of-a-code-alone"
+quote = [
+  """\
+    RFC 4072 2.8.4: A Diameter client MUST NOT send a Diameter-EAP-Request \
+    encapsulating an EAP Request packet, and a Diameter server receiving \
+    such a packet MUST respond with a failure Result-Code.""",
+  """\
+    RFC 4072 4.1.1: The EAP-Payload AVP (AVP Code 462) is of type \
+    OctetString and is used to encapsulate the actual EAP packet that is \
+    being exchanged between the EAP client and the home Diameter server.""",
+]
+pin = "RFC4072"
+
+[message]
+header = { code = 268, application = 5, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "nas.example.com;1;1" },
+  { name = "Auth-Application-Id", code = 258, u32 = 5 },
+  { name = "Origin-Host", code = 264, utf8 = "nas.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "Auth-Request-Type", code = 274, u32 = 3 },
+  { name = "EAP-Payload", code = 462, flags = "", hex = "01" },
+]
+
+[expect]
+print = { document = "RFC4072", section = "3.1" }
+unchecked = { unreadable = 1 }
+
+[[expect.findings]]
+severity = "note"
+rule = "constraint-element"
+path = "EAP-Payload"
