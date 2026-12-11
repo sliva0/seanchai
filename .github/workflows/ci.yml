@@ -4,9 +4,9 @@ name: ci
 # as long as .forgejo/workflows/ does not exist. docs/development.md#ci says what
 # a Forgejo instance needs. Forgejo ignores `permissions`.
 #
-# Four jobs, side by side on GitHub (docs/development.md#ci has their
+# Five jobs, side by side on GitHub (docs/development.md#ci has their
 # times): `test`, the tests on the oldest Python requires-python admits under
-# the oldest Lua, in three shares (`--shard`, tests/conftest.py), and
+# the oldest Lua, in four shares (`--shard`, tests/conftest.py), and
 # `lint-build`, the linters, the type checkers, the build and the wheels. A
 # runner taking one job at a time runs them one after the other, which is
 # slower, not weaker. The newest Python and Lua 5.5 are the release's
@@ -34,7 +34,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
       # uv brings its own Pythons. The action caches the managed CPythons and
@@ -74,7 +74,7 @@ jobs:
       - run: >-
           uv run --locked --isolated --python 3.12
           pytest -m "not sources" -n auto --maxprocesses 4 --dist loadgroup
-          --shard ${{ matrix.shard }}/3 --durations 15
+          --shard ${{ matrix.shard }}/4 --durations 15
 
   lint-build:
     runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-latest' || 'node22' }}

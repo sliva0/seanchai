@@ -1,6 +1,7 @@
 import ctypes
 import gc
 import os
+import re
 import shutil
 import sys
 import threading
@@ -397,9 +398,11 @@ def pytest_runtest_teardown(item, nextitem):
 # start of their node ids: the worker builds the fixture once rather than
 # each worker reaching one of the tests, and the tests comparing what each
 # Lua reported of it (`_OUTPUTS` of the vectors, P4 of the properties) see
-# every Lua's. pytest-xdist 3.8's own groups (`xdist_group`) name the group
-# in `item._nodeid`, which pytest 9 no longer reads, so its scheduler sees
-# none; this one reads the node ids alone.
+# every Lua's. A fixture built in parts (test_vectors.py's `checked`, its
+# ids `part0` on) makes a group of each part's tests. pytest-xdist 3.8's own
+# groups (`xdist_group`) name the group in `item._nodeid`, which pytest 9 no
+# longer reads, so its scheduler sees none; this one reads the node ids
+# alone.
 _ONE_WORKER = {
     "tests/test_metamorphic.py::": "metamorphic",
     "tests/test_export.py::": "export",
@@ -415,11 +418,16 @@ _ONE_WORKER = {
 
 
 def _group(nodeid: str) -> str | None:
-    """The `_ONE_WORKER` group of the test `nodeid`, if any."""
-    return next(
+    """The `_ONE_WORKER` group of the test `nodeid`, if any, and the part of
+    its fixture it reads."""
+    group = next(
         (group for start, group in _ONE_WORKER.items() if nodeid.startswith(start)),
         None,
     )
+    part = re.search(r"[\[-](part[0-9]+)[\]-]", nodeid)
+    if group is not None and part is not None:
+        return f"{group}-{part[1]}"
+    return group
 
 
 def _shares(items: list[pytest.Item], count: int) -> list[int]:

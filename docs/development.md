@@ -31,10 +31,10 @@ this repository's directories, so run them from its root.
 
 ## CI
 
-`.github/workflows/ci.yml` runs on every push, in four jobs side by side:
+`.github/workflows/ci.yml` runs on every push, in five jobs side by side:
 `test`, the tests without sources on the oldest Python and Lua the project
-supports, Python 3.12 in a throwaway environment and `lua5.1`, in three
-shares (`--shard K/3`), and `lint-build`, the linters, the type checkers,
+supports, Python 3.12 in a throwaway environment and `lua5.1`, in four
+shares (`--shard K/4`), and `lint-build`, the linters, the type checkers,
 the build and the wheels' smoke tests. `SEANCHAI_REQUIRE_LUA` names
 `lua5.1` alone ([Tests](#tests)): the tests holding every Lua to the same
 findings have no second Lua to compare it with there and pass or skip,
@@ -45,7 +45,8 @@ workers at most (`-n auto --maxprocesses 4`)
 with `--dist loadgroup`: each test is a unit of work but for the tests
 sharing a module fixture that takes a minute or more to build
 (`_ONE_WORKER` in `tests/conftest.py`: the vectors read against the plugin,
-the properties, the export), which go to one worker, first. pytest-xdist
+in three parts of the applications, each its own group, the properties, the
+export), which go to one worker, first. pytest-xdist
 3.8's own `xdist_group` marks do nothing under pytest 9, so the groups are
 named by node id there. `--shard K/N` keeps the K-th of N shares: each group
 whole in a share of its own, every other test dealt in collection order, so
@@ -62,7 +63,12 @@ minutes a share on 3.14 on the 16-core machine). Four workers peak near
 7 GB, a share's near 4 to 5. With `lua5.5` beside `lua5.1` and `lua5.4` in
 all six shares the run took 13 minutes, the share holding the vectors read
 against the plugin the last; with it in the 3.14 shares alone, 9 and a
-half. CI now runs one Python and one Lua.
+half. On 3.12 and `lua5.1` alone, in three shares, the run took 11
+minutes, the shares 6 to 10 and a half: the vectors read against the
+plugin, built in 7 minutes and read in 2 on one worker, held one share
+past 9, and the work of the others filled theirs. So they are built in
+three parts, each part's on a worker of its own (on a 16-core machine 1
+and a half minutes each, side by side), in four shares.
 
 The same workflow
 runs on GitHub and on Forgejo, which reads `.github/workflows/` while

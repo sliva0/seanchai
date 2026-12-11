@@ -414,7 +414,7 @@ class _Checked:
     rules: Path
     lines: dict[_Key, Path]
     runner: Path
-    left_out: collections.Counter[str] = dataclasses.field(
+    left_out: collections.Counter[tuple[_Key, str]] = dataclasses.field(
         default_factory=collections.Counter
     )
     # Each valid vector's value of a form its clause gives in text that it
@@ -422,16 +422,24 @@ class _Checked:
     forms: list[str] = dataclasses.field(default_factory=list)
 
 
-@pytest.fixture(scope="module")
-def checked(built, tmp_path_factory) -> _Checked:
+# The application ids the check is split into, each part a module fixture
+# of its own and the tests reading it a group pytest-xdist keeps on one
+# worker (conftest.py's `_ONE_WORKER`): each part's vectors are built, and
+# read by each Lua, beside the others' on other workers, where the whole
+# took 7 minutes to build on one, then 2 to read (docs/development.md#ci).
+_PARTS = 3
+
+
+@pytest.fixture(scope="module", params=range(_PARTS), ids=lambda part: f"part{part}")
+def checked(built, tmp_path_factory, request) -> _Checked:
     """The vectors of every application the corpus holds, so of every
-    document with interpreted rules, and the plugin's rules for them; of
-    each vector only what the test reads is kept, and an obsoleted
-    document's are counted alone (`_LEFT_OUT`)."""
-    return _checking(built, tmp_path_factory.mktemp("vectors"))
+    document with interpreted rules, of one part's application ids, and the
+    plugin's rules for them; of each vector only what the test reads is
+    kept, and an obsoleted document's are counted alone (`_LEFT_OUT`)."""
+    return _checking(built, tmp_path_factory.mktemp("vectors"), request.param)
 
 
-def _checking(built, work: Path) -> _Checked:
+def _checking(built, work: Path, part: int) -> _Checked:
     books, model, engine = built
     whole = engine.built
     rules = work / "rules.lua"
@@ -461,8 +469,9 @@ def _checking(built, work: Path) -> _Checked:
     # Experimental-Result-Code). The commands printing no id, which no
     # selection names, from the whole dictionary's. All at once hold over a
     # gigabyte.
-    for key in sorted(groups, key=lambda key: (key is None, key or 0)):
-        part = (
+    keys = sorted(groups, key=lambda key: (key is None, key or 0))
+    for key in keys[part::_PARTS]:
+        held = (
             whole.model_copy(update={"applications": groups[key]})
             if key is None
             else dictionary.build(
@@ -473,17 +482,17 @@ def _checking(built, work: Path) -> _Checked:
         lines = checked.lines[key] = work / f"vectors-{key}.txt"
         valid: dict[tuple[str, str, str], list[vectors.Vector]] = {}
         with lines.open("w") as out:
-            for v in vectors.build(part, pages, engine.ruleset).vectors:
+            for v in vectors.build(held, pages, engine.ruleset).vectors:
                 label = (v.document, v.section, v.abbreviation)
                 if v.kind != "negative":
                     valid.setdefault(label, []).append(v)
                     checked.forms.extend(_forms(v))
                 if v.document in obsolete:
-                    checked.left_out[v.document] += 1
+                    checked.left_out[key, v.document] += 1
                     continue
                 out.write(_lines(v))
                 kept.append(_kept(v, valid.get(label, ())))
-        del part, valid
+        del held, valid
         gc.collect()
     return checked
 
@@ -765,7 +774,8 @@ def test_the_plugin_reports_exactly_what_each_vector_expects(lua, checked):
     judged = _judged(lua, checked, checked.rules, applications)
     assert not judged.wrong, judged.wrong[:5]
     assert not judged.unmatched, judged.unmatched[:5]
-    assert judged.count > 10000
+    # Of 12,547 in all, 3,552 to 4,522 a part.
+    assert judged.count > 3000
     # Each finding of every vector in one order, in every Lua so far: no
     # order rests on `pairs`.
     keys = (str(checked.rules), tuple(applications))
@@ -778,12 +788,18 @@ def test_the_plugin_reports_exactly_what_each_vector_expects(lua, checked):
 # the plugin holds to the newer document's prints (RFC 4005's to RFC 7155's,
 # RFC 4006's to RFC 8506's), their prints no candidates
 # (`_rules._candidates`); `seanchai vectors` writes them all the same.
-_LEFT_OUT = {"RFC4005": 243, "RFC4006": 79}
+# By application id and document.
+_LEFT_OUT = {(1, "RFC4005"): 243, (4, "RFC4006"): 79}
 
 
 def test_an_obsoleted_documents_vectors_are_left_out_of_the_check(checked):
-    """322 vectors, every one of them of an obsoleted document."""
-    assert dict(checked.left_out) == _LEFT_OUT
+    """322 vectors in all, every one of them of an obsoleted document: of
+    them, those of the part's application ids."""
+    assert dict(checked.left_out) == {
+        (key, document): count
+        for (key, document), count in _LEFT_OUT.items()
+        if key in checked.kept
+    }
 
 
 _HOME_HEAD = """\
