@@ -113,7 +113,14 @@ runs on GitHub and on Forgejo, which reads `.github/workflows/` while
 - `tests/test_wireshark_validator.py` runs the Wireshark plugin's
   `core.lua` (`src/seanchai/wireshark/`) under each of `lua5.1` to `lua5.5`
   and the plugin `seanchai wireshark-plugin` writes under `tshark`.
-  Interpreters not on PATH are skipped.
+  Interpreters not on PATH are skipped. The `tshark` on PATH is the one run,
+  and CI installs none, so the tshark tests here and in
+  `tests/test_vectors.py` skip there. Where the expert info goes depends on
+  the Wireshark: onto Wireshark's own AVP items from 4.7 on (5.0 the first
+  stable release), on the findings' lines before
+  ([wireshark-plugin.md](wireshark-plugin.md#expert-info-on-the-avp)); a
+  test of each skips under the other. After changing `plugin.lua`, run them
+  under a tshark of each, another put first on PATH.
 - `tests/test_conformance.py` holds the core to the cases of
   `tests/conformance/` ([its README](../tests/conformance/README.md)): one
   message each and the findings a person read from the quoted clauses, under

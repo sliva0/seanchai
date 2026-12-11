@@ -40,6 +40,9 @@ TGPP = 10415
 R, P, E = 0x80, 0x40, 0x20
 V, M = 0x80, 0x40
 
+# CI installs no tshark: the tests running the plugin under one skip there.
+_NO_TSHARK = "no tshark on PATH; CI installs none (docs/development.md#tests)"
+
 
 def avp(code: int, data: bytes, *, flags: int = M, vendor: int | None = None) -> bytes:
     """One AVP, padded; `vendor` sets the V bit."""
@@ -402,7 +405,7 @@ def capture(tmp_path_factory) -> Path:
 _DWR_AT = "#rfc6733/5.5.1?name=Device-Watchdog-Request"
 
 
-@pytest.mark.skipif(shutil.which("tshark") is None, reason="no tshark on PATH")
+@pytest.mark.skipif(shutil.which("tshark") is None, reason=_NO_TSHARK)
 def test_tshark_reports_through_the_plugin(plugin, capture):
     frames = _tshark(plugin, capture)
 
@@ -429,7 +432,7 @@ def test_tshark_reports_through_the_plugin(plugin, capture):
     assert frames[4]["seanchai.explorer"] == [wireshark.EXPLORER + _DWR_AT]
 
 
-@pytest.mark.skipif(shutil.which("tshark") is None, reason="no tshark on PATH")
+@pytest.mark.skipif(shutil.which("tshark") is None, reason=_NO_TSHARK)
 def test_the_explorer_preference_moves_or_drops_the_site_links(plugin, capture):
     moved = _tshark(
         plugin, capture, "-o", "seanchai.explorer_url:http://example.test/x/"
@@ -498,7 +501,7 @@ def test_an_explorer_address_the_marked_line_cannot_hold_is_refused(address):
     assert "--explorer" in done.output
 
 
-@pytest.mark.skipif(shutil.which("tshark") is None, reason="no tshark on PATH")
+@pytest.mark.skipif(shutil.which("tshark") is None, reason=_NO_TSHARK)
 def test_rewriting_the_explorer_line_moves_the_links(plugin, capture, tmp_path):
     rewritten = tmp_path / "seanchai_diameter.lua"
     # What a download page does: replace the one line, reading no Lua.
@@ -1275,11 +1278,13 @@ def test_a_finding_names_its_instance_and_sits_on_its_octets(lua, rules, tmp_pat
     assert set(found.values()) <= instances | {(0, len(pdu))}
 
 
-@pytest.mark.skipif(shutil.which("tshark") is None, reason="no tshark on PATH")
+@pytest.mark.skipif(shutil.which("tshark") is None, reason=_NO_TSHARK)
 def test_tshark_puts_each_finding_on_its_avps_octets(plugin, tmp_path):
     """Each finding, and its expert info, spans the octets of the AVP
     Wireshark's own Diameter tree draws for the instance, so selecting it marks
-    that AVP; one about what the message lacks spans the message."""
+    that AVP; one about what the message lacks spans the message. The expert
+    info sits on the finding's line or on the item spanning the same octets
+    (`test_tshark_puts_expert_info_on_wiresharks_own_items`)."""
     capture = tmp_path / "several.pcap"
     capture.write_bytes(_pcap([several_uar()]))
     done = subprocess.run(
@@ -1312,14 +1317,294 @@ def test_tshark_puts_each_finding_on_its_avps_octets(plugin, tmp_path):
     # "Error: place: problem [source]", the place holding no ": ".
     places = {each.get("show", "").split(": ")[1]: span(each) for each in findings}
     assert len(findings) >= 6
+    held = [span(item) for item, _ in _held(ElementTree.fromstring(done.stdout))]
+    assert sorted(held) == sorted(span(each) for each in findings)
     for each in findings:
         assert span(each) in avps | {pdu}, each.get("show")
-        (expert,) = [f for f in each if f.get("name") == "_ws.expert"]
-        assert expert.get("pos") == each.get("pos")
     assert places["Supported-Features[3] > Vendor-Id"] in avps
     assert places["Supported-Features[2]"] in avps
     assert places["Public-Identity[2]"] in avps
     assert places["UAR"] == pdu
+
+
+# The plugin's expert infos (`plugin.lua`'s `experts`).
+_EXPERTS = {
+    "seanchai.violation",
+    "seanchai.warning",
+    "seanchai.note",
+    "seanchai.interpreted",
+    "seanchai.flag_preferred",
+    "seanchai.other_interpreted",
+}
+
+# Whether a post-dissector can walk the tree, found as the plugin finds it.
+_NAVIGATION_PROBE = """\
+local ok, found = pcall(function() return rawget(TreeItem, "children") ~= nil end)
+print((ok and found) and "seanchai-probe: navigable" or "seanchai-probe: flat")
+"""
+
+
+@pytest.fixture(scope="module")
+def navigable(tmp_path_factory) -> bool:
+    """Whether the tshark on PATH lets a post-dissector walk the tree and add
+    to the items another dissector drew (Wireshark 4.7 and later; 5.0 the
+    first stable release), found by the methods, as the plugin finds it."""
+    work = tmp_path_factory.mktemp("probe")
+    probe = work / "probe.lua"
+    probe.write_text(_NAVIGATION_PROBE, "utf-8")
+    capture = work / "dwr.pcap"
+    capture.write_bytes(_pcap([good_dwr()]))
+    done = subprocess.run(
+        ["tshark", "-n", "-r", str(capture), "-X", f"lua_script:{probe}", "-q"],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return "seanchai-probe: navigable" in done.stdout
+
+
+def _held(packet: ElementTree.Element) -> list[tuple[ElementTree.Element, str]]:
+    """Each of the plugin's expert infos in `packet`: the item holding it and
+    its text."""
+    return [
+        (item, said.get("showname", ""))
+        for item in packet.iter()
+        for expert in item
+        if expert.get("name") == "_ws.expert"
+        for said in expert
+        if said.get("name") in _EXPERTS
+    ]
+
+
+def _pdml(plugin: Path, capture: Path, *options: str) -> ElementTree.Element:
+    done = subprocess.run(
+        [
+            "tshark",
+            "-n",
+            "-r",
+            str(capture),
+            "-X",
+            f"lua_script:{plugin}",
+            # The cut message is dissected as it stands, not held back for
+            # the rest of its octets.
+            "-o",
+            "tcp.desegment_tcp_streams:FALSE",
+            *options,
+            "-T",
+            "pdml",
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert "Lua" not in done.stderr, done.stderr
+    return ElementTree.fromstring(done.stdout)
+
+
+def nested_ula() -> bytes:
+    """An S6a ULA whose Subscription-Data holds two APN-Configurations: the
+    first's Priority-Level, five grouped AVPs deep, with a reserved flag set,
+    the second without its Service-Selection."""
+    arp = avp(
+        1034,
+        avp(1046, u32(1), vendor=TGPP, flags=0x01)
+        + avp(1047, u32(1), vendor=TGPP, flags=0)
+        + avp(1048, u32(1), vendor=TGPP, flags=0),
+        vendor=TGPP,
+        flags=0,
+    )
+    qos = avp(1431, avp(1028, u32(9), vendor=TGPP) + arp, vendor=TGPP)
+    first = avp(
+        1430,
+        avp(1423, u32(1), vendor=TGPP)
+        + avp(1456, u32(0), vendor=TGPP)
+        + avp(493, b"internet")
+        + qos,
+        vendor=TGPP,
+    )
+    second = avp(
+        1430,
+        avp(1423, u32(2), vendor=TGPP) + avp(1456, u32(0), vendor=TGPP),
+        vendor=TGPP,
+    )
+    profile = avp(
+        1429,
+        avp(1423, u32(1), vendor=TGPP)
+        + avp(1428, u32(0), vendor=TGPP)
+        + first
+        + second,
+        vendor=TGPP,
+    )
+    return message(
+        316,
+        P,
+        S6A,
+        avp(263, b"mme;1;2"),
+        avp(260, avp(266, u32(TGPP)) + avp(258, u32(S6A))),
+        avp(268, u32(2001)),
+        avp(277, u32(1)),
+        avp(264, b"hss.example.com"),
+        avp(296, b"example.com"),
+        avp(1406, u32(0), vendor=TGPP),
+        avp(1400, profile, vendor=TGPP),
+    )
+
+
+def _rows(
+    packet: ElementTree.Element,
+) -> tuple[dict[tuple[int, int], ElementTree.Element], ElementTree.Element]:
+    """The packet's AVP items by their (offset, length), each drawn once,
+    and its Diameter message item."""
+
+    def span(field: ElementTree.Element) -> tuple[int, int]:
+        return int(field.get("pos", "0")), int(field.get("size", "0"))
+
+    drawn: dict[tuple[int, int], list[ElementTree.Element]] = {}
+    for each in packet.iter("field"):
+        if each.get("name") == "diameter.avp":
+            drawn.setdefault(span(each), []).append(each)
+    (message_item,) = [
+        each for each in packet.iter("proto") if each.get("name") == "diameter"
+    ]
+    return {key: items[0] for key, items in drawn.items() if len(items) == 1}, (
+        message_item
+    )
+
+
+def _expected_holders(
+    packet: ElementTree.Element, navigable: bool
+) -> list[ElementTree.Element]:
+    """The item each finding's expert info belongs on: its own line where the
+    tree cannot be walked; else the Diameter message's item for one spanning
+    the message or within its header, the one AVP item spanning its octets,
+    or, there being none, its line."""
+    rows, message_item = _rows(packet)
+    start = int(message_item.get("pos", "0"))
+    size = int(message_item.get("size", "0"))
+    holders = []
+    for each in packet.iter("field"):
+        if each.get("name") not in {"seanchai.finding", "seanchai.other_finding"}:
+            continue
+        at = (int(each.get("pos", "0")), int(each.get("size", "0")))
+        if not navigable:
+            holders.append(each)
+        elif at == (start, size) or at[0] + at[1] <= start + 20:
+            holders.append(message_item)
+        else:
+            holders.append(rows.get(at, each))
+    return holders
+
+
+@pytest.mark.skipif(shutil.which("tshark") is None, reason=_NO_TSHARK)
+def test_tshark_puts_expert_info_on_wiresharks_own_items(plugin, navigable, tmp_path):
+    """Where the tshark can walk the tree (Wireshark 4.7 and later), each
+    finding's expert info sits on the AVP item Wireshark's own Diameter
+    dissector drew for it, matched by its octets: five grouped AVPs deep, on
+    the second of two APN-Configurations or Public-Identities and not the
+    first, a member's absence on its grouped AVP and the message's on the
+    Diameter item, as the header's of a message cut short, whose cut AVP,
+    drawn by no item, keeps it on its line. Each expert info is told once,
+    and the subtree keeps every finding, its counts and fields as before; the
+    preference off keeps the expert info on the lines. Before 4.7 it is on
+    the lines, as ever."""
+    if not navigable:
+        pytest.skip(
+            "the tshark on PATH cannot walk the tree (before Wireshark 4.7);"
+            " CI installs no tshark (docs/development.md#tests)"
+        )
+    good = good_uar()
+    cut = good[: len(good) - 10]
+    capture = tmp_path / "rows.pcap"
+    capture.write_bytes(_pcap([nested_ula(), several_uar(), cut]))
+    shown = _pdml(plugin, capture)
+    flat = _pdml(plugin, capture, "-o", "seanchai.avp_experts:FALSE")
+    nested, several, short = shown.iter("packet")
+
+    for packet in (nested, several, short):
+        held = [item for item, _ in _held(packet)]
+        expected = _expected_holders(packet, navigable=True)
+        assert sorted(map(id, held)) == sorted(map(id, expected))
+    for packet in flat.iter("packet"):
+        held = [item for item, _ in _held(packet)]
+        assert sorted(map(id, held)) == sorted(
+            map(id, _expected_holders(packet, navigable=False))
+        )
+
+    def holder(packet: ElementTree.Element, text: str) -> ElementTree.Element:
+        (item,) = [item for item, said in _held(packet) if text in said]
+        return item
+
+    def depth(packet: ElementTree.Element, item: ElementTree.Element) -> int:
+        parents = {child: parent for parent in packet.iter() for child in parent}
+        count = 0
+        while item in parents:
+            item = parents[item]
+            count += item.get("name") == "diameter.avp"
+        return count
+
+    def start(packet: ElementTree.Element) -> int:
+        return int(_rows(packet)[1].get("pos", "0"))
+
+    pdu = nested_ula()
+    (data,) = [each for each in _spans(pdu) if each[0] == 1400]
+    (profile,) = _inside(pdu, data)
+    configurations = [each for each in _inside(pdu, profile) if each[0] == 1430]
+
+    deep = holder(nested, "Priority-Level: reserved flags set")
+    assert deep.get("name") == "diameter.avp"
+    assert depth(nested, deep) == 5
+    second = holder(nested, "APN-Configuration[2]: missing Service-Selection")
+    assert int(second.get("pos", "0")) == start(nested) + configurations[1][1]
+    assert int(second.get("size", "0")) == configurations[1][2]
+
+    identities = [each for each in _spans(several_uar()) if each[0] == 601]
+    repeated = holder(several, "Public-Identity[2]: occurs 2 times")
+    assert int(repeated.get("pos", "0")) == start(several) + identities[1][1]
+    lacking = holder(several, "Supported-Features[2]: missing Feature-List")
+    assert lacking.get("name") == "diameter.avp"
+    assert holder(several, "UAR: missing User-Name").get("name") == "diameter"
+
+    assert (
+        holder(short, "Header: length 240, the message holds 230").get("name")
+        == "diameter"
+    )
+    assert holder(short, "past the end of what holds it").get("name") == (
+        "seanchai.finding"
+    )
+
+    # The subtree is as it was: every finding, count and field.
+    def subtree(root: ElementTree.Element) -> list[list[tuple[str, str]]]:
+        return [
+            [
+                (each.get("name", ""), each.get("show", ""))
+                for each in proto.iter("field")
+                if each.get("name", "").startswith("seanchai.")
+                and each.get("name") not in _EXPERTS
+            ]
+            for proto in root.iter("proto")
+            if proto.get("name") == "seanchai"
+        ]
+
+    assert subtree(shown) == subtree(flat)
+    assert len(subtree(shown)) == 3
+
+
+@pytest.mark.skipif(shutil.which("tshark") is None, reason=_NO_TSHARK)
+def test_tshark_before_4_7_keeps_expert_info_on_the_lines(plugin, navigable, tmp_path):
+    """Where the tshark cannot walk the tree (before Wireshark 4.7), each
+    finding's expert info is on its line in the subtree, as it always was."""
+    if navigable:
+        pytest.skip("the tshark on PATH walks the tree (Wireshark 4.7 or later)")
+    good = good_uar()
+    capture = tmp_path / "rows.pcap"
+    capture.write_bytes(_pcap([nested_ula(), several_uar(), good[: len(good) - 10]]))
+    for packet in _pdml(plugin, capture).iter("packet"):
+        held = [item for item, _ in _held(packet)]
+        assert held
+        assert all(item.get("name") == "seanchai.finding" for item in held)
+        assert sorted(map(id, held)) == sorted(
+            map(id, _expected_holders(packet, navigable=False))
+        )
 
 
 @pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
@@ -1831,7 +2116,7 @@ def test_interpreted_rules_rank_one_documents_prints_alone(lua, first, rules, tm
 _FRAME_NUMBERS = ("-T", "fields", "-e", "frame.number")
 
 
-@pytest.mark.skipif(shutil.which("tshark") is None, reason="no tshark on PATH")
+@pytest.mark.skipif(shutil.which("tshark") is None, reason=_NO_TSHARK)
 def test_tshark_shows_another_reading_apart_from_the_findings(plugin, tmp_path):
     """The other reading is its own item, its findings under their own
     fields, with Chat expert info: the counts, `seanchai.finding`,
@@ -1886,7 +2171,7 @@ def test_tshark_shows_another_reading_apart_from_the_findings(plugin, tmp_path):
     assert filtered.split() == ["2"]
 
 
-@pytest.mark.skipif(shutil.which("tshark") is None, reason="no tshark on PATH")
+@pytest.mark.skipif(shutil.which("tshark") is None, reason=_NO_TSHARK)
 def test_tshark_reports_a_preferred_flag_cell_as_a_note_of_its_own(plugin, tmp_path):
     """FLAGPREC: a flag cell no text decides, held to the document defining
     the interface, broken, is a note with expert info of its own

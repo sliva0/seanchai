@@ -354,10 +354,8 @@ so too ([constraints.md](constraints.md#the-block)).
 ## Findings
 
 Each finding is one line in the `seanchai` subtree, on the octets it is
-about, so selecting it, or its entry in Expert Information, marks the AVP in
-the bytes. A Lua post-dissector cannot add to the items another dissector
-drew, so the line cannot sit under the AVP's own item; it names the AVP
-instead:
+about, so selecting it marks the AVP in the bytes. The line names the AVP,
+since it sits apart from the AVP's own item:
 
 ```text
 Seanchaí Diameter validation: ULR, 0 errors, 0 warnings, 1 note
@@ -365,7 +363,9 @@ Seanchaí Diameter validation: ULR, 0 errors, 0 warnings, 1 note
         [Path: Subscription-Data > APN-Configuration-Profile > APN-Configuration > MIP6-Agent-Info > MIP-Home-Agent-Host > Destination-Realm]
 ```
 
-A line is `Severity: place: problem [source]`:
+Its expert info sits on the AVP's own item where the Wireshark can walk the
+tree ([Expert info on the AVP](#expert-info-on-the-avp)), and on the line
+where it cannot. A line is `Severity: place: problem [source]`:
 
 - The place is the AVP, after its parent and `…` where it sits deeper; an AVP
   of the message itself is named alone. A finding about what a body lacks
@@ -401,8 +401,9 @@ Note: … > Trace-Data > Trace-NE-Type-List: 4 octets, not 3 [TS 29.272 7.3.68, 
     [Element: TS 32.422 5.4 List of NE Types (TS 32.422 V19.7.0): 3 octets; octet 3 bits 8-7 (spare) 00]
 ```
 
-The octets a finding is on, which its expert info and every field beneath it
-share:
+The octets a finding is on, which every field beneath it shares, and its
+expert info but where that sits on the message's own item
+([Expert info on the AVP](#expert-info-on-the-avp)):
 
 | Finding about | Octets |
 |---|---|
@@ -427,6 +428,35 @@ Each message's counts are `seanchai.errors`, `seanchai.warnings` and
 `seanchai.errors > 0`, `seanchai.warnings > 0`, `seanchai.notes > 0` filter
 for messages, `seanchai.interpreted` for those breaking an interpreted rule
 and `seanchai.flag_preferred` for those breaking a preferred flag cell.
+
+### Expert info on the AVP
+
+Since Wireshark 4.7.0 (5.0.0 the first stable release), a Lua
+post-dissector can walk the packet's tree and add to the items another
+dissector drew. Where it can, which the plugin finds out by the methods
+themselves rather than the version, each finding's expert info goes on the
+item Wireshark's own Diameter dissector drew for what the finding is about,
+in place of the finding's line:
+
+| Finding | Its expert info on |
+|---|---|
+| about an AVP, or about what a grouped AVP lacks | the `diameter.avp` item spanning exactly the finding's octets in the same data source, found beneath the message's own item; none or two spanning them, it stays on the line |
+| about what the message lacks, or within its 20-octet header | the message's `diameter` item |
+
+Expert Information then leads to the AVP in Wireshark's tree, and the
+packet details show the problem under it. The subtree is as it was: every
+finding's line, its fields, the counts and what went unchecked; each
+expert info is told once, so Expert Information counts each finding once,
+and its filters (`seanchai.violation`, `seanchai.interpreted`, …) match as
+before. An AVP Wireshark's dictionary does not read as grouped has no item
+for its members, and a message cut short none for the AVP cut, nor its
+`diameter` item where Wireshark holds the message back for the rest of
+its octets: their findings keep the expert info on the line. The AVP items
+are walked once per message, and only for a message with findings; the
+plugin asks for `diameter.avp` (`Field.new`), so that tshark's field modes
+draw them, only where the tree can be walked. The preference
+`seanchai.avp_experts`, on by default, turns it off. Before 4.7 nothing of
+this happens.
 
 ## Which definition a message is held to
 
@@ -525,7 +555,7 @@ Seanchaí Diameter validation: AAR, 0 errors, 0 warnings, 1 note
 `seanchai.other_reading` filters for messages with one, and
 `!seanchai.other_reading` for the rest.
 
-Three preferences, under Protocols, Seanchaí in Wireshark, or with `-o` in
+Four preferences, under Protocols, Seanchaí in Wireshark, or with `-o` in
 tshark (`-o seanchai.pin:TS32.299`):
 
 | Preference | Effect |
@@ -533,6 +563,7 @@ tshark (`-o seanchai.pin:TS32.299`):
 | Pinned documents (`seanchai.pin`) | comma-separated references; where one defines the command, only it is a candidate |
 | Note AVPs only `* [ AVP ]` admits (`seanchai.wildcard_notes`) | a note for each AVP the rule does not list; off by default |
 | Explorer address (`seanchai.explorer_url`) | the explorer site the references link to (see [References](#references)); empty for no such links |
+| Expert info on Wireshark's own AVP items (`seanchai.avp_experts`) | each finding's expert info on the AVP's own item ([Expert info on the AVP](#expert-info-on-the-avp)); on by default; no effect before Wireshark 4.7 |
 
 ## References
 
@@ -645,7 +676,8 @@ the two lines.
 | `seanchai.unchecked` | how many rules and flag cells were not checked ([What is not read](#what-is-not-read)) |
 | `seanchai.unchecked.reason` | one reason and its count, as `untyped: 2`: `truncated`, `unframed`, `deep`, `failed`, `untyped`, `unreadable`, `codec`, `request-unavailable`, `request-incomplete`, `flag-scope` |
 
-The findings are expert info too ([Findings](#findings)).
+The findings are expert info too ([Findings](#findings)), on the AVP's own
+item from Wireshark 4.7 on ([Expert info on the AVP](#expert-info-on-the-avp)).
 
 ## Testing
 
@@ -653,7 +685,13 @@ The findings are expert info too ([Findings](#findings)).
 `lua5.5` found on PATH, over messages it encodes, and the generated plugin under
 `tshark` over a capture of them, with the preference set and the marked line
 rewritten, holding each finding's numbered path to its instance and its octets,
-and its expert info's, to the AVP Wireshark's own Diameter tree draws.
+and its expert info's, to the AVP Wireshark's own Diameter tree draws. Under a
+tshark that can walk the tree (4.7 and later) it holds each expert info to the
+item it belongs on, five grouped AVPs deep, on the second of two instances,
+for a member's absence on its grouped AVP, for the message's and its header's
+on the `diameter` item and for a message cut short, and, with the preference
+off or under an earlier tshark, to the finding's line. CI installs no tshark,
+so these run where one is installed ([development](development.md#tests)).
 `tests/test_vectors.py` runs it over the [test
 messages](consumers.md#test-messages) of every application, each built as
 `seanchai vectors --application` builds it and read against its own print (its

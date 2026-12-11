@@ -24,12 +24,17 @@
 --                                seanchai.other_rule and seanchai.other_path
 --                                its findings
 --
--- A post-dissector cannot add to the items Wireshark's Diameter dissector
--- drew, so the findings are listed in the subtree, each, with its expert
--- info, on the octets of the AVP instance it is about (the grouped AVP's or
--- the message's for what they lack) and named by the AVP's place shortened
--- ("… > Parent[2] > AVP", a name numbered among several of its kind); the
--- whole path is beneath it.
+-- The findings are listed in the subtree, each on the octets of the AVP
+-- instance it is about (the grouped AVP's or the message's for what they
+-- lack) and named by the AVP's place shortened ("… > Parent[2] > AVP", a
+-- name numbered among several of its kind); the whole path is beneath it.
+-- Each finding's expert info sits on its line there, or, where the API lets
+-- a post-dissector walk the tree (Wireshark 4.7 and later; the first stable
+-- release is 5.0), on the item Wireshark's own Diameter dissector drew for
+-- that AVP, the one spanning the same octets of the same data source, or on
+-- the Diameter message's own item for what the message or its header is
+-- about (`placer`). Before 4.7 a post-dissector cannot add to the items
+-- another dissector drew, and the expert info stays on the finding's line.
 --
 -- Each finding, and the command it was held to, has the place its rule is
 -- written beneath it: a reference ("TS 29.061 clause 16a.5, table 9a, page
@@ -126,6 +131,10 @@ proto.prefs.wildcard_notes = Pref.bool("Note AVPs only * [ AVP ] admits", false,
 proto.prefs.explorer_url = Pref.string("Explorer address", EXPLORER,
   "The explorer site each reference links to at its clause; empty for no"
   .. " such links")
+proto.prefs.avp_experts = Pref.bool("Expert info on Wireshark's own AVP items", true,
+  "Put each finding's expert info on the item Wireshark's Diameter dissector"
+  .. " draws for the AVP it is about, or on the Diameter message's item, rather"
+  .. " than on the finding's line in this subtree; Wireshark 4.7 and later")
 
 local diameter = Field.new("diameter")
 -- The request frame Wireshark's own Diameter dissector pairs an answer with,
@@ -133,6 +142,21 @@ local diameter = Field.new("diameter")
 -- answer's own offset, so that of several answers in one frame each has its
 -- own.
 local answer_to = Field.new("diameter.answer_to")
+
+-- Whether a post-dissector can walk the tree and add to the items another
+-- dissector drew (`TreeItem:children` and `:get_field_info`, Wireshark 4.7.0
+-- and later): known by the methods themselves, not by the version.
+local NAVIGABLE = false
+do
+  local ok, found = pcall(function()
+    return rawget(TreeItem, "children") ~= nil
+      and rawget(TreeItem, "get_field_info") ~= nil
+  end)
+  NAVIGABLE = ok and found == true
+end
+-- Asked for so that the AVP items exist where tshark draws no tree it shows
+-- (`-T fields`); not asked for where they would serve nothing.
+local avp_items = NAVIGABLE and Field.new("diameter.avp") or nil
 
 -- What the rules read of each request met (`core.request_values`), until
 -- its answer comes: by the request's frame and its `key`, the command code,
@@ -305,10 +329,84 @@ local function show(parent, range, each, request, as)
   return item
 end
 
+-- The Diameter message items among `tree`'s children, or its descendants
+-- where `deep`.
+local function message_items(tree, deep)
+  local found = {}
+  for item in tree:children("diameter", deep) do
+    found[#found + 1] = item
+  end
+  return found
+end
+
+-- The one item of `items` drawn for the PDU `info`: of the same data source,
+-- offset and length (FieldInfo's `==`). Nil where none is, or several are.
+local function item_for(items, info)
+  local match
+  for _, item in ipairs(items) do
+    local fi = item:get_field_info()
+    if fi and fi == info then
+      if match then
+        return nil
+      end
+      match = item
+    end
+  end
+  return match
+end
+
+-- Where a finding of the PDU `info`, of `size` octets, drawn as `message`,
+-- puts its expert info: a function of the finding giving the item, or nil
+-- for none but the finding's own line. The message's item takes what is
+-- about the whole message or within its 20-octet header; an AVP's item what
+-- spans that AVP's octets exactly, the item found beneath `message` alone,
+-- of the PDU's data source, and the only one there spanning them. The AVP
+-- items are walked once, for the first finding needing them.
+local function placer(message, info, size)
+  local rows
+  return function(each)
+    if each.offset == 0 and each.length == size
+        or size >= 20 and each.offset + each.length <= 20 then
+      return message
+    end
+    if rows == nil then
+      -- None until the walk is done: one failing leaves every finding of
+      -- the message on its line.
+      rows = false
+      local found = {}
+      for item in message:children("diameter.avp", true) do
+        local fi = item:get_field_info()
+        if fi then
+          local key = (fi.offset - info.offset) .. ":" .. fi.len
+          found[key] = found[key] == nil and { item = item, fi = fi } or false
+        end
+      end
+      rows = found
+    end
+    local row = rows and rows[each.offset .. ":" .. each.length]
+    if row and row.fi.source and info.source and row.fi.source == info.source then
+      return row.item
+    end
+    return nil
+  end
+end
+
 function proto.dissector(tvb, pinfo, tree)
   local pdus = { diameter() }
   if #pdus == 0 then
     return
+  end
+  -- The packet's Diameter message items, its top level's, then, for a PDU
+  -- not among them, every level's: each found once.
+  local top, every
+  local function drawn(info)
+    top = top or message_items(tree, false)
+    local found = item_for(top, info)
+    if not found then
+      every = every or message_items(tree, true)
+      found = item_for(every, info)
+    end
+    return found
   end
   local prefs = {
     pin = proto.prefs.pin,
@@ -349,6 +447,20 @@ function proto.dissector(tvb, pinfo, tree)
       request = nil
     end
     local subtree = tree:add(proto, range)
+    -- Where each finding's expert info goes besides its line, if anywhere: a
+    -- walk failing leaves it on the line.
+    local place
+    if NAVIGABLE and proto.prefs.avp_experts
+        and (#result.findings > 0 or #result.other_readings > 0) then
+      local ok, message = pcall(drawn, info)
+      if ok and message then
+        local rows = placer(message, info, #bytes)
+        place = function(each)
+          local fine, item = pcall(rows, each)
+          return fine and item or nil
+        end
+      end
+    end
     local counts = { error = 0, warn = 0, note = 0 }
     for _, each in ipairs(result.findings) do
       counts[each.severity] = counts[each.severity] + 1
@@ -397,6 +509,7 @@ function proto.dissector(tvb, pinfo, tree)
     subtree:add(fields.notes, clamp(range, 0, 0), counts.note)
     for _, each in ipairs(result.findings) do
       local item = show(subtree, range, each, request, CHOSEN)
+      item = place and place(each) or item
       item:add_proto_expert_info(
         each.interpreted and experts.interpreted
           or each.preferred and experts.preferred
@@ -415,6 +528,7 @@ function proto.dissector(tvb, pinfo, tree)
       cite(head, clamp(range, 0, 0), reading.reference)
       for _, each in ipairs(reading.findings) do
         local item = show(head, range, each, request, OTHER)
+        item = place and place(each) or item
         item:add_proto_expert_info(experts.other,
           each.full .. " (read as " .. as .. ")")
       end
