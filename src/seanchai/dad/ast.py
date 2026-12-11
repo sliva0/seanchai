@@ -1472,17 +1472,19 @@ class Codec(enum.StrEnum):
       clause 4.3.1), the clause allowing no other (TS 29.272 clause 7.3.98).
     - `ip-address-ipv6-prefix`: an `ip-address` whose IPv6 address is a
       prefix, its lower 64 bits zero; an IPv4 address any (TS 29.272 clause
-      7.3.35, TS 29.336 clause 8.4.77).
+      7.3.35).
     - `ip-address-ipv6-interface-id`: an `ip-address` whose IPv6 address is
       an interface identifier, its higher 64 bits zero; an IPv4 address any
       (TS 29.273 clause 5.2.3.26).
     - `imsi-root-nai`: an IMSI's root NAI without the leading digit an EAP
       method prepends (TS 29.273 clauses 4.1.2.1.1, 5.1.2.1.1, 7.1.2.1.1 and
       9.1.2.1.1, after TS 23.003 clauses 19.2 and 19.3.2): where the NAI is
-      `<digits>@nai.epc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`, in any case, its
-      user part begins with the realm's MCC and MNC, the MNC's three digits
-      or, where the first is the 0 a two-digit MNC is padded with, its last
-      two. Any other NAI is not read.
+      `<digits>@nai.epc.mnc<MNC>.mcc<MCC>.3gppnetwork.org`, its letters
+      ASCII's in any case, its user part is not the IMSI the realm's MCC and
+      MNC begin with one digit before it, the MNC's three digits or, where
+      the first is the 0 a two-digit MNC is padded with, its last two. Any
+      other NAI is not read, a user part disagreeing with its realm
+      otherwise among them.
     - `time-zone`: the offset from UTC in units of 15 minutes, a sign and
       decimal digits, `+8`, a zero offset `+` (TS 29.272 clause 7.3.163).
     - `mac-address`: a 6-octet MAC address as text, each octet two

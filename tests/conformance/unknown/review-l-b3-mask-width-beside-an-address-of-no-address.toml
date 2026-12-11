@@ -1,9 +1,10 @@
 # REVIEW-L B3: RFC 5777 4.1.7.6's width is "valid for the type of IP
 # address", which an IP-Address of its two-octet family alone, no address,
 # does not show: the IP-Address breaks its type (an Address of no octets
-# after its family, RFC 6733 4.3.1) and its encoding (4.1.7.2), and the
-# width's rule, reading it, is not checked (`unreadable`), where it reported
-# the width 33 too.
+# after its family, RFC 6733 4.3.1), and the width's rule, reading it, is
+# not checked (`unreadable`), where it reported the width 33 too; nor is
+# its encoding (4.1.7.2), which reads no address (REVIEW-N B3), where it
+# drew its note beside the type's error.
 [case]
 id = "review-l-b3-mask-width-beside-an-address-of-no-address"
 quote = [
@@ -49,19 +50,11 @@ print = { document = "RFC8506", section = "3.2" }
 # Judged without its CCR: RFC 6733 6.2's three rules on the request
 # (Session-Id present and equal, Proxy-Info) and RFC 8506's three (6.1's
 # Cost-Information, 6.2 and 8.6's on Check-Balance-Result).
-unchecked = { request = 6, unreadable = 1 }
+unchecked = { request = 6, unreadable = 2 }
 
 [[expect.findings]]
 severity = "error"
 rule = "address"
-path = """\
-  Multiple-Services-Credit-Control > QoS-Final-Unit-Indication > \
-  Filter-Rule > Classifier > From-Spec > IP-Address-Mask > \
-  IP-Address"""
-
-[[expect.findings]]
-severity = "note"
-rule = "constraint-encoding"
 path = """\
   Multiple-Services-Credit-Control > QoS-Final-Unit-Indication > \
   Filter-Rule > Classifier > From-Spec > IP-Address-Mask > \

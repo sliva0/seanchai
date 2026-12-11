@@ -1,0 +1,48 @@
+# TS 29.336 8.4.77 (REVIEW-N B1): an RIR reporting a PDN connection created
+# for an IPv6 UE whose full address the MME has, 2001:db8:1:2::1, as TS
+# 23.682 clause 5.6.3.9 has it reported: nothing. The AVP does not say
+# whether an IPv6 value is a prefix, so the prefix's zero lower 64 bits are
+# not read, where they were and this drew the encoding's note.
+[case]
+id = "ts29336-rir-pdn-status-full-ipv6-address"
+quote = [
+  """\
+    TS 29.336 8.4.77: - an IPv6 address/prefix, or""",
+  """\
+    TS 23.682 5.6.3.9: When reporting IPv6 address, the MME reports the \
+    IPv6 prefix when the full IPv6 address is not available.""",
+]
+pin = "TS29.336"
+
+[message]
+header = { code = 8388719, application = 16777345, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "hss.example.com;1;1" },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "hss.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Host", code = 293, utf8 = "scef.example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "User-Identifier", code = 3102, vendor = 10415, avps = [
+    { name = "MSISDN", code = 701, vendor = 10415, hex = "4477001234f5" },
+  ] },
+  { name = "Monitoring-Event-Report", code = 3123, vendor = 10415, avps = [
+    { name = "SCEF-Reference-ID", code = 3124, vendor = 10415, u32 = 1 },
+    { name = "SCEF-ID", code = 3125, vendor = 10415, utf8 = """\
+      scef.example.com""" },
+    { name = "Monitoring-Type", code = 3127, vendor = 10415, u32 = 10 },
+    { code = 3181, vendor = 10415, flags = "V", name = """\
+      PDN-Connectivity-Status-Report""", avps = [
+      { name = "Service-Selection", code = 493, utf8 = "internet" },
+      { code = 3182, vendor = 10415, flags = "V", u32 = 0, name = """\
+        PDN-Connectivity-Status-Type""" },
+      { name = "PDN-Type", code = 1456, vendor = 10415, flags = "V", u32 = 1 },
+      { code = 848, vendor = 10415, flags = "V", name = """\
+        Served-Party-IP-Address""", ip = "2001:db8:1:2::1" },
+    ] },
+  ] },
+]
+
+[expect]
+print = { document = "TS29.336", section = "8.2.5" }
+findings = []

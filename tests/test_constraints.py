@@ -106,12 +106,12 @@ VECTORS = [
     ),
     pytest.param(Codec.IP_ADDRESS, b"\x00\x01" + bytes(4), True, id="ipv4"),
     pytest.param(Codec.IP_ADDRESS, b"\x00\x02" + bytes(16), True, id="ipv6"),
-    pytest.param(Codec.IP_ADDRESS, b"\x00\x01" + bytes(16), False, id="ipv4-long"),
     pytest.param(Codec.IP_ADDRESS, b"\x00\x08" + bytes(4), False, id="e164-family"),
-    pytest.param(Codec.IP_ADDRESS, b"\x01", False, id="no-family"),
-    # An IMSI's root NAI: its user part begins with the realm's MCC and MNC,
-    # a realm's MNC beginning with 0 read as two digits or three; any other
-    # NAI is not read.
+    # An IMSI's root NAI: "the leading digit prepended in front of the IMSI"
+    # is a user part whose digits after its first begin with the realm's MCC
+    # and MNC, its own not, a realm's MNC beginning with 0 read as two digits
+    # or three; any other NAI is not read, a user part disagreeing with its
+    # realm otherwise among them (REVIEW-N B2).
     pytest.param(
         Codec.IMSI_ROOT_NAI,
         b"234150999999999@nai.epc.mnc015.mcc234.3gppnetwork.org",
@@ -145,8 +145,34 @@ VECTORS = [
     pytest.param(
         Codec.IMSI_ROOT_NAI,
         b"31041@nai.epc.mnc410.mcc310.3gppnetwork.org",
-        False,
+        True,
         id="nai-short",
+    ),
+    pytest.param(
+        Codec.IMSI_ROOT_NAI,
+        b"234150999999999@nai.epc.mnc015.mcc235.3gppnetwork.org",
+        True,
+        id="nai-other-realm",
+    ),
+    pytest.param(
+        Codec.IMSI_ROOT_NAI,
+        b"0234150999999999@nai.epc.mnc015.mcc235.3gppnetwork.org",
+        True,
+        id="nai-digit-other-realm",
+    ),
+    pytest.param(
+        Codec.IMSI_ROOT_NAI,
+        b"02341509@nai.epc.mnc015.mcc234.3gppnetwork.org",
+        False,
+        id="nai-digit-short-imsi",
+    ),
+    # A label's letters are ASCII's (TS 23.003 clause 19.2): a dotless i is
+    # no "nai", in Python as in Lua.
+    pytest.param(
+        Codec.IMSI_ROOT_NAI,
+        "6234150999999999@na\u0131.epc.mnc015.mcc234.3gppnetwork.org".encode(),
+        True,
+        id="nai-dotless-i",
     ),
     pytest.param(
         Codec.IMSI_ROOT_NAI,
@@ -186,9 +212,6 @@ VECTORS = [
     ),
     pytest.param(
         Codec.IP_ADDRESS_IPV6_PREFIX, b"\x00\x01\xc0\x00\x02\x01", True, id="prefix-v4"
-    ),
-    pytest.param(
-        Codec.IP_ADDRESS_IPV6_PREFIX, b"\x00\x02" + bytes(4), False, id="prefix-short"
     ),
     pytest.param(
         Codec.IP_ADDRESS_IPV6_INTERFACE_ID,
@@ -326,7 +349,54 @@ def _run(
 
 @pytest.mark.parametrize(("codec", "payload", "holds"), VECTORS)
 def test_each_codec_reads_its_layout(codec, payload, holds):
+    assert not constraints.codec_unreadable(codec, payload)
     assert (constraints.codec_problem(codec, payload) is None) is holds
+
+
+# (codec, payload) no value for the codec to read, which a format finding of
+# its type reports: not checked (REVIEW-N B3).
+UNREADABLE = [
+    pytest.param(Codec.IP_ADDRESS, b"\x00\x01" + bytes(16), id="ipv4-long"),
+    pytest.param(Codec.IP_ADDRESS, b"\x01", id="no-family"),
+    pytest.param(
+        Codec.IP_ADDRESS_IPV6_PREFIX,
+        bytes.fromhex("000220010db800010002"),
+        id="prefix-short",
+    ),
+    pytest.param(Codec.IP_ADDRESS_IPV6_INTERFACE_ID, b"", id="interface-id-empty"),
+    pytest.param(Codec.IMSI_ROOT_NAI, b"\xff", id="nai-not-utf8"),
+    pytest.param(
+        Codec.IMSI_ROOT_NAI,
+        b"0234150999999999@nai.epc.mnc015.mcc234.3gppnetwork.or\xc3",
+        id="nai-cut-character",
+    ),
+]
+
+
+@pytest.mark.parametrize(("codec", "payload"), UNREADABLE)
+def test_a_payload_no_codec_reads_is_not_checked(codec, payload):
+    assert constraints.codec_unreadable(codec, payload)
+    assert constraints.codec_problem(codec, payload) is None
+
+
+@pytest.mark.skipif(not LUAS, reason="no Lua interpreter on PATH")
+@pytest.mark.parametrize("lua", LUAS)
+def test_the_plugin_leaves_unchecked_what_no_codec_reads(lua, tmp_path):
+    cases = [cast("tuple[Codec, bytes]", each.values) for each in UNREADABLE]
+    script = (
+        f"local core = dofile({json.dumps(str(CORE))})\n"
+        "local function unhex(text)\n"
+        "  return (text:gsub('..', function(pair)\n"
+        "    return string.char(tonumber(pair, 16)) end))\n"
+        "end\n"
+        "for index = 1, #arg, 2 do\n"
+        "  print(core.codec_problem(arg[index], unhex(arg[index + 1])))\n"
+        "end\n"
+    )
+    arguments = [part for codec, payload in cases for part in (codec, payload.hex())]
+    done = _run(lua, tmp_path, script, arguments)
+
+    assert done.stdout.splitlines() == ["nil\tunreadable"] * len(cases)
 
 
 # A Session-Id's sender: the character set is checked last, as the weakest

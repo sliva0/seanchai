@@ -3491,10 +3491,10 @@ PDN-Connectivity-Status-Report ::= < AVP header: 3181 10415 >
 >
 > - both, an IPv4 address and an IPv6 address/prefix (for dual-stack UEs with
 > PDN-Type set to "IPv4v6").
->
-> For the IPv6 prefix, the lower 64 bits of the address shall be set to zero.
-    encoding ip-address-ipv6-prefix
+    encoding ip-address
     partial
+> For the IPv6 prefix, the lower 64 bits of the address shall be set to zero.
+    text-only
 
 
 ; Type: Value Table

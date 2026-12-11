@@ -753,10 +753,16 @@ local function codec_problem(codec, s, f)
     return plmn_problem(s)
   elseif codec == "ip-address" or codec == "ip-address-ipv6-prefix"
       or codec == "ip-address-ipv6-interface-id" then
+    -- An Address of no family, or of an IP family not holding its
+    -- address's octets, is no value to read: its format finding reports it
+    -- (REVIEW-N B3).
     if #s < 2 then
-      return "no 2-octet address family"
+      return nil, "unreadable"
     end
     local family, size = string.byte(s, 1) * 256 + string.byte(s, 2), #s - 2
+    if (family == 1 and size ~= 4) or (family == 2 and size ~= 16) then
+      return nil, "unreadable"
+    end
     if not ((family == 1 and size == 4) or (family == 2 and size == 16)) then
       return string.format("no IPv4 or IPv6 address (family %d, %d octets)",
         family, size)
@@ -776,6 +782,10 @@ local function codec_problem(codec, s, f)
     return nil
   end
   if not valid_utf8(s, 1, #s) then
+    if codec == "imsi-root-nai" then
+      -- No text, no NAI to read (REVIEW-N B3).
+      return nil, "unreadable"
+    end
     return "not UTF-8"
   end
   if codec == "digits" then
@@ -805,13 +815,19 @@ local function codec_problem(codec, s, f)
     -- 3gppnetwork.org; a two-digit MNC is padded with a leading 0 there, so
     -- either reading of such a realm's MNC is taken. Any other NAI is not
     -- read.
+    -- The digit prepended in front of the IMSI alone is read: a user part
+    -- whose digits after its first begin with the realm's MCC and MNC, its
+    -- own not; any other disagreeing with its realm is not (REVIEW-N B2).
     local user, mnc, mcc = s:lower():match(
       "^(%d+)@nai%.epc%.mnc(%d%d%d)%.mcc(%d%d%d)%.3gppnetwork%.org$")
-    if user and user:sub(1, 6) ~= mcc .. mnc
-        and not (mnc:sub(1, 1) == "0" and user:sub(1, 5) == mcc .. mnc:sub(2)) then
+    local function begun(digits)
+      return digits:sub(1, 6) == mcc .. mnc
+        or (mnc:sub(1, 1) == "0" and digits:sub(1, 5) == mcc .. mnc:sub(2))
+    end
+    if user and not begun(user) and begun(user:sub(2)) then
       return string.format(
-        "the user part does not begin with the realm's MCC %s and MNC %s:"
-        .. " not the IMSI alone", mcc, mnc)
+        "the digit %s prepended in front of the IMSI, which the realm's MCC %s"
+        .. " and MNC %s begin", user:sub(1, 1), mcc, mnc)
     end
   elseif codec == "time-zone" then
     if not s:match("^[+-]%d+$") then
@@ -2453,14 +2469,17 @@ malformed = function(ctx, node)
     local check = held.rule.c
     if check.t == "value" and (check.k == "encoding" or check.k == "element") then
       local kind, data = value_of(ctx, node, check.ty)
-      local problem
+      local problem, unread
       if kind and check.k == "encoding" then
-        problem = codec_problem(check.codec, data, check.f)
+        problem, unread = codec_problem(check.codec, data, check.f)
       elseif kind then
         local entry = ctx.rules.elements[check.e]
         problem = entry and element_problem(entry, data, kind)
       end
-      if problem and held.unsure then
+      if unread then
+        -- No value the codec reads, whatever its condition (REVIEW-N B3).
+        why = pick(why, unread)
+      elseif problem and held.unsure then
         -- A scope not read here may hold it, its guard read there: not
         -- known to be a value (REVIEW-M B4).
         why = pick(why, "unreadable")
@@ -2571,9 +2590,11 @@ local function value_problem(ctx, check, node)
     end
     return true
   elseif k == "encoding" then
-    local problem = codec_problem(check.codec, data, check.f)
+    local problem, unread = codec_problem(check.codec, data, check.f)
     if problem then
       return false, problem
+    elseif unread then
+      return nil, unread
     end
     return true
   elseif k == "element" then

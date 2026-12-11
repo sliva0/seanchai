@@ -239,7 +239,17 @@ _SAMPLES = {
 # RFC 4006 and RFC 8506 section 8.47, "a credit-control server private
 # identifier".
 _UNFORMATTED = {"Subscription-Id-Type": ("END_USER_PRIVATE",)}
-# What breaks a codec's layout without changing its length.
+# The codecs reading an Address's IPv6 value as part of one, and the
+# PDN-Type (TS 29.272 clause 7.3.62) its instances make, by whether they
+# are IPv4 alone, IPv6 alone: IPv4v6 (2) where both, IPv4 (0), IPv6 (1).
+_FAMILIES = (ast.Codec.IP_ADDRESS_IPV6_PREFIX, ast.Codec.IP_ADDRESS_IPV6_INTERFACE_ID)
+_PDN_TYPES = {
+    (False, False): (2).to_bytes(4, "big"),
+    (True, False): (0).to_bytes(4, "big"),
+    (False, True): (1).to_bytes(4, "big"),
+}
+# What breaks a codec's layout, without changing its length but for an
+# IMSI's root NAI.
 _BROKEN_CODEC = {
     ast.Codec.E164_TBCD: lambda good: bytes([good[0] | 0x0A]) + good[1:],
     ast.Codec.PLMN_ID: lambda good: b"\xaa" + good[1:],
@@ -251,8 +261,9 @@ _BROKEN_CODEC = {
     ast.Codec.PLMN_DOMAIN: lambda good: b"x" * len(good),
     ast.Codec.EPC_PLMN_DOMAIN: lambda good: b"x" * len(good),
     ast.Codec.TIME_ZONE: lambda good: b"x" * len(good),
-    # EAP-AKA's leading digit in place of the MCC's first.
-    ast.Codec.IMSI_ROOT_NAI: lambda good: b"0" + good[1:],
+    # EAP-AKA's leading digit 0 prepended in front of the IMSI, what TS
+    # 29.273 bans (REVIEW-N).
+    ast.Codec.IMSI_ROOT_NAI: lambda good: b"0" + good,
     ast.Codec.MAC_ADDRESS: lambda good: good.lower(),
     ast.Codec.MAC_ADDRESS_ANY_CASE: lambda good: good.replace(b"-", b":"),
     ast.Codec.BASE64: lambda good: b"!" + good[1:],
@@ -362,7 +373,12 @@ def _holds(
     if rule.kind == "encoding" and (entry := _element_of(rule)) is not None:
         return elements.problem(entry, payload, data_type) is None
     if rule.kind == "encoding" and rule.codec is not None:
-        return constraints.codec_problem(rule.codec, payload, rule.filter) is None
+        # A payload the codec cannot read is no value of its layout to
+        # build, though the plugin leaves it unchecked.
+        return (
+            not constraints.codec_unreadable(rule.codec, payload)
+            and constraints.codec_problem(rule.codec, payload, rule.filter) is None
+        )
     if rule.kind == "bits" and rule.relation is not None:
         value = constraints.bits_value(data_type, payload)
         if value is None:
@@ -2096,6 +2112,7 @@ class _Builder:
             self.add_pathed(scope, nodes, path, maximal)
         self.satisfy(scope, nodes, maximal, request)
         self.vary(nodes, path)
+        self.families(scope, nodes, request)
         self.guide(scope, nodes, request)
         self.settle(scope, nodes, request)
         self.hold_on_siblings(scope, nodes, maximal, path, request)
@@ -2105,6 +2122,51 @@ class _Builder:
             self.top = nodes
             self.guarded_flags(nodes)
         return nodes
+
+    def families(
+        self,
+        scope: _Scope,
+        nodes: list[_Avp],
+        request: Sequence[_Avp] | None = None,
+    ) -> None:
+        """Give the instances of an Address of `nodes` whose rules read an
+        IPv6 prefix or interface identifier (`_FAMILIES`) one IPv4 address
+        and one IPv6 value where it repeats, a PDN's addresses being one of
+        each (TS 29.272 clause 7.3.35, TS 29.273 clause 5.2.3.26), and a
+        PDN-Type beside them the type they make, where its rules keep it and
+        no predicate of `nodes` breaks that did not (REVIEW-N): two IPv6
+        prefixes beside an IPv4 PDN-Type are no PDN's."""
+        for name in dict.fromkeys(n.avp.name for n in nodes):
+            instances = [n for n in nodes if n.avp.name == name]
+            first = instances[0]
+            if first.avp.data_type is not ast.DataType.ADDRESS:
+                continue
+            member = first.member.name if first.member else name
+            rules = _value_rules(self.rules_for(first.avp, scope, member))
+            codec = _codec_of(rules)
+            if codec not in _FAMILIES:
+                continue
+            types = [n for n in nodes if n.avp.name == "PDN-Type" and n.payload]
+            before = {(n, k) for n, k, _ in self.broken(scope, nodes, request)}
+            kept = [(n, n.payload) for n in (*instances, *types)]
+            ipv4 = _CODEC[ast.Codec.IP_ADDRESS]
+            if len(instances) > 1 and all(
+                _holds(r, ipv4, first.avp.data_type, codec) for r in rules
+            ):
+                first.payload = ipv4
+            held = {(n.payload or b"")[:2] for n in instances}
+            pdn = _PDN_TYPES[held == {b"\0\1"}, held == {b"\0\2"}]
+            for each in types:
+                own = each.member.name if each.member else each.avp.name
+                if all(
+                    _holds(r, pdn, each.avp.data_type, None)
+                    for r in _value_rules(self.rules_for(each.avp, scope, own))
+                ):
+                    each.payload = pdn
+            now = {(n, k) for n, k, _ in self.broken(scope, nodes, request)}
+            if not now <= before:
+                for each, payload in kept:
+                    each.payload = payload
 
     def guide(
         self,

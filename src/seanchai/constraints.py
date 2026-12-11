@@ -35,6 +35,7 @@ __all__ = [
     "codec_digits",
     "codec_octets",
     "codec_problem",
+    "codec_unreadable",
     "digit_count",
     "element_of",
     "element_problem",
@@ -180,11 +181,12 @@ _APN_NI = re.compile(rf"{_APN_LABEL}(?:\.{_APN_LABEL})*")
 _PLMN_DOMAIN = re.compile(r"mnc[0-9]{2,3}\.mcc[0-9]{3}\.3gppnetwork\.org", re.I)
 _EPC_PLMN_DOMAIN = re.compile(r"epc\." + _PLMN_DOMAIN.pattern, re.I)
 # Zero offset is positive: "ahead of or equal to UTC" takes "+".
-# An IMSI's root NAI (TS 23.003 clauses 19.2 and 19.3.2), in any case: the
-# user part, then the realm's MNC and MCC, three digits each.
+# An IMSI's root NAI (TS 23.003 clauses 19.2 and 19.3.2), in any case of
+# the ASCII letters a label holds ("A-Z and a-z", clause 19.2), as core.lua
+# reads it: the user part, then the realm's MNC and MCC, three digits each.
 _IMSI_ROOT_NAI = re.compile(
     r"([0-9]+)@nai\.epc\.mnc([0-9]{3})\.mcc([0-9]{3})\.3gppnetwork\.org",
-    re.IGNORECASE,
+    re.IGNORECASE | re.ASCII,
 )
 _TIME_ZONE = re.compile(r"\+[0-9]+|-0*[1-9][0-9]*")
 # RFC 4648 clause 4: groups of four, the last padded with "=".
@@ -308,12 +310,14 @@ def _ip_filter_problem(text: str, restrictions: ast.IpFilter | None) -> str | No
 
 
 def _imsi_root_nai_problem(text: str) -> str | None:
-    """Why `text`, read as an IMSI's root NAI of the EPC realm, carries more
-    than the IMSI before the realm (TS 29.273's "shall not include the
-    leading digit prepended in front of the IMSI"), or None: the IMSI begins
-    with the realm's MCC and MNC, a two-digit MNC padded with a leading 0
-    there (TS 23.003 clause 19.2), so either reading of a realm's MNC
-    beginning with 0 is taken. Any other NAI is not read."""
+    """Why `text`, read as an IMSI's root NAI of the EPC realm, includes "the
+    leading digit prepended in front of the IMSI" (TS 29.273), or None: a
+    user part whose digits after its first begin with the realm's MCC and
+    MNC, where its own do not. The IMSI begins with the realm's MCC and MNC,
+    a two-digit MNC padded with a leading 0 there (TS 23.003 clause 19.2),
+    so either reading of a realm's MNC beginning with 0 is taken. Any other
+    NAI, a user part disagreeing with its realm otherwise among them, is not
+    read (REVIEW-N B2)."""
     found = _IMSI_ROOT_NAI.fullmatch(text)
     if found is None:
         return None
@@ -321,10 +325,33 @@ def _imsi_root_nai_problem(text: str) -> str | None:
     heads = [mcc + mnc] + ([mcc + mnc[1:]] if mnc.startswith("0") else [])
     if any(user.startswith(head) for head in heads):
         return None
-    return (
-        f"the user part does not begin with the realm's MCC {mcc} and MNC"
-        f" {mnc}: not the IMSI alone"
-    )
+    if any(user[1:].startswith(head) for head in heads):
+        return (
+            f"the digit {user[0]} prepended in front of the IMSI, which the"
+            f" realm's MCC {mcc} and MNC {mnc} begin"
+        )
+    return None
+
+
+def codec_unreadable(codec: ast.Codec, payload: bytes) -> bool:
+    """Whether `payload` is no value for `codec` to read, which a format
+    finding of its type reports (REVIEW-N B3): an Address of no 2-octet
+    family, or of family 1 or 2 not holding 4 or 16 octets after it, for the
+    IP address codecs; text not UTF-8 for `imsi-root-nai`. Such a payload is
+    not checked, and `codec_problem` gives None of it."""
+    match codec:
+        case (
+            ast.Codec.IP_ADDRESS
+            | ast.Codec.IP_ADDRESS_IPV6_PREFIX
+            | ast.Codec.IP_ADDRESS_IPV6_INTERFACE_ID
+        ):
+            if len(payload) < 2:
+                return True
+            family, size = int.from_bytes(payload[:2], "big"), len(payload) - 2
+            return family in (1, 2) and size != (4 if family == 1 else 16)
+        case ast.Codec.IMSI_ROOT_NAI:
+            return _text(payload) is None
+    return False
 
 
 def codec_problem(
@@ -332,7 +359,10 @@ def codec_problem(
 ) -> str | None:
     """Why `payload` is not laid out as `codec` says, or None if it is, or
     if `codec` is an `element`, whose layout `element_problem` checks; an
-    `ip-filter` as its rule's `restrictions` restrict it further."""
+    `ip-filter` as its rule's `restrictions` restrict it further. A payload
+    the codec cannot read (`codec_unreadable`) gives None: not checked."""
+    if codec_unreadable(codec, payload):
+        return None
     match codec:
         case ast.Codec.E164_TBCD:
             if not 1 <= len(payload) <= 8:
@@ -357,8 +387,7 @@ def codec_problem(
             | ast.Codec.IP_ADDRESS_IPV6_PREFIX
             | ast.Codec.IP_ADDRESS_IPV6_INTERFACE_ID
         ):
-            if len(payload) < 2:
-                return "an Address has a 2-octet family"
+            # Family 1 or 2 of its size, or another family (`codec_unreadable`).
             family, size = int.from_bytes(payload[:2], "big"), len(payload) - 2
             if (family, size) not in ((1, 4), (2, 16)):
                 return f"not an IPv4 or IPv6 address (family {family}, {size} octets)"

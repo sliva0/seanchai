@@ -400,10 +400,10 @@ name. A layout no clause states is not here.
 | `apn-ni` | an APN Network Identifier: labels of letters, digits and hyphens, each beginning and ending with a letter or digit, separated by dots, 63 octets at most encoded (62 characters), not beginning with `rac`, `lac`, `sgsn` or `rnc` nor ending in `.gprs`, in any case, and never `*` | TS 23.003 clauses 9.1 and 9.1.1, as TS 29.336 clause 8.4.49 and TS 29.273 table 8.1.2.2.2.1/1 name it |
 | `plmn-domain` | `mnc<MNC>.mcc<MCC>.3gppnetwork.org`, MNC 2 or 3 digits, MCC 3, in any case | TS 29.272 clause 7.3.105 |
 | `epc-plmn-domain` | `epc.mnc<MNC>.mcc<MCC>.3gppnetwork.org` | TS 29.272 clause 7.3.43 |
-| `ip-address` | an Address of family 1 (IPv4, 4 octets) or 2 (IPv6, 16) | RFC 6733 clause 4.3.1, as TS 29.272 clauses 7.3.98 and 7.3.109 restrict it |
-| `ip-address-ipv6-prefix` | an `ip-address` whose IPv6 address is a prefix, its lower 64 bits zero (octets 11 to 18 of the Address); an IPv4 address any | TS 29.272 clause 7.3.35 and TS 29.336 clause 8.4.77, "For the IPv6 prefix, the lower 64 bits of the address shall be set to zero" |
+| `ip-address` | an Address of family 1 (IPv4, 4 octets) or 2 (IPv6, 16); one of no 2-octet family, or of family 1 or 2 not of that size, is no address to read, which the type's finding reports, and is not checked (`unreadable`), here and in the two codecs after | RFC 6733 clause 4.3.1, as TS 29.272 clauses 7.3.98 and 7.3.109 restrict it |
+| `ip-address-ipv6-prefix` | an `ip-address` whose IPv6 address is a prefix, its lower 64 bits zero (octets 11 to 18 of the Address); an IPv4 address any | TS 29.272 clause 7.3.35, "For the IPv6 prefix, the lower 64 bits of the address shall be set to zero" |
 | `ip-address-ipv6-interface-id` | an `ip-address` whose IPv6 address is an interface identifier, its higher 64 bits zero (octets 3 to 10 of the Address); an IPv4 address any | TS 29.273 clause 5.2.3.26, "For the IPv6 interface identifier, the higher 64 bits of the address shall be set to zero" |
-| `imsi-root-nai` | where the text is an IMSI's root NAI, a user part of decimal digits at `nai.epc.mnc<MNC>.mcc<MCC>.3gppnetwork.org` (MNC and MCC 3 digits), in any case, the user part begins with the realm's MCC and MNC, the MNC's three digits or, where the first is the `0` a two-digit MNC is padded with, its last two: the IMSI alone, without the leading digit an EAP method prepends (`0` or `6`); any other text is not read | TS 29.273 clauses 4.1.2.1.1, 5.1.2.1.1, 7.1.2.1.1 and 9.1.2.1.1, "shall not include the leading digit prepended in front of the IMSI", after TS 23.003 clauses 19.2 and 19.3.2 |
+| `imsi-root-nai` | where the text is an IMSI's root NAI, a user part of decimal digits at `nai.epc.mnc<MNC>.mcc<MCC>.3gppnetwork.org` (MNC and MCC 3 digits), its letters ASCII's in any case, the leading digit an EAP method prepends in front of the IMSI (`0` or `6`): a user part whose digits after its first begin with the realm's MCC and MNC, where its own do not, the MNC's three digits or, where the first is the `0` a two-digit MNC is padded with, its last two. Any other text is not read, a user part disagreeing with its realm otherwise among them; text not UTF-8 is not checked (`unreadable`) | TS 29.273 clauses 4.1.2.1.1, 5.1.2.1.1, 7.1.2.1.1 and 9.1.2.1.1, "shall not include the leading digit prepended in front of the IMSI", after TS 23.003 clauses 19.2 and 19.3.2 |
 | `time-zone` | a sign and decimal digits, the offset from UTC in 15 minutes: `+8`, a zero offset `+0`, never `-0` | TS 29.272 clause 7.3.163 |
 | `mac-address` | a 6-octet MAC address as text, each octet two upper-case hexadecimal digits, joined by dashes: `00-10-A4-23-19-C0` | TS 29.273 clauses 5.2.3.23 and 5.2.3.30 |
 | `mac-address-any-case` | a `mac-address` whose hexadecimal digits are of either case: `00-10-a4-23-19-c0` | IEEE Std 802's canonical format, which RFC 3580 section 3.21 names as its verified erratum 1503 corrects it, as RFC 4006 and RFC 8506 section 8.50 name it |
@@ -1104,8 +1104,10 @@ bit 4 is not set" says what they mean, not that they are clear. An IPv6
 Served-Party-IP-Address in an APN-Configuration is the UE's prefix, its
 lower 64 bits zero (`ip-address-ipv6-prefix`): the list's "IPv6
 address/prefix" is what TS 24.301 clause 6.2.1 allocates, "an IPv4 address
-or an IPv6 prefix or both", and the next sentence calls it the prefix;
-that two of them are one IPv4 and one IPv6 is not read, `partial`.
+or an IPv6 prefix or both", the static address the HSS holds a prefix
+(TS 23.008 clause 2.13.39, TS 23.401 clause 5.3.1.1, TS 23.402 clause
+4.7), and the next sentence calls it the prefix; that two of them are one
+IPv4 and one IPv6 is not read, `partial`.
 
 A ULR's own flags say its sender: S6a/S6d-Indicator set is an MME's, clear
 an SGSN's on S6d, and Node-Type-Indicator clear a single node, so clause
@@ -1516,12 +1518,14 @@ bits zero, `ip-address-ipv6-interface-id`. A DEA's Mobile-Node-Identifier
 "shall not include the leading digit prepended in front of the IMSI"
 (tables 4.1.2.1/2, 5.1.2.1/2, which SWd's DEA takes too, 7.1.2.1.1/2 and
 9.1.2.1/2), `imsi-root-nai`, `partial`: an IMSI's root NAI of the EPC realm
-(TS 23.003 clause 19.3.2) begins with the realm's MCC and MNC, so a
-prepended `0` or `6` shows; a two-digit MNC is padded with a `0` in the
-realm (clause 19.2), and a realm's MNC beginning with `0` is read either
-way. A NAI of another realm (an Emergency NAI's `sos.` among them), a
-decorated NAI and a user part not all digits are not read: the reading
-checks the root NAI alone, which the tables say the identity is.
+(TS 23.003 clause 19.3.2) whose user part is the IMSI the realm's MCC and
+MNC begin with one digit before it shows a prepended `0` or `6`; a
+two-digit MNC is padded with a `0` in the realm (clause 19.2), and a
+realm's MNC beginning with `0` is read either way. A user part disagreeing
+with its realm otherwise is not what the sentence bans and is not read,
+nor a NAI of another realm (an Emergency NAI's `sos.` among them), a
+decorated NAI or a user part not all digits: the reading checks the root
+NAI alone, which the tables say the identity is.
 MIP6-Feature-Vector's flags
 clause 5.2.3.3 lists each with its mask (MIP6_INTEGRATED bit 0,
 PMIP6_SUPPORTED 40, ASSIGN_LOCAL_IP 43, MIP4_SUPPORTED 44,
@@ -2350,7 +2354,7 @@ TS 29.283's User-Identifier holds an MC service user's identity.
 
 | Rules | |
 |---|---|
-| `encoding`, a codec | 5: `e164-tbcd` 2 (the SIR's SCS-Identity, IP-SM-GW-Number), `apn-ni` (Service-Selection, "the APN Network Identifier ... per 3GPP TS 23.003"), `ip-address-ipv6-prefix` (PDN-Connectivity-Status-Report's Served-Party-IP-Address, an IPv6 one a prefix), `digits` (User-Identifier's User-Name) |
+| `encoding`, a codec | 5: `e164-tbcd` 2 (the SIR's SCS-Identity, IP-SM-GW-Number), `apn-ni` (Service-Selection, "the APN Network Identifier ... per 3GPP TS 23.003"), `ip-address` (PDN-Connectivity-Status-Report's Served-Party-IP-Address), `digits` (User-Identifier's User-Name) |
 | `length` | 1: User-Identifier's User-Name, the IMSI, 6 to 15 digits |
 | `range` | 7: Auth-Session-State NO_STATE_MAINTAINED in each of the 6 S6t commands, PDN-Connectivity-Status-Report's Non-IP-PDN-Type-Indicator TRUE |
 | `exclude` | 5: PDN-Connectivity-Status-Report's PDN-Type IPv4_OR_IPv6, each answer's Result-Code none of the codes clauses 6.3.3 and 8.3.3 list but 5001 |
@@ -2365,7 +2369,7 @@ TS 29.283's User-Identifier holds an MC service user's identity.
 | `values` | 4: Maximum-Number-of-Reports at most one for an SMS reachability or a last known location (clause 8.4.8), Auth-Session-State NO_STATE_MAINTAINED in the SIR and SIA where the S6m/S6n Indicator is set, Service-Result's Vendor-Id 0 or 10415 |
 | `bits` | 16: `only` 12, a flags AVP's NOTE that undefined bits are cleared, Supported-Monitoring-Events' in Release 19 alone; `at-most-one` 4 (Reachability-Type, IMEI-Change, Battery-Indicator's bit 0 against bits 1 and 2) |
 | `members` | 13, each `at-least-one`: User-Identifier not empty, Serving-Node's and Additional-Serving-Node's numbers, the reference IDs of Monitoring-Event-Configuration, AESE-Communication-Pattern and Updated-Network-Configuration, the SCEF's NIDD-Authorization-Request's APN, each Group-User-Identifier's IMSI and MSISDN or External-Identifier, AdditionalIdentifiers, Exclude-Identifiers, Include-Identifiers, Enhanced-Coverage-Restriction's lists |
-| `text-only` | 46, 8 of them Vendor-Specific-Application-Id's in each command and 8 the Supported-Features Vendor-Id |
+| `text-only` | 47, 8 of them Vendor-Specific-Application-Id's in each command and 8 the Supported-Features Vendor-Id |
 | `partial` | 33 |
 
 Clauses 6.1.4 and 8.1.4's session handling and clauses 6.2.2 and 8.2.2's
@@ -2448,10 +2452,12 @@ codec reads; which of Service-Result's two Vendor-Ids goes with its code,
 which turns on which document defines a code the base protocol's and 3GPP's
 share numbers of (5001); and
 two Served-Party-IP-Addresses of one family or beside a PDN-Type not IPv4v6,
-no kind counting a family's addresses; the configuration statuses a CIA
-holds against the configurations its CIR held and the statuses an RIA
-holds for an RIR of several reports (clause 7.2.2.3), no rule pairing two
-lists' entries, and the SCEF leaving out the successful ones; a
+no kind counting a family's addresses; an IPv6 one's lower 64 bits zero
+"for the IPv6 prefix", which the AVP does not tell from the full address
+the MME reports where it has it (TS 23.682 clause 5.6.3.9); the
+configuration statuses a CIA holds against the configurations its CIR held and
+the statuses an RIA holds for an RIR of several reports (clause 7.2.2.3), no
+rule pairing two lists' entries, and the SCEF leaving out the successful ones; a
 configuration with neither Maximum-Number-of-Reports nor Monitoring-Duration a
 one-time request (clause 8.4.2), a default `default` cannot condition; and
 Time-Of-Day-End's "end of the day", RFC 5777's 86400 or one second before it.
