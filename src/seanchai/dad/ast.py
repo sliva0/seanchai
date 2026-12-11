@@ -1470,6 +1470,12 @@ class Codec(enum.StrEnum):
       clause 7.3.43).
     - `ip-address`: an Address of family IPv4 (1) or IPv6 (2) (RFC 6733
       clause 4.3.1), the clause allowing no other (TS 29.272 clause 7.3.98).
+    - `ip-address-ipv6-prefix`: an `ip-address` whose IPv6 address is a
+      prefix, its lower 64 bits zero; an IPv4 address any (TS 29.272 clause
+      7.3.35, TS 29.336 clause 8.4.77).
+    - `ip-address-ipv6-interface-id`: an `ip-address` whose IPv6 address is
+      an interface identifier, its higher 64 bits zero; an IPv4 address any
+      (TS 29.273 clause 5.2.3.26).
     - `time-zone`: the offset from UTC in units of 15 minutes, a sign and
       decimal digits, `+8`, a zero offset `+` (TS 29.272 clause 7.3.163).
     - `mac-address`: a 6-octet MAC address as text, each octet two
@@ -1510,6 +1516,8 @@ class Codec(enum.StrEnum):
     PLMN_DOMAIN = "plmn-domain"
     EPC_PLMN_DOMAIN = "epc-plmn-domain"
     IP_ADDRESS = "ip-address"
+    IP_ADDRESS_IPV6_PREFIX = "ip-address-ipv6-prefix"
+    IP_ADDRESS_IPV6_INTERFACE_ID = "ip-address-ipv6-interface-id"
     TIME_ZONE = "time-zone"
     MAC_ADDRESS = "mac-address"
     MAC_ADDRESS_ANY_CASE = "mac-address-any-case"

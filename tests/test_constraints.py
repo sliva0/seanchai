@@ -109,6 +109,56 @@ VECTORS = [
     pytest.param(Codec.IP_ADDRESS, b"\x00\x01" + bytes(16), False, id="ipv4-long"),
     pytest.param(Codec.IP_ADDRESS, b"\x00\x08" + bytes(4), False, id="e164-family"),
     pytest.param(Codec.IP_ADDRESS, b"\x01", False, id="no-family"),
+    # An IPv6 prefix's lower 64 bits, an interface identifier's higher 64,
+    # are zero; an IPv4 address is any.
+    pytest.param(
+        Codec.IP_ADDRESS_IPV6_PREFIX,
+        bytes.fromhex("000220010db8000100020000000000000000"),
+        True,
+        id="prefix",
+    ),
+    pytest.param(
+        Codec.IP_ADDRESS_IPV6_PREFIX,
+        bytes.fromhex("000220010db8000100020000000000000001"),
+        False,
+        id="prefix-interface-bit",
+    ),
+    pytest.param(
+        Codec.IP_ADDRESS_IPV6_PREFIX,
+        bytes.fromhex("000220010db8000100028000000000000000"),
+        False,
+        id="prefix-bit-63",
+    ),
+    pytest.param(
+        Codec.IP_ADDRESS_IPV6_PREFIX, b"\x00\x01\xc0\x00\x02\x01", True, id="prefix-v4"
+    ),
+    pytest.param(
+        Codec.IP_ADDRESS_IPV6_PREFIX, b"\x00\x02" + bytes(4), False, id="prefix-short"
+    ),
+    pytest.param(
+        Codec.IP_ADDRESS_IPV6_INTERFACE_ID,
+        bytes.fromhex("000200000000000000000001000200030004"),
+        True,
+        id="interface-id",
+    ),
+    pytest.param(
+        Codec.IP_ADDRESS_IPV6_INTERFACE_ID,
+        bytes.fromhex("000200000000000000010001000200030004"),
+        False,
+        id="interface-id-bit-64",
+    ),
+    pytest.param(
+        Codec.IP_ADDRESS_IPV6_INTERFACE_ID,
+        bytes.fromhex("000220010db8000100020000000000000000"),
+        False,
+        id="interface-id-prefix",
+    ),
+    pytest.param(
+        Codec.IP_ADDRESS_IPV6_INTERFACE_ID,
+        b"\x00\x01\xc0\x00\x02\x01",
+        True,
+        id="interface-id-v4",
+    ),
     pytest.param(Codec.TIME_ZONE, b"+8", True, id="zone-ahead"),
     pytest.param(Codec.TIME_ZONE, b"-12", True, id="zone-behind"),
     pytest.param(Codec.TIME_ZONE, b"8", False, id="zone-unsigned"),

@@ -1878,9 +1878,9 @@
     range 0..2
 
 
-;; An IPv4 address or an IPv6 interface identifier, each an Address:
-;; whether the connection was established is the TWAN's, and that an
-;; IPv6 one's upper 64 bits are zero no codec of a family reads.
+;; An IPv4 address or an IPv6 interface identifier, each an Address, an
+;; IPv6 one's higher 64 bits zero: whether the connection was established
+;; is the TWAN's, and that two values are one IPv4 and one IPv6 is not read.
 ; Type: Interpreted Constraints
 ; Id: twan-connectivity-parameters-served-party-ip-address
 ; AVP: Served-Party-IP-Address
@@ -1890,11 +1890,17 @@
 ; Versions: 18.6.0..19.2.0
 > These AVPs shall be present if the S2a connection was successfully
 > established, and they shall contain either of:
-    encoding ip-address
-    partial
+>
+> - an IPv4 address, or
+>
+> - an IPv6 interface identifier, or
+>
+> - both, an IPv4 address and an IPv6 interface identifier.
+>
 > For the IPv6 interface identifier, the higher 64 bits of the address shall be
 > set to zero.
-    text-only
+    encoding ip-address-ipv6-interface-id
+    partial
 
 
 ; Type: Interpreted Constraints

@@ -208,6 +208,13 @@ _CODEC = {
     # Addresses and one port at each end: what every restriction admits.
     ast.Codec.IP_FILTER: b"permit in 17 from 192.0.2.10 5060 to 198.51.100.7 5060",
     ast.Codec.IP_ADDRESS: b"\x00\x01\xc0\x00\x02\x01",
+    # 2001:db8:1:2::/64 and the interface identifier ::1:2:3:4.
+    ast.Codec.IP_ADDRESS_IPV6_PREFIX: bytes.fromhex(
+        "000220010db8000100020000000000000000"
+    ),
+    ast.Codec.IP_ADDRESS_IPV6_INTERFACE_ID: bytes.fromhex(
+        "000200000000000000000001000200030004"
+    ),
 }
 # A whole value of the form an AVP's clause gives in text, where the rules
 # read only part of it (a `values starts` prefix, a reading `text-only`):
@@ -248,6 +255,10 @@ _BROKEN_CODEC = {
     ast.Codec.SESSION_ID: lambda good: b"-" + good[1:],
     ast.Codec.IP_FILTER: lambda good: b"deny  " + good[6:],
     ast.Codec.IP_ADDRESS: lambda good: b"\x00\x03" + good[2:],
+    # The last octet, of the interface identifier, set; the third, of the
+    # prefix.
+    ast.Codec.IP_ADDRESS_IPV6_PREFIX: lambda good: good[:-1] + b"\x01",
+    ast.Codec.IP_ADDRESS_IPV6_INTERFACE_ID: lambda good: good[:2] + b"\x20" + good[3:],
 }
 
 

@@ -1,0 +1,90 @@
+# TS 29.272 7.3.35: a ULA's APN-Configuration holding a static IPv6
+# Served-Party-IP-Address whose lower 64 bits are not zero, the UE's
+# address where the clause has its prefix: the encoding's note.
+# The ULR is an MME's over S6a (ULR-Flags' S6a/S6d-Indicator, bit 1); the
+# PDN type IPv6 (1).
+[case]
+id = "ts29272-ula-served-party-ipv6-not-a-prefix"
+quote = [
+  """\
+    TS 29.272 7.3.35: These AVPs shall be present if static IP address \
+    allocation is used for the UE, and they shall contain either of: an \
+    IPv4 address, or an IPv6 address/prefix, or both, an IPv4 address and \
+    an IPv6 address/prefix. For the IPv6 prefix, the lower 64 bits of the \
+    address shall be set to zero.""",
+  """\
+    TS 24.301 6.2.1: The UE can obtain an IPv4 address or an IPv6 prefix \
+    or both via an IETF-based IP address allocation mechanism once the \
+    default bearer is established.""",
+]
+pin = "TS29.272"
+
+[message]
+header = { code = 316, application = 16777251, flags = "P" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "mme.example.com;1;1" },
+  { name = "Result-Code", code = 268, u32 = 2001 },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "hss.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "ULA-Flags", code = 1406, vendor = 10415, u32 = 1 },
+  { name = "Subscription-Data", code = 1400, vendor = 10415, avps = [
+    { name = "Subscriber-Status", code = 1424, vendor = 10415, u32 = 0 },
+    { name = "APN-Configuration-Profile", code = 1429, vendor = 10415, avps = [
+      { name = "Context-Identifier", code = 1423, vendor = 10415, u32 = 1 },
+      { code = 1428, vendor = 10415, u32 = 0, name = """\
+        All-APN-Configurations-Included-Indicator""" },
+      { name = "APN-Configuration", code = 1430, vendor = 10415, avps = [
+        { name = "Context-Identifier", code = 1423, vendor = 10415, u32 = 1 },
+        { name = "PDN-Type", code = 1456, vendor = 10415, u32 = 1 },
+        { name = "Service-Selection", code = 493, utf8 = "internet" },
+        { code = 848, vendor = 10415, ip = "2001:db8:1:2::1", name = """\
+          Served-Party-IP-Address""" },
+        { code = 1431, vendor = 10415, name = """\
+          EPS-Subscribed-QoS-Profile""", avps = [
+          { code = 1028, vendor = 10415, u32 = 9, name = """\
+            QoS-Class-Identifier""" },
+          { code = 1034, vendor = 10415, flags = "V", name = """\
+            Allocation-Retention-Priority""", avps = [
+            { code = 1046, vendor = 10415, flags = "V", u32 = 8, name = """\
+              Priority-Level""" },
+          ] },
+        ] },
+        { name = "AMBR", code = 1435, vendor = 10415, avps = [
+          { code = 516, vendor = 10415, u32 = 1000000, name = """\
+            Max-Requested-Bandwidth-UL""" },
+          { code = 515, vendor = 10415, u32 = 2000000, name = """\
+            Max-Requested-Bandwidth-DL""" },
+        ] },
+      ] },
+    ] },
+    { name = "AMBR", code = 1435, vendor = 10415, avps = [
+      { code = 516, vendor = 10415, u32 = 1000000, name = """\
+        Max-Requested-Bandwidth-UL""" },
+      { code = 515, vendor = 10415, u32 = 2000000, name = """\
+        Max-Requested-Bandwidth-DL""" },
+    ] },
+  ] },
+]
+
+[request]
+header = { code = 316, application = 16777251, flags = "RP" }
+avps = [
+  { name = "Session-Id", code = 263, utf8 = "mme.example.com;1;1" },
+  { name = "Auth-Session-State", code = 277, u32 = 1 },
+  { name = "Origin-Host", code = 264, utf8 = "mme.example.com" },
+  { name = "Origin-Realm", code = 296, utf8 = "example.com" },
+  { name = "Destination-Realm", code = 283, utf8 = "example.com" },
+  { name = "User-Name", code = 1, utf8 = "001010123456789" },
+  { name = "RAT-Type", code = 1032, vendor = 10415, u32 = 1004 },
+  { name = "ULR-Flags", code = 1405, vendor = 10415, u32 = 2 },
+  { name = "Visited-PLMN-Id", code = 1407, vendor = 10415, hex = "21f354" },
+]
+
+[expect]
+print = { document = "TS29.272" }
+findings = [
+  { severity = "note", rule = "constraint-encoding", path = """\
+    Subscription-Data > APN-Configuration-Profile > APN-Configuration > \
+    Served-Party-IP-Address""" },
+]

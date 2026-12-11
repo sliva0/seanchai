@@ -4330,10 +4330,10 @@ APN-Configuration ::= < AVP header: 1430 10415 >
 > an IPv6 address/prefix, or
 >
 > both, an IPv4 address and an IPv6 address/prefix.
-    encoding ip-address
-    partial
+>
 > For the IPv6 prefix, the lower 64 bits of the address shall be set to zero.
-    text-only
+    encoding ip-address-ipv6-prefix
+    partial
 
 
 ; Type: Interpreted Constraints ;; interpreted: (TS29.272.dadx#apn-configuration-pdn-gw-allocation-type)

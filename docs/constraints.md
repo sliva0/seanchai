@@ -401,6 +401,8 @@ name. A layout no clause states is not here.
 | `plmn-domain` | `mnc<MNC>.mcc<MCC>.3gppnetwork.org`, MNC 2 or 3 digits, MCC 3, in any case | TS 29.272 clause 7.3.105 |
 | `epc-plmn-domain` | `epc.mnc<MNC>.mcc<MCC>.3gppnetwork.org` | TS 29.272 clause 7.3.43 |
 | `ip-address` | an Address of family 1 (IPv4, 4 octets) or 2 (IPv6, 16) | RFC 6733 clause 4.3.1, as TS 29.272 clauses 7.3.98 and 7.3.109 restrict it |
+| `ip-address-ipv6-prefix` | an `ip-address` whose IPv6 address is a prefix, its lower 64 bits zero (octets 11 to 18 of the Address); an IPv4 address any | TS 29.272 clause 7.3.35 and TS 29.336 clause 8.4.77, "For the IPv6 prefix, the lower 64 bits of the address shall be set to zero" |
+| `ip-address-ipv6-interface-id` | an `ip-address` whose IPv6 address is an interface identifier, its higher 64 bits zero (octets 3 to 10 of the Address); an IPv4 address any | TS 29.273 clause 5.2.3.26, "For the IPv6 interface identifier, the higher 64 bits of the address shall be set to zero" |
 | `time-zone` | a sign and decimal digits, the offset from UTC in 15 minutes: `+8`, a zero offset `+0`, never `-0` | TS 29.272 clause 7.3.163 |
 | `mac-address` | a 6-octet MAC address as text, each octet two upper-case hexadecimal digits, joined by dashes: `00-10-A4-23-19-C0` | TS 29.273 clauses 5.2.3.23 and 5.2.3.30 |
 | `mac-address-any-case` | a `mac-address` whose hexadecimal digits are of either case: `00-10-a4-23-19-c0` | IEEE Std 802's canonical format, which RFC 3580 section 3.21 names as its verified erratum 1503 corrects it, as RFC 4006 and RFC 8506 section 8.50 name it |
@@ -1037,11 +1039,11 @@ result codes.
 | Vendor-Specific-Application-Id (7.2.2) | 28 blocks, `text-only`, one per command |
 | result codes (7.4.3, 7.4.4) | 28 blocks, a permanent and a transient one per answer |
 | blocks | 356, Release 19's copy holding 351: 109 on an AVP wherever read, 43 within a grouped AVP, 199 within a command |
-| readings | 386 |
+| readings | 385 |
 
 | Rules | |
 |---|---|
-| `encoding`, a codec | 33: `digits` 15 (12 of them the IMSI), `e164-tbcd` 6, `plmn-id` 3, `ip-address` 3, `plmn-id-prefix`, `labels`, `apn`, `plmn-domain`, `epc-plmn-domain`, `time-zone` |
+| `encoding`, a codec | 33: `digits` 15 (12 of them the IMSI), `e164-tbcd` 6, `plmn-id` 3, `ip-address` 2, `ip-address-ipv6-prefix` (APN-Configuration's Served-Party-IP-Address), `plmn-id-prefix`, `labels`, `apn`, `plmn-domain`, `epc-plmn-domain`, `time-zone` |
 | `encoding element` | 45, naming 42 entries of the registry; 39 rules checked, 6 not ([above](#elements)) |
 | `length` | 24: 10 in octets, 14 in digits |
 | `range` | 27: Auth-Session-State in 18 commands, Extended-Max-Requested-BW-UL and -DL, and 7 of the AVP clauses |
@@ -1055,7 +1057,7 @@ result codes.
 | `values` | 5: Reachability-Information in Monitoring-Event-Report, Maximum-Number-of-Reports for a last known location, Error-Diagnostic's values by the experimental code in ULA and AIA |
 | `absent` | 37: Authorization-Lifetime and Session-Timeout in 18 commands, MIP6-Home-Link-Prefix in S6a's MIP6-Agent-Info |
 | reading the request | 9: the IDA's EPS-User-State, EPS-Location-Information and Local-Time-Zone where the IDR's IDR-Flags asks for them, its Monitoring-Event-Config-Status beside the IDR's Monitoring-Event-Configuration, no success for an IDR asking the current location alone, the ULA's and UVA's subscription data unless the request skips it, an AIA's no vectors and no success where both of the AIR's requested-info AVPs hold Re-Synchronization-Info |
-| `text-only` | 76 |
+| `text-only` | 75 |
 | `partial` | 40 |
 
 The text-only rules are mostly conditions on the node, the interface, an
@@ -1094,7 +1096,12 @@ PLMN-RAT-Usage-Control's bits against Access-Restriction-Data's, a
 NOTE's, informative, whose Editor's note leaves an equivalent PLMN's RAT
 restriction for further study.
 Access-Restriction-Data's "Bits 11 and 12 are only used when
-bit 4 is not set" says what they mean, not that they are clear.
+bit 4 is not set" says what they mean, not that they are clear. An IPv6
+Served-Party-IP-Address in an APN-Configuration is the UE's prefix, its
+lower 64 bits zero (`ip-address-ipv6-prefix`): the list's "IPv6
+address/prefix" is what TS 24.301 clause 6.2.1 allocates, "an IPv4 address
+or an IPv6 prefix or both", and the next sentence calls it the prefix;
+that two of them are one IPv4 and one IPv6 is not read, `partial`.
 
 A ULR's own flags say its sender: S6a/S6d-Indicator set is an MME's, clear
 an SGSN's on S6d, and Node-Type-Indicator clear a single node, so clause
@@ -1450,11 +1457,11 @@ from the value.
 | result codes (10.3.1) | 26 blocks, one per answer |
 | Annex D.2 | 1 block, DRMP |
 | blocks | 368: 39 on an AVP wherever read, 35 within a grouped AVP, 294 within a command |
-| readings | 404 |
+| readings | 403 |
 
 | Rules | |
 |---|---|
-| `encoding`, a codec | 16: `digits` 7 (the IMSI in MAR, MAA, SAR, SAA, RTR and PPR, the reset PPR's IMSI series), `plmn-domain` 3 (S6b's requests), `mac-address` 2 (HESSID, TWAG-UP-Address), `ip-address` 2 (TWAG-CP-Address, Served-Party-IP-Address), `labels` (Service-Selection), `apn-ni` (the SWx SAR's Service-Selection, "the Network Identifier part of the APN") |
+| `encoding`, a codec | 16: `digits` 7 (the IMSI in MAR, MAA, SAR, SAA, RTR and PPR, the reset PPR's IMSI series), `plmn-domain` 3 (S6b's requests), `mac-address` 2 (HESSID, TWAG-UP-Address), `ip-address` (TWAG-CP-Address), `ip-address-ipv6-interface-id` (TWAN-Connectivity-Parameters' Served-Party-IP-Address), `labels` (Service-Selection), `apn-ni` (the SWx SAR's Service-Selection, "the Network Identifier part of the APN") |
 | `encoding element` | 11, naming 11 entries of the registry; 9 rules checked, 2 not ([above](#elements)) |
 | `length` | 13: 7 in octets (SSID, HESSID, TWAG-UP-Address, SIP-Authenticate, S6b's Visited-Network-Identifier thrice), 6 in digits |
 | `range` | 32: Auth-Request-Type in 18 commands, Re-Auth-Request-Type in 3 RARs, Auth-Session-State NO_STATE_MAINTAINED in SWx's 8, SWa's AN-Trusted UNTRUSTED, PDN-Type in TWAN-Connectivity-Parameters, Server-Assignment-Type |
@@ -1468,7 +1475,7 @@ from the value.
 | `bits` | 27: `only` 14 (a flags AVP's NOTE that undefined bits are cleared, and the selected TWAN-Connection-Mode SCM or MCM in STa's and SWd's answer), `at-most-one` 3 and `at-least-one` 3 (the selected mode one of the two, RAR-Flags' P-CSCF restoration alone, S6b's AA-Request's PMIP6_SUPPORTED or GTPv2_SUPPORTED), `set` 6 (SWx SAR's Emergency-Indication, STa's AA-Request's and AA-Answer's MIP6-Feature-Vector PMIP6_SUPPORTED and OPTIMIZED_IDLE_MODE_MOBILITY, S6b's MIPv4 AA-Answer's MIP4_SUPPORTED, S6b's AA-Answer's PMIP6_SUPPORTED or GTPv2_SUPPORTED as the request's) and `clear` 1 (S6b's DEA's PMIP6_SUPPORTED and MIP4_SUPPORTED) |
 | `members` | 18: `only` 7 (Trace-Info in an answer), `at-least-one` 11 (Trace-Info, Access-Network-Info's SSID, IMEI in STa's and SWd's Terminal-Information, the requested connectivity's Connectivity-Flags and PDN-Type, a PGW identity's address or host name) |
 | `unique` | 1: WLAN-Identifier in TWAN-Access-Info, octet for octet |
-| `text-only` | 107 |
+| `text-only` | 106 |
 | `partial` | 92 |
 
 Clause 5.2.3.24's Location-Information, Location-Data and Operator-Name
@@ -1499,8 +1506,9 @@ request it forwards (clause 6.1.2.1.1); STa's are read. The rest a single
 message could show but the format cannot say: a text value (ANID's
 "HRPD" beside STa's AMBR), a length a scope cannot tell apart
 (SIP-Authorization's XRES in the answer and RAND and AUTS in the
-synchronization failure's request), an address family's bits (an IPv6
-interface identifier's upper 64 bits zero). MIP6-Feature-Vector's flags
+synchronization failure's request). An IPv6 Served-Party-IP-Address in
+TWAN-Connectivity-Parameters, an interface identifier, has its higher 64
+bits zero, `ip-address-ipv6-interface-id`. MIP6-Feature-Vector's flags
 clause 5.2.3.3 lists each with its mask (MIP6_INTEGRATED bit 0,
 PMIP6_SUPPORTED 40, ASSIGN_LOCAL_IP 43, MIP4_SUPPORTED 44,
 OPTIMIZED_IDLE_MODE_MOBILITY 45, GTPv2_SUPPORTED 46), and
@@ -2324,11 +2332,11 @@ TS 29.283's User-Identifier holds an MC service user's identity.
 | procedure clauses (5.2.1.2 to 5.2.1.4, 7.2.1.2, 7.2.2.2, 7.2.2.3, 7.2.3.2) | 18 blocks |
 | clauses 6.1.4's and 8.1.4's sessions, 8.1.6's routing, 6.1.9's and 8.1.9's Supported-Features, 6.2.2's and 8.2.2's commands, 6.3.3's and 8.3.3's result codes | 24, 1, 8, 8, 4 blocks |
 | blocks | 171: 99 within a command, 42 within a grouped AVP, 30 on an AVP wherever read |
-| readings | 187 |
+| readings | 186 |
 
 | Rules | |
 |---|---|
-| `encoding`, a codec | 5: `e164-tbcd` 2 (the SIR's SCS-Identity, IP-SM-GW-Number), `apn-ni` (Service-Selection, "the APN Network Identifier ... per 3GPP TS 23.003"), `ip-address` (PDN-Connectivity-Status-Report's Served-Party-IP-Address), `digits` (User-Identifier's User-Name) |
+| `encoding`, a codec | 5: `e164-tbcd` 2 (the SIR's SCS-Identity, IP-SM-GW-Number), `apn-ni` (Service-Selection, "the APN Network Identifier ... per 3GPP TS 23.003"), `ip-address-ipv6-prefix` (PDN-Connectivity-Status-Report's Served-Party-IP-Address, an IPv6 one a prefix), `digits` (User-Identifier's User-Name) |
 | `length` | 1: User-Identifier's User-Name, the IMSI, 6 to 15 digits |
 | `range` | 7: Auth-Session-State NO_STATE_MAINTAINED in each of the 6 S6t commands, PDN-Connectivity-Status-Report's Non-IP-PDN-Type-Indicator TRUE |
 | `exclude` | 5: PDN-Connectivity-Status-Report's PDN-Type IPv4_OR_IPv6, each answer's Result-Code none of the codes clauses 6.3.3 and 8.3.3 list but 5001 |
@@ -2343,7 +2351,7 @@ TS 29.283's User-Identifier holds an MC service user's identity.
 | `values` | 4: Maximum-Number-of-Reports at most one for an SMS reachability or a last known location (clause 8.4.8), Auth-Session-State NO_STATE_MAINTAINED in the SIR and SIA where the S6m/S6n Indicator is set, Service-Result's Vendor-Id 0 or 10415 |
 | `bits` | 16: `only` 12, a flags AVP's NOTE that undefined bits are cleared, Supported-Monitoring-Events' in Release 19 alone; `at-most-one` 4 (Reachability-Type, IMEI-Change, Battery-Indicator's bit 0 against bits 1 and 2) |
 | `members` | 13, each `at-least-one`: User-Identifier not empty, Serving-Node's and Additional-Serving-Node's numbers, the reference IDs of Monitoring-Event-Configuration, AESE-Communication-Pattern and Updated-Network-Configuration, the SCEF's NIDD-Authorization-Request's APN, each Group-User-Identifier's IMSI and MSISDN or External-Identifier, AdditionalIdentifiers, Exclude-Identifiers, Include-Identifiers, Enhanced-Coverage-Restriction's lists |
-| `text-only` | 47, 8 of them Vendor-Specific-Application-Id's in each command and 8 the Supported-Features Vendor-Id |
+| `text-only` | 46, 8 of them Vendor-Specific-Application-Id's in each command and 8 the Supported-Features Vendor-Id |
 | `partial` | 33 |
 
 Clauses 6.1.4 and 8.1.4's session handling and clauses 6.2.2 and 8.2.2's
@@ -2424,7 +2432,7 @@ identifier, a UE's or a group's of TS 23.003 clauses 19.7.2 and 19.7.3 by
 the interface and Type-Of-External-Identifier, a username@realm text no
 codec reads; which of Service-Result's two Vendor-Ids goes with its code,
 which turns on which document defines a code the base protocol's and 3GPP's
-share numbers of (5001); an IPv6 prefix's low 64 bits, and
+share numbers of (5001); and
 two Served-Party-IP-Addresses of one family or beside a PDN-Type not IPv4v6,
 no kind counting a family's addresses; the configuration statuses a CIA
 holds against the configurations its CIR held and the statuses an RIA

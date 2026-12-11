@@ -2367,8 +2367,11 @@
     present-if Non-IP-PDN-Type-Indicator = TRUE
 
 
-;; Each an IPv4 or IPv6 Address; whether an IPv6 one is a prefix, its
-;; low 64 bits clear, the AVP does not say.
+;; Each an IPv4 or IPv6 Address, an IPv6 one the UE's prefix: the "IPv6
+;; address/prefix" of the list is what TS 24.301 clause 6.2.1 allocates,
+;; "an IPv4 address or an IPv6 prefix or both", and the next sentence calls
+;; it the prefix. That two values are one IPv4 and one IPv6, and the
+;; PDN-Type beside them, are not read.
 ; Type: Interpreted Constraints
 ; Id: pdn-connectivity-status-report-address
 ; AVP: Served-Party-IP-Address
@@ -2381,10 +2384,10 @@
 >
 > - both, an IPv4 address and an IPv6 address/prefix (for dual-stack UEs with
 > PDN-Type set to "IPv4v6").
-    encoding ip-address
-    partial
+>
 > For the IPv6 prefix, the lower 64 bits of the address shall be set to zero.
-    text-only
+    encoding ip-address-ipv6-prefix
+    partial
 
 
 ; Type: Interpreted Constraints

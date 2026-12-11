@@ -78,6 +78,8 @@ CODEC_TYPES: dict[ast.Codec, frozenset[ast.DataType]] = {
     ast.Codec.BASE64: _TEXT,
     ast.Codec.IP_FILTER: _FILTER,
     ast.Codec.IP_ADDRESS: frozenset({ast.DataType.ADDRESS}),
+    ast.Codec.IP_ADDRESS_IPV6_PREFIX: frozenset({ast.DataType.ADDRESS}),
+    ast.Codec.IP_ADDRESS_IPV6_INTERFACE_ID: frozenset({ast.DataType.ADDRESS}),
     ast.Codec.ELEMENT: frozenset(ast.DataType),
 }
 
@@ -321,12 +323,24 @@ def codec_problem(
             return _plmn_problem(payload)
         case ast.Codec.PLMN_ID_PREFIX:
             return _plmn_problem(payload)
-        case ast.Codec.IP_ADDRESS:
+        case (
+            ast.Codec.IP_ADDRESS
+            | ast.Codec.IP_ADDRESS_IPV6_PREFIX
+            | ast.Codec.IP_ADDRESS_IPV6_INTERFACE_ID
+        ):
             if len(payload) < 2:
                 return "an Address has a 2-octet family"
             family, size = int.from_bytes(payload[:2], "big"), len(payload) - 2
             if (family, size) not in ((1, 4), (2, 16)):
                 return f"not an IPv4 or IPv6 address (family {family}, {size} octets)"
+            # An IPv6 prefix's interface identifier, the lower 64 bits, or an
+            # interface identifier's prefix, the higher 64, is zero.
+            prefix = codec is ast.Codec.IP_ADDRESS_IPV6_PREFIX
+            if family == 2 and prefix and any(payload[10:]):
+                return "an IPv6 prefix whose lower 64 bits are not zero"
+            interface = codec is ast.Codec.IP_ADDRESS_IPV6_INTERFACE_ID
+            if family == 2 and interface and any(payload[2:10]):
+                return "an IPv6 interface identifier whose higher 64 bits are not zero"
             return None
         case ast.Codec.ELEMENT:
             return None

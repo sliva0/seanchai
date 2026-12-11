@@ -740,7 +740,8 @@ encoding      = "encoding " codec [if-clause]
                 [" from" filter-end] [" to" filter-end] [if-clause]
 codec         = "e164-tbcd" / "plmn-id" / "plmn-id-prefix" / "digits"
               / "labels" / "apn" / "apn-ni" / "plmn-domain" / "epc-plmn-domain"
-              / "ip-address" / "time-zone" / "mac-address"
+              / "ip-address" / "ip-address-ipv6-prefix"
+              / "ip-address-ipv6-interface-id" / "time-zone" / "mac-address"
               / "mac-address-any-case"
               / "ip-filter" / "session-id" / "base64"
 filter-end    = [" any"] [" assigned"]

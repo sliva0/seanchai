@@ -294,6 +294,8 @@ CODECS = frozenset(
         "plmn-domain",
         "epc-plmn-domain",
         "ip-address",
+        "ip-address-ipv6-prefix",
+        "ip-address-ipv6-interface-id",
         "time-zone",
         "mac-address",
         "mac-address-any-case",

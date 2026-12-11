@@ -751,7 +751,8 @@ local function codec_problem(codec, s, f)
     return plmn_problem(s)
   elseif codec == "plmn-id-prefix" then
     return plmn_problem(s)
-  elseif codec == "ip-address" then
+  elseif codec == "ip-address" or codec == "ip-address-ipv6-prefix"
+      or codec == "ip-address-ipv6-interface-id" then
     if #s < 2 then
       return "no 2-octet address family"
     end
@@ -759,6 +760,18 @@ local function codec_problem(codec, s, f)
     if not ((family == 1 and size == 4) or (family == 2 and size == 16)) then
       return string.format("no IPv4 or IPv6 address (family %d, %d octets)",
         family, size)
+    end
+    -- An IPv6 prefix's interface identifier, the lower 64 bits (octets 11
+    -- to 18), or an interface identifier's prefix, the higher 64 (octets 3
+    -- to 10), is zero.
+    local zero = string.rep("\000", 8)
+    if family == 2 and codec == "ip-address-ipv6-prefix"
+        and s:sub(11, 18) ~= zero then
+      return "an IPv6 prefix whose lower 64 bits are not zero"
+    end
+    if family == 2 and codec == "ip-address-ipv6-interface-id"
+        and s:sub(3, 10) ~= zero then
+      return "an IPv6 interface identifier whose higher 64 bits are not zero"
     end
     return nil
   end

@@ -15106,7 +15106,7 @@
     },
     "TS29.273.dadx#twan-connectivity-parameters-served-party-ip-address": {
      "kind": "interpret",
-     "reason": "interpreted from clause 5.2.3.26: 'These AVPs shall be present if the S2a connection was successfully established, and they shall contain either of:'; 'For the IPv6 interface identifier, the higher 64 bits of the address shall be set to zero.'"
+     "reason": "interpreted from clause 5.2.3.26: 'These AVPs shall be present if the S2a connection was successfully established, and they shall contain either of:'; '- an IPv4 address, or'; '- an IPv6 interface identifier, or'; '- both, an IPv4 address and an IPv6 interface identifier.'; 'For the IPv6 interface identifier, the higher 64 bits of the address shall be set to zero.'"
     },
     "TS29.273.dadx#twan-connectivity-parameters-service-selection": {
      "kind": "interpret",
@@ -17394,7 +17394,7 @@
     },
     "TS29.273.dadx#twan-connectivity-parameters-served-party-ip-address": {
      "kind": "interpret",
-     "reason": "interpreted from clause 5.2.3.26: 'These AVPs shall be present if the S2a connection was successfully established, and they shall contain either of:'; 'For the IPv6 interface identifier, the higher 64 bits of the address shall be set to zero.'"
+     "reason": "interpreted from clause 5.2.3.26: 'These AVPs shall be present if the S2a connection was successfully established, and they shall contain either of:'; '- an IPv4 address, or'; '- an IPv6 interface identifier, or'; '- both, an IPv4 address and an IPv6 interface identifier.'; 'For the IPv6 interface identifier, the higher 64 bits of the address shall be set to zero.'"
     },
     "TS29.273.dadx#twan-connectivity-parameters-service-selection": {
      "kind": "interpret",
