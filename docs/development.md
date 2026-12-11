@@ -31,21 +31,17 @@ this repository's directories, so run them from its root.
 
 ## CI
 
-`.github/workflows/ci.yml` runs the commands listed in
-[CONTRIBUTING.md](../CONTRIBUTING.md#before-every-push) in seven jobs side
-by side: `test`, the tests without sources on Python 3.14, and `floor`, the
-same on Python 3.12 in a throwaway environment, each in three shares
-(`--shard K/3`), and `lint-build`, the linters, the type checkers, the
-build and the wheels' smoke tests. The test jobs install `lua5.1` and
-`lua5.4`, `test` builds `lua5.5` too, and each sets `SEANCHAI_REQUIRE_LUA`
-to name its Luas ([Tests](#tests)), since the tests holding every Lua to the
-same findings compare them only where they are on PATH. `floor` leaves
-`lua5.5` out: the core reads alike what any Python writes, and a third Lua
-there added time, not coverage. `.github/actions/luas` builds `lua5.5`
-from lua.org's source on every runner, since Debian 12, the Forgejo
-image's, packages none: the 5.5.1 Wireshark 5.0's official builds pin, its
-checksum pinned beside it, cached per runner image. Each runs
-pytest over four pytest-xdist workers at most (`-n auto --maxprocesses 4`)
+`.github/workflows/ci.yml` runs on every push, in four jobs side by side:
+`test`, the tests without sources on the oldest Python and Lua the project
+supports, Python 3.12 in a throwaway environment and `lua5.1`, in three
+shares (`--shard K/3`), and `lint-build`, the linters, the type checkers,
+the build and the wheels' smoke tests. `SEANCHAI_REQUIRE_LUA` names
+`lua5.1` alone ([Tests](#tests)): the tests holding every Lua to the same
+findings have no second Lua to compare it with there and pass or skip,
+which is no failure. The newest Python and `lua5.5` are the local checks'
+([CONTRIBUTING.md](../CONTRIBUTING.md#before-every-push)) and the release's
+([Releases](#releases)). Each share runs pytest over four pytest-xdist
+workers at most (`-n auto --maxprocesses 4`)
 with `--dist loadgroup`: each test is a unit of work but for the tests
 sharing a module fixture that takes a minute or more to build
 (`_ONE_WORKER` in `tests/conftest.py`: the vectors read against the plugin,
@@ -63,7 +59,10 @@ machine's, where they take 12 and 10. In three shares, each job on a
 the one holding the properties the longest on 3.12 and the one holding the
 vectors read against the plugin on 3.14, and the whole run 11 (four to five
 minutes a share on 3.14 on the 16-core machine). Four workers peak near
-7 GB, a share's near 4 to 5.
+7 GB, a share's near 4 to 5. With `lua5.5` beside `lua5.1` and `lua5.4` in
+all six shares the run took 13 minutes, the share holding the vectors read
+against the plugin the last; with it in the 3.14 shares alone, 9 and a
+half. CI now runs one Python and one Lua.
 
 The same workflow
 runs on GitHub and on Forgejo, which reads `.github/workflows/` while
@@ -74,10 +73,8 @@ runs on GitHub and on Forgejo, which reads `.github/workflows/` while
   label when `github.server_url` is not GitHub's.
 - `DEFAULT_ACTIONS_URL` under `[actions]` reaching every action the workflow
   names. The default, `https://data.forgejo.org`, mirrors them.
-- A C compiler, `make` and `curl` in the image, and `www.lua.org` reachable,
-  for `lua5.5`; `node:22-bookworm` holds them.
 - Optionally `cache.enabled: true` in the runner's config, to keep the cache
-  between runs. Without it each run starts cold, and builds `lua5.5` again.
+  between runs. Without it each run starts cold.
 
 ## Tests
 
@@ -111,8 +108,10 @@ runs on GitHub and on Forgejo, which reads `.github/workflows/` while
   why the dev group holds it. `tests/test_python_diameter_validate.py` runs
   the validator against a fake library tree.
 - `tests/test_wireshark_validator.py` runs the Wireshark plugin's
-  `core.lua` (`src/seanchai/wireshark/`) under each of `lua5.1` to `lua5.5`
-  and the plugin `seanchai wireshark-plugin` writes under `tshark`.
+  `core.lua` (`src/seanchai/wireshark/`) under each of `lua5.1`, `lua5.2`,
+  `lua5.3` and `lua5.5` on PATH (`lua5.4` is not looked for: the local
+  checks and the release hold the core to the oldest Lua and Wireshark
+  5.0's) and the plugin `seanchai wireshark-plugin` writes under `tshark`.
   Interpreters not on PATH are skipped. The `tshark` on PATH is the one run,
   and CI installs none, so the tshark tests here and in
   `tests/test_vectors.py` skip there. Where the expert info goes depends on
@@ -141,11 +140,11 @@ runs on GitHub and on Forgejo, which reads `.github/workflows/` while
   plugin's release gates
   ([Releases](#releases)). They need a Lua on PATH and skip without one;
   `SEANCHAI_REQUIRE_LUA`, naming the Luas that must be there
-  (`lua5.1 lua5.4 lua5.5` in CI's `test` and the release workflow), makes a
-  missing one a usage error instead. With `lua5.1` and `lua5.4`, run
-  serially, the conformance cases took about twenty seconds, the properties
-  a minute and a half and the vectors seven and a half minutes, before
-  `lua5.5` joined them.
+  (`lua5.1` in CI, `lua5.1 lua5.5` before a release and in the release
+  workflow), makes a missing one a usage error instead. With `lua5.1` and
+  `lua5.4`, run serially, the conformance cases took about twenty seconds,
+  the properties a minute and a half and the vectors seven and a half
+  minutes.
 - `tests/test_ruleset.py` holds the resolved rule set
   (`src/seanchai/ruleset/`), which the plugin's rules and the vectors' flags
   are read from, and nothing else. It checks the registry of what tables do
@@ -517,11 +516,13 @@ A library release is the same with `uv version --package seanchai 0.2.0`, the
 tag `seanchai-v0.2.0` and `-f publish=seanchai`.
 
 `.github/workflows/release.yml` runs only when started by hand; on Forgejo its
-jobs are skipped. It installs `lua5.1` and `lua5.4`, builds `lua5.5` from its
-pinned source without the cache, and runs the tests without sources on
-Python 3.14 and on 3.12, as `test` and `floor` do, with
-`SEANCHAI_REQUIRE_LUA` set, so that the conformance cases, the properties
-and the vectors run rather than skip under every Lua, builds both packages,
+jobs are skipped. It installs `lua5.1`, builds `lua5.5` from lua.org's
+source (5.5.1, the Lua Wireshark 5.0's official builds pin, its checksum
+pinned in the workflow), and runs the tests without sources on Python 3.14
+and on 3.12, with `SEANCHAI_REQUIRE_LUA="lua5.1 lua5.5"`, so that the
+conformance cases, the properties and the vectors run rather than skip
+under both Luas and are held to the same findings under each, builds both
+packages,
 checks that the tag names the built version, and smoke-tests the wheels. It
 publishes only when run on a package's tag with `publish` naming that
 package, through PyPI trusted publishing: each PyPI project trusts the

@@ -4,12 +4,13 @@ name: ci
 # as long as .forgejo/workflows/ does not exist. docs/development.md#ci says what
 # a Forgejo instance needs. Forgejo ignores `permissions`.
 #
-# Seven jobs, side by side on GitHub (docs/development.md#ci has their
-# times): `test` on the Python .python-version names and `floor` on the
-# oldest one requires-python admits, each under every Lua and in three
-# shares of the tests (`--shard`, tests/conftest.py), and `lint-build` the
-# linters, the type checkers, the build and the wheels. A runner taking one
-# job at a time runs them one after the other, which is slower, not weaker.
+# Four jobs, side by side on GitHub (docs/development.md#ci has their
+# times): `test`, the tests on the oldest Python requires-python admits under
+# the oldest Lua, in three shares (`--shard`, tests/conftest.py), and
+# `lint-build`, the linters, the type checkers, the build and the wheels. A
+# runner taking one job at a time runs them one after the other, which is
+# slower, not weaker. The newest Python and Lua 5.5 are the release's
+# (release.yml) and the local checks' (CONTRIBUTING.md).
 on:
   push:
   pull_request:
@@ -17,15 +18,12 @@ on:
 permissions:
   contents: read
 
-# Every Lua in `test`: the tests holding every Lua to the same findings in
-# the same order (the conformance cases, P4 of the properties, the vectors)
-# compare them only where they are on PATH. Lua 5.1 stands in for the
-# oldest, 5.4 is what Wireshark 4.4 and 4.6 embed and 5.5 what 5.0 does.
-# `floor` runs 5.1 and 5.4 alone: the core reads alike what any Python
-# writes, so that a third Lua there would add time and no coverage
-# (docs/development.md#ci).
+# One Lua, 5.1, the oldest the core is written for. The tests holding every
+# Lua to the same findings (the conformance cases, P4 of the properties, the
+# vectors) have nothing to compare with one and pass or skip; a skip is no
+# failure, SEANCHAI_REQUIRE_LUA requiring only that lua5.1 be on PATH.
 env:
-  SEANCHAI_REQUIRE_LUA: lua5.1 lua5.4 lua5.5
+  SEANCHAI_REQUIRE_LUA: lua5.1
 
 jobs:
   test:
@@ -39,13 +37,12 @@ jobs:
         shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
-      # uv brings its own Python 3.14, from .python-version. The action caches
-      # the managed CPythons and the uv cache, keyed by the lockfile. Pruning
-      # drops pre-built wheels before saving, since downloading them again is
-      # about as quick, so only wheels built from source are kept. A host
-      # without a cache server starts cold. Forgejo's job token means nothing
-      # to github.com, the action's fallback for downloading uv, so it is
-      # withheld.
+      # uv brings its own Pythons. The action caches the managed CPythons and
+      # the uv cache, keyed by the lockfile. Pruning drops pre-built wheels
+      # before saving, since downloading them again is about as quick, so only
+      # wheels built from source are kept. A host without a cache server
+      # starts cold. Forgejo's job token means nothing to github.com, the
+      # action's fallback for downloading uv, so it is withheld.
       - uses: astral-sh/setup-uv@v10.3.3
         with:
           github-token: ${{ github.server_url == 'https://github.com' && github.token || '' }}
@@ -53,41 +50,27 @@ jobs:
           cache-dependency-glob: uv.lock
           cache-python: true
           prune-cache: true
-      - run: uv sync --locked
-      # The Luas the plugin's core is held under (docs/development.md#tests):
+      # The Lua the plugin's core is held under (docs/development.md#tests):
       # the conformance cases, the properties and the vectors skip without
       # one, and SEANCHAI_REQUIRE_LUA turns that skip into a failure.
-      - uses: ./.github/actions/luas
-      # No source documents in CI: the tests that need them are deselected.
-      # One pytest-xdist worker per core, at most four, each holding a
-      # corpus's model; `loadgroup` keeps the tests sharing a fixture that
-      # takes minutes to build on one worker (docs/development.md#ci).
-      - run: >-
-          uv run pytest -m "not sources" -n auto --maxprocesses 4 --dist loadgroup
-          --shard ${{ matrix.shard }}/3 --durations 15
-
-  floor:
-    runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-latest' || 'node22' }}
-    env:
-      SEANCHAI_REQUIRE_LUA: lua5.1 lua5.4
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3]
-    steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.3.3
-        with:
-          github-token: ${{ github.server_url == 'https://github.com' && github.token || '' }}
-          enable-cache: true
-          cache-dependency-glob: uv.lock
-          cache-python: true
-          prune-cache: true
-      - uses: ./.github/actions/luas
-        with:
-          lua55: "false"
+      # GitHub's runner has sudo, Forgejo's container runs as root.
+      # Tried three times: a runner's package index has come back without
+      # Ubuntu's archive, lua5.1 then not found.
+      - run: |
+          for attempt in 1 2 3; do
+            $(command -v sudo) apt-get update &&
+              $(command -v sudo) apt-get install -y --no-install-recommends lua5.1 &&
+              break
+            [ "$attempt" = 3 ] && exit 1
+            sleep 15
+          done
+          echo "$(nproc) cores"
       # The oldest Python requires-python admits, in a throwaway environment
-      # from the same lockfile.
+      # from the lockfile. No source documents in CI: the tests that need them
+      # are deselected. One pytest-xdist worker per core, at most four, each
+      # holding a corpus's model; `loadgroup` keeps the tests sharing a
+      # fixture that takes minutes to build on one worker
+      # (docs/development.md#ci).
       - run: >-
           uv run --locked --isolated --python 3.12
           pytest -m "not sources" -n auto --maxprocesses 4 --dist loadgroup

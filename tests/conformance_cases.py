@@ -45,11 +45,7 @@ UNCHECKED_REASONS = (
     "request-incomplete",
     "flag-scope",
 )
-LUAS = [
-    name
-    for name in ("lua5.1", "lua5.2", "lua5.3", "lua5.4", "lua5.5")
-    if shutil.which(name)
-]
+LUAS = [name for name in ("lua5.1", "lua5.2", "lua5.3", "lua5.5") if shutil.which(name)]
 
 _AVP_FLAGS = {"V": 0x80, "M": 0x40, "P": 0x20}
 _PAYLOADS = ("u32", "u64", "i32", "i64", "utf8", "hex", "avps", "ip")

@@ -8,14 +8,14 @@ runs on 3.14 (`.python-version`).
 
 ## Before every push
 
-Run what CI runs, which `.github/workflows/ci.yml` runs in seven jobs side
-by side:
+CI (`.github/workflows/ci.yml`) runs the tests on Python 3.12 under
+`lua5.1`, and the linters, type checkers and build. Locally, during work,
+run the tests on one Python, the development one or 3.12, under `lua5.5` or
+`lua5.1` as fits, and the rest:
 
 ```sh
 uv sync --locked
 uv run pytest -m "not sources" -n auto --maxprocesses 4 --dist loadgroup
-uv run --locked --isolated --python 3.12 \
-    pytest -m "not sources" -n auto --maxprocesses 4 --dist loadgroup
 uv run ruff check .
 uv run ruff format --check .
 uv run rumdl check .
@@ -24,15 +24,26 @@ uv run basedpyright
 uv build --all-packages --no-sources
 ```
 
+Before a release, run the tests on both Pythons under both Luas, as the
+release workflow does:
+
+```sh
+export SEANCHAI_REQUIRE_LUA="lua5.1 lua5.5"
+uv run pytest -m "not sources" -n auto --maxprocesses 4 --dist loadgroup
+uv run --locked --isolated --python 3.12 \
+    pytest -m "not sources" -n auto --maxprocesses 4 --dist loadgroup
+```
+
 `-n auto --maxprocesses 4` runs four pytest-xdist workers at most, which
 peak near 7 GB together; with less memory, give fewer (`-n 2`) or drop it.
 `--dist loadgroup` keeps the tests sharing a fixture that takes minutes to
 build on one worker (docs/development.md#ci).
 
-CI's `test` jobs install `lua5.1` and `lua5.4` and build `lua5.5` first,
-and set `SEANCHAI_REQUIRE_LUA="lua5.1 lua5.4 lua5.5"`, so that the tests
-holding the Wireshark plugin's core fail rather than skip without them;
-with all three on PATH, set it too.
+`SEANCHAI_REQUIRE_LUA` makes the tests holding the Wireshark plugin's core
+fail rather than skip without the Luas it names: CI sets it to `lua5.1`,
+the release workflow to `lua5.1 lua5.5`. `lua5.4` is no longer looked for;
+the tests run under each of `lua5.1`, `lua5.2`, `lua5.3` and `lua5.5` on
+PATH.
 
 Every command must pass. Fix a failure; do not suppress it, and do not push
 while any of them is red. CI then smoke-tests the built wheels

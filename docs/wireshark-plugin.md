@@ -681,11 +681,12 @@ item from Wireshark 4.7 on ([Expert info on the AVP](#expert-info-on-the-avp)).
 
 ## Testing
 
-`tests/test_wireshark_validator.py` runs `core.lua` under each of `lua5.1` to
-`lua5.5` found on PATH, over messages it encodes, and the generated plugin under
-`tshark` over a capture of them, with the preference set and the marked line
-rewritten, holding each finding's numbered path to its instance and its octets,
-and its expert info's, to the AVP Wireshark's own Diameter tree draws. Under a
+`tests/test_wireshark_validator.py` runs `core.lua` under each of `lua5.1`,
+`lua5.2`, `lua5.3` and `lua5.5` found on PATH, over messages it encodes, and
+the generated plugin under `tshark` over a capture of them, with the
+preference set and the marked line rewritten, holding each finding's
+numbered path to its instance and its octets, and its expert info's, to the
+AVP Wireshark's own Diameter tree draws. Under a
 tshark that can walk the tree (4.7 and later) it holds each expert info to the
 item it belongs on, five grouped AVPs deep, on the second of two instances,
 for a member's absence on its grouped AVP, for the message's and its header's
@@ -714,5 +715,5 @@ what is not read. `tests/test_conformance.py` holds the core to cases whose
 verdicts a person wrote from the specifications' text
 (`tests/conformance/README.md`), and `tests/test_metamorphic.py` to properties
 relating its own judgements ([development](development.md)). All skip what is
-not installed, but CI and a release require `lua5.1`, `lua5.4` and `lua5.5`
+not installed, but CI requires `lua5.1`, and a release `lua5.1` and `lua5.5`
 ([development](development.md#releases)).

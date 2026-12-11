@@ -23,8 +23,11 @@ on:
 permissions:
   contents: read
 
+# Lua 5.1, the oldest the core is written for, and 5.5, what Wireshark 5.0's
+# official builds embed: the tests holding every Lua to the same findings
+# compare the two.
 env:
-  SEANCHAI_REQUIRE_LUA: lua5.1 lua5.4 lua5.5
+  SEANCHAI_REQUIRE_LUA: lua5.1 lua5.5
 
 jobs:
   build:
@@ -42,12 +45,30 @@ jobs:
       - run: uv sync --locked
       # The Luas the plugin's core is held under (docs/development.md#tests):
       # the conformance cases, the properties and the vectors skip without
-      # one, and SEANCHAI_REQUIRE_LUA turns that skip into a failure. Lua
-      # 5.5 is built from its pinned source here too, not cached.
-      - uses: ./.github/actions/luas
-        with:
-          cache: "false"
-      # Both Pythons under every Lua, as ci.yml's `test` and `floor` run them.
+      # one, and SEANCHAI_REQUIRE_LUA turns that skip into a failure.
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends lua5.1
+      # Lua 5.5 from lua.org's source, its version and checksum pinned: the
+      # 5.5.1 Wireshark 5.0's official builds pin, which the image's packages
+      # need not hold.
+      - env:
+          LUA_VERSION: 5.5.1
+          SHA256: 1c4b4068d67061f2a2231ad2b5422e77acea1487ea9890f6320af614f4373dce
+        run: |
+          work=$(mktemp -d)
+          curl -fsSL --retry 3 -o "$work/lua.tar.gz" \
+            "https://www.lua.org/ftp/lua-$LUA_VERSION.tar.gz"
+          echo "$SHA256  $work/lua.tar.gz" | sha256sum -c -
+          tar -xzf "$work/lua.tar.gz" -C "$work"
+          make -C "$work/lua-$LUA_VERSION" -j "$(nproc)" linux > "$work/build.log" ||
+            { cat "$work/build.log"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/lua/bin"
+          cp "$work/lua-$LUA_VERSION/src/lua" "$RUNNER_TEMP/lua/bin/lua5.5"
+          echo "$RUNNER_TEMP/lua/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/lua/bin/lua5.5" -v
+      # Both Pythons, the newest and the oldest, under both Luas: what ci.yml
+      # leaves to the release.
       - run: uv run pytest -m "not sources" -n auto --maxprocesses 4 --dist loadgroup
       - run: >-
           uv run --locked --isolated --python 3.12

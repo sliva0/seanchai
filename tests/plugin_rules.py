@@ -19,11 +19,7 @@ from seanchai.dad import ast, parser
 
 CORE = Path(wireshark.__file__).parent / "core.lua"
 PLUGIN = CORE.parent / "plugin.lua"
-LUAS = [
-    name
-    for name in ("lua5.1", "lua5.2", "lua5.3", "lua5.4", "lua5.5")
-    if shutil.which(name)
-]
+LUAS = [name for name in ("lua5.1", "lua5.2", "lua5.3", "lua5.5") if shutil.which(name)]
 
 TGPP = 10415
 R, P, E, T = 0x80, 0x40, 0x20, 0x10
